@@ -25,6 +25,21 @@ from particula.particles.particle_data import ParticleData
 
 _sum_observer: ContextVar = ContextVar("native_composite_sum", default=None)
 
+# The temporary occupied-bin carrier and its untagged material view share
+# this array. Restrict strict conversion to this lookup, including its
+# combined children, without changing independent queries or density rates.
+_binned_masses: ContextVar[NDArray[np.float64] | None] = ContextVar(
+    "binned_lookup_masses", default=None
+)
+
+
+def _lookup_rates(particle: ParticleData, values: Any) -> Any:
+    """Check binned rates before a cast or an in-place sum can lose them."""
+    if _binned_masses.get() is particle.masses:
+        return particle_resolved_method._binned_float64(values)
+    return values
+
+
 _KernelMethod = TypeVar("_KernelMethod", bound=Callable[..., Any])
 
 
@@ -233,7 +248,7 @@ def native_kernel(method: _KernelMethod) -> _KernelMethod:
                 volume=particle.volume,
             )
         result = method(self, material, temperature, pressure, **options)
-        values = particle_resolved_method._binned_float64(result)
+        values = np.asarray(_lookup_rates(particle, result), dtype=np.float64)
         if (
             values.shape != (indices.size, indices.size)
             or not np.all(np.isfinite(values))
@@ -285,7 +300,7 @@ def validate_rate_kernel(
         raise ValueError(
             "native coagulation kernel must be finite and nonnegative"
         )
-    return particle_resolved_method._binned_float64(values)
+    return np.asarray(_lookup_rates(particle, values), dtype=np.float64)
 
 
 def rate_radius(particle: ParticleData) -> NDArray[np.float64]:

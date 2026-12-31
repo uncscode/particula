@@ -1,10 +1,12 @@
 """Native coagulation stepping, weighted inventories and mutation boundaries."""
 
 from copy import deepcopy
+from fractions import Fraction
 
 import numpy as np
 import numpy.testing as npt
 import pytest
+from particula.dynamics import CombineCoagulationStrategy
 from particula.dynamics.coagulation.coagulation_strategy import _native_step
 from particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc import (
     _get_binned_kernel_data_from_particle_data,
@@ -961,3 +963,102 @@ def test_native_subnormal_rejects_before_draws(monkeypatch, mode, volume):
         )
     _unchanged(particle, before)
     assert strategy.random_generator.bit_generator.state == rng
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("exponent", [-1074, -200])
+@pytest.mark.parametrize("excess", [False, True])
+def test_native_weighted_trial_ceiling(monkeypatch, mode, exponent, excess):
+    """Rounding dt*w can move an exact cap up or a true excess down."""
+    unit = 2.0**-52
+    duration = 5 * 2.0**exponent
+    weight = 1 + (2 if excess else 3) * unit
+    volume = (1.25 + 2 * unit if excess else weight) * 2.0**-200
+    rate = (1.25 if excess else 1.0) * 2.0 ** (-198 - exponent)
+    intensity = (
+        Fraction(rate)
+        * Fraction(duration)
+        * Fraction(weight)
+        / Fraction(volume)
+    )
+    particle, strategy = _constant_binned_step(
+        monkeypatch, rate, weight, volume
+    )
+    before = _state(particle)
+    rng = strategy.random_generator.bit_generator.state
+    if excess:
+        assert intensity == 20 + Fraction(5, 2814749767106561)
+        with pytest.raises(ValueError, match="smaller timestep"):
+            strategy.step(
+                particle, 298.15, 101325.0, duration, algorithm_mode=mode
+            )
+        _unchanged(particle, before)
+        assert strategy.random_generator.bit_generator.state == rng
+        return
+
+    assert intensity == 20
+    # The same unit-probability trials at exactly representable dt and w
+    # independently check the number and order of draws.
+    control, reference = _constant_binned_step(monkeypatch, 20.0, 1.0, 1.0)
+    reference.step(control, 298.15, 101325.0, 1.0, algorithm_mode=mode)
+    strategy.step(particle, 298.15, 101325.0, duration, algorithm_mode=mode)
+    npt.assert_array_equal(particle.population, control.population * weight)
+    assert particle.population.sum() == weight
+    assert (
+        strategy.random_generator.bit_generator.state
+        == reference.random_generator.bit_generator.state
+    )
+
+
+@pytest.mark.skipif(
+    np.finfo(np.longdouble).maxexp <= np.finfo(float).maxexp,
+    reason="longdouble has no wider exponent range",
+)
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_binned_combination_checks_children_before_sum(
+    monkeypatch, mode, reverse
+):
+    """A float64 accumulator must not erase an unsupported positive rate."""
+    rate = np.ldexp(np.longdouble(1), -1200)
+    particle, tiny = _constant_binned_step(
+        monkeypatch, rate, 1.0, 2.0**-200, law=True
+    )
+    zero = _strategy("shear", "particle_resolved")
+    zero.turbulent_dissipation = 0.0
+    strategy = CombineCoagulationStrategy(
+        [tiny, zero] if reverse else [zero, tiny]
+    )
+    strategy.use_direct_kernel = False
+    before = _state(particle)
+    rng = strategy.random_generator.bit_generator.state
+    with pytest.raises(ValueError, match="float64"):
+        strategy.step(
+            particle, 298.15, 101325.0, 2.0**1000, algorithm_mode=mode
+        )
+    _unchanged(particle, before)
+    assert strategy.random_generator.bit_generator.state == rng
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("at_tiny", [False, True])
+def test_native_weighted_volume_headroom(monkeypatch, mode, at_tiny):
+    """The rounded acceptance duration needs at most one bit of scaling."""
+    unit = 2.0**-52
+    if at_tiny:
+        duration = (1 + unit) * 2.0**-1022
+        weight = 1 - unit
+        volume = 2.0**972
+    else:
+        duration = (1 + unit) * 2.0**-500
+        weight = (1 + unit) * 2.0**-523
+        volume = 2.0**971
+    particle, strategy = _constant_binned_step(
+        monkeypatch, 2.0**1023, weight, volume
+    )
+    before = _state(particle)
+    rng = strategy.random_generator.bit_generator.state
+    strategy.step(particle, 298.15, 101325.0, duration, algorithm_mode=mode)
+    # A positive intensity far below one still requires a proposal.
+    _unchanged(particle, before)
+    assert strategy.random_generator.bit_generator.state != rng

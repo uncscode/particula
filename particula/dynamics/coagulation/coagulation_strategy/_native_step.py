@@ -30,6 +30,7 @@ from particula.particles._population import slot_density, write_binned_density
 from particula.particles.particle_data import ParticleData
 
 from ._native_validation import (
+    _binned_masses,
     _sum_observer,
     _supports_algorithm_mode,
     _thermal_mechanisms,
@@ -525,21 +526,26 @@ def _density_step(
 
 def _binned_time_volume(
     time_step: float, weight: float, volume: float, scaled_time: float
-) -> tuple[float, float]:
-    """Preserve the ratio of weighted seconds to m³ near underflow."""
+) -> tuple[float | Fraction, float]:
+    """Preserve the exact ratio of weighted seconds to m³ for scheduling."""
     if not particle_resolved_method._valid_binned_control(time_step):
         raise ValueError("time_step outside float64 range")
-    if scaled_time > np.finfo(float).tiny:
+    if weight == 1:
         return scaled_time, volume
 
-    # A subnormal product can round to zero or lose a large fraction of
-    # the intensity. Shift both selector inputs by the same power of two
-    # so the product's lowest bit fits in float64. Keep physical V intact.
+    # Even a normal product can round across an integer trial boundary.
+    # Retain both factors' bits until the budget has taken its ceiling.
     product = Fraction(float(time_step)) * Fraction(weight)
-    # The smallest float64 is 2**-1074, with a 1075-bit denominator.
-    shift = max(0, product.denominator.bit_length() - 1075)
+    if scaled_time >= np.finfo(float).tiny:
+        return product, volume
+
+    # Float64 acceptance needs at most the leading 53 bits. Bring the
+    # lowest of those up to 2**-1074 (a 1075-bit denominator), without
+    # spending volume headroom on bits that would round away anyway.
+    extra_bits = max(0, product.numerator.bit_length() - 53)
+    shift = max(0, product.denominator.bit_length() - 1075 - extra_bits)
     try:
-        return float(product * (1 << shift)), math.ldexp(volume, shift)
+        return product * (1 << shift), math.ldexp(volume, shift)
     except OverflowError as exc:
         raise ValueError("weighted time_step outside float64 range") from exc
 
@@ -652,20 +658,24 @@ def step_native(  # noqa: C901
         _merge(particle, active, pairs, extension_fields)
         return particle
     binned = binned_kernel_data(material, edges)
-    kernel = validate_rate_kernel(
-        binned,
-        _call_strategy_kernel(
-            strategy,
-            binned,
-            temperature,
-            pressure,
-            algorithm_mode=mode,
-        ),
-    )
-    radii = binned.radii[0]
     direct = _direct_kernel(
         strategy, material, temperature, pressure, algorithm_mode=mode
     )
+    token = _binned_masses.set(binned.masses if direct is None else None)
+    try:
+        kernel = validate_rate_kernel(
+            binned,
+            _call_strategy_kernel(
+                strategy,
+                binned,
+                temperature,
+                pressure,
+                algorithm_mode=mode,
+            ),
+        )
+    finally:
+        _binned_masses.reset(token)
+    radii = binned.radii[0]
     active_radii = material.radii[0]
     if direct is None:
         # Rows are already in occupied-bin order. Rounded means can tie
@@ -684,9 +694,10 @@ def step_native(  # noqa: C901
         raise ValueError("binned kernel radii must be strictly increasing")
     if time_step == 0:
         return particle
+    selector_time: float | Fraction = scaled_time
     selector_volume = float(particle.volume[0])
     if direct is None:
-        scaled_time, selector_volume = _binned_time_volume(
+        selector_time, selector_volume = _binned_time_volume(
             time_step, float(weights[0]), selector_volume, scaled_time
         )
     pairs = step_fn(
@@ -694,7 +705,7 @@ def step_native(  # noqa: C901
         kernel=kernel,
         kernel_radius=radii,
         volume=selector_volume,
-        time_step=scaled_time,
+        time_step=selector_time,
         random_generator=strategy.random_generator,
         kernel_index_func=direct,
         **mode_kwargs,
