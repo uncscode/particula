@@ -258,12 +258,12 @@ def _first_opening(x, velocity, walls, now, finish, origin):
     # Keep the exact time through comparison with other arrivals. Round
     # the contact point only after selecting the time, axis and destination.
     epoch, initial = origin
-    elapsed = Fraction(float(now)) - Fraction(float(epoch))
+    current = Fraction(float(now))
     drift = tuple(map(Fraction, velocity))
     # A perpendicular retain fixes a new coordinate on its wall but does
     # not restart the other components at rounded intermediate positions.
     start = tuple(
-        Fraction(initial[a]) + drift[a] * elapsed
+        Fraction(initial[a]) + drift[a] * (current - Fraction(epoch[a]))
         if drift[a]
         else Fraction(x[a])
         for a in range(3)
@@ -285,7 +285,7 @@ def _first_opening(x, velocity, walls, now, finish, origin):
     if first is None:
         return None
     time, axis, dst = first
-    arrival = Fraction(float(now)) + time
+    arrival = current + time
     # A finite subnormal speed can give a travel time larger than float64.
     if arrival > np.finfo(float).max or float(arrival) > finish:
         return None
@@ -317,6 +317,31 @@ def _plan_slides(
     return contacts
 
 
+def _reservation_batches(ordinary, bounds):
+    """Split a Warp batch only where a slot transfer is impossible."""
+    # Both shared and periodic faces need positive overlap along *both*
+    # tangents. A gap in either projection separates independent batches.
+    # Sweeping sorted intervals keeps chains together without predicting
+    # their destinations or searching all pairs of particles.
+    for axis, group in ordinary.items():
+        batches = [group]
+        for tangent in range(3):
+            if axis == tangent:
+                continue
+            previous, batches = batches, []
+            for batch in previous:
+                right = -np.inf
+                for hit in sorted(
+                    batch, key=lambda h: bounds[h[1], 0, tangent]
+                ):
+                    lo, hi = bounds[hit[1], :, tangent]
+                    if lo >= right:
+                        batches.append([])
+                    batches[-1].append(hit)
+                    right = max(right, hi)
+        yield from batches
+
+
 def _merge_arrivals(
     contacts, hits, next_time, tol, keys, live, origins, bounds, v
 ):
@@ -327,28 +352,44 @@ def _merge_arrivals(
         # Subtracting coordinates before dividing can round a simultaneous
         # exit past the slide. Recheck from the start of each unchanged
         # flight, including across intermediate events for other particles.
-        # Only a slider's own corner and a same-axis departure from its
-        # receiving cell compete with this entry. Ignore later plans.
-        near = [c for c in contacts if abs(float(c[0]) - next_time) <= tol]
-        sliders = {i for _, i, _, _ in near}
-        exits = {(dst, axis) for _, _, axis, dst in near}
-        ordinary = []
+        # Protect each receiving cell, including when a different slide
+        # happens to be the next event on the global clock.
+        sliders = {i for _, i, _, _ in contacts}
+        entries = {}
+        # Capacity belongs to the cell, regardless of the exit axis.
+        for time, _, _, dst in contacts:
+            entries[dst] = min(time, entries.get(dst, time))
+        ordinary = {}
+        latest = -np.inf
         for i, axis in hits:
             key = keys[i]
             start, x = origins[key]
             speed = v[i, axis]
             face = bounds[i, int(speed > 0), axis]
             distance = Fraction(face) - Fraction(x[axis])
-            arrival = Fraction(float(start)) + distance / Fraction(speed)
-            if i in sliders or (live[key].cell, axis) in exits:
+            arrival = Fraction(start[axis]) + distance / Fraction(speed)
+            latest = max(latest, arrival)
+            entry = entries.get(live[key].cell, np.inf)
+            # A later departure cannot free a slot for this slide, even
+            # when a different hit would pull it into an earlier batch.
+            if i in sliders or (arrival > first and arrival >= entry):
                 candidates.append((arrival, i, axis))
             else:
-                ordinary.append((arrival, i, axis))
-        # Preserve the original Warp batch for unrelated face arrivals.
-        # A nearby slide cannot split a simultaneous capacity exchange.
-        if ordinary:
-            batch = min(ordinary)[0]
-            candidates.extend((batch, i, axis) for _, i, axis in ordinary)
+                ordinary.setdefault(axis, []).append((arrival, i, axis))
+        # No part of the original batch competes with a strictly later
+        # slide. Preserve Warp's timestamp and reservation exactly.
+        if latest < first and next_time < float(first):
+            return next_time, hits
+        for batch in _reservation_batches(ordinary, bounds):
+            when = min(batch)[0]
+            # Preserve the exact tie even if a downstream slot opens a
+            # few ulps before the departure that admits the slider.
+            if any(
+                time == first == entries.get(live[keys[i]].cell)
+                for time, i, _ in batch
+            ):
+                when = first
+            candidates.extend((when, i, axis) for _, i, axis in batch)
         first = min(candidates)[0]
     elif hits and next_time < first:
         return next_time, hits
@@ -396,7 +437,7 @@ def _advance_to_face(
     arrivals_host = times.numpy()
     if contacts:
         elapsed = np.array([now - origins[k][0] for k in keys])
-        arrivals_host = np.maximum(0, arrivals_host - elapsed[:, None])
+        arrivals_host = np.maximum(0, arrivals_host - elapsed)
     first = float(arrivals_host.min())
     remaining = finish - now
     tol = 16 * np.spacing(max(abs(now), abs(finish), 1.0))
@@ -448,7 +489,16 @@ def _face_rule(cluster, cell, a, sign, x, boxes, policies, opening=None):
 
 
 def _update_wall_contacts(
-    blocked, record, dst, relative, position, cluster, boxes, policies
+    blocked,
+    record,
+    dst,
+    relative,
+    position,
+    cluster,
+    boxes,
+    policies,
+    origin,
+    now,
 ):
     """Keep a sliding contact where the destination continues its wall."""
     for axis in range(3):
@@ -465,6 +515,12 @@ def _update_wall_contacts(
             if rule == "retain":
                 continue
         del blocked[key]
+        # Motion along this axis resumes at release. Preserve the original
+        # flight of every component that continued through the contact.
+        if origin is not None:
+            epoch, initial = origin
+            epoch[axis] = now
+            initial[axis] = position[axis]
 
 
 def _cross_faces(
@@ -525,7 +581,7 @@ def _cross_faces(
             if kind == "retain":
                 blocked[k, a] = sign
             else:
-                origins[k] = now, positions[k].copy()
+                origins[k] = np.full(3, now, dtype=float), positions[k].copy()
             relative = _relative_velocity(velocity[dst], mesh, speed[k])
             if sign * relative[a] < 0:
                 raise ValueError(
@@ -540,6 +596,8 @@ def _cross_faces(
                 cluster,
                 boxes,
                 policies,
+                origins.get(k),
+                now,
             )
     return occupancy
 
@@ -702,7 +760,9 @@ def advance_motion(
     blocked = _retained_contacts(state.retained, live, velocity, mesh, speed)
     patches = _wall_patches(cluster, boxes)
     openings = {}
-    origins = {k: (now, x) for k, x in positions.items()}
+    origins = {
+        k: (np.full(3, now, dtype=float), x) for k, x in positions.items()
+    }
     # Accepted right-endpoint crossings update cell membership before restart.
     while live:
         keys = sorted(live)

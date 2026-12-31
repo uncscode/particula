@@ -225,19 +225,37 @@
         "walls.append": {"status": "reviewed", "reason": "Collect the patches for the current wall."}
       }
     },
+    "_reservation_batches": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Keep possible transfers within one ordinary capacity transaction when comparing against a slide."}
+      ],
+      "calls": {
+        "batches.append": {"status": "reviewed", "reason": "Start an independent batch at a gap in the tangential projection."},
+        "batches[-1].append": {"status": "reviewed", "reason": "Keep arrivals linked by overlapping intervals together."},
+        "max": {"status": "reviewed", "reason": "Extend the running interval through the farthest upper bound."},
+        "ordinary.items": {"status": "reviewed", "reason": "Process reservations on each axis separately."},
+        "range": {"status": "reviewed", "reason": "Select the two tangential coordinates."},
+        "sorted": {"status": "reviewed", "reason": "Sweep intervals by increasing lower coordinate."}
+      }
+    },
     "_merge_arrivals": {
       "decisions": [
         {"branch": "event handling", "status": "unresolved", "reason": "Compare competing opening and outer face arrivals before reserving cell capacity."}
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Compare flight times using exact ratios of the binary inputs."},
+        "_reservation_batches": {"status": "reviewed", "reason": "Preserve same-axis capacity exchanges across shared or periodic patches."},
         "abs": {"status": "reviewed", "reason": "Identify arrivals within the existing rounding window."},
+        "any": {"status": "reviewed", "reason": "Identify a departure that coincides with a slide into its cell."},
         "candidates.append": {"status": "reviewed", "reason": "Include the recomputed outer face arrival."},
         "candidates.extend": {"status": "reviewed", "reason": "Preserve the ordinary arrival batch outside competing slide events."},
+        "entries.get": {"status": "reviewed", "reason": "Compare departures on all axes against the first slide into each receiving cell."},
         "float": {"status": "reviewed", "reason": "Convert between device times and exact comparison inputs."},
         "int": {"status": "reviewed", "reason": "Select the outward face."},
+        "max": {"status": "reviewed", "reason": "Check whether the entire batch precedes the slide."},
         "min": {"status": "reviewed", "reason": "Find the earliest candidate."},
-        "ordinary.append": {"status": "reviewed", "reason": "Group outer face arrivals unrelated to a nearby slide."},
+        "ordinary.setdefault": {"status": "reviewed", "reason": "Collect ordinary arrivals by axis."},
+        "ordinary.setdefault(axis, []).append": {"status": "reviewed", "reason": "Add a face arrival to its axis batch."},
         "sorted": {"status": "reviewed", "reason": "Restore stable particle and axis order for simultaneous events."}
       }
     },
@@ -254,7 +272,7 @@
         "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "np.argwhere": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.argwhere(arrivals_host <= first + tol).tolist": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
-        "np.array": {"status": "reviewed", "reason": "Collect time elapsed since each flight began."},
+        "np.array": {"status": "reviewed", "reason": "Collect time elapsed since each axis began moving."},
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.maximum": {"status": "reviewed", "reason": "Clamp remaining travel times to zero at an arrival."},
         "np.spacing": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
@@ -305,8 +323,10 @@
         "int": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "next_occupancy.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.full": {"status": "reviewed", "reason": "Start all three axes at the cell transfer time."},
         "occupancy.copy": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "openings.pop": {"status": "reviewed", "reason": "Invalidate the schedule only for the particle undergoing a crossing."},
+        "origins.get": {"status": "reviewed", "reason": "Reset the start of an axis released from a retained contact."},
         "pending.append": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "positions[k].copy": {"status": "reviewed", "reason": "Save the mesh-relative start of the next straight flight."},
         "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
@@ -403,6 +423,7 @@
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.isfinite([state.time, duration, temperature, pressure]).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.full": {"status": "reviewed", "reason": "Initialize each axis at the checkpoint time."},
         "positions.items": {"status": "reviewed", "reason": "Initialize each flight from its checkpoint position."},
         "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
         "sorted": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
