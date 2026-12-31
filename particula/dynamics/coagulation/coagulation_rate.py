@@ -141,8 +141,9 @@ def get_coagulation_gain_rate_discrete(
         Approximate births per bin [m⁻³ s⁻¹], shape (n,).
 
     Raises:
-        ValueError: If fewer than four radius nodes are supplied or the
-            integrated births exceed the total discrete parent loss.
+        ValueError: If fewer than four radius nodes are supplied, the
+            number balance overflows, or integrated births exceed the
+            total discrete parent loss.
 
     Examples:
         ```py
@@ -189,19 +190,46 @@ def get_coagulation_gain_rate_discrete(
     concentration_pdf = concentration / widths
 
     gain = _gain_per_radius(radius, concentration_pdf, kernel) * widths
+    _check_discrete_number_balance(gain, concentration, kernel)
+    return gain
+
+
+def _check_discrete_number_balance(
+    gain: NDArray[np.float64],
+    concentration: NDArray[np.float64],
+    kernel: NDArray[np.float64],
+) -> None:
+    """Reject births above the ordered pair sum in m⁻³ s⁻¹."""
     # A steep jump across closely spaced nodes can make the cubic spline
     # overshoot. Each collision removes two parents and produces at most
     # one birth. Allow quadrature error, but never a net number source.
+    if np.any(np.isnan(gain)):
+        # Preserve the helper's nonfinite spline result for invalid inputs.
+        return
     number = np.broadcast_to(
-        np.asarray(concentration, dtype=np.float64), widths.shape
+        np.ravel(np.asarray(concentration, dtype=np.float64)), gain.shape
     )
-    if gain.sum() > number @ kernel @ number:
+    weights = np.broadcast_to(kernel, (number.size, number.size))
+    # Match reference loss order. K_ij * N_i can overflow even when N_j
+    # is zero. Form N_i * N_j first, keeping only a batch of rows in memory.
+    batch_size = 32
+    loss = 0.0
+    try:
+        with np.errstate(over="raise", invalid="raise"):
+            for start in range(0, number.size, batch_size):
+                rows = slice(start, start + batch_size)
+                pairs = number[rows, None] * number
+                pairs *= np.asarray(weights[rows], dtype=np.float64)
+                loss += pairs.sum()
+            births = gain.sum()
+    except FloatingPointError as exc:
+        raise ValueError("Discrete number balance must be finite.") from exc
+    if births > loss:
         raise ValueError(
             "Discrete coagulation gain exceeds total loss and would "
             "increase particle number. Check the radius grid for "
             "compressed intervals and resolve sharp population changes."
         )
-    return gain
 
 
 def _gain_per_radius(
