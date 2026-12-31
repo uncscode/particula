@@ -41,14 +41,32 @@
         "F": {"status": "reviewed", "reason": "Preserve the kernel scalar type."}
       }
     },
-    "transport": {
+    "_gather": {
       "decisions": [
         {"branch": "field gather", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Subtract each outgoing carrier fraction from unity, gather neighbor or inlet values and update import/export ledgers. The volume argument can contain dry kg."}
       ],
       "calls": {
         "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
-        "_face_amount": {"status": "reviewed", "reason": "Compute internal gains and exports from donor fractions."},
-        "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "_face_amount": {"status": "reviewed", "reason": "Compute internal gains, exports and imports using the substep divisor."},
+        "range": {"status": "reviewed", "reason": "Iterate through ordered elements."}
+      }
+    },
+    "transport": {
+      "decisions": [
+        {"branch": "precomputed substep", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Gather face amounts supplied for a single substep."}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Pass a unit divisor."},
+        "_gather": {"status": "reviewed", "reason": "Launch the shared face calculation."},
+        "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
+      }
+    },
+    "transport_interval": {
+      "decisions": [
+        {"branch": "interval transfer", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Divide the donor fraction among substeps when the carrier transfer alone would lose precision."}
+      ],
+      "calls": {
+        "_gather": {"status": "reviewed", "reason": "Use the same face calculation with a substep divisor."},
         "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
       }
     },

@@ -19,10 +19,10 @@ from particula.coupling.flow_replay import (
 from particula.dynamics.parcel_motion import Particle
 
 
-def _face_amount(transfer, measure, inventory):
+def _face_amount(transfer, measure, inventory, steps):
     """Move a donor fraction of each lane, using m³ or kg of dry air."""
     with np.errstate(under="ignore"):
-        fraction = transfer / measure
+        fraction = transfer / measure / steps
     small = (transfer > 0) & (fraction < np.finfo(float).tiny)
     if not np.any(small):
         return fraction[:, None] * inventory
@@ -34,7 +34,12 @@ def _face_amount(transfer, measure, inventory):
     scaled = (transfer[small] * scale) / (measure[small] / scale)
     fraction[small] = 0
     amount = fraction[:, None] * inventory
-    amount[small] = scaled[:, None] * (inventory[small] / scale) / scale
+    # A subnormal fraction of a tiny inventory can itself round to zero
+    # (for instance, reverse mixing on the next substep).
+    with np.errstate(under="ignore"):
+        amount[small] = (
+            scaled[:, None] * (inventory[small] / scale) / steps / scale
+        )
     return amount
 
 
@@ -413,8 +418,19 @@ class GridRun:
             # Zero exchange is the identity, including subnormal inventories.
             selected("coupling.grid.exchange")
         else:
-            outgoing = outgoing / sub
-            incoming = incoming / sub
+            # Keep interval totals when dividing a face by the substep
+            # count would lose significant bits. Otherwise reuse the usual
+            # precomputed transfers and their original rounding order.
+            steps = 1
+            if sub > 1:
+                limit = sub * np.finfo(float).tiny
+                if np.any((outgoing > 0) & (outgoing < limit)) or np.any(
+                    (incoming > 0) & (incoming < limit)
+                ):
+                    steps = sub
+                else:
+                    outgoing = outgoing / sub
+                    incoming = incoming / sub
             measure = self.volume if dry_mass is None else dry_mass
             if self.gpu:
                 if dry_mass is not None:
@@ -422,7 +438,7 @@ class GridRun:
                 outgoing = self._device_array(outgoing)
                 incoming = self._device_array(incoming)
             for _ in range(sub):
-                self._transport(outgoing, incoming, measure)
+                self._transport(outgoing, incoming, measure, steps)
         if self.uptake:
             self._apply_uptake(dt)
 
@@ -575,30 +591,30 @@ class GridRun:
             self.imports += imp
             self.exports += exp
 
-    def _transport(self, outgoing, incoming, measure):
+    def _transport(self, outgoing, incoming, measure, steps):
         # Provisional until the entire interval, including sync, succeeds.
         selected("coupling.grid.exchange")
         if self.gpu:
-            wp.launch(
-                kernels.transport,
-                self.state.shape,
-                [
-                    self.neighbor,
-                    incoming,
-                    outgoing,
-                    measure,
-                    self.inlet,
-                    self.state,
-                    self.scratch,
-                    self.imports,
-                    self.exports,
-                ],
-                device=self.device,
-            )
+            inputs = [
+                self.neighbor,
+                incoming,
+                outgoing,
+                measure,
+                self.inlet,
+                self.state,
+                self.scratch,
+                self.imports,
+                self.exports,
+            ]
+            kernel = kernels.transport
+            if steps > 1:
+                kernel = kernels.transport_interval
+                inputs.append(float(steps))
+            wp.launch(kernel, self.state.shape, inputs, device=self.device)
             self.state, self.scratch = self.scratch, self.state
             return
         with np.errstate(under="ignore"):
-            retained = 1 - outgoing.sum(axis=1) / measure
+            retained = 1 - outgoing.sum(axis=1) / measure / steps
         new = self.state * retained[:, None]
         for side in range(6):
             nb = self.neighbor[:, side]
@@ -606,18 +622,28 @@ class GridRun:
             if np.any(valid):
                 donors = nb[valid]
                 new[valid] += _face_amount(
-                    incoming[valid, side], measure[donors], self.state[donors]
+                    incoming[valid, side],
+                    measure[donors],
+                    self.state[donors],
+                    steps,
                 )
             external = nb < 0
             if not np.any(external):
                 continue
-            added = incoming[external, side, None] * self.inlet[external, side]
+            inflow = incoming[external, side]
+            inlet = self.inlet[external, side]
+            added = (
+                inflow[:, None] * inlet
+                if steps == 1
+                else _face_amount(inflow, np.ones_like(inflow), inlet, steps)
+            )
             new[external] += added
             self.imports[external] += added
             self.exports[external] += _face_amount(
                 outgoing[external, side],
                 measure[external],
                 self.state[external],
+                steps,
             )
         self.state = new
 

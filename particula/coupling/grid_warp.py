@@ -41,15 +41,53 @@ _FACE_SCALE = wp.constant(wp.float64(2.0**540))
 
 
 @wp.func
-def _face_amount(transfer: F, measure: F, inventory: F):
+def _face_amount(transfer: F, measure: F, inventory: F, steps: F):
     """Apply the same scaled small-fraction calculation as NumPy."""
     if transfer == F(0.0):
         return F(0.0)
-    fraction = transfer / measure
+    fraction = transfer / measure / steps
     if fraction < _MIN_NORMAL:
         scaled = (transfer * _FACE_SCALE) / (measure / _FACE_SCALE)
-        return scaled * (inventory / _FACE_SCALE) / _FACE_SCALE
+        return scaled * (inventory / _FACE_SCALE) / steps / _FACE_SCALE
     return fraction * inventory
+
+
+@wp.func
+def _gather(
+    i: int,
+    j: int,
+    nb: IntMatrix,
+    incoming: FloatMatrix,
+    outgoing: FloatMatrix,
+    volume: FloatVector,
+    inlet: FloatTensor,
+    old: FloatMatrix,
+    updated: FloatMatrix,
+    imports: FloatMatrix,
+    exports: FloatMatrix,
+    steps: F,
+):
+    """Gather one conservative substep per cell and inventory lane."""
+    retain = F(1.0)
+    gain = F(0.0)
+    for side in range(6):
+        neighbor = nb[i, side]
+        frac = outgoing[i, side] / volume[i] / steps
+        retain -= frac
+        if neighbor >= 0:
+            gain += _face_amount(
+                incoming[i, side], volume[neighbor], old[neighbor, j], steps
+            )
+        else:
+            added = _face_amount(
+                incoming[i, side], F(1.0), inlet[i, side, j], steps
+            )
+            gain += added
+            imports[i, j] += added
+            exports[i, j] += _face_amount(
+                outgoing[i, side], volume[i], old[i, j], steps
+            )
+    updated[i, j] = old[i, j] * retain + gain
 
 
 @wp.kernel
@@ -64,26 +102,53 @@ def transport(
     imports: FloatMatrix,
     exports: FloatMatrix,
 ):
-    """Gather one conservative substep per cell and inventory lane."""
+    """Gather face transfers already expressed per substep."""
     i, j = wp.tid()  # type: ignore[misc]  # two-dimensional launch
-    retain = F(1.0)
-    gain = F(0.0)
-    for side in range(6):
-        neighbor = nb[i, side]
-        frac = outgoing[i, side] / volume[i]
-        retain -= frac
-        if neighbor >= 0:
-            gain += _face_amount(
-                incoming[i, side], volume[neighbor], old[neighbor, j]
-            )
-        else:
-            added = incoming[i, side] * inlet[i, side, j]
-            gain += added
-            imports[i, j] += added
-            exports[i, j] += _face_amount(
-                outgoing[i, side], volume[i], old[i, j]
-            )
-    updated[i, j] = old[i, j] * retain + gain
+    _gather(
+        i,
+        j,
+        nb,
+        incoming,
+        outgoing,
+        volume,
+        inlet,
+        old,
+        updated,
+        imports,
+        exports,
+        F(1.0),
+    )
+
+
+@wp.kernel
+def transport_interval(
+    nb: IntMatrix,
+    incoming: FloatMatrix,
+    outgoing: FloatMatrix,
+    volume: FloatVector,
+    inlet: FloatTensor,
+    old: FloatMatrix,
+    updated: FloatMatrix,
+    imports: FloatMatrix,
+    exports: FloatMatrix,
+    steps: F,
+):
+    """Gather one equal share of the supplied interval's face transfers."""
+    i, j = wp.tid()  # type: ignore[misc]  # two-dimensional launch
+    _gather(
+        i,
+        j,
+        nb,
+        incoming,
+        outgoing,
+        volume,
+        inlet,
+        old,
+        updated,
+        imports,
+        exports,
+        steps,
+    )
 
 
 @wp.kernel

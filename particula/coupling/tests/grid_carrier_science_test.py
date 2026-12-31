@@ -217,6 +217,51 @@ def test_volume_exchange_precedes_uptake_over_the_full_interval(device):
     )
 
 
+@pytest.mark.parametrize("units", [1, 3])
+@pytest.mark.parametrize("normal_mass", [False, True])
+def test_substeps_preserve_interval_mixing(device, units, normal_mass):
+    """Two half steps must keep the original flux even for odd subnormals."""
+    grid = FlowGrid((4, 1, 1), ((0, 4), (0, 1), (0, 1)), ("closed",) * 6)
+    tiny = np.finfo(float).smallest_subnormal
+    mass = units * (1.0 if normal_mass else tiny)
+    frame = replace(_still_interval(grid), dry_air_mass=np.full(4, mass))
+    frame.mixing[0, 1] = frame.mixing[1, 0] = units * tiny
+    # An independent pair ensures two steps even for normal carrier mass.
+    frame.mixing[2, 1] = frame.mixing[3, 0] = mass
+    layout = InventoryLayout(("gas",), ("fine",), ("seed",))
+    initial = np.zeros((4, 3))
+    initial[0] = [4, 2, 2]
+    run = GridRun(
+        GridReplay(grid, [frame], "mixing"), layout, initial, device=device
+    )
+    with np.errstate(under="raise"):
+        run.advance()
+    state = run.snapshot()["state"]
+    moved = initial[0] * (tiny if normal_mass else 0.5)
+    np.testing.assert_array_equal(state[1], moved)
+    np.testing.assert_array_equal(state[0], initial[0] - moved)
+    np.testing.assert_array_equal(state.sum(axis=0), initial[0])
+
+
+def test_substeps_preserve_boundary_ledgers(device):
+    """Each step imports one subnormal unit and exports one kg per tracer."""
+    grid = _two_cells(open_ends=True)
+    tiny = np.finfo(float).smallest_subnormal
+    frame = replace(_still_interval(grid), dry_air_mass=np.full(2, tiny))
+    frame.transfer[:, :2] = [-tiny, tiny]
+    run = GridRun(
+        GridReplay(grid, [frame], "through flow"),
+        GASES,
+        np.full((2, 2), 2.0),
+        inlet_mixing_ratio=[2.0, 2.0],
+        device=device,
+    )
+    run.advance()
+    result = run.snapshot()
+    np.testing.assert_array_equal(result["imports"][0], [2 * tiny, 2 * tiny])
+    np.testing.assert_array_equal(result["exports"][1], [2, 2])
+
+
 @pytest.mark.parametrize("dry_mass", [8.0, 2.0**1023])
 @pytest.mark.parametrize("units", [1, 12])
 def test_face_transfer_with_subnormal_fraction(device, dry_mass, units):
