@@ -176,6 +176,13 @@ bounds are `radius_cubed_relative_error`, `mean_radius_relative_error`,
 result in `planning_status` (`0` is success; nonzero values identify inventory,
 moment, diversity, or non-finite planning failures).
 
+Native CPU resampling sums the count-weighted masses of each species
+separately, with slots contiguous for pairwise summation. This reduces
+roundoff when a single slot represents most of the particles. The remap
+checks each species in kg per box with `rtol=1e-12` and `atol=1e-30`.
+Native nucleation uses the same particle sums before dividing by volume
+and checking the particle-plus-gas balance in kg/m³.
+
 For signed charge, native and Warp resampling compare the net change per box
 in elementary charges. A nonzero source net $Q$ keeps the limit
 $10^{-30} + 10^{-12}|Q|$. When the source is demonstrably neutral, rounding

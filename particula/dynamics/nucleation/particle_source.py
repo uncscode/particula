@@ -35,6 +35,7 @@ from particula.particles.exhaustion import (
     POLICY_SCALE_DEFERRED,
     ExhaustionControls,
     ExhaustionInputs,
+    _weighted_species_mass,
     apply_representative_volume_scaling,
     apply_resampling,
     plan_resampling,
@@ -920,23 +921,8 @@ def _request_counts(
 
 
 def _weighted_particle_mass(particles: ParticleData) -> NDArray[np.float64]:
-    """Calculate per-box, per-species concentration-weighted particle mass.
-
-    Args:
-        particles: Particle data with masses [kg/event] and concentrations
-            [#/m³].
-
-    Returns:
-        Particle mass concentration [kg/m³] with shape
-        ``(n_boxes, n_species)``.
-    """
-    return np.einsum(
-        "bn,bns->bs",
-        particles.population,
-        particles.masses,
-        dtype=np.float64,
-        optimize=True,
-    )
+    """Return population-weighted mass per box and species, in kg for counts."""
+    return _weighted_species_mass(particles.population, particles.masses)
 
 
 def commit_particle_source(  # noqa: C901, PLR0914, PLR0915

@@ -2,6 +2,8 @@
 
 # ruff: noqa: D100, D101, D102, D103
 
+from dataclasses import replace
+from math import fsum
 from types import SimpleNamespace
 
 import numpy as np
@@ -26,6 +28,7 @@ from particula.dynamics.particle_process import (
 )
 from particula.gas.environment_data import EnvironmentData
 from particula.gas.gas_data import GasData
+from particula.particles import create_resolved_particle_data
 from particula.particles.exhaustion import ExhaustionControls
 from particula.particles.particle_data import ParticleData
 from particula.runnable import RunnableABC
@@ -100,6 +103,69 @@ def _runnable(coefficient=1e-2):
 def _admitted_diagnostics():
     """Positive admission sentinel for orchestration-only tests."""
     return SimpleNamespace(gas_admitted_event_count=np.ones(1))
+
+
+@pytest.mark.parametrize("dominant", [0, -1])
+@pytest.mark.parametrize("width", [1, 3])
+@pytest.mark.parametrize("mass", [1e-18, 1e-21])
+def test_resampling_mass_balance_with_dominant_slot(dominant, width, mass):
+    """Empty species and slot order must not block one birth in a full box."""
+    counts = np.ones(65536)
+    counts[dominant] = 2e10
+    masses = np.zeros((counts.size, width))
+    masses[:, 0] = mass
+    particles = create_resolved_particle_data(
+        masses=masses,
+        density=np.full(width, 1000.0),
+        population=counts,
+        charge=np.zeros_like(counts),
+        volume=1.0,
+    )
+    gas_mass = 2**20 * 1e-24
+    gas = GasData(
+        ["x"],
+        np.array([AVOGADRO_NUMBER * 1e-24]),
+        np.array([[gas_mass]]),
+        np.array([True]),
+    )
+    aerosol = Aerosol(
+        particles=particles,
+        gas=gas,
+        environment=EnvironmentData([298.15], [101325.0], [[2.0]]),
+    )
+    source = NucleationSourceConfig(
+        strategy=ActivationNucleationStrategy(
+            coefficient=2.0**-20,
+            validity_domain=NucleationValidityDomain(
+                ClosedInterval(0.0, 1e30), ClosedInterval(200.0, 400.0)
+            ),
+            injection_composition=InjectionComposition((100,)),
+            formation_metadata=FormationMetadata(2e-9),
+        ),
+        precursor_index=0,
+        species_map=NucleationSpeciesMap(("x",), ((0, 0),)),
+    )
+    process = Nucleation(
+        source, replace(_commit_config(), maximum_slot_weight=1.0)
+    )
+    process.execute(aerosol, time_step=1.0)
+
+    # Check the tiny transfer separately from the much larger old inventory.
+    final = particles.population[0]
+    initial_count = 2e10 + 65535
+    assert fsum(final) == initial_count + 1
+    assert final[-1] == 1.0
+    npt.assert_allclose(particles.masses[0, -1, 0], 1e-22, rtol=1e-15, atol=0)
+    npt.assert_allclose(
+        gas_mass - gas.concentration[0, 0], 1e-22, rtol=1e-12, atol=0
+    )
+    total = np.array([fsum(final * column) for column in particles.masses[0].T])
+    total[0] += gas.concentration[0, 0] * particles.volume[0]
+    expected = np.zeros(width)
+    expected[0] = initial_count * mass + gas_mass
+    npt.assert_allclose(
+        total, expected, rtol=CONSERVATION_RTOL, atol=CONSERVATION_ATOL
+    )
 
 
 def test_public_surface_exports_only_supported_p5_types():
