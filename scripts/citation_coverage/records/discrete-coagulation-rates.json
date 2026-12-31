@@ -32,14 +32,23 @@
         "interp.ev": {"status": "reviewed", "reason": "Evaluate complementary parents within the represented radius range."},
         "interp.get_coeffs": {"status": "reviewed", "reason": "Inspect the fitted spline when the entire grid has zero gain support."},
         "np.all": {"status": "reviewed", "reason": "Require finite coefficients before returning all-zero gain on a narrow grid."},
-        "np.any": {"status": "reviewed", "reason": "Return zero gain if no product radius lies above the threshold."},
+        "np.any": {"status": "reviewed", "reason": "Skip mesh merging when every parent neighborhood is resolved by the uniform samples."},
         "np.cbrt": {"status": "reviewed", "reason": "Recover the other parent radius from the difference of cubed radii."},
+        "np.concatenate": {"status": "reviewed", "reason": "Combine uniform samples outside fine intervals with the original nodes inside them."},
+        "np.count_nonzero": {"status": "reviewed", "reason": "Count samples before the equal-parent limit to trim redundant padding."},
         "np.isfinite": {"status": "reviewed", "reason": "Detect a nonfinite fit when no product needs spline evaluation."},
-        "np.linspace": {"status": "reviewed", "reason": "Sample n smaller-parent radii per supported product from the first node through r/∛2."},
+        "np.linspace": {"status": "reviewed", "reason": "Start with n evenly spaced fractions of the smaller-parent interval."},
+        "np.max": {"status": "reviewed", "reason": "Retain enough columns for the longest mesh in this batch."},
         "np.maximum": {"status": "reviewed", "reason": "Clip negative interpolated collision densities to zero before applying the Jacobian."},
+        "np.minimum": {"status": "reviewed", "reason": "Find the narrower adjacent span and restrict input nodes to the supported interval."},
         "np.outer": {"status": "reviewed", "reason": "Construct ordered pair products from the input concentrations."},
-        "np.trapezoid": {"status": "reviewed", "reason": "Integrate along the smaller-parent axis with uniform panel width computed from the excess above threshold."},
-        "np.zeros_like": {"status": "reviewed", "reason": "Keep zero gain at and below the equal-parent threshold."}
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate the first supported product and the grid intervals containing uniform samples."},
+        "np.trapezoid": {"status": "reviewed", "reason": "Integrate with actual smaller-parent spacings in metres, including transitions to the input grid."},
+        "np.where": {"status": "reviewed", "reason": "Replace unused samples by the upper limit for zero-width padding."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Keep zero gain at and below the equal-parent threshold."},
+        "offsets.sort": {"status": "reviewed", "reason": "Order each merged mesh from the minimum to the equal-parent limit."},
+        "range": {"status": "reviewed", "reason": "Batch the supported product radii to limit temporary storage."},
+        "slice": {"status": "reviewed", "reason": "Select each batch of product nodes and its output rows."}
       }
     },
     "_record_rate": {

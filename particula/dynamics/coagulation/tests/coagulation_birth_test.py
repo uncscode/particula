@@ -88,3 +88,20 @@ def test_equal_minimum_parents_define_birth_threshold(kind):
         )
     np.testing.assert_array_equal(gain[:3], 0)
     assert gain[3] > 0
+
+
+def test_gain_weights_across_separate_fine_intervals():
+    """Integrate x² with known trapezoid errors across two tight clusters."""
+    product = 57 * 2 ** (1 / 3)
+    radius = np.array([1, 14, 16, 19, 30, 32, 35, product])
+    # With n(r) = r² and K = 1 the Jacobian cancels the partner density.
+    # The uniform samples at 17 and 33 each fall inside a cluster. Replace
+    # them by the original nodes, retaining the full outer interval [1, 57].
+    mesh = np.array([1, 9, 14, 16, 19, 25, 30, 32, 35, 41, 49, 57])
+    integral = (57**3 - 1) / 3 + np.sum(np.diff(mesh) ** 3) / 6
+    gain = coagulation_rate.get_coagulation_gain_rate_continuous(
+        radius, radius**2, np.ones((8, 8))
+    )
+    np.testing.assert_allclose(
+        gain[-1], product**2 * integral, rtol=1e-13, atol=0
+    )

@@ -33,7 +33,8 @@ python docs/studies/tutorials/coagulation-populations/brownian_recipe.py
 
 With the midpoint widths introduced after the 0.5.0 release, expect
 relative changes of about −7.01 × 10⁻⁵ in number density and
-−4.98 × 10⁻⁸ in particle mass density. The tutorial compares the full
+−5.03 × 10⁻⁸ in particle mass density. The saved tutorial reports
+−4.98 × 10⁻⁸ with the earlier uniform parent sampling. It compares the full
 0.25 and 0.50 m³ histories and removes its temporary files on exit.
 
 To keep one run, load the tutorial in the checkout and use a fresh
@@ -227,9 +228,9 @@ mode, geometric standard deviation 1.5, 10¹⁰ m⁻³ and material density
 
 | Log-spaced radii from 10 nm to 10 µm | Relative mass change at 10 s |
 | --- | --- |
-| 150 | −4.9754 × 10⁻⁸ |
-| 299 | −1.2342 × 10⁻⁸ |
-| 597 | −3.0691 × 10⁻⁹ |
+| 150 | −5.0337 × 10⁻⁸ |
+| 299 | −1.2493 × 10⁻⁸ |
+| 597 | −3.1133 × 10⁻⁹ |
 
 At 0.1 s per step, halving the log spacing reduced the error by about
 a factor of four each time. We use **5.1 × 10⁻⁸** as a regression bound
@@ -243,8 +244,8 @@ The ten-second bound does not carry over to denser, longer runs. For a
 second check, keep the same mode, spread, radius limits and air conditions.
 Start with 10¹² particles per m³ in 0.25 m³ and take 6,000 native Brownian
 steps of 0.1 s. With 40 log-spaced radii, number fell by 28.83% and mass
-fell by 0.371% over 600 s. Halving the log spacing to 79 radii reduced
-the mass loss to 0.0883%. Halving it again to 157 reduced it to 0.0217%.
+fell by 0.374% over 600 s. Halving the log spacing to 79 radii reduced
+the mass loss to 0.0890%. Halving it again to 157 reduced it to 0.0218%.
 
 An earlier 40-bin trial reported about 1.3% mass error with forward widths.
 Its full inputs were not recorded in this guide, so the second check is

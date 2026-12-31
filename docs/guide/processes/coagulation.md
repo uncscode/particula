@@ -319,6 +319,31 @@ With either method, products larger than the last node leave the grid.
 Their parents contribute to loss without a corresponding gain. Check number
 and material mass separately as you refine the grid and extend the upper limit.
 
+**Separated size modes.** A 5 nm particle merging with a 1.5 µm particle
+adds little volume to its partner, but the collision still removes one
+particle. Missing the birth removes nearly the whole large particle's mass.
+In 0.6.0, evenly spaced samples of the smaller parent could skip an entire
+mode on a log grid. Rerun affected discrete and radius-PDF simulations from
+their initial populations before interpreting a mass source or sink.
+
+For a smaller parent $x$, the partner radius is $y=(r^3-x^3)^{1/3}$.
+Changing variables from $y$ to $r$ gives the factor $r^2/y^2$ in the
+birth integral. Kernel symmetry lets us count each pair once by integrating
+only the smaller parent. The CPU calculation starts with as many equally
+spaced samples of $x$ as there are input nodes. If one step is wider than
+the two intervals around an input node combined, the calculation uses the
+original nodes across those intervals instead. It integrates by trapezoids
+with the actual spacings in metres. This preserves the local radius weights
+where the small mode would otherwise be missed.
+
+In the [two-mode regression](https://github.com/uncscode/particula/issues/2701),
+all initial products fit. At 100, 200, 400 and 600 nodes, both representations
+keep the initial number loss within 0.1% of $N^T K N/2$ and the one-second
+relative mass change below $3\times10^{-10}$. Here $N$ is number density
+per bin, or the PDF times the radius weights. These bounds apply to that
+example. Spline interpolation and product-grid integration still introduce
+error, especially for narrow peaks.
+
 For discrete gain, split each radius interval equally between its two
 nodes. An interior bin spans the arithmetic midpoints with its neighbors.
 Each endpoint gets half the adjacent interval, so the widths sum to the
@@ -337,7 +362,7 @@ especially when the first or last bin carries appreciable material.
 A peak confined to one bin can produce spurious mass gain, even in the
 interior. For example, put all 10¹² particles per m³ at the first of eight
 log-spaced radii from 10 to 100 nm. With a constant kernel of 10⁻¹⁵ m³/s, one
-10 s step adds about 5.6% to total particle volume even though every collision
+10 s step adds about 5.0% to total particle volume even though every collision
 product fits on the grid. The narrow endpoint cell amplifies interpolation
 error for this unresolved peak. Extend the grid and resolve the distribution
 before interpreting the result.
@@ -351,23 +376,24 @@ fraction.
 
 | Radius nodes | Volume change after one hour |
 | ---: | ---: |
-| 16 | −1.212% |
-| 32 | −1.783% |
-| 64 | −0.408% |
-| 128 | −0.0983% |
-| 256 | −0.0242% |
+| 16 | +0.975% |
+| 32 | −1.809% |
+| 64 | −0.413% |
+| 128 | −0.0994% |
+| 256 | −0.0245% |
 
-Why does the 16-node grid look better than the 32-node grid? Estimate how
+Why does volume increase at 16 nodes? Estimate how
 much volume would leave the grid along each simulated trajectory. Before
 each step, select pairs whose combined volume exceeds the largest node's
 volume. Multiply the kernel by both bin concentrations, the combined volume
 and the step duration. Sum over all ordered pairs in that selection,
 including same-bin pairs, and divide by two.
 
-Over the hour, that estimate reaches 21% of the initial volume on the
-16-node grid. Spurious volume gain masks much of the loss. At 32 nodes
-and above the estimate is below 0.00003%, and the volume error falls
-roughly fourfold with each doubling.
+Over the hour, that estimate reaches 46% of the initial volume on the
+16-node grid. Spurious gain more than offsets this loss. The coarse grid
+cannot resolve the spectrum reliably, even though the net volume change
+looks small. At 32 nodes and above the estimate is below 0.00003%, and
+the volume error falls roughly fourfold with each doubling.
 
 Gain/loss/net-rate APIs remain discrete/PDF operations. Native resolved kernel
 support does not introduce deterministic resolved rate APIs. The examples below
