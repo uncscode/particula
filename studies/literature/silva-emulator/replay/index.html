@@ -91,6 +91,13 @@ This checks the treatment fits and matching within speed. The later block suppli
 </tr>
 </tbody>
 </table>
+<p>To trace one missed loss in <code dir="auto">cases.csv</code>, select <code dir="auto">block = onset</code>, a dose rounded to 14.05 µg/m³, <code dir="auto">speed = 2.2</code>, <code dir="auto">center = 160</code> and <code dir="auto">weight = 0.25</code>.
+The treatment added 31.4 CCN per initial cm³ while <code dir="auto">reference</code> fell by 145.6 droplets per local cm³.
+That pair passes both tests for a large loss.</p>
+<p>Now compare each prediction with zero.
+The guided regression predicted a gain of 251.7 droplets/cm³ and would skip the case.
+The 65-class parcel predicted a loss of 233.2 droplets/cm³ and would request a detailed run.
+Use the 100 droplets/cm³ cutoff to classify the reference loss. Even a small predicted decrease triggers a detailed run.</p>
 <p>Within a dose and uptake setting, the calculation exchanged equal volumes of ammonium nitrate and organic material while holding the dry spectrum fixed.
 It filled available volume in order of log-distance to the priority diameter, then interpolated toward that allocation with the stated weight.
 The control contained added sulfate alone.
