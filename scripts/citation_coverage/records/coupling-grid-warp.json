@@ -43,6 +43,19 @@
         "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
       }
     },
+    "check_inventory": {
+      "decisions": [
+        {"branch": "device admission", "status": "no-independent-claim", "reason": "Report invalid fields, inconsistent occupancy or unrepresentable particle masses without performing exchange or uptake."}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
+        "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "wp.atomic_max": {"status": "reviewed", "reason": "Combine device failure codes."},
+        "wp.isfinite": {"status": "reviewed", "reason": "Test grid lanes, ledgers and particle mass totals for overflow or invalid values."},
+        "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
+      }
+    },
     "uptake": {
       "decisions": [
         {"branch": "occupied bin", "status": "pending", "scope": "coupling.grid.uptake", "reason": "Apply the supplied fraction only for positive number. Move equal kg from gas to the selected material. No source established for this splitting choice."}

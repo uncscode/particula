@@ -389,7 +389,7 @@ class GridRun:
         self._emit_binned()
         if host_data is not None:
             self._install_host(*host_data)
-        elif self.layout.bins and not (outgoing.any() or incoming.any()):
+        elif not (outgoing.any() or incoming.any()):
             # Zero exchange is the identity. An unused donor concentration
             # can overflow even when the extensive inventory is finite.
             selected("coupling.grid.exchange")
@@ -497,7 +497,11 @@ class GridRun:
                 self.state += increment
 
     def _apply_uptake(self, dt):
-        fraction = -np.expm1(-self.uptake.rate * dt)
+        # A positive overflow here gives exactly the saturated fraction.
+        # Keep overflow checks active for the inventory updates below.
+        with np.errstate(over="ignore"):
+            exposure = self.uptake.rate * dt
+        fraction = -np.expm1(-exposure)
         if self.gpu:
             wp.launch(
                 kernels.uptake,
@@ -572,7 +576,15 @@ class GridRun:
             )
             self.state, self.scratch = self.scratch, self.state
             return
-        c = self.state / measure[:, None]
+        # Only internal donors need a concentration. Boundary exports use
+        # the outgoing fraction directly, as in the Warp gather.
+        donors = np.any((self.neighbor >= 0) & (outgoing > 0), axis=1)
+        c = np.divide(
+            self.state,
+            measure[:, None],
+            out=np.zeros_like(self.state),
+            where=donors[:, None],
+        )
         new = self.state * (1 - outgoing.sum(axis=1) / measure)[:, None]
         for side in range(6):
             nb = self.neighbor[:, side]
@@ -582,9 +594,8 @@ class GridRun:
             added = incoming[external, side, None] * self.inlet[external, side]
             new[external] += added
             self.imports[external] += added
-            self.exports[external] += (
-                outgoing[external, side, None] * c[external]
-            )
+            fraction = outgoing[external, side] / measure[external]
+            self.exports[external] += fraction[:, None] * self.state[external]
         self.state = new
 
     def _require_consistent(self):
