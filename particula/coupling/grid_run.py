@@ -4,6 +4,7 @@ import hashlib
 import json
 from copy import copy
 from dataclasses import asdict, dataclass
+from fractions import Fraction
 
 import numpy as np
 import warp as wp
@@ -134,7 +135,10 @@ class GridRun:
         self.inlet_measure, inlet = self._prepare_inlet(
             inlet, inlet_mixing_ratio, layout, n
         )
-        self.inlet = inlet
+        self.inlet = inlet if self.gpu else inlet.copy()
+        # Retain the prescribed forcing for exceptional substep products
+        # without downloading the device table or expanding a broadcast.
+        self._inlet_forcing = self.inlet
         self.neighbor = self.grid.neighbors
         self.volume = self.grid.volume
         self.state = a.copy()
@@ -186,7 +190,9 @@ class GridRun:
             measure, values = "mass", ratio
         elif volume is not None:
             measure, values = "volume", volume
-        table = np.broadcast_to(values, (n, 6, layout.width)).copy()
+        table = np.broadcast_to(
+            np.array(values, copy=True), (n, 6, layout.width)
+        )
         layout.validate(table.reshape(n * 6, -1), n * 6)
         return measure, table
 
@@ -431,6 +437,9 @@ class GridRun:
                 else:
                     outgoing = outgoing / sub
                     incoming = incoming / sub
+            inlet = self.inlet
+            if steps > 1 and self.inlet_measure is not None:
+                inlet = self._substep_inlet(incoming, steps)
             measure = self.volume if dry_mass is None else dry_mass
             if self.gpu:
                 if dry_mass is not None:
@@ -438,9 +447,37 @@ class GridRun:
                 outgoing = self._device_array(outgoing)
                 incoming = self._device_array(incoming)
             for _ in range(sub):
-                self._transport(outgoing, incoming, measure, steps)
+                self._transport(outgoing, incoming, measure, steps, inlet)
         if self.uptake:
             self._apply_uptake(dt)
+
+    def _substep_inlet(self, incoming, steps):
+        """Prepare fixed exterior amounts for indivisible tiny transfers."""
+        small = (
+            (self.grid.neighbors < 0)
+            & (incoming > 0)
+            & (incoming < steps * np.finfo(float).tiny)
+        )
+        table = None
+        for cell, side in zip(*np.nonzero(small), strict=True):
+            share = Fraction(float(incoming[cell, side])) / steps
+            if share == float(share):
+                # The gather can multiply the exact share directly.
+                continue
+            if table is None:
+                table = np.array(self._inlet_forcing, dtype=float, copy=True)
+            # Round the exact product once. This private incoming array
+            # supplies only a multiplier on exterior faces. Use unit weight
+            # per step for the already computed amounts, leaving the
+            # original forcing, internal faces and retention untouched.
+            table[cell, side] = [
+                float(share * Fraction(float(value)))
+                for value in table[cell, side]
+            ]
+            incoming[cell, side] = steps
+        if table is None:
+            return self.inlet
+        return self._device_array(table) if self.gpu else table
 
     def _step_schedule(self, f, dt, cfl):
         """Bound the outgoing fraction and stochastic first-contact step."""
@@ -591,7 +628,7 @@ class GridRun:
             self.imports += imp
             self.exports += exp
 
-    def _transport(self, outgoing, incoming, measure, steps):
+    def _transport(self, outgoing, incoming, measure, steps, inlet):
         # Provisional until the entire interval, including sync, succeeds.
         selected("coupling.grid.exchange")
         if self.gpu:
@@ -600,7 +637,7 @@ class GridRun:
                 incoming,
                 outgoing,
                 measure,
-                self.inlet,
+                inlet,
                 self.state,
                 self.scratch,
                 self.imports,
@@ -630,20 +667,12 @@ class GridRun:
             external = nb < 0
             if not np.any(external):
                 continue
-            inflow = incoming[external, side]
-            inlet = self.inlet[external, side]
+            inflow = incoming[external, side, None]
             if steps == 1:
-                added = inflow[:, None] * inlet
+                added = inflow * inlet[external, side]
             else:
-                # Divide the inlet value only on faces whose carrier
-                # transfer would lose precision before the multiplication.
-                small = (inflow > 0) & (inflow < steps * np.finfo(float).tiny)
-                added = np.empty_like(inlet)
                 with np.errstate(under="ignore"):
-                    added[small] = inflow[small, None] * (inlet[small] / steps)
-                    added[~small] = (inflow[~small, None] / steps) * inlet[
-                        ~small
-                    ]
+                    added = (inflow / steps) * inlet[external, side]
             new[external] += added
             self.imports[external] += added
             self.exports[external] += _face_amount(

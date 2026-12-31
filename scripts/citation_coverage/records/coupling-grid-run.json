@@ -6,6 +6,7 @@
   "imports": [
     "from copy import copy",
     "from dataclasses import asdict, dataclass",
+    "from fractions import Fraction",
     "from particula.coupling import grid_warp as kernels",
     "from particula.coupling._citations import selected, staged",
     "from particula.coupling.flow_replay import GridReplay",
@@ -71,6 +72,7 @@
         "dispersion.configuration": {"status": "reviewed", "reason": "Read the restart contract without sampling."},
         "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
         "hashlib.sha256": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "inlet.copy": {"status": "reviewed", "reason": "Keep a writable NumPy inlet table for the CPU gather."},
         "json.dumps": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "json.dumps(cfg, sort_keys=True, allow_nan=False).encode": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "layout.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."},
@@ -94,8 +96,8 @@
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "layout.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."},
+        "np.array": {"status": "reviewed", "reason": "Detach the inlet forcing before broadcasting."},
         "np.broadcast_to": {"status": "reviewed", "reason": "Align values on common array axes."},
-        "np.broadcast_to(values, (n, 6, layout.width)).copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
         "table.reshape": {"status": "reviewed", "reason": "Copy, index or reshape array values."}
       }
     },
@@ -231,7 +233,22 @@
         "self._device_array": {"status": "reviewed", "reason": "Copy to the selected Warp device."},
         "self._emit_binned": {"status": "reviewed", "reason": "Install cached kg and counts at interval start."},
         "self._install_host": {"status": "reviewed", "reason": "Install already transported inventories and boundary ledgers."},
+        "self._substep_inlet": {"status": "reviewed", "reason": "Prepare indivisible exterior inflows once per interval."},
         "self._transport": {"status": "reviewed", "reason": "Dispatch the conservative gather to NumPy or Warp."}
+      }
+    },
+    "GridRun._substep_inlet": {
+      "decisions": [
+        {"branch": "subnormal boundary inflow", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Apply the prescribed inlet concentration or mixing ratio to one equal share of the interval carrier. Round the product once when the share itself would lose precision."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Represent the supplied floats and carrier division exactly."},
+        "float": {"status": "reviewed", "reason": "Read binary64 inputs and round the per-step amount."},
+        "np.array": {"status": "reviewed", "reason": "Detach the exceptional inlet table from the fixed forcing."},
+        "np.finfo": {"status": "reviewed", "reason": "Identify the subnormal range."},
+        "np.nonzero": {"status": "reviewed", "reason": "Select affected exterior faces."},
+        "self._device_array": {"status": "reviewed", "reason": "Upload the adjusted inlet table for this interval."},
+        "zip": {"status": "reviewed", "reason": "Pair cell and face indices."}
       }
     },
     "GridRun._step_schedule": {
@@ -327,9 +344,7 @@
         "float": {"status": "reviewed", "reason": "Supply the substep divisor as a Warp scalar."},
         "inputs.append": {"status": "reviewed", "reason": "Pass the divisor when the kernel receives full interval transfers."},
         "np.any": {"status": "reviewed", "reason": "Skip unused internal and boundary faces."},
-        "np.empty_like": {"status": "reviewed", "reason": "Allocate the import amounts for both inlet calculation orders."},
         "np.errstate": {"status": "reviewed", "reason": "Allow negligible outflow fractions and per-substep imports to round to zero."},
-        "np.finfo": {"status": "reviewed", "reason": "Divide the inlet value first only when the carrier transfer would become subnormal."},
         "outgoing.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
         "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},

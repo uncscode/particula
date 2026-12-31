@@ -79,11 +79,7 @@ def _gather(
                 incoming[i, side], volume[neighbor], old[neighbor, j], steps
             )
         else:
-            flux = incoming[i, side]
-            if flux > F(0.0) and flux < steps * _MIN_NORMAL:
-                added = flux * (inlet[i, side, j] / steps)
-            else:
-                added = (flux / steps) * inlet[i, side, j]
+            added = (incoming[i, side] / steps) * inlet[i, side, j]
             gain += added
             imports[i, j] += added
             exports[i, j] += _face_amount(
@@ -135,7 +131,11 @@ def transport_interval(
     exports: FloatMatrix,
     steps: F,
 ):
-    """Gather one equal share of the supplied interval's face transfers."""
+    """Gather one equal share of the supplied interval's face transfers.
+
+    For indivisible subnormal inflows, GridRun supplies the rounded
+    substep inlet amount and a unit multiplier after division by steps.
+    """
     i, j = wp.tid()  # type: ignore[misc]  # two-dimensional launch
     _gather(
         i,

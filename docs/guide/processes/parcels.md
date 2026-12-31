@@ -836,6 +836,13 @@ positive float64 value, each rounds up to that value. The import ledger
 then records twice what a single rounding of the full interval would
 give. Contributions below the halfway point round to zero.
 
+When the carrier entering through a boundary cannot be split exactly
+into subnormal float64 shares, `GridRun` computes the fixed inlet
+amount from the full transfer and prescribed inlet value, rounding
+once per substep. It prepares these amounts once per interval on the
+host. CUDA runs upload the adjusted inlet table for that interval
+without reading back the evolving grid.
+
 At the edge of a plume, transport can round the count or the material
 mass to zero while the other stays positive. Even when both remain
 positive, dividing the condensed mass by a tiny count can overflow.
