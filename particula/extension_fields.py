@@ -134,6 +134,35 @@ def _exact_inventory(counts, tags):
     )
 
 
+def _tracer_means(weights, source, starts, counts):
+    """Preserve small contributions within each replacement and channel."""
+    lower = np.minimum.reduceat(source, starts)
+    upper = np.maximum.reduceat(source, starts)
+    terms = weights[:, None] * source
+    means = np.add.reduceat(terms, starts) / counts[:, None]
+    # Keep ordinary single donors and pairs vectorized. Longer groups need
+    # accurate sums, and opposite signs can expose product roundoff as well.
+    stops = np.append(starts[1:], len(weights))
+    mixed = (lower < 0) & (upper > 0)
+    try:
+        for rank, channel in np.argwhere(
+            mixed | ((stops - starts)[:, None] > 2)
+        ):
+            group = slice(starts[rank], stops[rank])
+            if mixed[rank, channel]:
+                exact = _exact_inventory(weights[group], source[group, channel])
+                means[rank, channel] = float(exact / Fraction(counts[rank]))
+            else:
+                total = fsum(terms[group, channel])
+                means[rank, channel] = total / counts[rank]
+    except OverflowError as exc:
+        raise ValueError("particle tracer resampling overflow") from exc
+    if not np.all(np.isfinite(means)):
+        raise ValueError("particle tracer resampling overflow")
+    # A weighted mean lies in its donors' range, even at a declared bound.
+    return np.clip(means, lower, upper)
+
+
 class ExtensionFields:
     """Own named numeric arrays with explicit shape and dtype admission."""
 
@@ -286,25 +315,13 @@ class ExtensionFields:
             # The sweep groups positive overlaps by retained slot, in order.
             targets, donors, overlaps = zip(*remap.transport, strict=True)
             starts = np.flatnonzero(np.diff(targets, prepend=-1))
-            weights = np.asarray(overlaps)[:, None]
+            weights = np.asarray(overlaps)
             for name in self.particle_names():
                 row = self._arrays[name][box]
                 values = row.reshape(len(row), -1)
                 source = values[list(donors)]
                 with np.errstate(over="ignore", invalid="ignore"):
-                    means = (
-                        np.add.reduceat(weights * source, starts)
-                        / after[:, None]
-                    )
-                    if not np.all(np.isfinite(means)):
-                        raise ValueError("particle tracer resampling overflow")
-                    # An exact weighted mean lies in its donors' range. This
-                    # also reproduces constant channels exactly at a bound.
-                    means = np.clip(
-                        means,
-                        np.minimum.reduceat(source, starts),
-                        np.maximum.reduceat(source, starts),
-                    )
+                    means = _tracer_means(weights, source, starts, after)
                     if not _tracer_inventory_matches(
                         before, values[active], after, means
                     ):

@@ -107,19 +107,16 @@ def _split_high(value: wp.float64):
 
 @no_type_check
 @wp.func
-def _add_inventory(
+def _add_weighted(
     total: wp.float64,
     low: wp.float64,
-    uncertainty: wp.float64,
     count: wp.float64,
     tag: wp.float64,
-    failure: wp.array(dtype=wp.int32),
 ):
     """Accumulate a weighted tag with a bound on discarded residuals."""
     product = count * tag
+    uncertainty = wp.float64(0)
     if count != wp.float64(0) and tag != wp.float64(0):
-        if wp.abs(product) < _TINY:
-            wp.atomic_max(failure, 0, 1)
         # Avoid overflowing the split or underflowing its low product.
         if (
             wp.abs(product) < _MIN_SPLIT_PRODUCT
@@ -139,6 +136,24 @@ def _add_inventory(
     total, error = _sum_with_error(total, product)
     low, lost_sum = _sum_with_error(low, error)
     return total, low, uncertainty + wp.abs(lost_sum)
+
+
+@no_type_check
+@wp.func
+def _add_inventory(
+    total: wp.float64,
+    low: wp.float64,
+    uncertainty: wp.float64,
+    count: wp.float64,
+    tag: wp.float64,
+    failure: wp.array(dtype=wp.int32),
+):
+    """Check represented products, independent of intermediate overlaps."""
+    if count != wp.float64(0) and tag != wp.float64(0):
+        if wp.abs(count * tag) < _TINY:
+            wp.atomic_max(failure, 0, 1)
+    total, low, lost = _add_weighted(total, low, count, tag)
+    return total, low, uncertainty + lost
 
 
 @no_type_check
@@ -180,14 +195,18 @@ def remap_fields(
         lower = original[box, donors[box, entry], channel]
         upper = lower
         amount = wp.float64(0)
+        amount_low = wp.float64(0)
         while entry < entries[box] and targets[box, entry] == rank:
             value = original[box, donors[box, entry], channel]
             lower = wp.min(lower, value)
             upper = wp.max(upper, value)
-            amount += overlaps[box, entry] * value
+            # The final inventory check uses the actual stored mean.
+            amount, amount_low, _ = _add_weighted(
+                amount, amount_low, overlaps[box, entry], value
+            )
             entry += 1
         count = replacement_counts[box, rank]
-        mean = amount / count
+        mean = (amount + amount_low) / count
         if not wp.isfinite(mean):
             wp.atomic_max(failure, 0, 1)
             return
@@ -197,15 +216,19 @@ def remap_fields(
         after, after_low, uncertainty = _add_inventory(
             after, after_low, uncertainty, count, mean, failure
         )
-    before += before_low
-    after += after_low
-    # Reserve rounding room for the final two sums and error comparison.
+    # Subtract the low parts too. Rounding the two inventories separately
+    # can hide a loss just above the relative limit.
+    before, before_low = _sum_with_error(before, before_low)
+    after, after_low = _sum_with_error(after, after_low)
+    difference, lost = _sum_with_error(after, -before)
+    correction, lost_low = _sum_with_error(after_low, -before_low)
+    uncertainty += wp.abs(lost) + wp.abs(lost_low)
+    error = wp.abs(difference + correction)
     if (
         not wp.isfinite(before)
         or not wp.isfinite(after)
         or not wp.isfinite(uncertainty)
-        or (wp.abs(after - before) + wp.float64(2) * uncertainty)
-        * _INVERSE_RTOL
+        or (error + wp.float64(2) * uncertainty) * _INVERSE_RTOL
         > (wp.float64(1) - wp.float64(4) * _EPS) * wp.abs(before)
     ):
         wp.atomic_max(failure, 0, 1)
