@@ -20,7 +20,7 @@ RNG draws are not rolled back if selection or proposal validation fails.
 _NATIVE_CALL_KERNEL = _call_strategy_kernel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L669-L669)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L690-L690)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._NATIVE_NET_RATE
 
@@ -30,7 +30,7 @@ _NATIVE_CALL_KERNEL = _call_strategy_kernel
 _NATIVE_NET_RATE = net_rate_native
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L670-L670)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L691-L691)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._ORIG_PR_STEP
 
@@ -40,7 +40,7 @@ _NATIVE_NET_RATE = net_rate_native
 _ORIG_PR_STEP = particle_resolved_method.get_particle_resolved_coagulation_step
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L428-L428)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L449-L449)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._call_strategy_kernel
 
@@ -52,7 +52,7 @@ def _call_strategy_kernel(strategy: Any, particle: ParticleData, temperature: fl
 
 Call ``strategy.kernel``, forwarding ``algorithm_mode`` if supported.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L222-L255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L223-L256)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._cover_active_radii
 
@@ -64,7 +64,7 @@ def _cover_active_radii(radii: NDArray[np.float64], kernel: NDArray[np.float64],
 
 Hold rates to the active extrema at gaps and charge boundaries.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L161-L196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L162-L197)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._density_step
 
@@ -80,7 +80,7 @@ Size-dependent composition can produce persistent per-species inventory
 defects. This accepted PMF/PDF limitation is documented separately from
 the resolved merge's species/charge conservation contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L431-L500)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L452-L521)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._direct_kernel
 
@@ -92,7 +92,7 @@ def _direct_kernel(strategy: Any, particle: ParticleData, temp: float, press: fl
 
 Retain the existing charged-model direct callback and fallback policy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L319-L370)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L320-L391)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._has_charged_kernel
 
@@ -104,7 +104,7 @@ def _has_charged_kernel(strategy: Any) -> bool
 
 Include charged laws nested in a validated strategy combination.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L151-L158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L152-L159)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._merge
 
@@ -116,7 +116,7 @@ def _merge(particle: ParticleData, active: NDArray[np.int64], pairs: Any, extens
 
 Validate selector output, stage the merge, then publish in place.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L373-L425)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L394-L446)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._validate_storage
 
@@ -128,7 +128,7 @@ def _validate_storage(particle: ParticleData, resolved: bool) -> None
 
 Reject unwritable or overlapping destinations before draws.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L199-L219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L200-L220)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step.binned_kernel_data
 
@@ -144,7 +144,7 @@ Counts and species inventories are preserved across occupied bins. Charge
 retains the existing median approximation for kernel evaluation only; this
 temporary charge is never used for the authoritative merge bookkeeping.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L102-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L103-L149)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step.kernel_edges
 
@@ -156,7 +156,7 @@ def kernel_edges(particle: ParticleData, edges: Any, total_bins: Any, bins_per_d
 
 Generate the existing logarithmic grid from active native slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L76-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L77-L100)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step.net_rate_native
 
@@ -168,7 +168,7 @@ def net_rate_native(strategy: Any, particle: ParticleData, temperature: float, p
 
 Evaluate net coagulation rate (gain - loss) for ``algorithm_mode``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L258-L316)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L259-L317)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step.step_native
 
@@ -180,7 +180,7 @@ def step_native(strategy: Any, particle: ParticleData, temperature: float, press
 
 Apply an admitted native step without changing process/RNG ownership.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L503-L666)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L524-L687)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step.validate_bin_controls
 
@@ -192,7 +192,7 @@ def validate_bin_controls(edges: Any, total_bins: Any, bins_per_decade: Any) -> 
 
 Validate mutable bin controls even on a zero-work step.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L56-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L57-L74)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step.validate_edges
 
@@ -204,4 +204,4 @@ def validate_edges(edges: Any) -> NDArray[np.float64]
 
 Require real, positive, strictly increasing kernel radius edges.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L40-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L41-L54)

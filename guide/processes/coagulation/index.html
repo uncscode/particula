@@ -478,8 +478,19 @@ the median bin charge as a boundary, including transitions to or from zero.
 If all particles occupy one bin, every pair uses that bin’s rate. A coarse
 grid can still miss variation within a bin, especially when particles of
 similar size carry different charges. Check sensitivity to
-<code dir="auto">particle_resolved_bins_per_decade</code> when that variation matters. Direct pair
-evaluation uses the original particle data.</p>
+<code dir="auto">particle_resolved_bins_per_decade</code> when that variation matters.</p>
+<p>With <code dir="auto">use_direct_kernel=True</code>, supported charged CPU strategies use the
+original slot properties. Oppositely charged particles can attract even when
+all radii coincide, for example after volatile coatings evaporate. Both CPU
+modes use the largest rate among distinct active slot pairs in each bin pair
+to schedule trials. They scan the pairs in tiles, so the work grows
+quadratically with the active slot count without storing a full slot matrix.</p>
+<p>If a bin pair needs more trials than ten times the larger bin’s slot count,
+the direct selector raises <code dir="auto">ValueError</code> before drawing for that step. Reduce
+the timestep or increase <code dir="auto">sub_steps</code> and check convergence. Rerun earlier
+direct mixed-charge simulations from before the affected interval if
+collision counts matter. A balance of mass and signed charge alone cannot
+detect missed collisions.</p>
 <p>Focused native stepping checks:</p>
 <div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/dynamics/coagulation/coagulation_strategy/tests/native_coagulation_step_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/dynamics/coagulation/coagulation_strategy/tests/native_coagulation_limitations_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--no-cov</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="pytest particula/dynamics/coagulation/coagulation_strategy/tests/native_coagulation_step_test.py particula/dynamics/coagulation/coagulation_strategy/tests/native_coagulation_limitations_test.py -q --no-cov"><div></div></button></div></figure></div>
 <div class="sl-heading-wrapper level-h2"><h2 id="key-benefits">Key Benefits</h2><a class="sl-anchor-link" href="#key-benefits"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Key Benefits”</span></a></div>
