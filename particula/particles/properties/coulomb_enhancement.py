@@ -305,8 +305,11 @@ def get_coulomb_continuum_limit(
           https://doi.org/10.1103/PhysRevE.85.026410
     """
     exponent = np.asarray(-1 * coulomb_potential, dtype=np.float64)
-    max_exponent = np.log(np.finfo(np.float64).max)
-    denominator = -np.expm1(np.minimum(exponent, max_exponent))
+    limits = np.finfo(np.float64)
+    # Subnormal Ψ gives a factor that rounds to one. Passing it to libm
+    # expm1 can trigger an underflow callback on the scalar citation path.
+    exponent = np.where(np.abs(exponent) < limits.tiny, 0.0, exponent)
+    denominator = -np.expm1(np.minimum(exponent, np.log(limits.max)))
     return np.divide(
         coulomb_potential,
         denominator,

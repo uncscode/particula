@@ -150,6 +150,31 @@ def test_repeated_kinetic_call_keeps_underflow_callback_isolated():
     assert snapshot.data()["observed"] == ["particle.coulomb.kinetic.numpy"]
 
 
+def test_subnormal_continuum_limit_avoids_underflow_callbacks():
+    """A scalar libm expm1 can signal underflow even when it returns its input."""
+    contacts = []
+
+    def diagnostic(error, flag):
+        contacts.append(particles.get_coulomb_enhancement_ratio(1e-7))
+
+    limit = particles.get_coulomb_continuum_limit
+    potentials = [1e-310, -1e-310, 5e-324, -5e-324]
+    with citations.collect() as run:
+        assert limit(0.0) == 1.0
+        with np.errstate(under="call", call=diagnostic):
+            for potential in potentials:
+                assert limit(potential) == 1.0
+    (snapshot,) = run.cite().snapshots()
+    assert snapshot.data()["observed"] == ["particle.coulomb.continuum.numpy"]
+    assert contacts == []
+
+    with np.errstate(under="raise"):
+        for potential in potentials:
+            assert limit(potential) == 1.0
+        mixed = np.array([*potentials, 0.0, np.log(2.0)])
+        assert_allclose(limit(mixed), [1.0] * 5 + [2 * np.log(2.0)], rtol=3e-16)
+
+
 def test_continuum_limit_resolves_both_sides_of_neutrality():
     """The first omitted series term is -Ψ⁴/720, below float64 precision."""
     phi = np.array([-1e-6, -2e-16, 0.0, 1e-16, 1e-6])

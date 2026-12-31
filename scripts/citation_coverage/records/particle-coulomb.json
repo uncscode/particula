@@ -188,13 +188,15 @@
       ],
       "calls": {
         "_coulomb_query": {"status": "reviewed", "reason": "Select the standalone calculation."},
+        "np.abs": {"status": "reviewed", "reason": "Check both signs for subnormal potentials."},
         "np.asarray": {"status": "reviewed", "reason": "Evaluate the exponent in float64."},
         "np.divide": {"status": "reviewed", "reason": "Divide only for nonzero denominator."},
         "np.expm1": {"status": "reviewed", "reason": "Evaluate the exponential difference without subtracting nearly equal values."},
-        "np.finfo": {"status": "reviewed", "reason": "Identify the largest finite float64."},
+        "np.finfo": {"status": "reviewed", "reason": "Identify the smallest positive normal and largest finite float64."},
         "np.log": {"status": "reviewed", "reason": "Compute the exponent cap."},
         "np.minimum": {"status": "reviewed", "reason": "Limit the exponent under strong repulsion."},
         "np.ones_like": {"status": "reviewed", "reason": "Initialize to the neutral limit."},
+        "np.where": {"status": "reviewed", "reason": "Use the neutral limit for subnormal inputs to avoid underflow in expm1."},
         "validate_inputs": {"status": "reviewed", "reason": "Apply the original input constraints."}
       }
     }
