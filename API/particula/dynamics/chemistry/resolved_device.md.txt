@@ -14,7 +14,7 @@ Resident RK23 for resolved gas and particle material balance.
 NEGATIVE_THIRD = wp.constant(wp.float64(-1 / 3))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L14-L14)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L15-L15)
 
 ## particula.dynamics.chemistry.resolved_device.PI
 
@@ -24,7 +24,7 @@ NEGATIVE_THIRD = wp.constant(wp.float64(-1 / 3))
 PI = wp.constant(wp.float64(3.141592653589793))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L12-L12)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L13-L13)
 
 ## particula.dynamics.chemistry.resolved_device.R
 
@@ -34,7 +34,7 @@ PI = wp.constant(wp.float64(3.141592653589793))
 R = wp.constant(wp.float64(GAS_CONSTANT))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L11-L11)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L12-L12)
 
 ## particula.dynamics.chemistry.resolved_device.SAFETY
 
@@ -44,7 +44,7 @@ R = wp.constant(wp.float64(GAS_CONSTANT))
 SAFETY = wp.constant(wp.float64(0.9))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L15-L15)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L16-L16)
 
 ## particula.dynamics.chemistry.resolved_device.THIRD
 
@@ -54,7 +54,7 @@ SAFETY = wp.constant(wp.float64(0.9))
 THIRD = wp.constant(wp.float64(1 / 3))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L13-L13)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L14-L14)
 
 ## particula.dynamics.chemistry.resolved_device._FUCHS_SUTUGIN
 
@@ -64,7 +64,7 @@ THIRD = wp.constant(wp.float64(1 / 3))
 _FUCHS_SUTUGIN = wp.constant(wp.float64(0.283))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L16-L16)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L17-L17)
 
 ## particula.dynamics.chemistry.resolved_device.Network
 
@@ -76,7 +76,7 @@ class Network
 
 Immutable reaction and solver configuration shared by boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L19-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L20-L40)
 
 ### particula.dynamics.chemistry.resolved_device.Network.atol
 
@@ -86,7 +86,7 @@ Immutable reaction and solver configuration shared by boxes.
 atol: wp.float64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L35-L35)
 
 ### particula.dynamics.chemistry.resolved_device.Network.coefficients_net
 
@@ -96,7 +96,7 @@ atol: wp.float64
 coefficients_net: wp.array(dtype=int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L29-L29)
 
 ### particula.dynamics.chemistry.resolved_device.Network.columns
 
@@ -106,7 +106,7 @@ coefficients_net: wp.array(dtype=int)
 columns: wp.array(dtype=int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L28-L28)
 
 ### particula.dynamics.chemistry.resolved_device.Network.density
 
@@ -116,7 +116,7 @@ columns: wp.array(dtype=int)
 density: wp.array(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L26-L26)
 
 ### particula.dynamics.chemistry.resolved_device.Network.first
 
@@ -126,7 +126,7 @@ density: wp.array(dtype=wp.float64)
 first: wp.float64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L37-L37)
 
 ### particula.dynamics.chemistry.resolved_device.Network.gm
 
@@ -136,7 +136,7 @@ first: wp.float64
 gm: wp.array(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L23-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L24-L24)
 
 ### particula.dynamics.chemistry.resolved_device.Network.kinds
 
@@ -146,7 +146,7 @@ gm: wp.array(dtype=wp.float64)
 kinds: wp.array(dtype=int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L33-L33)
 
 ### particula.dynamics.chemistry.resolved_device.Network.limit
 
@@ -156,7 +156,7 @@ kinds: wp.array(dtype=int)
 limit: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L40-L40)
 
 ### particula.dynamics.chemistry.resolved_device.Network.maximum
 
@@ -166,7 +166,7 @@ limit: int
 maximum: wp.float64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L39-L39)
 
 ### particula.dynamics.chemistry.resolved_device.Network.minimum
 
@@ -176,7 +176,7 @@ maximum: wp.float64
 minimum: wp.float64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L38-L38)
 
 ### particula.dynamics.chemistry.resolved_device.Network.offsets
 
@@ -186,7 +186,7 @@ minimum: wp.float64
 offsets: wp.array(dtype=int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L27-L27)
 
 ### particula.dynamics.chemistry.resolved_device.Network.orders
 
@@ -196,7 +196,7 @@ offsets: wp.array(dtype=int)
 orders: wp.array2d(dtype=int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L30-L30)
 
 ### particula.dynamics.chemistry.resolved_device.Network.params
 
@@ -206,7 +206,7 @@ orders: wp.array2d(dtype=int)
 params: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L31-L31)
 
 ### particula.dynamics.chemistry.resolved_device.Network.pm
 
@@ -216,7 +216,7 @@ params: wp.array2d(dtype=wp.float64)
 pm: wp.array(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L25-L25)
 
 ### particula.dynamics.chemistry.resolved_device.Network.rtol
 
@@ -226,7 +226,7 @@ pm: wp.array(dtype=wp.float64)
 rtol: wp.float64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L36-L36)
 
 ### particula.dynamics.chemistry.resolved_device.Network.sources
 
@@ -236,7 +236,7 @@ rtol: wp.float64
 sources: wp.array(dtype=int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L34-L34)
 
 ### particula.dynamics.chemistry.resolved_device.Network.transport
 
@@ -246,7 +246,7 @@ sources: wp.array(dtype=int)
 transport: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L32-L32)
 
 ## particula.dynamics.chemistry.resolved_device.Stages
 
@@ -258,7 +258,7 @@ class Stages
 
 Work vectors hold accepted state, trial state and four derivatives.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L42-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L43-L51)
 
 ### particula.dynamics.chemistry.resolved_device.Stages.counts
 
@@ -268,7 +268,7 @@ Work vectors hold accepted state, trial state and four derivatives.
 counts: wp.array2d(dtype=wp.int64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L51-L51)
 
 ### particula.dynamics.chemistry.resolved_device.Stages.rates
 
@@ -278,7 +278,7 @@ counts: wp.array2d(dtype=wp.int64)
 rates: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L50-L50)
 
 ### particula.dynamics.chemistry.resolved_device.Stages.reference
 
@@ -288,7 +288,7 @@ rates: wp.array2d(dtype=wp.float64)
 reference: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L47-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L48-L48)
 
 ### particula.dynamics.chemistry.resolved_device.Stages.v
 
@@ -298,7 +298,7 @@ reference: wp.array2d(dtype=wp.float64)
 v: wp.array3d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L47-L47)
 
 ### particula.dynamics.chemistry.resolved_device.Stages.weights
 
@@ -308,7 +308,7 @@ v: wp.array3d(dtype=wp.float64)
 weights: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L49-L49)
 
 ## particula.dynamics.chemistry.resolved_device._evaluate
 
@@ -318,7 +318,7 @@ weights: wp.array2d(dtype=wp.float64)
 def _evaluate(m: Network, w: Stages, b: int, target: int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L74-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L75-L131)
 
 ## particula.dynamics.chemistry.resolved_device._integrate
 
@@ -328,7 +328,7 @@ def _evaluate(m: Network, w: Stages, b: int, target: int)
 def _integrate(m: Network, w: Stages, b: int, dt: wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L157-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L158-L202)
 
 ## particula.dynamics.chemistry.resolved_device._trial
 
@@ -340,7 +340,7 @@ def _trial(m: Network, w: Stages, b: int, h: wp.float64)
 
 Bogacki–Shampine stages with a common step for both reservoirs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L133-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L134-L155)
 
 ## particula.dynamics.chemistry.resolved_device._uptake_velocity
 
@@ -352,7 +352,7 @@ def _uptake_velocity(m: Network, r: int, rate: wp.float64, radius: wp.float64) -
 
 Apply the shared Fuchs–Sutugin correction to gamma_i c / 4 (m/s).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L53-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L54-L72)
 
 ## particula.dynamics.chemistry.resolved_device.broadcast_forcing
 
@@ -364,7 +364,7 @@ def broadcast_forcing(temperature: wp.array(dtype=wp.float64), volume: wp.array(
 
 Copy current temperature (K) and air volume (m³) to each bulk solve.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L285-L298)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L283-L296)
 
 ## particula.dynamics.chemistry.resolved_device.publish
 
@@ -376,7 +376,7 @@ def publish(m: Network, w: Stages, gas: wp.array2d(dtype=wp.float64), particles:
 
 Commit each changed lane only after all boxes succeeded.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L260-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L258-L280)
 
 ## particula.dynamics.chemistry.resolved_device.stage
 
@@ -388,4 +388,4 @@ def stage(m: Network, w: Stages, gas: wp.array2d(dtype=wp.float64), particles: w
 
 Advance one thread per box into unpublished scratch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L207-L257)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L205-L255)

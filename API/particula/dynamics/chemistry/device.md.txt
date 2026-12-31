@@ -370,7 +370,19 @@ def _factor(m: DeviceMechanism, w: Work, b: int, h: wp.float64)
 
 Form I/(gamma*h) - J and factor it with partial pivoting.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/device.py#L149-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/device.py#L186-L221)
+
+## particula.dynamics.chemistry.device._guard_midpoint
+
+*function*
+
+```python
+def _guard_midpoint(h: wp.float64, k1: wp.float64, k2: wp.float64, k3: wp.float64, error: wp.float64)
+```
+
+Match the chemistry error floor in execution.ode._rk23_stages.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/device.py#L113-L128)
 
 ## particula.dynamics.chemistry.device._product
 
@@ -406,7 +418,19 @@ def _rk23(m: DeviceMechanism, w: Work, b: int, h: wp.float64)
 
 Bogacki–Shampine embedded 3(2) trial, matching the CPU tableau.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/device.py#L113-L146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/device.py#L149-L183)
+
+## particula.dynamics.chemistry.device._rk23_error
+
+*function*
+
+```python
+def _rk23_error(h: wp.float64, k1: wp.float64, k2: wp.float64, k3: wp.float64, k4: wp.float64)
+```
+
+Compare the embedded defect with the scaled midpoint defect.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/device.py#L131-L146)
 
 ## particula.dynamics.chemistry.device._ros3
 
@@ -418,7 +442,7 @@ def _ros3(m: DeviceMechanism, w: Work, b: int, h: wp.float64)
 
 Autonomous ROS3 step at fixed temperature, sharing one factorization.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/device.py#L217-L252)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/device.py#L254-L289)
 
 ## particula.dynamics.chemistry.device._solve
 
@@ -430,7 +454,7 @@ def _solve(m: DeviceMechanism, w: Work, b: int, target: int)
 
 Solve a stage and perform the CPU method's two residual corrections.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/device.py#L187-L214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/device.py#L224-L251)
 
 ## particula.dynamics.chemistry.device.integrate_boxes
 
@@ -442,7 +466,7 @@ def integrate_boxes(m: DeviceMechanism, w: Work, gas: wp.array2d(dtype=wp.float6
 
 Stage each box independently and signal a failed interval on device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/device.py#L255-L329)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/device.py#L292-L366)
 
 ## particula.dynamics.chemistry.device.publish_boxes
 
@@ -454,4 +478,4 @@ def publish_boxes(m: DeviceMechanism, w: Work, gas: wp.array2d(dtype=wp.float64)
 
 Publish only after every chemistry box reached the interval boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/device.py#L332-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/device.py#L369-L382)
