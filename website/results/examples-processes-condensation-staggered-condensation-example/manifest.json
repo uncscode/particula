@@ -1,19 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 10.274133211001754,
-  "package_source_sha256": "1e49dd9483c562209be46f56e8819d719b9a61ef9293575023e748e935367106",
+  "elapsed_seconds": 3.52258310187608,
+  "package_source_sha256": "d6a27feb0bd152b886479e13779f332705a559e4382c938a787dd5c2c4dc6c9e",
+  "scientific_source_sha256": "8e1558022cf2058534e5f76a92aac768e8821e9442ea398f3ffc86f1cfb14ce6",
   "input_sha256": {},
   "example": "examples-processes-condensation-staggered-condensation-example",
   "fingerprint": "bf4d09357b6a7313b7057cc3249c3de201e57b75a875c8adce65a9d9028a123d",
-  "source": "docs/examples/processes/condensation/staggered_condensation_example.py",
-  "revision": "6af97152d1570464ac5ccae56e3110001657e170",
+  "source": "docs/studies/examples/particle-processes/condensation/staggered_condensation_example.py",
+  "revision": "82ed82d8b6a8c8c474268b73018de0d15b61ec0d",
   "package_dirty": false,
-  "executed_at": "2026-11-19T14:33:30.242778+00:00",
+  "executed_at": "2026-12-31T20:28:18.577990+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.3.2",
+    "particula": "0.6.0",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -36,13 +37,10 @@
     ],
     [
       {
-        "text": "Mode 'half': Final particle mass = 2.738868e-10 kg\n"
+        "text": "Mode 'half': Final particle mass = 2.721366e-10 kg\nMode 'random': Final particle mass = 2.721368e-10 kg\n"
       },
       {
-        "text": "Mode 'random': Final particle mass = 2.738870e-10 kg\n"
-      },
-      {
-        "text": "Mode 'batch': Final particle mass = 2.739334e-10 kg\n"
+        "text": "Mode 'batch': Final particle mass = 2.721829e-10 kg\n"
       }
     ],
     [
@@ -50,7 +48,7 @@
         "image": "figure-5-1.png"
       },
       {
-        "text": "\nFinal Relative Mass Errors:\n  half: 1.12e-15\n  random: 9.81e-16\n  batch: 1.40e-15\n"
+        "text": "\nFinal Relative Mass Errors:\n  half: 4.21e-16\n  random: 7.01e-16\n  batch: 7.01e-16\n"
       }
     ],
     [
@@ -65,9 +63,9 @@
     ]
   ],
   "files": {
-    "figure-7-1.png": "b5e5c97a2995942f6de7dde1d64af0143dc8f6a0bc4bb75a2d54f930360c9e2d",
-    "figure-6-1.png": "e952bb686dee92fc98b0ea6a5f472afda3a1d6fce0c58a4579d3f7ebf2ba112d",
-    "figure-5-1.png": "2cefcf6d7061fc16047cab65481fc33d4cf51082eb3cab4dd0be87ac294eff42",
-    "source.py": "ff06e57d0bf19dff79b39ce02ab9edb1d3b8cd5fe7a9449312cb52b3718790d4"
+    "source.py": "cef4529d00d7b1992fb252b8f24bea53ae3c3a495695b5225d537ac6360d26f2",
+    "figure-5-1.png": "fa39725a4cabe1075717bd51af0d795c21434c918f67306caf7c44757435c403",
+    "figure-6-1.png": "f002d724c23ebb6055bd5b64e270750aedb7f79888da0d51c231bfb02af05613",
+    "figure-7-1.png": "6eea0bce1a1b8e3878973b47bb897646a2379815110c32ac1e11c9df1183f6f6"
   }
 }
