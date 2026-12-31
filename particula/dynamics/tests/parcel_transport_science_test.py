@@ -1079,7 +1079,10 @@ def test_slide_capacity_uses_physical_arrival_order(
             assert times["q"] < times["p"]
 
 
-def test_slide_capacity_rechecks_exit_after_velocity_change(trace, device):
+@pytest.mark.parametrize("timing", ["early", "tie", "late"])
+def test_slide_capacity_rechecks_exit_after_velocity_change(
+    trace, device, timing
+):
     """Start the occupant's flight at its own crossing into the outlet."""
     cluster = _custom_cluster(
         trace,
@@ -1090,27 +1093,42 @@ def test_slide_capacity_rechecks_exit_after_velocity_change(trace, device):
         },
     )
     p = Particle("p", "source", (-0.1, -0.2, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
-    q = replace(p, id="q", cell="inlet", position=(1.25, -0.2, 0.5))
-    end = advance_motion(
-        cluster,
-        MotionState(0.0, (p, q)),
-        duration=0.1,
+    # The original 0.25 / 5 s launch is just before binary 0.05.
+    # A launch at 1/16 s lets us construct an exact tie and its neighbor.
+    speed = 5 if timing == "early" else 4
+    y = -0.2 if timing == "early" else 0.2 - 8 * (0.1 - 1 / 16)
+    if timing == "late":
+        y = float(np.nextafter(y, -np.inf))
+    launch = Fraction(1, 4 * speed)
+    entry = (Fraction(0.2) - Fraction(-0.1)) / 3
+    departure = launch + (Fraction(0.2) - Fraction(y)) / 8
+    assert (departure < entry) == (timing == "early")
+    assert (departure > entry) == (timing == "late")
+    q = replace(p, id="q", cell="inlet", position=(1.25, y, 0.5))
+    start = MotionState(0.0, (p, q))
+    opts = dict(
+        duration=0.125 if timing == "late" else 0.1,
         air_velocity={
             "source": (3, 1, 0),
-            "inlet": (-5, 0, 0),
+            "inlet": (-speed, 0, 0),
             "outlet": (0, 8, 0),
         },
         boundaries={("outlet", 1, 1): "open"},
-        capacity=1,
         device=device,
     )
-    # Travel 0.25 m to the left, then 0.4 m up to the exit.
+    end = advance_motion(cluster, start, capacity=2, **opts)
+    incoming = (0.1, "p", "cross")
+    outgoing = (0.1, "q", "open")
     assert [(e.time, e.particle, e.kind) for e in end.events] == [
         (0, "p", "retain"),
-        (0.05, "q", "cross"),
-        (0.1, "p", "cross"),
-        (0.1, "q", "open"),
+        (float(launch), "q", "cross"),
+        *([outgoing, incoming] if departure < entry else [incoming, outgoing]),
     ]
+    if departure > entry:
+        with pytest.raises(ValueError, match="destination capacity"):
+            advance_motion(cluster, start, capacity=1, **opts)
+    else:
+        assert advance_motion(cluster, start, capacity=1, **opts) == end
 
 
 @pytest.mark.parametrize("moment", [0.08, 0.09])
@@ -1754,3 +1772,63 @@ def test_slide_release_and_second_entry_share_floor_at_one_third(trace, device):
         ("q1", None),
         ("q2", None),
     ]
+
+
+@pytest.mark.parametrize("extra", [False, True])
+@pytest.mark.parametrize("inlet_height", [1, 2])
+@pytest.mark.parametrize(
+    "speed, outlet_speed",
+    [(3, 2.5), (3, 3), (3, 4), (10, 10.5), (49, 45), (49, 49)],
+)
+def test_slide_after_ordinary_corner_batch(
+    trace, device, extra, inlet_height, speed, outlet_speed
+):
+    """The next flight starts at the occupant's crossing within the batch."""
+    edge = float(np.nextafter(1.0, np.inf))
+    launch = Fraction(1, speed)
+    entry = Fraction(edge) / speed
+    departure = launch + (Fraction(edge) - 1) / Fraction(outlet_speed)
+    earlier = float(launch) - 1e-15
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((0, -2, 1), (1, 1, 2)),
+            "inlet": ((-1, 0, 0), (0, inlet_height, 1)),
+            "outlet": ((0, 0, 0), (1, edge, 1)),
+            "extra": ((-1, 2, 0), (0, 3, 1)),
+        },
+    )
+    p = Particle("p", "source", (0.5, -edge, 1), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="inlet", position=(-1, 0, 0.5))
+    u = replace(p, id="u", cell="extra", position=(-earlier, 2.5, 0.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    start = MotionState(0.0, (p, q, u) if extra else (p, q))
+    opts = dict(
+        duration=float(launch) + 0.001,
+        air_velocity={
+            "source": (0, speed, -1 + slip),
+            "inlet": (speed, speed, slip),
+            "outlet": (0, outlet_speed, slip),
+            "extra": (1, 0, slip),
+        },
+        boundaries={("outlet", 1, 1): "open", ("extra", 0, 1): "open"},
+        device=device,
+    )
+    end = advance_motion(cluster, start, capacity=2, **opts)
+    batch = end.events[1:-2]
+    assert [e.particle for e in batch] == (["q", "u"] if extra else ["q"])
+    assert all(e.time == (earlier if extra else float(launch)) for e in batch)
+    order = [e.particle for e in end.events[-2:]]
+    assert next(
+        e.time for e in end.events if e.particle == "p" and e.kind == "cross"
+    ) == float(entry)
+    if departure > entry:
+        assert order == ["p", "q"]
+        with pytest.raises(ValueError, match="destination capacity"):
+            advance_motion(cluster, start, capacity=1, **opts)
+        assert not start.events and not start.retained
+    else:
+        assert order == ["q", "p"]
+        assert advance_motion(cluster, start, capacity=1, **opts) == end
