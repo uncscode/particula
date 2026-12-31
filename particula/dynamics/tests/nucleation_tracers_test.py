@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from particula import FieldSpec
 from particula._cpu_batch import arrays
+from particula.dynamics import Dilution, DilutionStrategy
 from particula.dynamics.tests.native_nucleation_test import fixture, runnable
 from particula.util.constants import AVOGADRO_NUMBER
 
@@ -254,13 +255,13 @@ def test_invalid_donor_rejected_before_remap(device):
         np.testing.assert_array_equal(value, before[name])
 
 
-def _exact_net(state):
+def _exact_net(state, name="lab.net"):
     """Compute the reference inventory from unrounded binary64 products."""
     return sum(
         Fraction(w) * Fraction(t)
         for w, t in zip(
             state.particles.population[0],
-            state.fields["lab.net"][0],
+            state.fields[name][0],
             strict=True,
         )
     )
@@ -308,6 +309,87 @@ def _net_pulse(weights, tags, survivors=1):
         np.array([tags], dtype=float),
     )
     return state, process
+
+
+@pytest.mark.parametrize(
+    "small,small_first", [(0.5, True), (1.5, True), (2.0, True), (8.0, False)]
+)
+def test_many_small_overlaps(device, small, small_first):
+    """Check both sides of a split donor against exact interval lengths."""
+    # A power-of-two target also makes Warp's per-term divisions exact.
+    count = 2**55
+    half = int(256 * small)
+    large = count - half
+    weights = [small] * 512 + [large, large]
+    origins = np.array([0] * 512 + [1, 2])
+    # One species per origin, with increasing volume in the desired order.
+    scale = np.array([1, 4, 16] if small_first else [16, 1, 4]) * 2.0**-70
+    state, process = _net_pulse(weights, origins == 1, survivors=2)
+    state.particles.masses[0] = np.diag(scale)[origins]
+    state.particles.charge[0] = np.array([0, 2, -1])[origins]
+    result = _advance(state, process, device)
+
+    # Each survivor needs one large count plus half the small population.
+    if small_first:
+        overlaps = [[2 * half, large - half, 0], [0, half, large]]
+    else:
+        overlaps = [[0, large, half], [2 * half, 0, large - half]]
+    means = np.array(overlaps, dtype=float) / count
+    p = result.particles
+    np.testing.assert_array_equal(p.population[0, :2], count)
+    np.testing.assert_allclose(p.masses[0, :2], means * scale, rtol=2e-15)
+    np.testing.assert_allclose(p.charge[0, :2], means @ [0, 2, -1], rtol=2e-15)
+    np.testing.assert_allclose(
+        result.fields["lab.net"][0, :2], means[:, 1], rtol=2e-15
+    )
+
+
+def test_complementary_origins_across_dilution(device):
+    """Two remaps preserve each survivor's partition and the removal budget."""
+    births = 512
+    weights = [2] * births + [2**54, 2**54]
+    heavy = np.array([0] * births + [1, 1])
+    state, process = _net_pulse(weights, heavy, survivors=2)
+    state.particles.masses[0, -2:] *= 4
+    for name, tags, initial in (
+        ("lab.small", 1 - heavy, 0.0),
+        ("lab.birth", np.zeros_like(heavy), 1.0),
+    ):
+        state.fields.add(
+            FieldSpec(
+                name,
+                ("box", "particle"),
+                "1",
+                particle_policy="additive",
+                initial_value=initial,
+            ),
+            tags[None].astype(float),
+        )
+    precursor = state.gas.concentration[0, 2]
+    pipeline = process | Dilution(DilutionStrategy(np.log(2.0)))
+    result = state
+    for pulse, step in enumerate((pipeline, process), start=1):
+        result.gas.concentration[0, 2] = precursor
+        result = _advance(result, step, device)
+        total = sum(result.fields[n] for n in result.fields.particle_names())
+        np.testing.assert_allclose(total, 1, rtol=2e-15)
+        for name, original, born in (
+            ("lab.net", 2**55, 0),
+            ("lab.small", 2 * births, 0),
+            ("lab.birth", 0, births),
+        ):
+            ledger = result.fields.inventory_changes(name)
+            np.testing.assert_array_equal(ledger["source"], pulse * born)
+            removed = ledger["removal"][0]
+            np.testing.assert_allclose(
+                removed, (original + born) / 2, rtol=2e-15
+            )
+            remaining = _exact_net(result, name)
+            expected = original + pulse * born
+            assert (
+                abs(remaining + Fraction(removed) - expected)
+                <= 2e-15 * expected
+            )
 
 
 def test_product_residual_survives_when_signed_donors_stay_together(device):
