@@ -353,6 +353,22 @@ across the pair. A parcel can hold contributions from both fits. Direct
 regrouping changes which subgroups share a row, so their integrated
 distributions survive repeated regrouping to floating-point precision. Error
 introduced by the initial fit is still present.</p>
+<p>Use <code dir="auto">pair.to_statistical_particles(1)</code> to detach the receiver for further
+calculations. The independent population keeps the session’s dry species
+order and all distinct fitted compositions within each subgroup. Match
+material inputs such as CCN hygroscopicities to that order. To check the
+transfer, compare <code dir="auto">species_by_fraction</code> from <code dir="auto">get_distributions</code> on parcel 1
+of the session and box 0 of the detached population using the same cutoffs.
+Total species masses alone cannot reveal how salt is distributed across
+particles. If many particles have exactly the cutoff composition, also
+compare just below and above it. Rounding when converting fitted fractions
+to endpoint masses can move a large jump across an inclusive cutoff.</p>
+<p>Transport requires each positive endpoint count to remain at least the
+smallest normal float64 value, about 2.23 × 10⁻³⁰⁸. A compact fit can meet
+this limit for a subgroup but fall below it when split among ranks and
+flanks. In that case <code dir="auto">from_populations</code> raises <code dir="auto">ValueError</code>. If a transfer
+would cross the limit in either parcel, <code dir="auto">exchange</code> raises <code dir="auto">OverflowError</code>
+and leaves both parcels unchanged.</p>
 <p>When new subgroups arrive, the receiver packs them by charge, wet size class,
 dominant dry material and dry representative diameter. Two wet size boundaries
 are 2 and 100 µm for water-bearing subgroups. Each mapped row admits at most

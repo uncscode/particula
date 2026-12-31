@@ -20,7 +20,7 @@ Calls on one session are sequential. Separate sessions own independent
 scratch space and can be advanced in any order. Use to_cpu for an explicit
 synchronized copy including the fitted conditional shapes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L18-L303)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L18-L319)
 
 ### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._classes
 
@@ -42,6 +42,26 @@ _diameter: wp.array = wp.array(source._diameter, device=self.device)
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L51-L53)
 
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._endpoint_minima
+
+*attribute* · *instance attribute*
+
+```python
+_endpoint_minima: wp.array = wp.array(source._min_unit_counts, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L54-L56)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._exact_minima
+
+*attribute* · *instance attribute*
+
+```python
+_exact_minima = False
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L57-L57)
+
 ### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._initial_order
 
 *attribute* · *instance attribute*
@@ -60,7 +80,7 @@ _initial_order: wp.array = wp.array(source._initial_order, device=self.device)
 _inventory: wp.array = wp.array(np.column_stack((source._counts, source._water, source._cloud * source._counts, source._masses)), device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L54-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L58-L68)
 
 ### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._length
 
@@ -70,7 +90,7 @@ _inventory: wp.array = wp.array(np.column_stack((source._counts, source._water, 
 _length = len(source._counts)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L68-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L72-L72)
 
 ### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._priority
 
@@ -80,7 +100,7 @@ _length = len(source._counts)
 _priority = wp.empty(self._length, dtype=wp.float64, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L69-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L73-L75)
 
 ### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._receive_order
 
@@ -100,7 +120,7 @@ _receive_order: wp.array = wp.array(source._receive_order, device=self.device)
 _scratch = kernels._RowWorkspace()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L72-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L76-L76)
 
 ### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._source
 
@@ -160,7 +180,7 @@ _status: wp.array = wp.zeros(3, dtype=wp.int32, device=self.device)
 _totals = wp.empty(self._inventory.shape[1], dtype=wp.float64, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L65-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L69-L71)
 
 ### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._weights
 
@@ -197,7 +217,7 @@ Upload an independent transport session to Warp CPU or CUDA.
 - `source` (`StatisticalParticleTransport`) — Initialized single- or two-parcel CPU transport session.
 - `device` (`str`) — Explicit Warp device, such as cpu or cuda:0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L26-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L26-L88)
 
 ### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._adjust
 
@@ -219,7 +239,19 @@ Adjust staged row boundaries at the supplied allocation.
 - `fill_only` — Stop when the core budget is reached on admission.
 - `status` — Device transaction error, arrival and move counters.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L111-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L115-L167)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._stage_exchange
+
+*method*
+
+```python
+def _stage_exchange(donor, fraction)
+```
+
+Check the proposed weights and layout before committing either.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L205-L252)
 
 ### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._sum_inventory
 
@@ -236,7 +268,7 @@ Reduce resident count, water and dry species inventories.
 - `weights` — Device multiplicity ledger for the candidate state.
 - `parcel` — Session-local parcel index.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L97-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L101-L113)
 
 ### particula.gpu.statistical_transport.WarpStatisticalParticleTransport.exchange
 
@@ -258,7 +290,7 @@ Transfer multiplicity on device and commit both parcel ledgers.
 - `OverflowError` — Capacity or float64 resolution is exhausted.
 - `ValueError` — Parcel index or fraction is invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L165-L236)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L169-L203)
 
 ### particula.gpu.statistical_transport.WarpStatisticalParticleTransport.regroup
 
@@ -280,7 +312,7 @@ Check the allocation and move feasible boundaries on device.
 
 - Allocation gaps and counts of requested and completed row moves.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L238-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L254-L301)
 
 ### particula.gpu.statistical_transport.WarpStatisticalParticleTransport.to_cpu
 
@@ -296,7 +328,7 @@ Download live boundaries and weights for CPU continuation.
 
 - Independent CPU transport session including the applied allocations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L86-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L90-L99)
 
 ### particula.gpu.statistical_transport.WarpStatisticalParticleTransport.to_resident_particles
 
@@ -316,4 +348,4 @@ Export one parcel into the unified fixed-capacity resident carrier.
 
 - ``WarpStatisticalParticleData`` on ``self.device``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L287-L303)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L303-L319)

@@ -418,6 +418,15 @@ when the vapor supply allows growth. On CUDA, the wet multi-vapor path
 requires a device activity provider and a constant updraft. Parcel ROS3
 uses a dense Jacobian with a 32 MiB workspace limit. Check the number
 of active quadrature nodes when selecting a method for a large parcel.</p>
+<p>With <code dir="auto">quadrature="auto"</code> and one interval per flank, the handoff first
+tries the flank nodes. It reserves two coordinates and budgets one per
+declared vapor per node, including disabled vapors, up to a target of
+1,536 coordinates. If the flanks exceed this target, it uses one node per
+subgroup when that fits, otherwise one per row and charge class. Detaching
+a transport parcel preserves distinct chemistry ranks and can therefore
+change which approximation the handoff selects. Compare
+<code dir="auto">len(handoff.initial.number)</code> before and after detachment. To retain the
+flanks explicitly, set <code dir="auto">quadrature="flank"</code> and check solver capacity.</p>
 <p>Use <code dir="auto">handoff.aerosol_at(trajectory, sample)</code> to export a statistical snapshot
 at an output time. The number of physical particles stays attached to each
 class, while the air volume changes. For each exchanging vapor, check that

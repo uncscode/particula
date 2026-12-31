@@ -24,7 +24,7 @@ Check capacity and physical compatibility after restoring boundaries.
 
 - `ValueError` — A row violates a storage or physical mapping constraint.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport_archive.py#L141-L164)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport_archive.py#L142-L165)
 
 ## particula.particles.statistical_transport_archive.load_statistical_transport
 
@@ -50,7 +50,7 @@ Restore the immutable source fits and each parcel's current layout.
 - `ValueError` — The checkpoint schema, layout or ledger is invalid.
 - `KeyError` — The archive is missing a required field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport_archive.py#L62-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport_archive.py#L62-L139)
 
 ## particula.particles.statistical_transport_archive.save_statistical_transport
 
