@@ -3,6 +3,8 @@
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose, assert_array_equal
+from particula import Aerosol
+from particula.gas import EnvironmentData, GasData
 from particula.particles import (
     StatisticalParticleData,
     StatisticalParticleTransport,
@@ -11,6 +13,7 @@ from particula.particles._statistical.transport_layout import (
     _get_mandatory_starts,
     _move_boundary,
 )
+from particula.particles.properties.ccn import CCNConfig, evaluate_ccn
 from particula.particles.statistical_exchange import (
     StatisticalExchange,
     _group_products,
@@ -210,6 +213,74 @@ def test_native_handoff_preserves_material_density_and_mass(mixed_pair):
         atol=0,
     )
     assert_allclose(particles.water_mass_inventory, [18e-18], rtol=RTOL, atol=0)
+
+
+@pytest.mark.parametrize("regroup", [False, True])
+def test_detach_preserves_fitted_composition_and_ccn(regroup):
+    """Check activation and composition across a change in material order.
+
+    Salt coatings vary within a narrow size range. Compare against the fit
+    so that its initial approximation is separate from the transport step.
+    """
+    n = 144
+    diameter = np.linspace(96e-9, 104e-9, n)
+    salt = np.random.default_rng(123).permutation(np.linspace(0.01, 0.49, n))
+    volume = np.pi / 6 * diameter**3
+    fit = _fit_parcel(
+        ("soot", "salt"),
+        (7, 2),
+        np.column_stack(
+            (1470 * volume * (1 - salt), 1420 * volume * salt, np.zeros(n))
+        ),
+        np.zeros(n),
+        volume=2,
+        core=3,
+        buffer=0,
+        weights=np.full(n, 1e6),
+    )
+    # Give the first row enough weight to trigger a split and a merge.
+    fit.boxes[0].weight[0] *= 20
+    session = StatisticalParticleTransport.from_populations(fit)
+    if regroup:
+        assert session.regroup(0, target=1, threshold=2).moved > 0
+    detached = session.to_statistical_particles(0)
+    assert (detached.capacity, detached.buffer_capacity) == (3, 0)
+    assert detached.species == ("salt", "soot")
+    assert_array_equal(detached.density, [1420, 1470])
+    assert_allclose(
+        detached.number_density, fit.number_density, rtol=RTOL, atol=0
+    )
+    assert_allclose(
+        detached.species_mass_inventory,
+        fit.species_mass_inventory[:, ::-1],
+        rtol=RTOL,
+        atol=0,
+    )
+
+    def ccn(particles, kappa):
+        """Evaluate CCN per cubic metre with salt in its local lane."""
+        state = Aerosol(
+            particles=particles,
+            gas=GasData(["water"], [0.018], [[0.01]], [True]),
+            environment=EnvironmentData([298.15], [101325.0], [[1.0]]),
+        )
+        config = CCNConfig(
+            saturation_ratios=(1.0021, 1.005),
+            water_index=2,
+            material_kappa=kappa,
+        )
+        return evaluate_ccn(state, config).equilibrium_ccn_number_concentration
+
+    expected = ccn(fit, (0, 1.2, 0))
+    assert 0 < expected[0, 0] < expected[0, 1] < fit.number_density[0]
+    assert_allclose(ccn(detached, (1.2, 0, 0)), expected, rtol=RTOL, atol=0)
+    grids = (np.array([50e-9, 100e-9, 150e-9]), np.linspace(0.05, 0.95, 19))
+    fitted = fit.get_distributions(0, *grids)
+    live = session.get_distributions(0, *grids)
+    result = detached.get_distributions(0, *grids)
+    for key in ("species_by_fraction", "species_by_size"):
+        assert_allclose(live[key], fitted[key][::-1], rtol=1e-12, atol=0)
+        assert_allclose(result[key], live[key], rtol=1e-12, atol=0)
 
 
 def test_wet_size_classes_use_dry_and_liquid_volume():

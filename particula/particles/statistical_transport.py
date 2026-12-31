@@ -452,9 +452,10 @@ class StatisticalParticleTransport:
             parcel: Session-local index in construction order.
 
         Returns:
-            Single-box StatisticalParticleData. The live rows, source shapes,
-            incoming multiplicities and current allocation are independently
-            owned. Material columns use the common stable registry order.
+            Independently owned single-box StatisticalParticleData with the
+            live rows, multiplicities and current allocation. Each subgroup
+            retains its distinct fitted chemistry ranks. Material columns
+            use the common stable registry order.
         """
         from particula.particles._statistical.condensation_shape import (
             _get_condensation_shape,
@@ -477,7 +478,9 @@ class StatisticalParticleTransport:
         groups, masses, counts, draws, resolutions = [], [], [], [], []
         offset = 0
         for source, columns in zip(self._sources, self._columns, strict=True):
-            packet = _get_condensation_shape(source.packet)
+            # Averaging ranks here would erase composition before any process
+            # can choose its own quadrature.
+            packet = _get_condensation_shape(source.packet, max_ranks=None)
             density[columns], registry[columns] = (
                 packet["rho"],
                 packet["registry"],
