@@ -78,8 +78,71 @@ def birth_fields(
         source[box, channel] += inventory
 
 
+# Kernel float literals pass through float32. Pin binary64 constants here.
+_SPLITTER = wp.constant(wp.float64(2**27 + 1))
+_SPLIT_LIMIT = wp.constant(wp.float64(1e300))
+_MIN_SPLIT_PRODUCT = wp.constant(wp.float64(1e-270))
+_INVERSE_RTOL = wp.constant(wp.float64(1e12))
+_TINY = wp.constant(wp.float64(2.2250738585072014e-308))
+_EPS = wp.constant(wp.float64(2.220446049250313e-16))
+
+
 @no_type_check
-@wp.kernel
+@wp.func
+def _sum_with_error(left: wp.float64, right: wp.float64):
+    """Return a rounded sum and the signed bits lost in that addition."""
+    total = left + right
+    if wp.abs(left) >= wp.abs(right):
+        return total, (left - total) + right
+    return total, (right - total) + left
+
+
+@no_type_check
+@wp.func
+def _split_high(value: wp.float64):
+    """Split a binary64 significand for Dekker's product residual."""
+    scaled = _SPLITTER * value
+    return scaled - (scaled - value)
+
+
+@no_type_check
+@wp.func
+def _add_inventory(
+    total: wp.float64,
+    low: wp.float64,
+    uncertainty: wp.float64,
+    count: wp.float64,
+    tag: wp.float64,
+    failure: wp.array(dtype=wp.int32),
+):
+    """Accumulate a weighted tag with a bound on discarded residuals."""
+    product = count * tag
+    if count != wp.float64(0) and tag != wp.float64(0):
+        if wp.abs(product) < _TINY:
+            wp.atomic_max(failure, 0, 1)
+        # Avoid overflowing the split or underflowing its low product.
+        if (
+            wp.abs(product) < _MIN_SPLIT_PRODUCT
+            or wp.abs(product) > _SPLIT_LIMIT
+            or wp.abs(tag) > _SPLIT_LIMIT
+            or count > _SPLIT_LIMIT
+        ):
+            uncertainty += _EPS * wp.abs(product)
+        else:
+            a = _split_high(count)
+            b = _split_high(tag)
+            da = count - a
+            db = tag - b
+            tail = (((a * b - product) + da * b) + a * db) + da * db
+            low, lost = _sum_with_error(low, tail)
+            uncertainty += wp.abs(lost)
+    total, error = _sum_with_error(total, product)
+    low, lost_sum = _sum_with_error(low, error)
+    return total, low, uncertainty + wp.abs(lost_sum)
+
+
+@no_type_check
+@wp.kernel(module="unique")
 def remap_fields(
     values: wp.array3d(dtype=wp.float64),
     original: wp.array3d(dtype=wp.float64),
@@ -98,8 +161,18 @@ def remap_fields(
         return
     before = wp.float64(0)
     after = wp.float64(0)
+    before_low = wp.float64(0)
+    after_low = wp.float64(0)
+    uncertainty = wp.float64(0)
     for slot in range(values.shape[1]):
-        before += counts[box, slot] * original[box, slot, channel]
+        before, before_low, uncertainty = _add_inventory(
+            before,
+            before_low,
+            uncertainty,
+            counts[box, slot],
+            original[box, slot, channel],
+            failure,
+        )
         values[box, slot, channel] = wp.float64(0)
     entry = int(0)
     while entry < entries[box]:
@@ -121,13 +194,26 @@ def remap_fields(
         # Bound roundoff by the actual donors, including constant channels.
         mean = wp.clamp(mean, lower, upper)
         values[box, retained[box, rank], channel] = mean
-        after += count * mean
+        after, after_low, uncertainty = _add_inventory(
+            after, after_low, uncertainty, count, mean, failure
+        )
+    before += before_low
+    after += after_low
+    # Reserve rounding room for the final two sums and error comparison.
     if (
         not wp.isfinite(before)
         or not wp.isfinite(after)
-        or wp.abs(after - before) > wp.float64(1e-12) * wp.abs(before)
+        or not wp.isfinite(uncertainty)
+        or (wp.abs(after - before) + wp.float64(2) * uncertainty)
+        * _INVERSE_RTOL
+        > (wp.float64(1) - wp.float64(4) * _EPS) * wp.abs(before)
     ):
         wp.atomic_max(failure, 0, 1)
+
+
+# Product residuals require separately rounded operations. Keep this option
+# local to the remap so other particle events retain their existing arithmetic.
+remap_fields.module.options["fuse_fp"] = False
 
 
 @no_type_check

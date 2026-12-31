@@ -1,6 +1,7 @@
 """Count-weighted additive fields during a one-particle nucleation pulse."""
 
 from dataclasses import replace
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -118,10 +119,35 @@ def test_constant_at_bounds_survives_resampling(device):
         np.testing.assert_array_equal(ledger["removal"], 0)
 
 
-def test_unrepresentable_channel_rejects_before_commit(device):
-    """A single species' mean rounds in the subnormal range, losing inventory."""
-    state, process = _pulse([1e16, 1, 1, 1], [0, 1, 1, 1])
-    state.fields["lab.vector"][0, 1:, 2] = 1e-307
+@pytest.mark.parametrize(
+    "weights,tags,vector",
+    [
+        ([1e16, 1, 1, 1], [0, 1e-307, 1e-307, 1e-307], True),
+        ([1e16, 0.25, 0.25, 0.25], [0, 5e-324, 5e-324, 5e-324], False),
+        ([1, 1, 1, 1], [2**54, 1, -(2**54), 0], False),
+        ([1, 1, 1, 3], [2**54, 1, -(2**54), 0], True),
+        ([1, 1, 1, 1], [1, 1e-14, -1, 0], True),
+        # The first product rounds to 1, but the exact net is -2**-54.
+        ([1 + 2**-27, 1, 1, 6], [1 - 2**-27, -1, 0, 0], False),
+    ],
+)
+def test_unrepresentable_channel_rejects_before_commit(
+    device, weights, tags, vector
+):
+    """Cancellation and underflow can hide a nonzero net on either side."""
+    state, process = _pulse(weights, [1] * 4, initial=1.0)
+    axes = ("box", "particle")
+    values = np.array([tags], dtype=float)
+    if vector:
+        axes += ("particle_species",)
+        values = np.stack([np.ones_like(values), values, -values], axis=-1)
+    state.fields.add(
+        FieldSpec("lab.net", axes, "1", particle_policy="additive"), values
+    )
+    exact = sum(
+        Fraction(w) * Fraction(t) for w, t in zip(weights, tags, strict=True)
+    )
+    assert float(exact) != 0
     before = {name: value.copy() for name, value in arrays(state).items()}
     if device is None:
         with pytest.raises(ValueError, match="resampling"):
@@ -159,3 +185,31 @@ def test_invalid_donor_rejected_before_remap(device):
             process.prepare(state, device=device, time_step=1.0)
     for name, value in arrays(state).items():
         np.testing.assert_array_equal(value, before[name])
+
+
+@pytest.mark.parametrize("tags", [[1, -1, 1, 0], [1, -1, -3, 1]])
+def test_signed_channels_can_balance_exactly(device, tags):
+    """A signed sum of one or zero remains representable after merging."""
+    weights = [1, 1, 1, 3]
+    state, process = _pulse(weights, [1] * 4, initial=1.0)
+    state.fields.add(
+        FieldSpec(
+            "lab.net", ("box", "particle"), "1", particle_policy="additive"
+        ),
+        np.array([tags], dtype=float),
+    )
+    result = _advance(state, process, device)
+    actual = sum(
+        Fraction(w) * Fraction(t)
+        for w, t in zip(
+            result.particles.population[0],
+            result.fields["lab.net"][0],
+            strict=True,
+        )
+    )
+    assert actual == sum(w * t for w, t in zip(weights, tags, strict=True))
+    np.testing.assert_array_equal(
+        result.fields.inventory_changes("lab.tag")["source"], 1
+    )
+    for ledger in result.fields.inventory_changes("lab.net").values():
+        np.testing.assert_array_equal(ledger, 0)
