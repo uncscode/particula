@@ -107,14 +107,19 @@ def test_rebind_geometry_uses_bounds_at_checkpoint_time(trace):
         excluded.rebind_geometry(cluster, mesh_velocity=mesh)
 
 
-def test_negative_periodic_destination_matches_transverse_patch(trace):
-    """A leftward wrap reaches the x=7 m face at the same y and z."""
+@pytest.mark.parametrize(
+    ("y", "expected"), [(2.0, "b_upper"), (1.0, "a_lower")]
+)
+def test_negative_periodic_destination_matches_transverse_patch(
+    trace, y, expected
+):
+    """At y=1 m both patches have area, so the smallest ID wins the tie."""
     cluster = _custom_cluster(
         trace,
         {
             "source": ((0.0, 0.0, 0.0), (2.0, 3.0, 2.0)),
-            "a_lower": ((4.0, 0.0, 0.0), (7.0, 1.0, 2.0)),
             "b_upper": ((5.0, 1.0, 0.0), (7.0, 3.0, 2.0)),
+            "a_lower": ((4.0, 0.0, 0.0), (7.0, 1.0, 2.0)),
         },
     )
 
@@ -123,10 +128,129 @@ def test_negative_periodic_destination_matches_transverse_patch(trace):
         "source",
         0,
         -1,
-        np.array([0.0, 2.0, 0.75]),
+        np.array([0.0, y, 0.75]),
         {name: np.asarray(box) for name, box in cluster.bounds.items()},
         periodic=True,
-    ) == ("b_upper", 7.0)
+    ) == (expected, 7.0)
+
+
+@pytest.mark.parametrize("y", [0.0, 1.5])
+def test_periodic_point_must_lie_on_a_shared_patch(trace, y):
+    """An edge at y=0 and a gap at y=1.5 both leave the wrap unpaired."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((1, 0, 0), (2, 2, 1)),
+            "edge": ((0, -1, 0), (1, 0, 1)),
+            "patch": ((0, 0.5, 0), (1, 1, 1)),
+        },
+    )
+    with pytest.raises(ValueError, match="unpaired periodic face"):
+        parcel_motion._destination(
+            cluster,
+            "source",
+            0,
+            1,
+            np.array([2.0, y, 0.5]),
+            {name: np.asarray(box) for name, box in cluster.bounds.items()},
+            periodic=True,
+        )
+
+
+@pytest.mark.parametrize("lower", ["a", "z"])
+@pytest.mark.parametrize("sign", [1, -1])
+def test_periodic_slide_ignores_edge_only_cell(
+    trace, device, tmp_path, lower, sign
+):
+    """A shelf-floor contact wraps into the updraft above the lower cell."""
+    shelf, target = (1, 0) if sign > 0 else (0, 1)
+    cluster = _custom_cluster(
+        trace,
+        {
+            "shelf": ((shelf, 0, 1), (shelf + 1, 1, 2)),
+            "upper": ((target, 0, 1), (target + 1, 1, 2)),
+            lower: ((target, 0, 0), (target + 1, 1, 1)),
+        },
+    )
+    mass = 4 * np.pi * (5e-6) ** 3 * 1000 / 3
+    particle = Particle(
+        "p",
+        "shelf",
+        (1 + sign * 0.2, 0.5, 1.001),
+        5e-6,
+        1000.0,
+        5.0,
+        (0.3 * mass, 0.7 * mass),
+        -4.0,
+    )
+    start = MotionState(0.0, (particle,))
+    opts = dict(
+        air_velocity={
+            "shelf": (sign, 0, 0),
+            "upper": (0, 0, 0.01),
+            lower: (0, 0, 0),
+        },
+        boundaries={
+            ("shelf", 0, sign): "periodic",
+            ("upper", 0, -sign): "periodic",
+            ("upper", 2, 1): "open",
+            (lower, 2, -1): "deposit",
+        },
+        temperature=290.0,
+        pressure=100000.0,
+        device=device,
+    )
+    full = advance_motion(cluster, start, duration=400.0, capacity=1, **opts)
+    assert not full.particles and not full.retained
+    assert [(e.kind, e.source, e.destination) for e in full.events] == [
+        ("retain", "shelf", "shelf"),
+        ("periodic", "shelf", "upper"),
+        ("open", "upper", None),
+    ]
+    # Settle 1 mm, wrap after 0.8 m, then rise 1 m against terminal slip.
+    np.testing.assert_allclose(
+        [e.time for e in full.events],
+        [0.324751, 0.8, 145.293753],
+        rtol=0,
+        atol=5e-7,
+    )
+    outlet = full.events[-1].record
+    assert outlet.count == 5 and outlet.count * outlet.charge == -20
+    np.testing.assert_allclose(
+        outlet.count * np.array(outlet.masses),
+        [1.5 * mass, 3.5 * mass],
+        rtol=1e-15,
+        atol=0,
+    )
+
+    contact = advance_motion(cluster, start, duration=0.6, capacity=1, **opts)
+    assert contact.retained == (("p", 2, -1),)
+    contact.save(tmp_path / "slide.json")
+    restored = MotionState.load(tmp_path / "slide.json")
+    with pytest.raises(ValueError, match="destination capacity"):
+        advance_motion(
+            cluster,
+            restored,
+            duration=399.4,
+            capacity={"shelf": 1, "upper": 0, lower: 1},
+            **opts,
+        )
+    assert restored == contact
+    resumed = advance_motion(
+        cluster,
+        restored,
+        duration=399.4,
+        capacity={"shelf": 1, "upper": 1, lower: 0},
+        **opts,
+    )
+    assert [e.kind for e in resumed.events] == ["retain", "periodic", "open"]
+    np.testing.assert_allclose(
+        [e.time for e in resumed.events],
+        [e.time for e in full.events],
+        rtol=0,
+        atol=KINEMATIC_ATOL,
+    )
+    assert resumed.events[-1].record == outlet
 
 
 def test_retained_lower_wall_uses_settling_relative_to_rising_mesh():

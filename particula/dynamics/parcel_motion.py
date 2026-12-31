@@ -148,6 +148,7 @@ def _destination(cluster, cell, axis, sign, x, boxes, periodic=False):
             if sign > 0
             else max(b[1, axis] for b in boxes.values())
         )
+    others = np.arange(3) != axis
     candidates = []
     for k, b in boxes.items():
         shared = (cell, k, axis) if sign > 0 else (k, cell, axis)
@@ -155,10 +156,15 @@ def _destination(cluster, cell, axis, sign, x, boxes, periodic=False):
             int(sign < 0), axis
         ] != face:
             continue
-        others = np.arange(3) != axis
-        if np.all(x[others] >= b[0, others]) and np.all(
-            x[others] <= b[1, others]
-        ):
+        lo, hi = b[:, others]
+        if periodic:
+            # Wrapped faces lack a cluster.faces entry. Exclude edges and
+            # corners, but allow a sliding particle on a valid patch's rim.
+            lo = np.maximum(lo, boxes[cell][0, others])
+            hi = np.minimum(hi, boxes[cell][1, others])
+            if np.any(lo >= hi):
+                continue
+        if np.all(x[others] >= lo) and np.all(x[others] <= hi):
             candidates.append(k)
     if periodic and not candidates:
         raise ValueError("unpaired periodic face")

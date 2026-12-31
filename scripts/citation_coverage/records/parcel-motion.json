@@ -137,7 +137,10 @@
         "max": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "np.all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
-        "np.arange": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+        "np.any": {"status": "reviewed", "reason": "Reject a periodic patch with no width on either transverse axis."},
+        "np.arange": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.maximum": {"status": "reviewed", "reason": "Find the lower bounds of the periodic face intersection."},
+        "np.minimum": {"status": "reviewed", "reason": "Find the upper bounds of the periodic face intersection."}
       }
     },
     "_initial_motion": {
