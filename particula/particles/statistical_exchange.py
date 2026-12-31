@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from dataclasses import dataclass, replace
+from fractions import Fraction
 from math import fsum
 from numbers import Real
 
@@ -244,9 +245,8 @@ def _limit_exchange_weights(counts, totals, rows, weights, masses):
     physical = counts[constrained]
     expected = totals[constrained]
     population = np.bincount(shared, weights=expected)
-    # Try the next smaller weight on successively coarser binary grids.
-    # Stop at the lower power of two, where only the split may need repair.
-    for bits in range(np.finfo(float).nmant, -1, -1):
+    # Check the starting weight and every refinement, including the last.
+    for remaining in range(np.finfo(float).nmant + 1, -1, -1):
         trial = weights[shared]
         with np.errstate(over="ignore", under="ignore"):
             relative = physical / trial[:, None]
@@ -262,7 +262,13 @@ def _limit_exchange_weights(counts, totals, rows, weights, masses):
         failed &= trial > lower
         if not failed.any() and not trace.size:
             break
-        step = np.ldexp(lower[failed], -bits)
+        if remaining == 0:
+            # Only unresolved rows need physical units. The caller checks
+            # their traces and closes any split against its source total.
+            failed[trace] = True
+            weights[shared[failed]] = 1.0
+            break
+        step = np.ldexp(lower[failed], 1 - remaining)
         weights[shared[failed]] = (np.ceil(trial[failed] / step) - 1) * step
         np.minimum.at(weights, shared[trace], limit)
 
@@ -292,12 +298,24 @@ def _lost_trace(masses, counts, relative, scale, rows):
                 return_counts=True,
             )
             shared = size > 1
+            # Each physical product can round before the sum (e.g. two
+            # 1.5-unit contributions). Sum the exact binary inputs for
+            # shared traces only, then round the row mass once.
+            totals = [Fraction() for _ in first]
+            for group, mass, count in zip(
+                index,
+                masses[edge, end, material],
+                counts[edge, end],
+                strict=True,
+            ):
+                if shared[group]:
+                    totals[group] += Fraction(mass) * Fraction(count)
             edge = np.concatenate((edge, edge[first[shared]]))
             amount = np.concatenate(
                 (amount, np.bincount(index, weights=amount)[shared])
             )
             physical = np.concatenate(
-                (physical, np.bincount(index, weights=physical)[shared])
+                (physical, np.asarray(totals, dtype=float)[shared])
             )
         recovered = amount * scale[edge]
         lost = recovered != physical
@@ -373,8 +391,10 @@ def _pack_exchange_counts(counts, totals, rows, weights, masses, originals=()):
         relative[repair, small] = target - large
         if not np.array_equal(relative.sum(1) * weights[rows], totals):
             raise ValueError("unrepresentable statistical exchange count")
-        if _lost_trace(masses, counts, relative, weights[rows], rows)[0].size:
-            raise ValueError("unrepresentable statistical exchange inventory")
+    if (repair.size or trace.size) and _lost_trace(
+        masses, counts, relative, weights[rows], rows
+    )[0].size:
+        raise ValueError("unrepresentable statistical exchange inventory")
     return relative
 
 

@@ -229,6 +229,76 @@ def test_shared_row_trace_sum_before_weight(water_index, counts, units):
     assert_array_equal(trace / unit, [expected.sum(), 0, 0])
 
 
+@pytest.mark.parametrize(
+    "local,mass,local_trace,incoming,water",
+    [
+        (50, 1e231, 0, 147, 143),
+        (60, 1e-18, 0, 147, 143),
+        (74, 1e-18, 5997, 6423, 2330),
+    ],
+)
+def test_shared_row_final_weight_trial(
+    local, mass, local_trace, incoming, water
+):
+    """Check both accepting and rejecting the last candidate weight.
+
+    The final trial near 3.986 preserves 51 but changes 61. Falling back
+    unconditionally would overflow the first row's diameter moment.
+    The third case would instead change a constituent count.
+    """
+    unit = np.finfo(float).smallest_subnormal
+    particles = _range_parcels(
+        [
+            [mass, local_trace * unit, 0.0],
+            [1.1 * mass, incoming * unit, water * unit],
+        ],
+        [float(local), 2.0],
+        water_index=2,
+    )
+    with np.errstate(over="raise", invalid="raise"):
+        StatisticalExchange(((1, 0, 0.5),)).apply(particles, 1.0)
+    box = particles.boxes[0]
+    assert np.isfinite(box.packet["target"]).all()
+    nodes = box.packet["node_count"]
+    assert_array_equal(nodes.sum(1) * box.weight[0], [local, 1])
+    assert_array_equal(particles.population[:, 0], [local + 1, 1])
+    stored = (box.packet["node_mass"][:, :, 1:] * nodes[:, :, None]).sum(1)
+    assert_array_equal(
+        stored * box.weight[0] / unit,
+        [[local * local_trace, 0], [incoming, water]],
+    )
+    assert_array_equal(
+        particles.species_mass_inventory[:, 1] / unit,
+        [local * local_trace + incoming, incoming],
+    )
+    assert_array_equal(particles.water_mass_inventory / unit, [water, water])
+
+
+@pytest.mark.parametrize("water_index", [None, 1])
+def test_shared_row_fractional_trace_sum(water_index):
+    """Two contributions of 1.5 minimum units sum to three before rounding."""
+    unit = np.finfo(float).smallest_subnormal
+    particles = _range_parcels(
+        [[1e-18, unit], [2e-18, unit], [3e-18, 0.0]],
+        [3.0, 3.0, 1.5],
+        water_index=water_index,
+    )
+    for edge, expected in (
+        ((1, 0, 1.0), [6, 0, 0]),
+        ((0, 2, 0.5), [3, 0, 3]),
+    ):
+        StatisticalExchange((edge,)).apply(particles, 1.0)
+        trace = (
+            particles.species_mass_inventory[:, 1]
+            if water_index is None
+            else particles.water_mass_inventory
+        )
+        assert_array_equal(trace / unit, expected)
+    assert_array_equal(particles.population[:, 0], [3.0, 0.0, 4.5])
+    for box in (particles.boxes[0], particles.boxes[2]):
+        assert_array_equal(box.packet["node_count"].sum(1) * box.weight[0], 1.5)
+
+
 def test_shared_row_two_trace_materials():
     """One and two stored units can jointly recover 65 and 129 units."""
     unit = np.finfo(float).smallest_subnormal

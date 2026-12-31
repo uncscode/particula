@@ -286,6 +286,8 @@ in half again gives fractional counts that require expected survival.
 At the limits of float64, the dry species and water inventories can depend
 on rounding when several traces share a row. Exchange checks subnormal
 contributions individually and after summing them by material on that row.
+For the row check, it sums the products of mass and physical count before
+rounding. Two contributions of 1.5 minimum mass units therefore total three.
 It tries a bounded set of weights and can reject a transfer before changing
 the boxes. For example, splitting the smallest positive mass in kg equally
 would leave each box with a mass that rounds to zero. Changing the weight

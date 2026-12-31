@@ -6,6 +6,7 @@
   "imports": [
     "from copy import deepcopy",
     "from dataclasses import dataclass, replace",
+    "from fractions import Fraction",
     "from math import fsum",
     "from numbers import Real",
     "from particula._citation_guard import seen_marks",
@@ -162,7 +163,7 @@
         "np.ldexp": {"status": "reviewed", "reason": "Set the spacing between candidate weights."},
         "np.minimum.at": {"status": "reviewed", "reason": "Limit the shared weight by both normal endpoint storage and trace mass recovery."},
         "np.nonzero": {"status": "reviewed", "reason": "Locate endpoints at risk when raising a storage weight."},
-        "range": {"status": "reviewed", "reason": "Bound trials by the number of float64 significand bits."},
+        "range": {"status": "reviewed", "reason": "Bound refinements by the float64 significand width and check the last weight before falling back to physical units."},
         "relative.sum": {"status": "reviewed", "reason": "Reconstruct each physical flank in loss order."},
         "weights.copy": {"status": "reviewed", "reason": "Keep the binary scale for each row."}
       }
@@ -173,14 +174,17 @@
       ],
       "calls": {
         "(physical == 0).any": {"status": "reviewed", "reason": "Detect positive contributions below the representable range."},
+        "Fraction": {"status": "reviewed", "reason": "Preserve the exact float64 inputs to each product when summing shared subnormal contributions."},
         "ValueError": {"status": "reviewed", "reason": "Stop before storing a vanished trace contribution."},
+        "np.asarray": {"status": "reviewed", "reason": "Round the summed physical mass once per shared material and row."},
         "np.bincount": {"status": "reviewed", "reason": "Sum trace amounts by material within each row and identify rows with several contributions."},
         "np.concatenate": {"status": "reviewed", "reason": "Check row sums alongside the individual endpoint contributions."},
         "np.errstate": {"status": "reviewed", "reason": "Inspect subnormal products directly."},
         "np.finfo": {"status": "reviewed", "reason": "Read the smallest normal float64 mass."},
         "np.nextafter": {"status": "reviewed", "reason": "Try one more stored unit for a short inventory or a weight just inside a shared rounding boundary."},
         "np.nonzero": {"status": "reviewed", "reason": "Select positive contributions stored below the normal threshold."},
-        "np.unique": {"status": "reviewed", "reason": "Group subnormal trace contributions by row and material."}
+        "np.unique": {"status": "reviewed", "reason": "Group subnormal trace contributions by row and material."},
+        "zip": {"status": "reviewed", "reason": "Match each trace contribution to its row, per-member mass and physical count."}
       }
     },
     "_pack_exchange_counts": {
