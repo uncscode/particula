@@ -139,11 +139,8 @@ def _full_receiver(weight, donor=(2.0, 4.0)):
     )
 
 
-@pytest.mark.parametrize("weight", [32, 47, 49, 50, 64, 98])
-@pytest.mark.parametrize("device", ["numpy", "cpu", "cuda:0"])
-def test_shared_row_binomial_dilution(weight, device):
-    """Half of two and four members must arrive as exactly one and two."""
-    particles = _full_receiver(weight)
+def _half_transfer(particles, device):
+    """Observe the same half-transfer through native and fixed-catalog paths."""
     matrix = np.array([[1.0, 0.5], [0.0, 0.5]])
     if device == "numpy":
         moved = mix_statistical_particles(particles, matrix)
@@ -160,6 +157,15 @@ def test_shared_row_binomial_dilution(weight, device):
         wp.synchronize_device(device)
         moved, _ = owner.snapshot()
     _check_transport(particles, moved, matrix)
+    return moved
+
+
+@pytest.mark.parametrize("weight", [32, 47, 49, 50, 64, 98])
+@pytest.mark.parametrize("device", ["numpy", "cpu", "cuda:0"])
+def test_shared_row_binomial_dilution(weight, device):
+    """Half of two and four members must arrive as exactly one and two."""
+    particles = _full_receiver(weight)
+    moved = _half_transfer(particles, device)
     layout = get_loss_layout(moved)
     np.testing.assert_array_equal(
         layout.box_arrays(0)[1], [weight, weight, 1, 2]
@@ -177,6 +183,91 @@ def test_shared_row_binomial_dilution(weight, device):
     assert [box.rng[1] for box in moved.boxes] == [2 * weight + 3, 3]
 
 
+def _affine_receiver(weight, pair):
+    """Give the first local flank two distinct masses and a diagnostic budget."""
+    from particula.particles._statistical.condensation_shape import (
+        _get_condensation_shape,
+        _get_shape_packet,
+    )
+
+    particles = _full_receiver(weight)
+    box = particles.boxes[0]
+    packet = _get_condensation_shape(box.packet)
+    mass = packet["node_mass"]
+    mass[0, 0] = mass[0, 1] / 2
+    count = packet["node_count"]
+    count[0] = pair
+    box.packet = _get_shape_packet(
+        packet["registry"],
+        packet["rho"],
+        packet["row"],
+        packet["charge"],
+        packet["edge_group"],
+        mass,
+        count,
+        np.array([7, 3]),
+        controller=True,
+    )
+    box.allocation[:] = [0.3, 0.2]
+    return particles
+
+
+@pytest.mark.parametrize("device", ["numpy", "cpu", "cuda:0"])
+@pytest.mark.parametrize(
+    "weight,pair,expected",
+    [
+        (3, (0.11341333333333334, 0.21991999999999998), 1.0),
+        (5, (0.068, 0.13199999999999998), np.nextafter(1.0, 0.0)),
+        (5, (0.067, 0.13299999999999998), np.nextafter(1.0, 0.0)),
+        (
+            49,
+            (0.006959183673469388, 0.013448979591836732),
+            np.nextafter(1.0, 0.0),
+        ),
+    ],
+)
+def test_shared_row_affine_receiver(device, weight, pair, expected):
+    """Preserve the local loss decision even when an arrival forces repacking."""
+    particles = _affine_receiver(weight, pair)
+    assert get_loss_layout(particles).box_arrays(0)[1][0] == expected
+    moved = _half_transfer(particles, device)
+    box = moved.boxes[0]
+    np.testing.assert_array_equal(
+        get_loss_layout(moved).box_arrays(0)[1], [expected, weight, 1, 2]
+    )
+    if weight != 49:
+        np.testing.assert_array_equal(box.packet["node_count"][0], pair)
+    np.testing.assert_array_equal(box.packet["draws"], [7, 3, 1, 1])
+    np.testing.assert_array_equal(box.allocation, particles.boxes[0].allocation)
+    assert box.packet["controller"]
+    dilution = Dilution(DilutionStrategy(0.05), statistical_survival="binomial")
+    if expected == 1:
+        dilution.execute(_build_test_aerosol(moved), 1.0)
+        assert [b.rng[1] for b in moved.boxes] == [weight + 4, 3]
+    else:
+        with pytest.raises(ValueError, match="integral cohort counts"):
+            dilution.execute(_build_test_aerosol(moved), 1.0)
+        assert all(b.rng[1] == 0 for b in moved.boxes)
+
+
+def test_affine_donor_transfer():
+    """Scale the original physical total for both the retained and moved part."""
+    particles = _affine_receiver(3, (0.15, 1.0 / 3.0 - 0.15))
+    matrix = np.array([[0.6, 0.0], [0.4, 1.0]])
+    moved = mix_statistical_particles(particles, matrix)
+    _check_transport(particles, moved, matrix)
+    layout = get_loss_layout(moved)
+    assert layout.box_arrays(0)[1][0] == 0.6
+    assert layout.box_arrays(1)[1][2] == 0.4
+    for field, source in particles.boxes[0].packet.items():
+        assert not np.shares_memory(moved.boxes[0].packet[field], source)
+    # The same origin and shape return to the original box as one flank.
+    reunited = mix_statistical_particles(
+        moved, np.array([[1.0, 1.0], [0.0, 0.0]])
+    )
+    assert get_loss_layout(reunited).box_arrays(0)[1][0] == 1.0
+
+
 @pytest.mark.parametrize(
     "count", [0.5, np.nextafter(1.0, 0.0), np.nextafter(1.0, 2.0)]
 )
@@ -191,10 +282,15 @@ def test_shared_row_fractional_count(count):
     assert all(box.rng[1] == 0 for box in particles.boxes)
 
 
-@pytest.mark.parametrize("device", ["numpy", "cpu", "cuda:0"])
+@pytest.mark.parametrize("device", ["numpy", "cpu", "cuda:0", "numpy-affine"])
 def test_shared_row_coupled_wall_loss(device):
     """The second draw precedes the first genuinely fractional transfer."""
-    particles = _full_receiver(49)
+    if device == "numpy-affine":
+        particles = _affine_receiver(3, (0.15, 1.0 / 3.0 - 0.15))
+        expected = [1, 3, 1, 2]
+    else:
+        particles = _full_receiver(49)
+        expected = [49, 49, 1, 2]
     for box in particles.boxes:
         box.rng[:] = [2026, 0]
     state = _build_test_aerosol(particles)
@@ -207,7 +303,7 @@ def test_shared_row_coupled_wall_loss(device):
         statistical_survival="binomial",
     )
     coupling = StatisticalCoupling(exchange=StatisticalExchange(((1, 0, 0.5),)))
-    if device == "numpy":
+    if device.startswith("numpy"):
         simulation = CPUSimulation(
             state, loss, time_step=1.0, statistical_coupling=coupling
         )
@@ -235,7 +331,7 @@ def test_shared_row_coupled_wall_loss(device):
             resident.synchronize()
             second = resident.snapshot().particles
     np.testing.assert_array_equal(
-        get_loss_layout(first).box_arrays(0)[1], [49, 49, 1, 2]
+        get_loss_layout(first).box_arrays(0)[1], expected
     )
     np.testing.assert_array_equal(
         get_loss_layout(second).box_arrays(1)[1], [0.5, 1]

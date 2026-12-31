@@ -6,6 +6,7 @@ from numpy.testing import assert_allclose, assert_array_equal
 from particula import Aerosol
 from particula.gas import EnvironmentData, GasData
 from particula.particles import (
+    ParticleData,
     StatisticalParticleData,
     StatisticalParticleTransport,
 )
@@ -68,10 +69,47 @@ def test_shared_flank_sum_preserves_one_member():
     counts = np.array([[0.0, 45.0], [0.375, 0.625], [0.0, 47.0]])
     rows = np.array([0, 0, 1])
     weights = np.array([45.0, 47.0])
-    relative = _pack_exchange_counts(counts, rows, weights)
+    relative = _pack_exchange_counts(counts, counts.sum(1), rows, weights)
     assert_array_equal(relative * weights[rows, None], counts)
     assert_array_equal(relative.sum(1) * weights[rows], [45.0, 1.0, 47.0])
     assert weights[1] == 47.0
+
+
+def test_shared_row_diameter_moment_range():
+    """A lower binary weight would overflow a finite dry diameter moment."""
+    mass = 6.630141492790389e231
+    resolved = ParticleData(
+        masses=np.array([[[mass]], [[0.9 * mass]]]),
+        population=np.array([[49.0], [2.0]]),
+        density=np.array([1500.0]),
+        charge=np.zeros((2, 1)),
+        volume=np.ones(2),
+        distribution_type="particle_resolved",
+    )
+    particles = StatisticalParticleData.from_resolved(
+        resolved, species=("dry",), capacity=1, buffer_capacity=0
+    )
+    with np.errstate(over="raise", invalid="raise"):
+        StatisticalExchange(((1, 0, 0.5),)).apply(particles, 1.0)
+    assert_array_equal(particles.population[:, 0], [50, 1])
+    assert_allclose(
+        particles.species_mass_inventory[:, 0],
+        np.array([49.9, 0.9]) * mass,
+        rtol=RTOL,
+        atol=0,
+    )
+    assert np.isfinite(particles.boxes[0].packet["target"]).all()
+
+
+def test_shared_row_small_endpoint():
+    """A higher binary weight must not make a live endpoint subnormal."""
+    tiny = np.finfo(float).tiny
+    counts = np.array([[0.0, 49 * tiny], [0.0, 1.0]])
+    rows = np.array([0, 0])
+    weights = np.array([49.0])
+    relative = _pack_exchange_counts(counts, counts.sum(1), rows, weights)
+    assert relative[0, 1] >= tiny
+    assert_array_equal(relative * weights[rows, None], counts)
 
 
 def test_closed_mixture_conserves_each_donor_column():

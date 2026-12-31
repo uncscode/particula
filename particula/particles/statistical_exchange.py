@@ -222,22 +222,76 @@ def _group_products(keys, wet_mass, counts):
     return first[order], products, centers
 
 
-def _pack_exchange_counts(counts, rows, weights):
-    """Store physical endpoint counts, adjusting lossy row weights in place."""
-    # Loss sums the relative endpoints before applying the row weight.
-    # Check that order too, even when both endpoints round-trip separately.
+def _pack_exchange_counts(counts, totals, rows, weights, originals=()):
+    """Pack physical flanks at their source totals, adjusting weights in place.
+
+    Each total comes from summing the source endpoints *before* scaling.
+    Independently scaled endpoints need not add back to that same value.
+    """
     scale = weights[rows]
     with np.errstate(over="ignore", under="ignore"):
         relative = counts / scale[:, None]
+        for edge, original in enumerate(originals):
+            if original is not None:
+                relative[edge] = original
         changed = (relative * scale[:, None] != counts).any(axis=1)
-        changed |= relative.sum(1) * scale != counts.sum(1)
-    if changed.any():
-        # As in coagulation, move toward unity to the adjacent power of
-        # two. Repack the entire row, including its retained local flanks.
-        old = scale[changed]
-        weights[rows[changed]] = np.ldexp(1.0, np.frexp(old)[1] - (old >= 1))
-        relative = counts / weights[rows, None]
+        changed |= relative.sum(1) * scale != totals
+    if not changed.any():
+        return relative
+    # Prefer the upper adjacent power of two so cached mass and diameter
+    # moments do not grow. Use the lower neighbor at the exponent limit
+    # or if the upper one would make a stored endpoint subnormal.
+    mantissa, exponent = np.frexp(scale[changed])
+    info = np.finfo(float)
+    exponent -= (mantissa == 0.5) | (exponent == info.maxexp)
+    weights[rows[changed]] = np.ldexp(1.0, exponent)
+    floor = info.tiny * np.maximum(weights[rows], 1.0)
+    tiny = ((counts > 0) & (counts < floor[:, None])).any(axis=1)
+    weights[rows[tiny & (weights[rows] > scale)]] *= 0.5
+    repack = scale != weights[rows]
+    relative[repack] = counts[repack] / weights[rows[repack], None]
+    # Close the split as in coagulation. Subtract the larger endpoint
+    # back to preserve the exact total even for asymmetric flanks.
+    repair = np.flatnonzero(relative.sum(1) * weights[rows] != totals)
+    if repair.size:
+        target = totals[repair] / weights[rows[repair]]
+        small = relative[repair].argmin(axis=1)
+        large = target - relative[repair, small]
+        relative[repair, 1 - small] = large
+        relative[repair, small] = target - large
+        if not np.array_equal(relative.sum(1) * weights[rows], totals):
+            raise ValueError("unrepresentable statistical exchange count")
     return relative
+
+
+def _retain_donor(box, packet, fraction):
+    """Keep a partial donor's geometry unless scaling changes a flank total."""
+    if fraction == 1:
+        return box
+    packet = deepcopy(packet)
+    rows = packet["row"][packet["edge_group"]]
+    nodes = packet["node_count"]
+    source = box.weight[rows]
+    totals = nodes.sum(1) * source * fraction
+    box.weight *= fraction
+    if np.array_equal(nodes.sum(1) * box.weight[rows], totals):
+        box.packet = packet
+        return box
+    counts = nodes * source[:, None] * fraction
+    box.packet = _get_shape_packet(
+        packet["registry"],
+        packet["rho"],
+        packet["row"],
+        packet["charge"],
+        packet["edge_group"],
+        packet["node_mass"],
+        _pack_exchange_counts(counts, totals, rows, box.weight, nodes),
+        packet["draws"],
+        resolution=packet["resolution"],
+        controller=bool(packet["controller"]),
+        exchange_origin=packet["exchange_origin"],
+    )
+    return box
 
 
 def _receiver(particles, packets, index, weights):
@@ -256,11 +310,7 @@ def _receiver(particles, packets, index, weights):
         np.flatnonzero(weights), key=lambda i: particles.box_ids[i]
     )
     if sources == [index]:
-        box.weight *= weights[index]
-        if weights[index] != 1:
-            # A partial donor must remember the same keys as its receivers.
-            box.packet = deepcopy(packets[index])
-        return box
+        return _retain_donor(box, packets[index], weights[index])
     # Merge only identical affine flanks. Summing their linear number
     # densities preserves the entire distribution, including point masses.
     edges = {}
@@ -284,15 +334,30 @@ def _receiver(particles, packets, index, weights):
                 int(packet["resolution"][edge]),
                 packet["exchange_origin"][group],
             )
-            count = (
-                packet["node_count"][edge]
-                * particles.boxes[source].weight[row]
-                * weights[source]
-            )
+            nodes = packet["node_count"][edge]
+            scale = particles.boxes[source].weight[row]
+            count = nodes * scale * weights[source]
+            total = nodes.sum() * scale * weights[source]
             if key in edges:
-                edges[key][1][:] += count
+                _, prior, prior_total, draws, _ = edges[key]
+                edges[key] = (
+                    mass,
+                    prior + count,
+                    prior_total + total,
+                    draws,
+                    None,
+                )
             else:
-                edges[key] = (mass, count, packet["draws"][edge])
+                original = (
+                    nodes if source == index and weights[source] == 1 else None
+                )
+                edges[key] = (
+                    mass,
+                    count,
+                    total,
+                    packet["draws"][edge],
+                    original,
+                )
     if not edges:
         box.weight = box.weight[:0]
         box.role = box.role[:0]
@@ -310,8 +375,11 @@ def _receiver(particles, packets, index, weights):
             empty,
         )
         return box
-    edge_masses, edge_counts, edge_draws = zip(*edges.values(), strict=True)
+    edge_masses, edge_counts, totals, edge_draws, originals = zip(
+        *edges.values(), strict=True
+    )
     masses, counts = np.array(edge_masses), np.array(edge_counts)
+    totals = np.array(totals)
     draws = _pack_draw_budgets(list(map(int, edge_draws)))
     charges = np.array([key[0] for key in edges])
     resolution = np.array([key[2] for key in edges])
@@ -321,12 +389,12 @@ def _receiver(particles, packets, index, weights):
     new = rows < 0
     old_rows = np.arange(len(box.weight) if local else 0)
     local_rows = rows[~new]
-    local_count = counts[~new].sum(1)
+    local_count = totals[~new]
     wet_mean = np.bincount(local_rows, weights=wet_mass[~new]) / np.bincount(
         local_rows, weights=local_count
     )
     _, product, centers = _group_products(
-        origins[new], wet_mass[new], counts[new].sum(1)
+        origins[new], wet_mass[new], totals[new]
     )
     incoming, box.row_ids, box.role, box.weight = _daughter_rows(
         box,
@@ -355,7 +423,7 @@ def _receiver(particles, packets, index, weights):
         charges[first],
         edge_group,
         masses,
-        _pack_exchange_counts(counts, rows, box.weight),
+        _pack_exchange_counts(counts, totals, rows, box.weight, originals),
         draws,
         resolution=resolution,
         controller=bool(packets[index]["controller"]),
