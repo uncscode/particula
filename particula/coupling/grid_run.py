@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from copy import copy
 from dataclasses import asdict, dataclass
 
 import numpy as np
@@ -51,7 +52,8 @@ class GridRun:
 
     CPU uses NumPy for conservative transport. Particle face traversal uses
     the same compiled Warp operation on CPU and CUDA. Observation, checkpoint
-    and host-owned input are explicit synchronization boundaries.
+    and host-owned input are explicit synchronization boundaries. Binned
+    intervals also check a device status before accepting the fields.
 
     Inside `citations.collect()`, a completed Particula field update
     records the face exchange method. Host-supplied inventories bypass
@@ -265,7 +267,11 @@ class GridRun:
 
     @staged
     def advance(self, host=None):
-        """Advance one accepted interval, then apply the local uptake once."""
+        """Transport and apply uptake once, rejecting unusable binned fields.
+
+        A ValueError for inconsistent occupancy or unrepresentable particle
+        mass leaves the run at the previous completed interval.
+        """
         if self.index >= len(self.forcing.frames):
             raise ValueError("forcing exhausted")
         f = self.forcing.frames[self.index]
@@ -310,35 +316,91 @@ class GridRun:
         sub, k, jumps = self._step_schedule(f, dt, cfl)
         host_data = self._validate_host(f, host) if host is not None else None
         self._faulted = True
-        self._emit_binned()
-        if host is not None:
-            self._install_host(*host_data)
+        args = (host_data, outgoing, incoming, f.dry_air_mass, sub, dt)
+        if self.layout.bins:
+            self._stage_binned_fields(*args)
         else:
-            outgoing = outgoing / sub
-            incoming = incoming / sub
-            if self.gpu:
-                measure = (
-                    self.volume
-                    if f.dry_air_mass is None
-                    else self._device_array(measure)
-                )
-                outgoing = self._device_array(outgoing)
-                incoming = self._device_array(incoming)
-        speed = self._device_array(f.speed) if self.releases else None
-        for i in range(sub):
-            if host is None:
-                self._transport(outgoing, incoming, measure)
-            if self.releases:
+            self._advance_fields(*args)
+        # Resolved releases are independent of the binned fields. Delay
+        # their writes until the entire field update has passed validation.
+        if self.releases:
+            speed = self._device_array(f.speed)
+            for i in range(sub):
                 self._advance_particles(
                     i, f.start + i * dt / sub, dt / sub, speed, k, jumps
                 )
-        if self.uptake:
-            self._apply_uptake(dt)
         if self.gpu:
             wp.synchronize_device(self.device)
         self._faulted = False
         self.index += 1
         return f.end
+
+    def _stage_binned_fields(self, *args):
+        """Keep the accepted fields intact even across several buffer swaps."""
+        candidate = copy(self)
+        for name in ("state", "imports", "exports"):
+            a = getattr(self, name)
+            setattr(candidate, name, wp.clone(a) if self.gpu else a.copy())
+        try:
+            with np.errstate(over="raise", invalid="raise"):
+                candidate._advance_fields(*args)
+            candidate._validate_fields()
+        except (ValueError, FloatingPointError) as exc:
+            self._faulted = False
+            raise ValueError(f"invalid binned grid interval: {exc}") from exc
+        self.state = candidate.state
+        self.imports = candidate.imports
+        self.exports = candidate.exports
+        if self.gpu:
+            self.scratch = candidate.scratch
+
+    def _validate_fields(self):
+        """Check completed inventories without downloading CUDA fields."""
+        if not self.gpu:
+            self.layout.validate(self.state, len(self.grid.volume))
+            return
+        status = wp.zeros(1, dtype=wp.int32, device=self.device)
+        wp.launch(
+            kernels.check_inventory,
+            len(self.grid.volume),
+            [
+                self.state,
+                self.imports,
+                self.exports,
+                len(self.layout.gases),
+                len(self.layout.bins),
+                len(self.layout.materials),
+                status,
+            ],
+            device=self.device,
+        )
+        code = status.numpy()[0]
+        if code:
+            raise ValueError(
+                {
+                    1: "invalid grid inventories or ledgers",
+                    2: "particle number and material must occupy the same bins",
+                    3: "unrepresentable per-particle mass",
+                }[code]
+            )
+
+    def _advance_fields(self, host_data, outgoing, incoming, dry_mass, sub, dt):
+        self._emit_binned()
+        if host_data is not None:
+            self._install_host(*host_data)
+        else:
+            outgoing = outgoing / sub
+            incoming = incoming / sub
+            measure = self.volume if dry_mass is None else dry_mass
+            if self.gpu:
+                if dry_mass is not None:
+                    measure = self._device_array(dry_mass)
+                outgoing = self._device_array(outgoing)
+                incoming = self._device_array(incoming)
+            for _ in range(sub):
+                self._transport(outgoing, incoming, measure)
+        if self.uptake:
+            self._apply_uptake(dt)
 
     def _step_schedule(self, f, dt, cfl):
         """Bound the outgoing fraction and stochastic first-contact step."""

@@ -593,3 +593,158 @@ def test_gas_only_native_inventory_preserves_empty_particle_axes():
     np.testing.assert_array_equal(restored_gas.concentration, [[3.0]])
     assert restored.masses.shape == (1, 0, 0)
     assert restored.population.shape == (1, 0)
+
+
+def _seed_column():
+    grid = FlowGrid((1, 1, 40), ((0, 25), (0, 25), (0, 1000)), ("closed",) * 6)
+    layout = InventoryLayout(("gas",), ("fine",), ("seed", "product"))
+    gas = GasData(["gas"], [0.18], np.full((40, 1), 1e-6), [True])
+    counts = np.zeros((40, 1))
+    counts[0] = 1e8
+    mass = np.zeros((40, 1, 2))
+    mass[:, 0, 0] = 1400 * np.pi / 6 * (30e-9) ** 3
+    particles = ParticleData(
+        masses=mass,
+        population=counts,
+        charge=np.zeros_like(counts),
+        density=np.array([1400.0, 1200.0]),
+        volume=grid.volume.copy(),
+        distribution_type="discrete",
+    )
+    return grid, layout, gas, particles
+
+
+@pytest.mark.parametrize(
+    "uptake, accepted, error",
+    [
+        (None, 35, "same bins"),
+        (Uptake("gas", "fine", "product", 0.01), 36, "per-particle mass"),
+    ],
+)
+def test_dilute_column_restart(device, tmp_path, uptake, accepted, error):
+    """Reject the first unrepresentable tail without discarding any inventory."""
+    grid, layout, gas, particles = _seed_column()
+    initial = layout.pack(grid, gas, particles)
+    replay = record(
+        grid,
+        UniformFlow((0, 0, 0), 298.15, 101325, 0.008),
+        np.arange(39),
+        DirectionalMixing((0, 0, 1e-6)),
+    )
+    run = GridRun(replay, layout, initial, uptake=uptake, device=device)
+    for step in range(1, accepted + 1):
+        run.advance()
+        state = run.snapshot()["state"]
+        occupied = state[:, 1] > 0
+        np.testing.assert_array_equal(
+            occupied, np.any(state[:, 2:] > 0, axis=1)
+        )
+        # Each step reaches one new cell, even for subnormal counts.
+        assert occupied[step]
+        _, native = layout.unpack(grid, state, gas, particles)
+        native.validate_representation()
+        np.testing.assert_array_equal(native.population[:, 0], state[:, 1])
+        totals = state.sum(axis=0)
+        np.testing.assert_allclose(
+            totals[1:3], initial[0, 1:3], rtol=5e-15, atol=0
+        )
+        np.testing.assert_allclose(
+            totals[0] + totals[3], 0.625, rtol=5e-15, atol=0
+        )
+
+    if uptake:
+        # The leading cell still receives a full second of uptake even
+        # though its count is subnormal. No neighboring product reaches it
+        # except by the 1.6e-9 fraction mixed in from the previous cell.
+        assert 0 < state[accepted, 1] < np.finfo(float).tiny
+        assert state[accepted, 3] == pytest.approx(
+            initial[0, 0] * -np.expm1(-0.01), rel=2e-9, abs=0
+        )
+    with pytest.raises(ValueError, match=error):
+        run.advance()
+    assert run.index == accepted
+    np.testing.assert_array_equal(run.snapshot()["state"], state)
+    path = tmp_path / "tail.npz"
+    run.checkpoint(path)
+    restored = GridRun(replay, layout, initial, uptake=uptake, device=device)
+    restored.restore(path)
+    assert restored.index == accepted
+    np.testing.assert_array_equal(restored.snapshot()["state"], state)
+
+
+def test_mass_without_count_rejects_live_interval(device):
+    """Two half-cell substeps round the smallest count away but move mass."""
+    from particula.coupling.flow_replay import LiveGrid
+
+    grid = FlowGrid((2, 1, 1), ((0, 2), (0, 1), (0, 1)), OPEN)
+    live = LiveGrid(grid, 0, "open row")
+    frame = WIND.interval(grid, 0, 1, None)
+    layout = InventoryLayout(("gas",), ("fine",), ("seed",))
+    particle = Particle(
+        "grain", "0", (0.5, 0.5, 0.5), 1e-5, 2000, 3, (1e-12,), 0
+    )
+    run = GridRun(
+        live,
+        layout,
+        [[0, np.nextafter(0.0, 1.0), 1e-17], [1, 0, 0]],
+        inlet=[1, 0, 0],
+        releases=[Release(particle, 0, 0)],
+        device=device,
+    )
+    before = run.snapshot()
+    with pytest.raises(ValueError, match="same bins"):
+        run.advance_interval(frame)
+    assert run.index == 0 and not live.frames and live.times == [0.0]
+    after = run.snapshot()
+    for key in before:
+        np.testing.assert_array_equal(after[key], before[key])
+
+
+@pytest.mark.parametrize(
+    "tail", [[3.568e-318, 0, 1.55e-4], [4, 1, np.nextafter(0.0, 1.0)]]
+)
+def test_unpack_rejects_unrepresentable_particle_mass(tail):
+    """Reject overflow and disappearance of an individual material."""
+    grid, layout, gas, particles = _seed_column()
+    state = layout.pack(grid, gas, particles)
+    state[-1, 1:] = tail
+    with pytest.raises(ValueError, match="per-particle mass"):
+        layout.unpack(grid, state, gas, particles)
+
+
+def test_unpack_rejects_sample_count_underflow():
+    """A tiny sample cannot always represent an occupied physical cell."""
+    grid, layout, gas, particles = _seed_column()
+    state = layout.pack(grid, gas, particles)
+    state[-1, 1:] = [1e-322, 0, 1e-17]
+    particles.volume[-1] = 1
+    with pytest.raises(ValueError, match="sample population"):
+        layout.unpack(grid, state, gas, particles)
+
+
+def test_retry_host_uptake_after_mass_overflow(device):
+    """Reject overflowing uptake without committing the host import twice."""
+    grid = FlowGrid((2, 1, 1), ((0, 2), (0, 1), (0, 1)), OPEN)
+    layout = InventoryLayout(("gas",), ("fine",), ("seed", "product"))
+    initial = np.array([[0, 1e-312, 1e-24, 0], [0, 0, 0, 0]])
+    run = GridRun(
+        record(grid),
+        layout,
+        initial,
+        owner="host",
+        uptake=Uptake("gas", "fine", "product", np.log(2)),
+        device=device,
+    )
+    imports = np.zeros_like(initial)
+    imports[0, 0] = 1
+    exports = np.zeros_like(initial)
+    host = HostTransport(0, 1, initial + imports, imports, exports)
+    with pytest.raises(ValueError, match="per-particle mass"):
+        run.advance(host)
+    np.testing.assert_array_equal(run.snapshot()["state"], initial)
+    # Retry with the imported gas transported to the unseeded cell.
+    corrected = initial.copy()
+    corrected[1, 0] = 1
+    run.advance(replace(host, inventories=corrected))
+    np.testing.assert_array_equal(run.snapshot()["state"], corrected)
+    np.testing.assert_array_equal(run.snapshot()["imports"], imports)
