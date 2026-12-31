@@ -274,6 +274,10 @@ def test_rate_measures_and_gain_quadrature_have_independent_expected_values(
     """Constant PDF*kernel makes the spline result independently known."""
     particle = _particle(kind)
     strategy = BrownianCoagulationStrategy(kind)
+    if kind == "continuous_pdf":
+        # A common growth factor preserves the cubic product rule. Keep the
+        # PDF coordinate distinct from the physical radius for this oracle.
+        particle.radius_grid = 0.5 * _physical(particle)[1]
     radius = (
         particle.radius_grid
         if kind == "continuous_pdf"

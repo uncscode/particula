@@ -25,6 +25,7 @@ from particula.dynamics.coagulation._optimized_cpu import (
 )
 from particula.gas.properties.dynamic_viscosity import _unqualified_law
 from particula.gas.properties.mean_free_path import _unqualified_path
+from particula.particles._population import radius_node_widths
 from particula.particles.particle_data import ParticleData
 from particula.particles.properties.coulomb_enhancement import (
     _unqualified_coulomb,
@@ -97,6 +98,56 @@ def _get_concentration(particle: ParticleData) -> NDArray[np.float64]:
     particle = _require_single_box_particle_data(particle)
     validate_particle(particle, cast(str, particle.distribution_type))
     return particle.slot_concentration_density[0]
+
+
+def _pdf_gain_rate(
+    particle: ParticleData,
+    kernel: NDArray[np.float64],
+) -> Union[float, NDArray[np.float64]]:
+    """Return births per declared radius (m⁻⁴ s⁻¹) using additive volume.
+
+    For a distorted grid use the number and volume moments of the fixed
+    pivot technique of Kumar and Ramkrishna (1996), Chem. Eng. Sci. 51,
+    1311–1332. https://www.sciencedirect.com/science/article/pii/0009250996884892
+    """
+    grid = rate_radius(particle)
+    volume = np.sum(particle.masses[0] / particle.density, axis=1)
+    if volume[0] <= 0 or np.any(np.diff(volume) <= 0):
+        raise ValueError(
+            "continuous PDF gain requires positive, strictly increasing "
+            "material volumes on the radius grid"
+        )
+    pdf = _get_concentration(particle)
+    # A common scale cancels in the cubic product rule and its Jacobian.
+    # Allow roundoff from computing material volume and taking cube roots.
+    scale = np.cbrt(volume) / grid
+    if np.allclose(scale, scale[0], rtol=16 * np.finfo(float).eps, atol=0):
+        return coagulation_rate.get_coagulation_gain_rate_continuous(
+            radius=grid, concentration=pdf, kernel=kernel
+        )
+
+    # Use the same pair measure as loss. Only the material volumes move
+    # during growth, so counts still use the original quadrature widths.
+    widths = radius_node_widths(grid)
+    number = pdf * widths
+    births = np.zeros_like(number)
+    # Visit each unordered pair once, with half weight for identical nodes.
+    # Products above the largest pivot have loss only.
+    for i in range(volume.size - 1):
+        products = volume[i] + volume[i:-1]
+        valid = np.searchsorted(products, volume[-1], side="right")
+        if valid == 0:
+            break
+        products = products[:valid]
+        partners = slice(i, i + valid)
+        pairs = kernel[i, partners] * number[i] * number[partners]
+        pairs[0] *= 0.5
+        upper = np.searchsorted(volume, products)
+        lower = upper - 1
+        fraction = (products - volume[lower]) / (volume[upper] - volume[lower])
+        np.add.at(births, lower, pairs * (1 - fraction))
+        np.add.at(births, upper, pairs * fraction)
+    return births / widths
 
 
 def _get_charge(particle: ParticleData) -> NDArray[np.float64]:
@@ -482,6 +533,8 @@ class CoagulationStrategyABC(ABC):
         """Calculate the coagulation gain rate.
 
         Rates use 1/m^3/s for PMF and 1/m^4/s for radius PDF.
+        PDF births use physical material volumes and retain the declared
+        radius coordinate for integration, including after growth.
 
         CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 
@@ -494,6 +547,8 @@ class CoagulationStrategyABC(ABC):
             The gain rate in 1/m^3/s for PMF or 1/m^4/s for radius PDF.
 
         Raises:
+            ValueError: If a nonempty PDF lacks positive, strictly
+                increasing material volumes.
             ValueError: If the distribution type is invalid.
             ValueError: If a CPU ``ParticleData`` input has ``n_boxes != 1``.
 
@@ -545,11 +600,7 @@ class CoagulationStrategyABC(ABC):
                 witness.rate_return("gain", discrete_gain_fn, kernel, result)
             return result
         if self.distribution_type == "continuous_pdf":
-            return coagulation_rate.get_coagulation_gain_rate_continuous(
-                radius=rate_radius(particle),
-                concentration=_get_concentration(particle),
-                kernel=kernel,
-            )
+            return _pdf_gain_rate(particle, kernel)
         raise ValueError(
             "Invalid distribution type. "
             "Must be either 'discrete' or 'continuous_pdf'."
