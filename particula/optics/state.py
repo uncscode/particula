@@ -168,8 +168,10 @@ def particle_optics(particles, config):
     Arrays have axes (box, wavelength, slot). Empty slots have zero radius
     for the optical calculation. Discrete and resolved sizes come from
     material mass and density. Continuous PDFs use their explicit nodes
-    unless config.pdf_radius is "material". In that mode a fully evaporated
-    cohort has zero area even if its PDF ordinate remains positive.
+    unless config.pdf_radius is "material". In that mode a cohort with
+    zero representable volume has zero area even if its PDF ordinate
+    remains positive. Overflow in occupied material volumes raises
+    FloatingPointError.
     """
     if particles.distribution_type == "statistical_particle":
         raise ValueError("use population_optics for statistical particles")
@@ -177,20 +179,30 @@ def particle_optics(particles, config):
     config.validate_materials(particles.n_species)
     active = particles.population > 0
     is_pdf = particles.distribution_type == "continuous_pdf"
-    if is_pdf and config.pdf_radius == "grid":
-        native_radius = particles.radius_grid
+    material_pdf = is_pdf and config.pdf_radius == "material"
+    if material_pdf:
+        # Empty nodes can retain unused mass templates. Use the same
+        # representable volume for the sphere size and the mixture.
+        with np.errstate(over="raise"):
+            volumes = np.divide(
+                particles.masses,
+                particles.density,
+                out=np.zeros_like(particles.masses),
+                where=active[..., None],
+            )
+            total = volumes.sum(axis=-1, keepdims=True)
+            native_radius = np.cbrt(3.0 * total[..., 0] / (4.0 * np.pi))
+        active &= total[..., 0] > 0
     else:
-        native_radius = particles.radii
-        if is_pdf:
-            # Evaporation can leave a prescribed count with no material to mix.
-            active &= np.any(particles.masses > 0, axis=-1)
+        native_radius = particles.radius_grid if is_pdf else particles.radii
     radius = np.where(active, native_radius, 0)[:, None, :]
     if config.species_index is None:
         index = np.asarray(config.particle_index)[None, :, None]
     else:
-        volumes = particles.masses / particles.density
-        volumes = np.where(active[..., None], volumes, 0)
-        total = volumes.sum(axis=-1, keepdims=True)
+        if not material_pdf:
+            volumes = particles.masses / particles.density
+            volumes = np.where(active[..., None], volumes, 0)
+            total = volumes.sum(axis=-1, keepdims=True)
         if np.any(active & (total[..., 0] <= 0)):
             raise ValueError(
                 "Species optics require positive active material volume"
