@@ -53,11 +53,14 @@ def attach_transport(prepared, context: BuiltinPreparationContext):
         return prepared
     wp, device = context.wp, context.device.native
     boxes, slots, _ = prepared.dimensions
+    # Each of fewer than 2N intersections contributes a positive count
+    # and at most two signed correction terms for the same donor.
+    entries = 6 * slots
     transport = (
         wp.zeros(boxes, dtype=wp.int32, device=device),
-        wp.empty((boxes, 2 * slots), dtype=wp.int32, device=device),
-        wp.empty((boxes, 2 * slots), dtype=wp.int32, device=device),
-        wp.empty((boxes, 2 * slots), dtype=wp.float64, device=device),
+        wp.empty((boxes, entries), dtype=wp.int32, device=device),
+        wp.empty((boxes, entries), dtype=wp.int32, device=device),
+        wp.empty((boxes, entries), dtype=wp.float64, device=device),
     )
     from particula.execution import particle_field_kernels as kernels
 

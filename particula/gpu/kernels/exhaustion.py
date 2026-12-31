@@ -579,34 +579,66 @@ def _plan_resampling(  # noqa: C901, PLR0915
     # Keep the residual of target need minus donor availability across
     # both kinds of boundary, even when the rounded counts tie.
     carry = wp.float64(0.0)
+    tail = wp.float64(0.0)
     for target in range(kept):
         needed = equal
         last = target == kept - 1
+        first = bool(True)
+        charge_sum = wp.float64(0.0)
+        charge_error = wp.float64(0.0)
         while source < active and (last or needed > wp.float64(0)):
             overlap = available if last else wp.min(needed, available)
             source_particle = sorted_indices[box, source]
-            if transport_counts:
-                entry = transport_counts[box]
-                transport_targets[box, entry] = target
-                transport_donors[box, entry] = source_particle
-                transport_overlaps[box, entry] = overlap
-                transport_counts[box] = entry + 1
+            low = carry
+            residual = tail
+            if not last:
+                difference, error = _sum_with_error(needed, -available)
+                carry, lost = _sum_with_error(carry, error)
+                needed, carry = _sum_with_error(difference, carry)
+                # Match the native third part when the correction rounds.
+                tail += lost
+                if tail != wp.float64(0.0):
+                    carry, tail = _sum_with_error(carry, tail)
+                    needed, carry = _sum_with_error(needed, carry)
+            split_donor = not last and needed < wp.float64(0.0)
+            # Retain corrections only for the interval that ends. The
+            # first entry can carry a donor residual, later ones a target's.
+            if first and not split_donor:
+                low = -low
+                residual = -residual
+            elif first or not split_donor:
+                low = wp.float64(0.0)
+                residual = wp.float64(0.0)
+            for lane in range(3):
+                part = overlap
+                if lane == 1:
+                    part = low
+                elif lane == 2:
+                    part = residual
+                if part != wp.float64(0.0):
+                    if transport_counts:
+                        entry = transport_counts[box]
+                        transport_targets[box, entry] = target
+                        transport_donors[box, entry] = source_particle
+                        transport_overlaps[box, entry] = part
+                        transport_counts[box] = entry + 1
+                    charge_sum, charge_error = _accumulate_inventory(
+                        charge_sum,
+                        charge_error,
+                        part * charge[box, source_particle],
+                    )
             for species in range(n_species):
                 replacement_masses[box, target, species] += (
                     overlap * masses[box, source_particle, species] / equal
                 )
-            replacement_charge[box, target] += (
-                overlap * charge[box, source_particle] / equal
-            )
-            if not last:
-                difference, error = _sum_with_error(needed, -available)
-                needed, carry = _sum_with_error(difference, carry + error)
-            if not last and needed < wp.float64(0.0):
+            first = False
+            if split_donor:
                 available = -needed
             else:
                 source += 1
                 if source < active:
                     available = concentration[box, sorted_indices[box, source]]
+        replacement_charge[box, target] = (charge_sum + charge_error) / equal
         replacement_concentration[box, target] = equal
     current = int(0)
     for particle in range(n_particles):

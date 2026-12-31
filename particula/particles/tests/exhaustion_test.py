@@ -461,6 +461,16 @@ def _resampling_p1(boxes: int = 1) -> ExhaustionPlan:
     )
 
 
+def test_resampling_count_overflow_rejects_before_writes() -> None:
+    """Finite donor counts can overflow their box total."""
+    particles = _resampling_particles()
+    particles.population[0, :2] = np.finfo(np.float64).max
+    before = particles.population.copy()
+    with pytest.raises(ValueError, match="count total"):
+        plan_resampling(particles, _resampling_p1())
+    npt.assert_array_equal(particles.population, before)
+
+
 def test_resampling_plan_is_deterministic_detached_and_conservative() -> None:
     """Resampling equal strata conserve represented inventory and detach input
     state.

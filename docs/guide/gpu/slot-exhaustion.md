@@ -168,16 +168,29 @@ are box totals, while the helper-normalized values $N/V$, $M_s/V$, and $Q/V$
 are their corresponding volume densities. Supported resolved storage contains
 counts; apply volume normalization exactly once when comparing with gas density.
 
-Native CPU and Warp resampling divide the ordered population into equal
-counts. Each overlap specifies how many particles a donor contributes to a
-survivor's mass, charge and additive fields. The sweep subtracts the
-donor's remaining count from the survivor's unfilled count and carries
-the rounding error forward. When the rounded counts tie, that residual
-can decide which survivor receives a rare donor. The last survivor takes
-all remaining overlaps, including donors smaller than the spacing between
-representable totals.
-Inventory tolerances apply to each remap. Across multiple steps, include
-births and removals when checking the cumulative budget.
+Resampling divides the ordered population into equal counts. Native CPU
+uses `math.fsum` for the box count in planning and conservation checks.
+Warp uses compensated summation. Each overlap specifies how many particles
+a donor contributes to a survivor's mass, charge and additive fields.
+The sweep subtracts the donor's remaining count from the survivor's unfilled
+count. It keeps the difference and two rounding residuals in binary64.
+When the rounded counts tie, those residuals can decide which survivor
+receives a rare donor. The last survivor takes all remaining overlaps.
+
+Opposite charges or tracer values can cancel the leading terms of a
+weighted sum. Resampling multiplies each signed overlap correction by
+the same donor value before adding it to that survivor's inventory.
+Prepared Warp nucleation with additive fields reserves up to six transport
+entries per slot for this purpose. Each entry stores two indices and a
+binary64 count term (96 bytes per slot in total, shared across fields).
+
+The total, equal counts and stored means still round to binary64.
+With widely separated weights, a contribution smaller than the precision
+of both residuals can shift a boundary. A box inventory check alone cannot
+establish which survivor received a rare component. For sensitive cases,
+compare each survivor with independently computed count intervals.
+Inventory tolerances apply per remap. Include births and removals in a
+budget across multiple steps.
 
 CPU resampling checks conservation within numerical tolerances. Its radius-cubed,
 mean-radius, surface-area, and Riemer-diversity diagnostics are separate,

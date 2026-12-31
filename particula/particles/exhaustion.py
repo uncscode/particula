@@ -184,6 +184,8 @@ class _ResamplingBoxPlan:
     source_concentrations: tuple[np.float64, ...] = ()
     source_masses: tuple[tuple[np.float64, ...], ...] = ()
     source_charges: tuple[np.float64, ...] = ()
+    # A positive overlap may be followed by signed rounding corrections
+    # for the same target and donor. Multiply each part before summing.
     transport: tuple[tuple[int, int, np.float64], ...] = ()
 
 
@@ -823,6 +825,16 @@ def _weighted_species_mass(
     return totals
 
 
+def _resampling_count(counts: NDArray[np.float64]) -> np.float64:
+    """Sum one box's counts before dividing it into equal strata."""
+    # A single rounding error in the total can move a rare donor across
+    # a boundary even when the exact total is representable.
+    try:
+        return np.float64(fsum(counts))
+    except OverflowError as error:
+        raise ValueError("resampling count total must be finite") from error
+
+
 def _validate_remap_diagnostics(
     source: _CachedBoxState,
     replacement_masses: NDArray[np.float64],
@@ -831,9 +843,9 @@ def _validate_remap_diagnostics(
     bounds: _ResamplingBounds | None,
 ) -> None:
     """Check exact inventories and bounded scalar resampling diagnostics."""
-    source_number = np.sum(source.concentrations, dtype=np.float64)
+    source_number = _resampling_count(source.concentrations)
     source_mass = _weighted_species_mass(source.concentrations, source.masses)
-    number = np.sum(replacement_concentrations, dtype=np.float64)
+    number = _resampling_count(replacement_concentrations)
     mass = _weighted_species_mass(
         replacement_concentrations, replacement_masses
     )
@@ -910,7 +922,7 @@ def _build_box_remap(  # noqa: C901
     concentrations = source.concentrations[order]
     masses = source.masses[order]
     charges = source.charges[order]
-    total_number = np.sum(concentrations, dtype=np.float64)
+    total_number = _resampling_count(concentrations)
     equal_concentration = np.float64(total_number / retained_count)
     replacement_masses = np.zeros(
         (retained_count, masses.shape[1]), dtype=np.float64
@@ -924,30 +936,51 @@ def _build_box_remap(  # noqa: C901
     # Each overlap finishes at least one interval. Only the other interval
     # can have a residual, signed as target need minus donor availability.
     carry = np.float64(0.0)
+    tail = np.float64(0.0)
     for target_index in range(retained_count):
         needed = equal_concentration
         last = target_index == retained_count - 1
+        first = True
+        charge_terms = []
         while source_index < active_count and (last or needed > 0):
             overlap = available if last else min(needed, available)
-            transport.append(
-                (
-                    retained[target_index],
-                    int(source.active_indices[order[source_index]]),
-                    np.float64(overlap),
-                )
-            )
-            replacement_masses[target_index] += overlap * masses[source_index]
-            replacement_charges[target_index] += overlap * charges[source_index]
+            low, residual = carry, tail
             if not last:
                 # Resolve rounded ties before deciding which interval ends.
                 difference, error = _sum_with_error(needed, -available)
-                needed, carry = _sum_with_error(difference, carry + error)
-            if not last and needed < 0:
+                carry, lost = _sum_with_error(carry, error)
+                needed, carry = _sum_with_error(difference, carry)
+                # When even the correction rounds, keep a third part until
+                # larger counts cancel and it can resolve the boundary.
+                tail += lost
+                if tail != 0:
+                    carry, tail = _sum_with_error(carry, tail)
+                    needed, carry = _sum_with_error(needed, carry)
+            split_donor = not last and needed < 0
+            # Only the interval that ends supplies the overlap. On the
+            # first entry the old residual belongs to the donor (negated).
+            # On subsequent entries it belongs to the target.
+            if first and not split_donor:
+                low, residual = -low, -residual
+            elif first or not split_donor:
+                low = residual = np.float64(0.0)
+            donor = int(source.active_indices[order[source_index]])
+            for part in (overlap, low, residual):
+                if part != 0:
+                    transport.append((retained[target_index], donor, part))
+                    charge_terms.append(part * charges[source_index])
+            replacement_masses[target_index] += overlap * masses[source_index]
+            first = False
+            if split_donor:
                 available = -needed
             else:
                 source_index += 1
                 if source_index < active_count:
                     available = concentrations[source_index]
+        try:
+            replacement_charges[target_index] = fsum(charge_terms)
+        except (ValueError, OverflowError) as error:
+            raise ValueError("resampling charge must be finite") from error
     replacement_concentrations = np.full(
         retained_count, equal_concentration, dtype=np.float64
     )
