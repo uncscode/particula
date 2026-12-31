@@ -59,6 +59,16 @@ For the expanded uniform-spray tests, `uniform`, `0.0344`, and `0.036` specify s
 Column codes 0–4 now refer to relative uncertainties of 10%, 12.5%, 15%, 17.5%, and 20% in the filter ratio.
 In `replay.csv`, law codes follow `s11` except that 0 uses the expanded uniform grid at 15% uncertainty.
 
+For example, filter `fits.csv` to `column = 2` and sum `passing` across the three gradients **within each test**.
+With `test = s11`, the column selects enrichment over a size interval.
+All 64 settings passed for each gradient, giving 192 fits.
+With `test = uniform`, the same column selects 15% filter uncertainty for uniform spray without a collector residual.
+The counts are 63 + 63 + 60 = 186.
+
+To check the effect of a shorter time step on that uniform model, use `run = fine` and `law = 0` in `replay.csv`.
+Only 72 settings entered this check, of which 70 fitted initially and 43 still passed at the finer step.
+The [methods table](methods.md#finer-steps-disqualify-some-fitted-mixtures) compares them with the other composition rules.
+
 ## Regenerate the plume and fits
 
 The research runs used Particula 0.5.0 at `63656a0e49d4a0464d61ade90c32bdf1f0834bff`, NumPy 2.3.4, SciPy 1.16.2, and Warp 1.11.1 on an NVIDIA GeForce RTX 5060.

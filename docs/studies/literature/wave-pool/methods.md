@@ -103,6 +103,15 @@ The first three assume 10% relative uncertainty in the filter ratio.
 | Enriched tail | 72 | 57 |
 | Uniform without residual, 15% filter ratio uncertainty | 70 | 43 |
 
+A case can pass at the finer step and fail when we change the random seed.
+For uniform spray with a collector residual, 59 of 72 cases passed at the finer step.
+Only [54 of the same 72 passed both checks](index.md), so five of the 59 failed the separate test with a new seed.
+The table alone cannot tell you which cases survived both changes.
+
+Use the initial fit column when asking how often a fit survived refinement.
+For uniform spray without a residual at 15% uncertainty, 43 of the 70 initial fits survived (61%).
+The other two of the 72 cases already failed at the original step.
+
 For the [proposed filter measurement](index.md), we kept all 11,572 optimized enrichment spectra that passed both numerical checks across 62 of the 72 cases.
 For each spectrum, we subtracted the magnesium mass fraction at radii up to 5 µm from the fraction above 5 µm.
 The median difference of 0.46 percentage points depends on the choice and spacing of the enrichment rules we tested.

@@ -22,9 +22,11 @@ We divided each ion’s concentration in the residue by its concentration in clo
 
 *Concentrations and differences are in nmol per m³ of air. Both collectors estimate the droplet inventory. Adding them would count that inventory twice.*
 
+Read across event 2. The residue collector measured 26.3 nmol/m³ of nitrate and the cloud-water collector measured 85.6 nmol/m³. The apparent recovery was 26.3 / 85.6 = 30.7%. The apparent loss was the remaining 69.3%. The 41.9% ammonium recovery uses a different starting amount, 62.5 nmol/m³. To compare how many moles of each ion were missing, use the concentrations in the two columns with arrows.
+
 ## Could equal molar losses explain the two deficits?
 
-Losing ammonium nitrate alone would remove equal moles of the two ions. In event 2, the collectors differed by 59.3 nmol/m³ of nitrate (3.68 µg/m³) and 36.3 nmol/m³ of ammonium. The gap is 23.0 nmol/m³. If each instrument scales both ions by the same factor, the gap stays positive across the instrument ranges (16.1–29.9 nmol/m³).
+Losing ammonium nitrate alone would remove equal moles of the two ions. Subtract the residue from the wet measurement for each ion in event 2. The nitrate deficit was 85.6 − 26.3 = 59.3 nmol/m³ (3.68 µg/m³). The ammonium deficit was 62.5 − 26.2 = 36.3 nmol/m³. That leaves 23.0 nmol/m³ of missing nitrate unexplained by an equal loss of ammonium. If each instrument scales both ions by the same factor, the gap stays positive across the instrument ranges (16.1–29.9 nmol/m³).
 
 That conclusion depends on how the errors vary together. Opposing shifts of 11.5% in the four concentrations could erase the event 2 gap. In event 5, 6.6% would suffice. These are deliberately aligned errors. The measurements cannot establish whether such errors occurred or whether different counterions, selective vapor loss or unequal sampling caused the gap.
 

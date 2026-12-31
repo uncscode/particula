@@ -30,7 +30,9 @@ Even that larger initial rate cannot sustain the observed flux as the column emp
 | Use the initial flux per unit stock | 0.00909 | 90.2% | 38.9% |
 | Collect every particle | — | 100% | 43.1% |
 
-These are chlorine-only tests. Each case must also respect the sodium constraint before we can assign the chlorine to the measured particle mixture. The authors’ original calculation files were unavailable.
+The two percentage columns use different inventories. At 0.08 mm, the [air column holds 40.11 µg Cl/m² and the bottle holds 93.08 µg Cl/m²](index.md). Removing 90.2% of that airborne stock delivers about 36.2 µg Cl/m², or 38.9% of the bottle total.
+
+That much chlorine in particles of the measured composition would bring too much sodium. Even assigning all the bottle’s sodium to those particles allows only 14.87 µg Cl/m². The last two rows therefore illustrate what the column could supply if we tracked chlorine alone. The authors’ original calculation files were unavailable.
 
 ## Evaporation gives small drops more collecting area aloft
 

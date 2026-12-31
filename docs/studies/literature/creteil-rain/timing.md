@@ -64,7 +64,9 @@ For this separate test we fixed the calibrated spectrum, depth of 0.08 mm, beam 
 | 30 km | 30 s | 414 | 397 | 220 |
 | 30 km | 90 s | 517 | 499 | 184 |
 
-We counted water arriving between the delayed opening and the switch, refitting the burst fraction while keeping missed water in the storm total. Different delays admit different sets of gradients, so we also compared the same gradients at two opening times. With the 30 km sample, 296 slopes passed with both immediate opening and a 30 s delay. In 67 pairs the delay changed which size group delivered most of the bottle.
+We counted water arriving between the delayed opening and the switch, refitting the burst fraction while keeping missed water in the storm total. The 30 km rows show why the delay comparison needs matched cases. Delaying the opening by 30 s raised the count of bottles dominated by small drops from 169 to 220, but it also raised the number of accepted cases from 301 to 414. Subtracting 169 from 220 cannot tell us how many bottles switched majority.
+
+In [the figure archive](data.md#what-the-figure-archive-contains), select `radius = 30` and `lag = 30` in `switch.csv`. The `pairs` column counts the 296 gradients accepted at both opening times. Of those, 67 switched majority in either direction (`flip`), so the delay changed the dominant size group in 67 / 296 = 22.6% of the paired simulations.
 
 The local switch times and 30-second size records were unavailable. For a direct test, retain the counts before the cover comes off, align the complete open interval with the counter, and compare integrated volume with the funnel. That comparison could narrow the [gas requirement](methods.md). Testing the sodium ceiling also requires the chlorine-to-sodium ratio of the particles the drops collected.
 

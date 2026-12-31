@@ -4,6 +4,13 @@
 # Use each wet measurement once. Table 3 in Sellegri et al. (2003)
 # already expresses concentrations per cubic metre of sampled air.
 # The two collectors sample overlapping droplet populations.
+#
+# Extract the full example ZIP and run `python example.py` with NumPy
+# and Polars installed. Keep `website/public/study-data/sellegri-recovery/`
+# under the extracted folder. The script reads `events.csv` directly from
+# `figure-data.zip` there. The wet and residual columns are `L` and `R`
+# for nitrate and `A` and `B` for ammonium. Gas enters only the check
+# against the published liquid share.
 
 # %%
 from pathlib import Path
@@ -76,6 +83,11 @@ if __name__ == "__main__":
 
 
 # %% [markdown]
+# In event 2, `relative` is about 0.733. Nitrate recovery was 73.3%
+# of ammonium recovery. The residue nitrate measurement was 30.7%
+# of the wet value. The second table gives the deficits in nmol/m³
+# of air. Compare its `excess` with zero to test equal molar loss.
+#
 # How large would four opposing measurement shifts need to be to erase
 # the difference? Give each channel the same fractional shift in the
 # direction that closes the gap. Compare the thresholds for equal molar
@@ -89,3 +101,11 @@ if __name__ == "__main__":
             "event", "equal_moles", "equal_fractions"
         )
     )
+
+# %% [markdown]
+# The more sensitive comparison changes between clouds. In event 2,
+# shifts of 7.8% per channel suffice to equalize the recovered fractions,
+# while equal molar losses take 11.5%. In event 5, the molar gap closes
+# first (6.6% versus 11.3%). Choose the column that tests your hypothesis
+# before comparing these thresholds with a proposed measurement error.
+# See [how the four readings shift](methods.md) for the sign of each change.

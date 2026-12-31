@@ -56,6 +56,8 @@ Small drops also absorb more gas per kilogram of rain. We calculated how much ga
 | Common release schedule, favorable limit | 36.9% | 5.9% | 1,045 |
 | Smallest drops first, favorable limit | 90.0% | 14.4% | 273 |
 
+Use the sodium column to check how close each simulation comes to the 15.97% ceiling. When the smallest drops arrive first, they deliver 90.0% of the bottle’s sodium. At the assumed composition that supplies 0.900 × 15.97% = 14.4% of its chlorine. The common schedule delivers only 36.9% of the sodium, giving 0.369 × 15.97% = 5.9%. Timing changes how much material reaches the bottle while the chlorine carried per microgram of sodium stays fixed.
+
 At 1 pptv of HCl, the small-drop mixture absorbs 3.65 µg of chlorine per kilogram of water, compared with 1.05 µg for the common schedule. That difference explains most of the change in the gas requirement. We had no local HCl measurement to test either value. Gas uptake alone would still leave a sodium shortage.
 
 ## A moving shower could put the smallest drops first

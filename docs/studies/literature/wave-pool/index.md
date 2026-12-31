@@ -25,6 +25,15 @@ The flux uncertainty is the sample standard deviation across collectors.
 | Total dissolved solids | 18.9 | 4.09 ± 0.55 | 0.250 |
 | Magnesium | 0.67 | 0.219 ± 0.011 | 0.378 |
 
+To recover the solids speed, convert 4.09 mg/m²/day to 4,090 µg/m²/day.
+Dividing by 18.9 µg/m³ gives about 216 m/day.
+Multiply by 100 cm/m and divide by 86,400 s/day to get 0.250 cm/s.
+
+The speed ratio has a simpler check.
+Divide magnesium’s share of the deposit (5.36%) by its share on the air filter (3.54%).
+The result, about 1.51, measures how much richer the deposit was in magnesium.
+It leaves open whether the excess arrived in fast-settling drops or came from another source on the plates.
+
 Could the observed drop sizes explain the solids flux?
 We applied Particula settling speeds to each day’s background-subtracted optical size distribution and scaled the total mass to the filter concentration.
 The resulting fluxes of 2.50 and 2.63 mg/m²/day both fell short of the measured 4.09 mg/m²/day.
