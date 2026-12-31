@@ -27,6 +27,7 @@ from particula.dynamics.condensation._optimized_cpu import (
 )
 from particula.dynamics.condensation.condensation_strategies import (
     MIN_PARTICLE_RADIUS_M,
+    _native_pure_pressures,
     _vapor_path,
 )
 from particula.execution.ode import TrialDomainError
@@ -132,24 +133,9 @@ def _analytic_box_blocks(  # noqa: C901
             bp.vol_molar, bp.vol_diff, temp, pres, dynamic_viscosity
         )
         if temperature is not None:
-            vp_strat = plan.strategy.vapor_pressure_strategy
-            if isinstance(vp_strat, (list, tuple)):
-                pure_vp = np.array(
-                    [
-                        float(vp_strat[int(s)].pure_vapor_pressure(temp))
-                        for s in bp.sources
-                    ],
-                    dtype=np.float64,
-                )
-            else:
-                vp_raw = np.asarray(
-                    vp_strat.pure_vapor_pressure(temp), dtype=np.float64
-                )
-                pure_vp = (
-                    np.full(n_vol, float(vp_raw), dtype=np.float64)
-                    if vp_raw.ndim == 0
-                    else vp_raw[bp.sources]
-                )
+            pure_vp = _native_pure_pressures(
+                plan.strategy.vapor_pressure_strategy, plan.n_gas, temp
+            )[bp.sources]
         else:
             pure_vp = bp.pure_vp
 

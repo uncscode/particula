@@ -107,21 +107,26 @@ MIN_PARTICLE_RADIUS_M = 1e-10  # meters
 def _pure_vapor_pressure_from_strategy(
     vapor_pressure_strategy: VaporPressureStrategy
     | Sequence[VaporPressureStrategy],
-    temperature: float,
+    temperature: float | NDArray[np.float64],
 ) -> NDArray[np.float64]:
-    """Compute pure vapor pressure for single or per-species strategies."""
-    if isinstance(vapor_pressure_strategy, Sequence):
-        return np.array(
-            [
-                strategy.pure_vapor_pressure(temperature)
-                for strategy in vapor_pressure_strategy
-            ],
-            dtype=np.float64,
-        )
-    return np.asarray(
-        vapor_pressure_strategy.pure_vapor_pressure(temperature),
-        dtype=np.float64,
-    )
+    """Evaluate pure pressures in Pa, with the gas axis first for sequences."""
+    # A pole in a pressure law can yield a finite zero after exponentiation.
+    # Report it before the solver can retry the same forcing at a shorter step.
+    try:
+        with np.errstate(divide="raise", invalid="raise", over="raise"):
+            if isinstance(vapor_pressure_strategy, Sequence):
+                return np.array(
+                    [
+                        strategy.pure_vapor_pressure(temperature)
+                        for strategy in vapor_pressure_strategy
+                    ],
+                    dtype=np.float64,
+                )
+            return np.asarray(
+                vapor_pressure_strategy.pure_vapor_pressure(temperature)
+            )
+    except (FloatingPointError, ZeroDivisionError, OverflowError) as error:
+        raise ValueError("undefined pure vapor pressure") from error
 
 
 def _partial_pressure_from_strategy(
@@ -182,22 +187,28 @@ def _native_neutral_activities(activity, particle, temperature, targets):
 
 
 @unqualified
-def _native_gas_pressures(vapor, gas, temperature):
-    """Validate and return pure and ambient pressures in gas order (Pa)."""
-    if isinstance(vapor, Sequence) and len(vapor) != len(gas.name):
+def _native_pure_pressures(vapor, n_gas, temperature):
+    """Validate pure pressures (Pa) in full gas order before species mapping."""
+    if isinstance(vapor, Sequence) and len(vapor) != n_gas:
         raise ValueError("vapor pressure strategies must follow full gas order")
-    pure = np.asarray(
-        _pure_vapor_pressure_from_strategy(vapor, float(temperature))
+    pure = _pure_vapor_pressure_from_strategy(
+        vapor,
+        float(temperature)
         if isinstance(vapor, Sequence)
-        else vapor.pure_vapor_pressure(
-            np.full(len(gas.name), float(temperature))
-        )
+        else np.full(n_gas, float(temperature)),
     )
-    if pure.ndim != 0 and pure.shape != (len(gas.name),):
+    if pure.ndim != 0 and pure.shape != (n_gas,):
         raise ValueError("vapor pressure must be scalar or full-gas ordered")
-    pure = np.broadcast_to(pure, (len(gas.name),))
+    pure = np.broadcast_to(pure, (n_gas,))
     if not np.all(np.isfinite(pure)) or np.any(pure < 0):
         raise ValueError("pure vapor pressure must be finite and nonnegative")
+    return pure
+
+
+@unqualified
+def _native_gas_pressures(vapor, gas, temperature):
+    """Validate and return pure and ambient pressures in gas order (Pa)."""
+    pure = _native_pure_pressures(vapor, len(gas.name), temperature)
     partial_gas = _partial_pressure_from_strategy(
         vapor, gas.concentration[0], gas.molar_mass, temperature
     )
@@ -2048,6 +2059,7 @@ _RATE_BINDINGS = {
         "get_mass_transfer_rate_latent_heat",
         "get_thermal_conductivity",
         "_native_gas_pressures",
+        "_native_pure_pressures",
         "_native_neutral_activities",
     )
 }

@@ -91,6 +91,16 @@ result = simulation.snapshot()
 Construction detaches the input state and strategy. Mutating the input or a
 snapshot does not modify the simulation.
 
+With temperature forcing, CPU `CondensationODE` checks pure vapor pressures
+at the rate stages and the trial endpoint, including for ROS3. At a step
+forcing jump, the endpoint check uses the segment being integrated. The
+snapshot shows the new environment, which applies to the next step.
+Supply finite, nonnegative values in Pa for all gases, including inert gases.
+A single constant or a one-element constant array applies to every gas.
+For distinct values, use the full gas order. Keep the forced temperature
+away from the Antoine pole at $T = c$ (K). An undefined or invalid pressure
+raises `ValueError` before the trial can change the accepted state or time.
+
 `particle_atol` and `gas_atol` accept positive finite scalars or their full
 native array shapes. Choose absolute tolerances from physically meaningful
 small inventories; an excessively large absolute tolerance can hide the very

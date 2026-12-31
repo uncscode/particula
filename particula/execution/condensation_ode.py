@@ -17,6 +17,7 @@ from particula.citations._collection import note_gap
 from particula.dynamics.condensation.condensation_strategies import (
     CondensationIsothermal,
     CondensationIsothermalStaggered,
+    _native_pure_pressures,
 )
 from particula.dynamics.condensation.species_mapping import (
     condensation_population_weights,
@@ -269,21 +270,18 @@ class CondensationODE:
 
             if supports_cpu_analytic_arrowhead(self._fast_linear_plan):
                 linear_solver = make_cpu_arrowhead_linear_solver(self)
+        validate_candidate = None
+        if getattr(activity, "prepared_provider_version", None) == 1:
+            validate_candidate = self._rate
+        elif method == "ros3" and forcing is not None:
+            # ROS3 has no rate stage at the accepted endpoint.
+            validate_candidate = self._validate_forced_pressures
         self.problem = ODEProblem(
             self._rate,
             self._admissible,
             self._jacobian,
             self._partial_time,
-            validate_candidate=(
-                self._rate
-                if getattr(
-                    self._strategy.activity_strategy,
-                    "prepared_provider_version",
-                    None,
-                )
-                == 1
-                else None
-            ),
+            validate_candidate=validate_candidate,
             linear_solver=linear_solver,
         )
         self.solver = AdaptiveSolver(
@@ -397,6 +395,22 @@ class CondensationODE:
             masses[index] = value
         active = self._base.particles.population > 0
         return bool(np.all(masses.sum(axis=2)[active] > 0))
+
+    def _validate_forced_pressures(self, time, values):
+        """Check endpoint pressures on the current forcing segment."""
+        temperatures, _ = self._eval_forcing(time)
+        vapor = self._strategy.vapor_pressure_strategy
+        n_gas = len(self._base.gas.name)
+        if self._ode_batched_meta is not None:
+            from particula.dynamics.condensation._optimized_cpu import (
+                _batched_pure_pressures,
+            )
+
+            _batched_pure_pressures(vapor, n_gas, temperatures)
+        else:
+            for temperature in temperatures:
+                _native_pure_pressures(vapor, n_gas, temperature)
+        return values
 
     def _rate(self, time, values):
         return self._strategy_rate(time, values, self._strategy)

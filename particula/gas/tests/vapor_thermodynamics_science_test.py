@@ -1,6 +1,7 @@
 """Independent vapor pressure, gas concentration, and saturation checks."""
 
 import numpy as np
+import pytest
 from numpy.testing import assert_allclose
 from particula.gas.vapor_pressure_strategies import (
     ArblasterLiquidVaporPressureStrategy,
@@ -122,6 +123,27 @@ def test_arblaster_pressure_polynomial_keeps_all_five_terms_and_bar_scale():
     expected_pa = 1e5 * np.array([1, 1.5 * np.exp(1 / 12), 2 * np.exp(-0.5)])
     result = strategy.pure_vapor_pressure(np.array([1000.0, 1500.0, 2000.0]))
     assert_allclose(result, expected_pa, rtol=RTOL, atol=0)
+
+
+@pytest.mark.parametrize("width", [0.01, np.finfo(float).tiny])
+def test_liquid_hybrid_narrow_transition_limits(width):
+    """Both tails saturate even if the distance in transition widths overflows."""
+    law = LiquidClausiusHybridStrategy(
+        (-14.5, 0.0, -120.0, 0.0, 0.0), 40000.0, 298.15, 0.1, 300.0, width
+    )
+    # At ±707 widths the small weight is nonzero, but multiplying it by
+    # the corresponding pressure can underflow on either side.
+    temperatures = np.array([290.0, 292.93, 300.0, 307.07, 310.0])
+    liquid = law.liquid_strategy.pure_vapor_pressure(temperatures)
+    clausius = law.clausius_strategy.pure_vapor_pressure(temperatures)
+    expected = [*liquid[:2], (liquid[2] + clausius[2]) / 2, *clausius[3:]]
+    with np.errstate(all="raise"):
+        assert_allclose(
+            law.pure_vapor_pressure(temperatures), expected, rtol=RTOL
+        )
+        assert_allclose(law.pure_vapor_pressure(290.0), liquid[0], rtol=RTOL)
+        assert_allclose(law.pure_vapor_pressure(307.07), clausius[3], rtol=RTOL)
+        assert np.geterr()["under"] == "raise"
 
 
 def test_liquid_hybrid_assigns_logistic_pressure_weights_on_both_sides(

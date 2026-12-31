@@ -54,9 +54,11 @@
         {"branch": "gas order", "reason": "Use the full pressure vector in Pa and select only participating sources. Native pressure laws use the gas-transport catalog. Custom providers and their inputs can remain unverified.", "status": "no-independent-claim"}
       ],
       "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject undefined pure pressures before a retry or publication."},
         "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
         "np.array": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.errstate": {"status": "reviewed", "reason": "Detect arithmetic failures while evaluating the pressure law."},
         "strategy.pure_vapor_pressure": {"status": "reviewed", "reason": "Evaluate the configured gas law. Only reviewed native dispatch on participating lanes qualifies."},
         "vapor_pressure_strategy.pure_vapor_pressure": {"status": "reviewed", "reason": "Evaluate the configured gas law. Only reviewed native dispatch on participating lanes qualifies."}
       }
@@ -90,24 +92,34 @@
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
       }
     },
-    "_native_gas_pressures": {
+    "_native_pure_pressures": {
       "decisions": [
-        {"branch": "gas order", "reason": "Use the full pressure vector in Pa and select only participating sources. Native pressure laws use the gas-transport catalog. Custom providers and their inputs can remain unverified.", "status": "no-independent-claim"}
+        {"branch": "pure pressure validation", "reason": "Validate the configured law at the box temperature in K. Shape and domain checks add no physical model.", "status": "no-independent-claim"}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
-        "_partial_pressure_from_strategy": {"status": "reviewed", "reason": "Delegate to _partial_pressure_from_strategy within the enclosing branch. No additional independent selection."},
         "_pure_vapor_pressure_from_strategy": {"status": "reviewed", "reason": "Delegate to _pure_vapor_pressure_from_strategy within the enclosing branch. No additional independent selection."},
         "float": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
         "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
         "len": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
         "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.any": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
-        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.broadcast_to": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.full": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
-        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
-        "vapor.pure_vapor_pressure": {"status": "reviewed", "reason": "Evaluate the configured gas law. Only reviewed native dispatch on participating lanes qualifies."}
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "_native_gas_pressures": {
+      "decisions": [
+        {"branch": "gas order", "reason": "Use the full pressure vector in Pa and select only participating sources. Native pressure laws use the gas-transport catalog. Custom providers and their inputs can remain unverified.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_native_pure_pressures": {"status": "reviewed", "reason": "Validate pure pressures in full gas order before selecting participating sources. No additional model selection."},
+        "_partial_pressure_from_strategy": {"status": "reviewed", "reason": "Delegate to _partial_pressure_from_strategy within the enclosing branch. No additional independent selection."},
+        "len": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
       }
     },
     "_refine_pressure_terms": {

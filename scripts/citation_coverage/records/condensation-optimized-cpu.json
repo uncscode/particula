@@ -18,12 +18,12 @@
     "from particula.dynamics.condensation._citations import record_fast",
     "from particula.dynamics.condensation._native_step import retire_evaporated_slots",
     "from particula.dynamics.condensation._native_step import validate_native_step_storage, validate_native_time_step",
-    "from particula.dynamics.condensation.condensation_strategies import MIN_PARTICLE_RADIUS_M, CondensationIsothermal, CondensationIsothermalStaggered, CondensationLatentHeat, _native_gas_pressures, _native_neutral_activities, _vapor_path",
+    "from particula.dynamics.condensation.condensation_strategies import MIN_PARTICLE_RADIUS_M, CondensationIsothermal, CondensationIsothermalStaggered, CondensationLatentHeat, _native_gas_pressures, _native_neutral_activities, _native_pure_pressures, _pure_vapor_pressure_from_strategy, _vapor_path",
     "from particula.dynamics.condensation.mass_transfer import _independent_heat_rate",
     "from particula.dynamics.condensation.species_mapping import condensation_population_weights",
     "from particula.execution import CPUExecutionContext",
     "from particula.gas.properties.thermal_conductivity import _unobserved_conductivity as get_thermal_conductivity",
-    "from particula.gas.vapor_pressure_strategies import VaporPressureStrategy",
+    "from particula.gas.vapor_pressure_strategies import AntoineVaporPressureStrategy, ArblasterLiquidVaporPressureStrategy, ClausiusClapeyronStrategy, ConstantVaporPressureStrategy, TableVaporPressureStrategy, VaporPressureStrategy, WaterBuckStrategy, _native_hybrid",
     "from particula.particles.activity_strategies import ActivityBAT, ActivityIdealMass, ActivityIdealMolar, ActivityIdealVolume, ActivityKappaParameter",
     "from particula.particles.surface_strategies import SurfaceStrategyMass, SurfaceStrategyMolar, SurfaceStrategyVolume",
     "from particula.util.constants import GAS_CONSTANT",
@@ -207,6 +207,7 @@
         "heat_full[sources].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "int": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
         "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "len": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
         "molar0[sources].astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "molar[sources].astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
@@ -350,6 +351,7 @@
         "_compute_surface_tension": {"status": "reviewed", "reason": "Delegate to _compute_surface_tension within the enclosing branch. No additional independent selection."},
         "_evaluate_box_rates_blocked": {"status": "reviewed", "reason": "Delegate to _evaluate_box_rates_blocked within the enclosing branch. No additional independent selection."},
         "_independent_heat_rate": {"status": "reviewed", "reason": "Delegate to _independent_heat_rate within the enclosing branch. No additional independent selection."},
+        "_native_pure_pressures": {"status": "reviewed", "reason": "Validate pure pressures in full gas order before selecting participating sources. No additional model selection."},
         "_vapor_path": {"status": "reviewed", "reason": "Delegate to _vapor_path within the enclosing branch. No additional independent selection."},
         "bp.a_lin.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "bp.a_num.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
@@ -357,12 +359,9 @@
         "get_thermal_conductivity": {"status": "reviewed", "reason": "Use the reviewed transport or curvature equation for the selected rate."},
         "getattr": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
         "heat_strat.latent_heat": {"status": "reviewed", "reason": "Evaluate the configured gas law. Only reviewed native dispatch on participating lanes qualifies."},
-        "int": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
-        "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
         "kr_ratio32.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.any": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
-        "np.array": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.cbrt": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.exp": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
@@ -374,9 +373,7 @@
         "np.minimum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.nan_to_num": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.zeros": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
-        "vapor_paths.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
-        "vp_strat.pure_vapor_pressure": {"status": "reviewed", "reason": "Evaluate the configured gas law. Only reviewed native dispatch on participating lanes qualifies."},
-        "vp_strat[int(s)].pure_vapor_pressure": {"status": "reviewed", "reason": "Evaluate the configured gas law. Only reviewed native dispatch on participating lanes qualifies."}
+        "vapor_paths.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."}
       }
     },
     "_fast_weighted_sum": {
@@ -435,21 +432,45 @@
         "np.array_equal": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
       }
     },
+    "_can_batch_pressure_law": {
+      "decisions": [
+        {"branch": "vector dispatch", "reason": "Select an evaluation shape that preserves scalar coefficient precision. This selects no physical model.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_can_batch_pressure_law": {"status": "reviewed", "reason": "Check the hybrid child laws."},
+        "_native_hybrid": {"status": "reviewed", "reason": "Require native implementations of both child laws before batching box temperatures."},
+        "all": {"status": "reviewed", "reason": "Check every coefficient."},
+        "np.ndim": {"status": "reviewed", "reason": "Require a scalar per-gas constant."},
+        "type": {"status": "reviewed", "reason": "Check law and coefficient types."},
+        "vars": {"status": "reviewed", "reason": "Exclude overridden pressure methods."}
+      }
+    },
+    "_batched_pure_pressures": {
+      "decisions": [
+        {"branch": "forced pressure", "reason": "Evaluate elementwise native laws across boxes or use the scalar box contract. Adaptive trial checks have no independent credit.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid shape or pressure."},
+        "_can_batch_pressure_law": {"status": "reviewed", "reason": "Select vector evaluation only for compatible pressure laws."},
+        "_native_pure_pressures": {"status": "reviewed", "reason": "Use the full gas order for each box."},
+        "_pure_vapor_pressure_from_strategy": {"status": "reviewed", "reason": "Evaluate and check the pressure laws across boxes."},
+        "all": {"status": "reviewed", "reason": "Require supported per-gas laws."},
+        "isinstance": {"status": "reviewed", "reason": "Identify per-gas configurations."},
+        "len": {"status": "reviewed", "reason": "Check full gas width."},
+        "np.all": {"status": "reviewed", "reason": "Validate every pressure."},
+        "np.any": {"status": "reviewed", "reason": "Reject negative pressures."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check for nonfinite values."},
+        "np.stack": {"status": "reviewed", "reason": "Assemble per-box results."}
+      }
+    },
     "_batched_box_thermo": {
       "decisions": [
         {"branch": "adaptive forcing", "reason": "Forcing and pressure cache refresh for adaptive callbacks do not establish accepted physics.", "status": "outside-scope"}
       ],
       "calls": {
+        "_batched_pure_pressures": {"status": "reviewed", "reason": "Validate all gases before mapped source selection."},
         "_batched_vapor_paths": {"status": "reviewed", "reason": "Delegate to _batched_vapor_paths within the enclosing branch. No additional independent selection."},
-        "enumerate": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
-        "float": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
-        "int": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
-        "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
-        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
-        "np.empty": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
-        "range": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
-        "strat_s.pure_vapor_pressure": {"status": "reviewed", "reason": "Evaluate the configured gas law. Only reviewed native dispatch on participating lanes qualifies."},
-        "vp_strat.pure_vapor_pressure": {"status": "reviewed", "reason": "Evaluate the configured gas law. Only reviewed native dispatch on participating lanes qualifies."}
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
       }
     },
     "_evaluate_batched_3d_rates": {

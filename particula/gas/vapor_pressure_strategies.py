@@ -729,10 +729,16 @@ class LiquidClausiusHybridStrategy(VaporPressureStrategy):
         # A floating-point callback in the liquid fit can change the next law.
         native = native and _native_hybrid(self)
         p_claus = self.clausius_strategy.pure_vapor_pressure(temp)
-        weight = 1.0 / (
-            1.0 + np.exp(-(temp - self.boiling_point) / self.transition_width)
-        )
-        result = (1.0 - weight) * p_liq + weight * p_claus
+        # Evaluate both logistic weights from the decaying exponential. A
+        # narrow transition can saturate the ratio without either law failing.
+        with np.errstate(over="ignore", under="ignore"):
+            offset = (temp - self.boiling_point) / self.transition_width
+            tail = np.exp(-np.abs(offset))
+        # A vanishing weighted term can underflow even with a finite total.
+        with np.errstate(under="ignore"):
+            liquid_weight = np.where(offset < 0, 1.0, tail) / (1.0 + tail)
+            clausius_weight = np.where(offset < 0, tail, 1.0) / (1.0 + tail)
+            result = liquid_weight * p_liq + clausius_weight * p_claus
         if observing:
             _hybrid_dispatch.set(native)
         return result
