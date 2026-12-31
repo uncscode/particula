@@ -645,9 +645,13 @@ segments. Use the same process configuration and device.</p>
 <p>For direct execution use <code dir="auto">WarpStatisticalSource</code> in
 <code dir="auto">particula.gpu.statistical_source</code> and <code dir="auto">WarpStatisticalLoss</code> in
 <code dir="auto">particula.gpu.statistical_loss</code>. A direct sink takes an explicit device
-float64 gas concentration matrix with shape (boxes, gas species). To switch
-between statistical source, growth, collision and loss owners, take a native
-snapshot and pass it to the next process. That handoff transfers fitted slots.
+float64 gas concentration matrix with shape (boxes, gas species). For a
+particle-only run, pass a contiguous matrix of shape <code dir="auto">(boxes, 0)</code>. Dilution
+still acts on the particles and returns <code dir="auto">gas_mass</code> with shape <code dir="auto">(boxes, 0)</code>.
+Prepared runs require at least one gas species in <code dir="auto">GasData</code>.</p>
+<p>To switch between statistical source, growth, collision and loss owners, take a
+native snapshot and pass it to the next process. That handoff transfers
+fitted slots.
 <a href="/guide/processes/nucleation/#birth-and-emission-into-statistical-particles">Particle sources</a> · <a href="/guide/processes/wall-loss/#wall-deposition-of-statistical-particles">Wall deposition</a> · <a href="/guide/processes/dilution/#dilution-of-a-statistical-parcel">Dilution</a></p>
 <div class="sl-heading-wrapper level-h3"><h3 id="cite-a-statistical-loss-step">Cite a statistical loss step</h3><a class="sl-anchor-link" href="#cite-a-statistical-loss-step"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Cite a statistical loss step”</span></a></div>
 <p>Import <code dir="auto">citations</code> from <code dir="auto">particula</code>. Wrap a direct <code dir="auto">WarpStatisticalLoss.step()</code>

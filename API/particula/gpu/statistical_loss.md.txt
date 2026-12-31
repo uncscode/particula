@@ -16,7 +16,7 @@ class WarpStatisticalLoss
 
 Keep wet masses, survivor counts and box RNG state on one device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L231-L908)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L231-L909)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._charge
 
@@ -265,7 +265,7 @@ def checkpoint_state()
 
 Export detached numeric fields for exact continuation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L859-L882)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L860-L883)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss.from_checkpoint_state
 
@@ -277,7 +277,7 @@ def from_checkpoint_state(state, *, device)
 
 Restore member geometry, survivors and RNG continuation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L890-L908)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L891-L909)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss.step
 
@@ -295,7 +295,7 @@ Advance weighted survivors and atomically remove diluted gas.
 - `temperature` (`float or array`) — Gas temperature [K], scalar or one value per box. Device arrays must use float64.
 - `pressure` (`float or array`) — Gas pressure [Pa], scalar or one value per box. Device arrays must use float64.
 - `time_step` (`float`) — Finite nonnegative duration [s].
-- `gas_concentration` (`wp.array`) — Contiguous float64 device array of shape (boxes, gases) [kg/m³]. Only dilution modifies it.
+- `gas_concentration` (`wp.array`) — Contiguous float64 device array of shape (boxes, gases) [kg/m³]. Use (boxes, 0) for particles alone. Only dilution modifies this array.
 
 **Returns**
 
@@ -307,7 +307,7 @@ Advance weighted survivors and atomically remove diluted gas.
 unsupported sampling conditions.
 - `OverflowError` — If a box exhausts its sampling counter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L427-L835)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L427-L836)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss.to_cpu
 
@@ -319,7 +319,7 @@ def to_cpu()
 
 Return a native population with its clocks, RNG and live flanks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L837-L857)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L838-L858)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss.validate_checkpoint_state
 
@@ -331,7 +331,7 @@ def validate_checkpoint_state(state)
 
 Validate the checkpoint on the host and return its box count.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L884-L888)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L885-L889)
 
 ## particula.gpu.statistical_loss._chamber
 
