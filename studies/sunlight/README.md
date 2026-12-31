@@ -12,6 +12,10 @@ tests how repeated cycling affects the prompt approximation under
 imposed light. It has its own dry box, rate convention and input contract.
 The v1 admission and results below remain unchanged.
 
+The [sky integration controls](high_altitude/sky.md) test angular weights,
+beam geometry and polarization on manufactured fields. They supply no light
+to either chemistry study.
+
 ## Air and clock
 
 Use both endpoints, local midnight July 1 to local midnight July 2, 2025
