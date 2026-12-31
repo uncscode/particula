@@ -42,12 +42,12 @@
     },
     "get_charged_wall_loss_rate": {
       "decisions": [
-        {"branch": "charged rate", "status": "pending", "reason": "Construct the charged strategy with explicit geometry and charge and multiply by negative concentration. No coupled film or automatic charged attribution. Nonzero scalar charge with scalar radius can reach a zero-dimensional array length error in the pair helper.", "scope": "wall.charged"}
+        {"branch": "charged rate", "status": "pending", "reason": "Multiply the charged coefficient by negative concentration without automatic attribution. Scalar radius and scalar charge use the scalar potential. Vector radii still require a matching charge vector for nonzero charge.", "scope": "wall.charged"}
       ],
       "calls": {
         "ChargedWallLossStrategy": {"status": "reviewed", "reason": "Configure the named strategy or builder without evaluating a loss law."},
         "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
-        "strategy.compute_coefficient_from_arrays": {"status": "reviewed", "reason": "Dispatch the explicit charge vector to the strategy. Selection alone cannot verify the full model."}
+        "strategy.compute_coefficient_from_arrays": {"status": "reviewed", "reason": "Pass explicit charge to the strategy. Its thermal flux warning does not qualify the charged model."}
       }
     }
   }
