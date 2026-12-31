@@ -1,5 +1,7 @@
 """Population, shape, conservation and continuation oracles for weighted collisions."""
 
+import warnings
+from copy import deepcopy
 from dataclasses import replace
 
 import numpy as np
@@ -407,18 +409,9 @@ def test_rescaled_spectator_at_physical_floor(
     np.testing.assert_array_equal(_inventory(data), before)
 
 
-@pytest.mark.parametrize(
-    "weight, members, count, mass",
-    [
-        (0.55, 2, float.fromhex("0x1.fp+1023"), 0.1),  # Count overflow.
-        (0.55, 2, float.fromhex("0x1.fp+1022"), 2.0),  # Dry mass overflow.
-        (0.559, 3, 8.0, 2.0),  # One member cannot round-trip at this scale.
-    ],
-)
-def test_shared_row_preserves_both_count_extremes(weight, members, count, mass):
-    """A tiny split and a large point must coexist with the new dimer."""
-    tiny = np.finfo(float).tiny
-    total = np.nextafter(2 * tiny, 0.0)
+def _shared_row_at_count_floor(weight, members, count, mass):
+    """Build a minimal split, a self-colliding point and a spectator point."""
+    total = np.nextafter(2 * np.finfo(float).tiny, 0.0)
     endpoint = total / weight / 2
     packet = _get_shape_packet(
         np.array([7]),
@@ -431,7 +424,22 @@ def test_shared_row_preserves_both_count_extremes(weight, members, count, mass):
         np.ones(3, dtype=int),
     )
     box = StatisticalParticleBox.from_packet(packet, weight=[weight])
-    data = StatisticalParticleData((box,), ("organic",), np.array([1.0]), 1, 0)
+    return StatisticalParticleData((box,), ("organic",), np.array([1.0]), 1, 0)
+
+
+@pytest.mark.parametrize(
+    "weight, members, count, mass",
+    [
+        (0.55, 2, float.fromhex("0x1.fp+1023"), 0.1),  # Count overflow.
+        (0.55, 2, float.fromhex("0x1.fp+1022"), 2.0),  # Dry mass overflow.
+        (0.559, 3, 8.0, 2.0),  # One member cannot round-trip at this scale.
+    ],
+)
+def test_shared_row_preserves_both_count_extremes(weight, members, count, mass):
+    """A tiny split and a large point must coexist with the new dimer."""
+    tiny = np.finfo(float).tiny
+    total = np.nextafter(2 * tiny, 0.0)
+    data = _shared_row_at_count_floor(weight, members, count, mass)
     before = _inventory(data)
     Coagulation(_SelfKernel("particle_resolved")).execute(
         _build_test_aerosol(data), time_step=2.5
@@ -454,6 +462,31 @@ def test_shared_row_preserves_both_count_extremes(weight, members, count, mass):
     )
     np.testing.assert_array_equal(result.rng, [0, 2])
     np.testing.assert_allclose(_inventory(data), before, atol=0, rtol=1e-15)
+
+
+@pytest.mark.parametrize("mode", ["default", "error"])
+@pytest.mark.parametrize(
+    "count, mass",
+    [(float.fromhex("0x1.fp+1023"), 0.1), (float.fromhex("0x1.fp+1022"), 2.0)],
+)
+def test_shared_row_rejects_overflow_without_warnings(count, mass, mode):
+    """Half-unit storage overflows the count or the cached mass after a debit."""
+    data = _shared_row_at_count_floor(0.559, 3, count, mass)
+    aerosol = _build_test_aerosol(data)
+    box = data.boxes[0]
+    before = deepcopy(box)
+    process = Coagulation(_SelfKernel("particle_resolved"))
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter(mode, RuntimeWarning)
+        with pytest.raises(ValueError, match="invalid statistical shape"):
+            process.execute(aerosol, time_step=2.5)
+    assert not caught
+    assert data.boxes[0] is box
+    assert box.clock == before.clock
+    for key in ("weight", "role", "row_ids", "allocation", "rng"):
+        np.testing.assert_array_equal(getattr(box, key), getattr(before, key))
+    for key, value in before.packet.items():
+        np.testing.assert_array_equal(box.packet[key], value)
 
 
 def test_changed_flank_respects_endpoint_floor():
