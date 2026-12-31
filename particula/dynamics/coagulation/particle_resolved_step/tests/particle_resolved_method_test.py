@@ -368,3 +368,77 @@ def test_two_particle_same_bin_collision_rate(evaluation):
     )
     sigma = np.sqrt(expected_probability * (1 - expected_probability) / trials)
     assert abs(collisions / trials - expected_probability) < 5 * sigma
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_direct_trial_bound_covers_distinct_pairs(mode, monkeypatch):
+    """A repulsive endpoint pair cannot set the attractive trial count."""
+    from particula.dynamics.coagulation.particle_resolved_step import (
+        particle_resolved_method as method,
+    )
+
+    radii = np.array([1.0, 1.0, 1.0, 1.0])
+    # Put the attractive pairs across a tile boundary.
+    monkeypatch.setattr(method, "DEFAULT_TILE_SIZE", 2, raising=False)
+    signs = np.array([1, 1, -1, -1])
+    observed = []
+    calculate = method._calculate_probabilities
+
+    def pair_rate(i, j):
+        assert np.all(i != j)
+        return np.where(signs[i] == signs[j], 0.01, 0.6)
+
+    def check(values, time_step, events, tests, volume, **kwargs):
+        probabilities = calculate(
+            values, time_step, events, tests, volume, **kwargs
+        )
+        assert np.all((probabilities >= 0) & (probabilities <= 1))
+        observed.append((events, tests))
+        return probabilities
+
+    monkeypatch.setattr(method, "_calculate_probabilities", check)
+    get_particle_resolved_coagulation_step(
+        radii,
+        np.zeros((1, 1)),
+        np.array([1.0]),
+        1.0,
+        1.0,
+        np.random.default_rng(7),
+        kernel_index_func=pair_rate,
+        algorithm_mode=mode,
+    )
+    assert observed == [(6, 4)]  # ceil(6 * 0.6)
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_direct_excess_trials_reject_before_draws(mode):
+    """A later cross-bin bound must not be capped into invalid probabilities."""
+    rng = np.random.default_rng(9)
+    before = rng.bit_generator.state
+    with pytest.raises(ValueError, match="smaller timestep"):
+        get_particle_resolved_coagulation_step(
+            np.array([1.0, 1.1, 2.0, 2.1]),
+            np.zeros((3, 3)),
+            np.array([0.5, 1.5, 2.5]),
+            1.0,
+            1.0,
+            rng,
+            kernel_index_func=lambda i, j: np.where(
+                (i == 1) & (j == 2), 6.0, 0.1
+            ),
+            algorithm_mode=mode,
+        )
+    assert rng.bit_generator.state == before
+
+
+def test_direct_unit_probability_uses_trial_rounding_order():
+    """For 45 pairs the hazard rounds to 7, but dividing by 7V exceeds 1."""
+    rate = 6.73010920545228e-13
+    volume = 1e-15
+    duration = 7 * volume / (45 * rate)
+    assert (
+        _calculate_probabilities(rate, duration, 45, 7, volume, direct=True)
+        == 1.0
+    )
+    with pytest.raises(ValueError, match="sampling bound"):
+        _calculate_probabilities(rate, duration, 45, 6, volume, direct=True)

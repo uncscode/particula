@@ -58,6 +58,7 @@ def _capture_collision_indices(
     particle: ParticleData,
     strategy: ChargedCoagulationStrategy,
     time_step: float,
+    substep: float,
     seed: int,
     volume: float | None,
     monkeypatch: pytest.MonkeyPatch,
@@ -82,7 +83,14 @@ def _capture_collision_indices(
             "get_particle_resolved_coagulation_step",
             capture,
         )
-        strategy.step(particle, TEMPERATURE, PRESSURE, time_step)
+        # These stress cases formerly relied on capping the trial count
+        # at the cost of probabilities above one. Reject the original step
+        # before sampling, then inspect the first admissible substep.
+        before = strategy.random_generator.bit_generator.state
+        with pytest.raises(ValueError, match="smaller timestep"):
+            strategy.step(particle, TEMPERATURE, PRESSURE, time_step)
+        assert strategy.random_generator.bit_generator.state == before
+        strategy.step(particle, TEMPERATURE, PRESSURE, substep)
     particle.volume[:] = original_volume
     return collisions.get(
         "indices", np.empty((0, 2), dtype=np.int64)
@@ -286,6 +294,7 @@ def test_direct_kernel_same_sign_no_spurious_mergers(monkeypatch):
         particle=particle,
         strategy=strategy,
         time_step=1.0,
+        substep=1e-6,  # K dt / V = 1 for unlike charges
         seed=10,
         volume=1e-12,
         monkeypatch=monkeypatch,
@@ -316,6 +325,7 @@ def test_direct_kernel_opposite_sign_attracts(monkeypatch):
         particle=particle,
         strategy=strategy,
         time_step=10.0,
+        substep=0.002,  # K dt / V ≈ 1.48 for the sole pair
         seed=12,
         volume=None,
         monkeypatch=monkeypatch,
