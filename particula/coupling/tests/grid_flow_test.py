@@ -812,6 +812,44 @@ def test_unrepresentable_particle_step_is_retryable(device):
     np.testing.assert_array_equal(run.budget()["airborne"], [4, -8, 4e-15])
 
 
+@pytest.mark.parametrize("owner", ["particula", "host"])
+def test_live_particle_clock_preserves_accepted_endpoint(device, owner):
+    """Continue from the exact boundary returned by the previous interval."""
+    from particula.coupling.flow_replay import LiveGrid
+
+    end = np.nextafter(np.longdouble(1), np.longdouble(2))
+    if end == float(end):
+        pytest.skip("longdouble has no extra precision on this platform")
+    grid = FlowGrid((1, 1, 1), ((0, 1),) * 3)
+    live = LiveGrid(grid, 0, "extended host clock")
+    wind = UniformFlow((0, 0, 0), 290, 1e5, 0.005)
+    grain = Particle("p", "0", (0.5, 0.5, 0.5), 1e-6, 1000, 4, (1e-15,), -2)
+    zero = np.zeros((1, 1))
+    run = GridRun(
+        live,
+        GAS,
+        zero,
+        releases=[Release(grain, 0)],
+        owner=owner,
+        device=device,
+    )
+    start = 0.0
+    for stop in (end, 2.0):
+        frame = wind.interval(grid, start, stop, None)
+        host = None
+        if owner == "host":
+            host = HostTransport(start, stop, zero, zero, zero)
+            # Rounding either end of the shared boundary breaks the match.
+            rounded = replace(host, start=float(start), end=float(stop))
+            with pytest.raises(ValueError, match="endpoints must match"):
+                run.advance_interval(frame, rounded)
+        start = run.advance_interval(frame, host)
+        assert start == live.times[-1] == stop
+    assert run.index == 2 and live.frames[1].start == end
+    np.testing.assert_array_equal(run.snapshot()["world"], [[0.5, 0.5, 0.5]])
+    np.testing.assert_array_equal(run.budget()["airborne"], [4, -8, 4e-15])
+
+
 def test_live_step_replay_and_resume(tmp_path, device):
     """Bind before the next host time is known; restart from matching history."""
     from particula.coupling.flow_replay import LiveGrid
