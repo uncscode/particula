@@ -144,3 +144,12 @@ def test_single_bad_ray():
     """A bright neighbor cannot hide polarization in a dark ray."""
     with pytest.raises(ValueError):
         rotate_stokes([[1, 0, 0, 0], [0, 0, 1e-30, 0]], 0)
+
+
+def test_nested_masks():
+    """Sequence conversion must not silently expose missing samples."""
+    row = np.ma.array([1, 2, 33], mask=[0, 0, 1])
+    with pytest.raises(TypeError):
+        integrate_sky([row], zenith_deg=99, albedo=0)
+    with pytest.raises(TypeError):
+        rotate_stokes(([1, 0, 0, np.ma.masked],), 0)

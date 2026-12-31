@@ -45,10 +45,19 @@ def sky_grid(
     return mu, phi, np.broadcast_to(weights[:, None] * (step / 2), mu.shape)
 
 
+def _masked(values: ArrayLike) -> bool:
+    """Inspect nested rows before NumPy can discard their masks."""
+    if isinstance(values, (list, tuple)):
+        return any(_masked(item) for item in values)
+    return np.ma.isMaskedArray(values)
+
+
 def _real(values: ArrayLike) -> NDArray[np.float64]:
     """Reject missing, complex and nonnumeric samples before conversion."""
+    if _masked(values):
+        raise TypeError("Expected unmasked samples")
     raw = np.asarray(values)
-    if np.ma.isMaskedArray(values) or raw.dtype.kind not in "iuf":
+    if raw.dtype.kind not in "iuf":
         raise TypeError("Expected real, unmasked samples")
     array = raw.astype(np.float64, copy=False)
     if not np.isfinite(array).all():
