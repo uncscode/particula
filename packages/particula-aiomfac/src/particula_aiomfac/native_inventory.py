@@ -43,7 +43,7 @@ def _validate_lanes(p, fields, slots):
         raise ValueError(
             "reserve one or two distinct slots per bulk population"
         )
-    if np.any(np.delete(p.concentration, slots, axis=1)):
+    if np.any(np.delete(p.population, slots, axis=1)):
         raise ValueError(
             "every occupied slot must belong to the bulk population"
         )
@@ -70,7 +70,7 @@ def _layout(aerosol, layout):
     _validate_lanes(p, fields, slots)
     if any(
         not x.flags.writeable
-        for x in (p.masses, p.concentration, p.charge, g.concentration)
+        for x in (p.masses, p.population, p.charge, g.concentration)
     ):
         raise ValueError(
             "native mass, number, charge and gas arrays must be writable"
@@ -166,9 +166,10 @@ def apply_species_equilibrium(aerosol, provider, layout, **options):
     gas_names, gas_lanes = _gas_lanes(
         g, provider, options.get("gas_reactions", {})
     )
+    # Solve per m³ of air and redistribute the original counts in each box.
     density = p.slot_concentration_density
     mass, number, charge, vapor = [
-        x.copy() for x in (p.masses, p.concentration, p.charge, g.concentration)
+        x.copy() for x in (p.masses, p.population, p.charge, g.concentration)
     ]
     z = dict(zip(provider.prepared.ions, provider.prepared.charge, strict=True))
     mw = dict(
@@ -236,7 +237,7 @@ def apply_species_equilibrium(aerosol, provider, layout, **options):
         ]
         reports.append(out)
     np.copyto(p.masses, mass)
-    np.copyto(p.concentration, number)
+    np.copyto(p.population, number)
     np.copyto(p.charge, charge)
     np.copyto(g.concentration, vapor)
     return tuple(reports)

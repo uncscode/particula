@@ -711,22 +711,145 @@ def test_individual_ion_transfer_keeps_charge_and_each_element(execution):
     assert again.inventory.gases == pytest.approx(final.gases, rel=1e-8)
 
 
-def test_native_runnable_transfers_actual_lanes_and_rolls_back_on_capacity():
+@pytest.fixture(params=["discrete", "particle_resolved"])
+def native_chloride(request, ammonium_chloride):
+    """Seed equal water and vapor densities in two air volumes."""
+    from particula import Aerosol
+    from particula.gas import EnvironmentData, GasData
+    from particula.particles import ParticleData
+
+    volume = np.array([0.125, 3.0])
+    masses = np.zeros((2, 3, 5))
+    masses[:, 0, 0] = 1e-15
+    population = np.zeros((2, 3))
+    population[:, 0] = 8e8 * volume
+    aerosol = Aerosol(
+        particles=ParticleData(
+            masses=masses,
+            population=population,
+            charge=np.zeros_like(population),
+            density=np.array([1000.0, 1500.0, 1500.0, 1500.0, 1530.0]),
+            volume=volume,
+            distribution_type=request.param,
+        ),
+        gas=GasData(
+            ["NH3", "HCl", "inert"],
+            np.array([0.017030, 0.036461, 0.028]),
+            np.array([[1.703e-8, 3.6461e-8, 1.2e-3]] * 2),
+            np.array([True, True, False]),
+        ),
+        environment=EnvironmentData(
+            [298.15] * 2, [101325.0] * 2, np.zeros((2, 3))
+        ),
+    )
+    run = Equilibria(
+        EquilibriaFactory().get_strategy(
+            "liquid_vapor", {"activity_model": ammonium_chloride}
+        ),
+        species_layout=SpeciesLayout(
+            {"water": 0}, {204: 1, 205: 2, 242: 3}, {"NH4Cl": 4}, slots=(0, 1)
+        ),
+        species_options={"gas_reactions": {"NH3": NH3_298, "HCl": HCL_298}},
+    )
+    return aerosol, run
+
+
+def test_native_mixed_volumes(native_chloride):
+    """Compare intensive inventories and represented counts after uptake."""
+    aerosol, run = native_chloride
+    p = aerosol.particles
+    population = p.population
+    run.execute(aerosol, 1.0)
+    assert p.population is population
+    np.testing.assert_array_equal(p.volume, [0.125, 3.0])
+    np.testing.assert_array_equal(population[:, 0], [1e8, 2.4e9])
+    np.testing.assert_array_equal(population[:, 1:], 0)
+    np.testing.assert_array_equal(p.masses[:, 1:], 0)
+    np.testing.assert_array_equal(p.charge, 0)
+    nh3, hcl, inert = aerosol.gas.concentration.T
+    np.testing.assert_array_equal(inert, 1.2e-3)
+    np.testing.assert_allclose(nh3, 1.12199072e-9, rtol=1e-7)
+    np.testing.assert_allclose(hcl, 2.22582889e-9, rtol=1e-7)
+    material = p.species_mass_inventory / p.volume[:, None]
+    np.testing.assert_allclose(material[0], material[1], rtol=1e-8)
+    np.testing.assert_allclose(material[:, 0], 8e-7, rtol=1e-12)
+    np.testing.assert_allclose(
+        material.sum(axis=1) + nh3 + hcl, 8.53491e-7, rtol=1e-10
+    )
+    # Check N and Cl separately in mol/m³, including any crystal.
+    crystal = material[:, 4] / 0.053491
+    nitrogen = nh3 / 0.017030 + material[:, 1] / 0.018038 + crystal
+    chloride = hcl / 0.036461 + material[:, 3] / 0.035453 + crystal
+    np.testing.assert_allclose([nitrogen, chloride], 1e-6, rtol=1e-7)
+
+
+@pytest.mark.parametrize(
+    "error, message",
+    [
+        ("outside", "every occupied slot"),
+        ("duplicate", "distinct slots"),
+        ("readonly", "must be writable"),
+        ("empty", "nonempty seed"),
+        ("charge", "native charge disagrees"),
+        ("volume", "volume must be positive"),
+        ("pdf", "discrete or resolved"),
+    ],
+)
+def test_native_rejection_is_atomic(native_chloride, error, message):
+    """Reject invalid layouts and later box failures before publication."""
+    aerosol, run = native_chloride
+    p = aerosol.particles
+    if error == "outside":
+        p.population[1, 2] = 1
+        p.masses[1, 2, 0] = 1e-15
+    elif error == "duplicate":
+        run.species_layout = replace(run.species_layout, slots=(0, 0))
+    elif error == "readonly":
+        p.population.flags.writeable = False
+    elif error == "empty":
+        p.population[1] = p.masses[1] = 0
+    elif error == "charge":
+        p.charge[1, 0] = 1
+    elif error == "volume":
+        p.volume[1] = 0
+    elif error == "pdf":
+        p.distribution_type = "continuous_pdf"
+
+    arrays = (
+        p.population,
+        p.masses,
+        p.charge,
+        p.volume,
+        aerosol.gas.concentration,
+    )
+    original = [a.copy() for a in arrays]
+    with pytest.raises(ValueError, match=message):
+        run.execute(aerosol, 1.0)
+    for actual, expected in zip(arrays, original, strict=True):
+        np.testing.assert_array_equal(actual, expected)
+
+
+@pytest.mark.parametrize("kind", ["discrete", "particle_resolved"])
+@pytest.mark.parametrize("volume", [0.125, 1.0, 3.0])
+def test_native_runnable_transfers_actual_lanes_and_rolls_back_on_capacity(
+    kind, volume
+):
     """Write solid, ion, and gas mass while keeping integer particle charges."""
     from particula import Aerosol
     from particula.gas import EnvironmentData, GasData
     from particula.particles import ParticleData
 
-    count = 1e14
+    number_density = 1e14
+    count = number_density * volume
     particles = ParticleData(
         masses=np.array([[[1000.0, 0, 0, 50.0, 0], [0.0, 0, 0, 0, 0]]])
         * 1e-9
-        / count,
-        concentration=np.array([[count, 0.0]]),
+        / number_density,
+        population=np.array([[count, 0.0]]),
         charge=np.zeros((1, 2)),
         density=np.full(5, 1000.0),
-        volume=np.ones(1),
-        distribution_type="particle_resolved",
+        volume=np.array([volume]),
+        distribution_type=kind,
     )
     aerosol = Aerosol(
         particles=particles,
@@ -762,7 +885,7 @@ def test_native_runnable_transfers_actual_lanes_and_rolls_back_on_capacity():
         ).execute(aerosol, 1.0)
     np.testing.assert_array_equal(particles.masses, original)
     np.testing.assert_array_equal(aerosol.gas.concentration, [[0.0]])
-    np.testing.assert_array_equal(particles.concentration, [[count, 0.0]])
+    np.testing.assert_array_equal(particles.population, [[count, 0.0]])
     np.testing.assert_array_equal(particles.charge, [[0.0, 0.0]])
     with pytest.raises(ValueError, match="second slot"):
         Equilibria(
@@ -775,21 +898,23 @@ def test_native_runnable_transfers_actual_lanes_and_rolls_back_on_capacity():
         species_options=charged_options(),
     )
     run.execute(aerosol, 1.0)
-    assert particles.concentration.sum() == pytest.approx(count)
+    assert particles.population.sum() == pytest.approx(count)
     np.testing.assert_array_equal(particles.charge, np.round(particles.charge))
-    material = particles.concentration[0] @ particles.masses[0]
+    material = particles.population[0] @ particles.masses[0] / volume
     assert material[3] == 0.0
     assert np.all(material[[1, 2, 4]] > 0.0)
     assert 1e9 * (
         material.sum() + aerosol.gas.concentration.sum()
     ) == pytest.approx(1050.0)
-    net_charge = particles.concentration[0] @ particles.charge[0] / Avogadro
+    net_charge = particles.population[0] @ particles.charge[0] / Avogadro
     assert net_charge == pytest.approx(
-        -aerosol.gas.concentration.sum() / 0.02299, rel=1e-4
+        -aerosol.gas.concentration.sum() * volume / 0.02299, rel=1e-4, abs=0
     )
     run.execute(aerosol, 1.0)
     np.testing.assert_allclose(
-        particles.concentration[0] @ particles.masses[0], material, rtol=1e-8
+        particles.population[0] @ particles.masses[0] / volume,
+        material,
+        rtol=1e-8,
     )
 
 
