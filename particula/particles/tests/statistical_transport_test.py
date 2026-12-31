@@ -1,5 +1,7 @@
 """Conservation and distribution oracles for direct subgroup transport."""
 
+from contextlib import contextmanager
+
 import numpy as np
 import pytest
 from particula import citations
@@ -8,6 +10,10 @@ from particula.particles import (
     StatisticalParticleData,
     StatisticalParticleTransport,
 )
+from particula.particles._statistical.condensation_shape import (
+    _get_shape_packet,
+)
+from particula.particles.statistical_particle_data import StatisticalParticleBox
 from particula.particles.statistical_transport_archive import (
     load_statistical_transport,
     save_statistical_transport,
@@ -336,6 +342,21 @@ def test_exchange_checks_rank_counts_before_commit(backend):
             )
 
 
+@contextmanager
+def _unchanged_exchange(session, tmp_path):
+    """Check the entire restart state and absence of exchange citations."""
+    before, after = tmp_path / "before.npz", tmp_path / "after.npz"
+    save_statistical_transport(before, _read_session(session))
+    with citations.collect() as capture:
+        yield
+    assert capture.cite().snapshots() == ()
+    save_statistical_transport(after, _read_session(session))
+    with np.load(before) as original, np.load(after) as actual:
+        assert actual.files == original.files
+        for key in original.files:
+            np.testing.assert_array_equal(actual[key], original[key])
+
+
 @pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
 @pytest.mark.parametrize("donor", [0, 1])
 @pytest.mark.parametrize("count,volume", [(1.24e308, 1.0), (6.2e307, 0.5)])
@@ -358,23 +379,113 @@ def test_exchange_rejects_receiver_overflow(
     ]
     source = StatisticalParticleTransport.from_populations(*parcels)
     session = _on_backend(source, backend)
-    before, after = tmp_path / "before.npz", tmp_path / "after.npz"
     # After a valid quarter transfer, a third of the remainder would
     # reach the same total as the first attempt without adding a subgroup.
     for fraction in (0.5, 1 / 3):
-        save_statistical_transport(before, _read_session(session))
         for mode in ("ignore", "warn", "raise"):
-            with citations.collect() as failed, np.errstate(over=mode):
+            with _unchanged_exchange(session, tmp_path), np.errstate(over=mode):
                 with pytest.raises(OverflowError):
                     session.exchange(donor, fraction)
-            assert failed.cite().snapshots() == ()
-            save_statistical_transport(after, _read_session(session))
-            with np.load(before) as original, np.load(after) as actual:
-                assert actual.files == original.files
-                for key in original.files:
-                    np.testing.assert_array_equal(actual[key], original[key])
         if fraction == 0.5:
             session.exchange(donor, 0.25)
+
+
+@pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
+def test_exchange_checks_detached_endpoints(backend, tmp_path):
+    """Scaling endpoints before addition rounds up relative to the ledger."""
+    share = 0.3861310760702828
+    shape = _get_shape_packet(
+        np.array([10]),
+        np.array([1500.0]),
+        np.array([0]),
+        np.array([0]),
+        np.array([0]),
+        np.array([[[1e-18, 0.0], [1.01e-18, 0.0]]]),
+        np.array([[share, 1 - share]]),
+        np.array([1]),
+    )
+    box = StatisticalParticleBox.from_packet(shape)
+    box.weight[0] = 2.876159240814838e180
+    source = _fit_parcel(
+        ("a",),
+        (10,),
+        [[1e-18, 0.0]],
+        [0],
+        1.0,
+        2,
+        2,
+        weights=[1.779554061750642e180],
+    )
+    volume = 2.094871587735462e-128
+    for scale in (1.0, 1 + 1e-12):
+        receiver = StatisticalParticleData(
+            (box,), ("a",), np.array([volume * scale]), 2, 2
+        )
+        pair = StatisticalParticleTransport.from_populations(source, receiver)
+        session = _on_backend(pair, backend)
+        if scale == 1:
+            with (
+                _unchanged_exchange(session, tmp_path),
+                pytest.raises(OverflowError),
+            ):
+                session.exchange(0, 0.5)
+        else:
+            session.exchange(0, 0.5)
+            host = _read_session(session)
+            assert np.isfinite(
+                host.to_statistical_particles(1).number_density[0]
+            )
+
+
+@pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
+def test_exchange_reserves_roundoff_for_fitted_ranks(backend, tmp_path):
+    """Twelve fitted groups expand to nine ranks with two flanks each."""
+    source = _tiny_fit(19)
+    source.boxes[0].weight[:] = 1
+    # Half the 144 members arrive. The smaller margin covers twelve
+    # subgroup sums alone, but not their reconstructed endpoint counts.
+    for gap in (1e-14, 1e-12):
+        receiver = _fit_parcel(
+            ("soot", "salt"),
+            (7, 2),
+            [[0.0, 0.0, 0.0]],
+            [0],
+            (72 / np.finfo(float).max) * (1 + gap),
+            12,
+            0,
+            weights=[0.0],
+        )
+        pair = StatisticalParticleTransport.from_populations(source, receiver)
+        session = _on_backend(pair, backend)
+        if gap == 1e-14:
+            with (
+                _unchanged_exchange(session, tmp_path),
+                pytest.raises(OverflowError),
+            ):
+                session.exchange(0, 0.5)
+        else:
+            session.exchange(0, 0.5)
+            out = _read_session(session).to_statistical_particles(1)
+            assert np.isfinite(out.number_density[0])
+            np.testing.assert_allclose(
+                out.population.sum(), 72, rtol=2e-14, atol=0
+            )
+
+
+@pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
+def test_empty_donor_at_receiver_limit(backend, tmp_path):
+    """A positive fraction from an empty parcel makes no admission request."""
+    maximum = np.finfo(float).max
+    empty = _fit_parcel(("a",), (10,), [[0, 0]], [0], 1, 1, 1, weights=[0])
+    full = _fit_parcel(("a",), (10,), [[1e-18, 0.0]] * 3, [0] * 3, 1, 3, 0)
+    full.boxes[0].weight[:] = [maximum / 2, maximum / 4, maximum / 4]
+    session = _on_backend(
+        StatisticalParticleTransport.from_populations(empty, full), backend
+    )
+    assert _read_session(session).get_inventory(1)["number"] == maximum
+    with _unchanged_exchange(session, tmp_path):
+        session.exchange(0, 0.5)
+        session.exchange(0, 1.0)
 
 
 @pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])

@@ -79,6 +79,21 @@
         "packet_ops.get_subgroup_inventory": {"status": "reviewed", "reason": "Read represented counts or inventory from the packet."}
       }
     },
+    "_get_count_terms": {
+      "decisions": [
+        {"branch": "range", "reason": "Allow for rounding when detaching subgroup counts into independently weighted endpoints. This is a representability check.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "len": {"status": "reviewed", "reason": "Count compact subgroups."},
+        "np.add.at": {"status": "reviewed", "reason": "Sum the number of positive endpoints by subgroup."},
+        "np.count_nonzero": {"status": "reviewed", "reason": "Count the active endpoints on each flank."},
+        "np.full": {"status": "reviewed", "reason": "Bound fitted endpoints across both flanks of every rank."},
+        "np.ones": {"status": "reviewed", "reason": "Exact members contribute a single term each."},
+        "np.where": {"status": "reviewed", "reason": "Reserve extra rounding only for split subgroups."},
+        "np.zeros": {"status": "reviewed", "reason": "Initialize an integer tally for each subgroup."},
+        "packet_ops.get_packet_kind": {"status": "reviewed", "reason": "Select the bound for exact, fitted or evolved packets."}
+      }
+    },
     "_get_endpoint_minima": {
       "decisions": [
         {"branch": "representability", "reason": "Bound the smallest positive endpoint count per unit subgroup weight. Decode all fitted ranks when the bound alone cannot establish representability.", "status": "no-independent-claim"}
@@ -150,6 +165,7 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject initial weights that would underflow on detachment."},
+        "_get_count_terms": {"status": "reviewed", "reason": "Cache the number of terms for the receiver range check."},
         "_get_endpoint_minima": {"status": "reviewed", "reason": "Cache the lower bounds in subgroup order."},
         "_get_shape_inventory": {"status": "reviewed", "reason": "Inspect occupied subgroup properties before admission."},
         "charges.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
@@ -352,7 +368,9 @@
         "np.errstate": {"status": "reviewed", "reason": "Set local floating-point handling."},
         "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."},
         "np.isfinite(arriving).all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
-        "np.isfinite(arriving_count).all": {"status": "reviewed", "reason": "Reject nonfinite receiving subgroup counts."},
+        "(arriving * self._counts).sum": {"status": "reviewed", "reason": "Reduce staged receiver counts before committing either parcel."},
+        "np.finfo": {"status": "reviewed", "reason": "Read the float64 maximum and machine epsilon for count and density bounds."},
+        "self._count_terms[arriving > 0].sum": {"status": "reviewed", "reason": "Allow for rounding across active subgroups and their detached endpoints."},
         "range": {"status": "reviewed", "reason": "Index or traverse aligned data."},
         "record": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
         "self._check_exchange": {"status": "reviewed", "reason": "Validate the representation or request."},

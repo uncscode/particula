@@ -481,11 +481,15 @@ If either overflows or an endpoint in either parcel falls below the limit,
 NumPy and Warp both raise `OverflowError` from `exchange` and leave both
 parcels unchanged.
 
-With three or more active subgroups, summing by row can round differently
-from summing by subgroup. Near the float64 maximum, `exchange` reserves
-a relative margin of `(n - 1) * eps` for both quantities, where `n` is the
-receiver's active subgroup count and `eps` is float64 machine epsilon.
-This can reject a finite sum within that margin.
+Detaching a parcel scales individual endpoints before summing by row.
+This can round differently from scaling whole subgroups. Near the float64
+maximum, `exchange` reserves a relative margin of `(n - 1) * eps` for the
+receiver's count and density when `n > 2`. Here `eps` is float64 machine
+epsilon. Count one term per active subgroup in `n`, plus each positive
+endpoint in a split subgroup. For a fitted subgroup, allow up to four
+endpoints per chemistry rank. The margin can reject a finite sum close to
+overflow. A zero fraction or an empty donor leaves both parcels unchanged
+without checking the receiver's range.
 
 When new subgroups arrive, the receiver packs them by charge, wet size class,
 dominant dry material and dry representative diameter. Two wet size boundaries
