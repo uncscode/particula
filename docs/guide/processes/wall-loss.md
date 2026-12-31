@@ -106,6 +106,12 @@ particles and does not inherit charge from earlier calls.
 | Radius PDF | Represented dN/dr, m⁻¹ | m⁻⁴ s⁻¹ | Forward Euler loss at fixed represented air volume, integrated on `radius_grid` for inventories |
 | Particle resolved | Counts at positive physical V | Count/V per second, m⁻³ s⁻¹ | Bernoulli survival of each weighted representative |
 
+Both `rate` and `loss_rate` return signed rates, with negative values for
+loss. For the total number rate in m⁻³ s⁻¹, use `rates.sum()` for discrete
+bins or resolved slots. For a radius PDF, use
+`np.trapezoid(rates, particle.radius_grid)` so each interval contributes
+according to its width in metres, even on a nonuniform grid.
+
 Density steps preserve per-particle mass and charge and publish only the
 population update. A negative or nonfinite Euler proposal rejects before
 mutation; use a smaller timestep. No exponential deterministic solver or

@@ -31,6 +31,7 @@ from particula.dynamics.wall_loss.wall_loss_strategies import (
     SphericalWallLossStrategy,
     WallLossStrategy,
 )
+from particula.particles import create_particle_data_from_radii
 
 
 class TestWallLossStrategies(unittest.TestCase):
@@ -115,6 +116,40 @@ def test_spherical_wall_loss(kind, volume, seconds):
             rtol=2e-15,
             atol=0,
         )
+
+
+def test_integrated_pdf_wall_loss_matches_discrete_number_rate():
+    """Compare the same cohorts on a nonuniform grid at different volumes."""
+    radii = np.array([40.0, 100.0, 220.0]) * 1e-9
+    pdf = np.array([1.0, 3.0, 1.0]) * 1e15
+    # Each node receives half of each adjacent interval in metres.
+    widths = np.array([30.0, 90.0, 60.0]) * 1e-9
+
+    def rates(kind, concentration, volume):
+        particle = create_particle_data_from_radii(
+            radii=radii,
+            concentration=concentration,
+            volume=volume,
+            distribution_type=kind,
+        )
+        strategy = SphericalWallLossStrategy(
+            wall_eddy_diffusivity=0.05,
+            chamber_radius=1.0,
+            distribution_type=kind,
+        )
+        result = strategy.rate(particle, 298.15, 101325.0)
+        np.testing.assert_array_equal(
+            result, strategy.loss_rate(particle, 298.15, 101325.0)
+        )
+        return result
+
+    pdf_rates = rates("continuous_pdf", pdf, 0.25)
+    bin_rates = rates("discrete", pdf * widths, 2.0)
+    assert np.all(bin_rates < 0)
+    np.testing.assert_allclose(pdf_rates * widths, bin_rates, rtol=1e-14)
+    np.testing.assert_allclose(
+        np.trapezoid(pdf_rates, radii), bin_rates.sum(), rtol=1e-14
+    )
 
 
 def test_spherical_zero_concentration():
