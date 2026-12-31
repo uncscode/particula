@@ -527,10 +527,13 @@ Use represented counts directly, even when the box volume differs from
 particle leaves each of three slots labeled `2**54`, `1` and `-2**54`,
 the net removal is one regardless of slot order.
 
-When every slot has the same initial count, final count and absolute
+When every occupied slot has the same initial count, final count and absolute
 label, the calculation can cancel opposite signs before weighting the
-remaining labels. This works even for an exact zero net. A previous
-removal of the opposite sign can still require a more accurate sum.
+remaining labels. This works even for an exact zero net. If each of two
+slots loses half the smallest positive float64 unit of inventory, their
+combined loss can exactly cancel a previous removal of minus one unit.
+Warp checks the grouped change for rounding errors before allowing it
+to cancel a previous removal.
 
 For general mixed signs, native CPU and prepared Warp check the fast sum
 against an error bound of `5e-14` relative to the net. Strong cancellation
