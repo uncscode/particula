@@ -105,3 +105,119 @@ def test_gain_weights_across_separate_fine_intervals():
     np.testing.assert_allclose(
         gain[-1], product**2 * integral, rtol=1e-13, atol=0
     )
+
+
+@pytest.mark.parametrize("kind", ["discrete", "continuous_pdf"])
+@pytest.mark.parametrize("scale", [4, 0.25], ids=["mixed", "all-outside"])
+def test_cross_mode_upper_flux(kind, scale):
+    """Integrate two parent densities directly over x³ + y³ ≤ 1.
+
+    Measure radii in units of the upper cutoff. The smaller parent has
+    x = a(1+t), the larger y = 1-depth + depth*s. On the unit square
+    the unordered cross-event density is 16(1-t)³ s³. These truncated
+    cubics are represented exactly by the spline with knots at the two
+    inner edges. The populations have unit integral and only unlike
+    parents collide, at unit kernel. The total event rate is one.
+    """
+    # Integrate first over the admissible fraction of the large mode.
+    # This reference needs neither a spline nor a product-radius Jacobian.
+    points, weights = np.polynomial.legendre.leggauss(16)
+    t = (points[:, None] + 1) / 2
+    a = 1 / 128  # Binary fractions keep even the finest nodes distinct.
+    x = a * (1 + t)
+    depth = scale * a**3
+    lower = 1 - depth
+    limit = np.maximum((np.cbrt(1 - x**3) - lower) / depth, 0)
+    s = limit * (points + 1) / 2
+    y = lower + depth * s
+    jacobian = limit / 4
+    events = np.outer(weights, weights) * jacobian * 16 * (1 - t) ** 3 * s**3
+    expected = np.array([events.sum(), (events * (x**3 + y**3)).sum()])
+    if scale == 4:
+        assert 0.53 < expected[0] < 0.54
+    else:
+        np.testing.assert_array_equal(expected, 0)
+
+    for panels in (32, 64, 128):
+        # Resolve both supports, with graded spacing across the empty gap.
+        radius = np.r_[
+            np.linspace(a, 2 * a, panels + 1),
+            1 - np.geomspace(1 - 2 * a, depth, 60)[1:-1],
+            np.linspace(lower, 1, panels + 1),
+        ]
+        small = 4 * np.maximum(2 - radius / a, 0) ** 3 / a
+        large = 4 * np.maximum((radius - lower) / depth, 0) ** 3 / depth
+        cross = np.outer(small > 0, large > 0)
+        kernel = (cross | cross.T).astype(float)
+        pdf = small + large
+        if kind == "discrete":
+            # Difference before halving to avoid cancellation between
+            # rounded midpoints in the narrow upper mode.
+            width = (np.r_[radius[1:], 1] - np.r_[radius[0], radius[:-1]]) / 2
+            number = pdf * width
+            births = coagulation_rate.get_coagulation_gain_rate_discrete(
+                radius, number, kernel
+            )
+            loss = coagulation_rate.get_coagulation_loss_rate_discrete(
+                number, kernel
+            ).sum()
+            observed = [births.sum(), births @ radius**3]
+        else:
+            gain = coagulation_rate.get_coagulation_gain_rate_continuous(
+                radius, pdf, kernel
+            )
+            loss = np.trapezoid(
+                coagulation_rate.get_coagulation_loss_rate_continuous(
+                    radius, pdf, kernel
+                ),
+                radius,
+            )
+            observed = [
+                np.trapezoid(gain, radius),
+                np.trapezoid(gain * radius**3, radius),
+            ]
+        # Trapezoids integrate each cubic to 1 + 1/panels². Loss includes
+        # both parents of every collision even if no products fit.
+        np.testing.assert_allclose(
+            loss, 2 * (1 + 1 / panels**2) ** 2, rtol=1e-12, atol=0
+        )
+        # Both integrated moments converge quadratically. Dropping the
+        # final sample costs first-order error in the mixed case.
+        tolerance = 2 / panels**2 if expected[0] else 1e-14
+        np.testing.assert_allclose(observed, expected, rtol=0, atol=tolerance)
+
+
+@pytest.mark.parametrize("large", [-2, -1])
+def test_small_parent_limit_at_upper_nodes(large):
+    """The endpoint sample is a weighted density, even for discrete gain."""
+    radius = np.geomspace(0.5e-9, 8e-6, 100)
+    width = np.diff(
+        np.r_[radius[0], (radius[:-1] + radius[1:]) / 2, radius[-1]]
+    )
+    small = np.exp(-0.5 * (np.log(radius / 5e-9) / np.log(1.4)) ** 2) / radius
+    small[(radius < 1e-9) | (radius > 20e-9)] = 0
+    cross = np.outer(small > 0, radius == radius[large])
+    kernel = (cross | cross.T).astype(float)
+    pdf = small / (small @ width)
+    pdf[large] = 1 / width[large]
+
+    # As point masses the pairs all fit at the penultimate node and none
+    # fit at the last. In the spline integral, for either product r the
+    # partner y is less than 1e-7 of a grid spacing below r. Then r²/y²
+    # approaches one and the weighted sample approaches K N_small N_large.
+    x = radius[small > 0]
+    r = radius[large]
+    assert np.all((x**3 + r**3 > radius[-1] ** 3) == (large == -1))
+    assert np.max(r - np.cbrt(r**3 - x**3)) < 1e-7 * (r - radius[large - 1])
+    discrete = coagulation_rate.get_coagulation_gain_rate_discrete(
+        radius, pdf * width, kernel
+    )
+    continuous = coagulation_rate.get_coagulation_gain_rate_continuous(
+        radius, pdf, kernel
+    )
+    np.testing.assert_allclose(
+        [discrete[large], continuous[large] * width[large]],
+        1,
+        rtol=1e-7,
+        atol=0,
+    )

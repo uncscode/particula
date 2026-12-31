@@ -659,8 +659,9 @@ def test_discrete_brownian_pair_budget_and_hourly_drift():
             atol=0,
         )
 
-        # Sizes and temperature stay fixed. Accumulate the independent
-        # out-of-grid pair budget as the population evolves.
+        # With fixed sizes and temperature, check that the upper tail
+        # stays negligible in a nodal pair sum. This diagnostic treats
+        # parents as point masses, unlike the spline gain integral.
         initial_volume = number @ volume
         escape_kernel = 0.5 * kernel * products * escaped
         escaped_volume = 0.0
@@ -702,8 +703,9 @@ def test_brownian_balance_near_minimum_radius(kind, upper, volume, count):
     material = 4 * np.pi / 3 * radius**3
     products = material[:, None] + material
     escaped = products > material[-1]
-    # Every collision costs one particle. An unrepresented product
-    # costs another and takes both parents' material out of the box.
+    # In this nodal reference each collision costs one particle, plus
+    # another if the product escapes. Spline gain approximates this
+    # balance for well-resolved densities.
     expected_number = -pairs.sum() - pairs[escaped].sum()
     gross_mass = pairs * products * 1000.0 * volume
     expected_mass = -gross_mass[escaped].sum()

@@ -100,7 +100,8 @@ def test_small_large_pair_on_irregular_grid(kind, volume, nodes, overflow):
     events = number[small] * number[large] * kernel[small, large]
     if overflow:
         # Top-bin self-collisions occur at 10% of the cross-mode rate.
-        # Both parents leave, with no product returned to the grid.
+        # Their products lie far beyond the cutoff. Check below that any
+        # interpolation leakage is negligible on this grid.
         kernel[-1, -1] = 2e-12
         loss = strategy.loss_rate(particle, kernel) * weight
         np.testing.assert_allclose(loss[-1], 0.2 * events, rtol=1e-13, atol=0)
