@@ -278,11 +278,24 @@ to let the callback see the diluted state. Reverse the order if it needs the
 initial state. Count the exhaust only once when combining custom budgets
 with native removal.
 
+When you call `RunnableSequence.execute` directly, each process commits
+separately. If the callback fails after dilution, the aerosol retains its
+reduced counts, reduced gas concentrations and recorded tracer removal.
+Correct the callback and retry it on that state without repeating dilution.
+
 In a `DilutionStrategy` subclass, delegate to `super().step(aerosol, time_step)`
 or another strategy's `step`. The outer runnable records the net loss for
 the box and its shared views. Nesting a second native `Dilution.execute`
 on that box with additive tracers raises `ValueError` to prevent double
-counting. A detached copy keeps its own inventory.
+counting.
+
+For a snapshot of the input box, use `copy.deepcopy(aerosol)` at the start
+of the override, before any changes or delegation. For the result, copy
+the caller's aerosol after the outer `Dilution.execute` returns successfully.
+Between delegation and the override's return, the staged box is provisional.
+Counts may already have fallen while the removal ledger and retired slot
+values still reflect the input. A deep copy at that point preserves the
+incomplete budget. Do not serialize staged views, even before delegation.
 
 ## Boundaries and example
 

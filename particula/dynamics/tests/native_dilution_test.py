@@ -167,7 +167,7 @@ def test_dilution_removal_ownership_follows_views_only_during_advance(fail):
 
 @pytest.mark.parametrize("rate, remaining", [(np.log(2.0), 0.5), (1000.0, 0)])
 def test_deepcopy_during_dilution_owns_later_removal(rate, remaining):
-    """Copies taken inside a worker must never inherit deferred accounting."""
+    """An input copy taken before delegation has independent accounting."""
     saved = []
 
     class CopyLoss(DilutionStrategy):
@@ -194,6 +194,28 @@ def test_deepcopy_during_dilution_owns_later_removal(rate, remaining):
             aerosol.fields.inventory_changes(name)["removal"],
             np.array(total) / 2,
         )
+
+
+@pytest.mark.parametrize("rate, removed", [(np.log(2.0), 22), (1000.0, 44)])
+def test_snapshot_after_dilution_execute_has_committed_budget(rate, removed):
+    """Published copies include removal and can continue independently."""
+    aerosol = tracer_state()
+    Dilution(DilutionStrategy(rate)).execute(aerosol, 1.0)
+    result = deepcopy(aerosol)
+    values = result.fields["lab.scalar"]
+    np.testing.assert_array_equal(values, [[3, 4]] if removed == 22 else 0)
+    assert np.sum(result.particles.population * values) == 44 - removed
+    np.testing.assert_array_equal(
+        result.fields.inventory_changes("lab.scalar")["removal"], [removed]
+    )
+    DilutionStrategy(np.log(2.0)).step(result, 1.0)
+    np.testing.assert_array_equal(
+        result.fields.inventory_changes("lab.scalar")["removal"],
+        [removed + (44 - removed) / 2],
+    )
+    np.testing.assert_array_equal(
+        aerosol.fields.inventory_changes("lab.scalar")["removal"], [removed]
+    )
 
 
 def test_nested_dilution_runnable_refuses_shared_additive_ledger():
@@ -242,6 +264,26 @@ def test_callback_protected_removal_requires_separate_dilution():
     observer = FunctionProcess(observe, name="observe", reads=("lab.scalar",))
     (Dilution(strategy) | observer).execute(aerosol, 1.0)
     np.testing.assert_array_equal(aerosol.particles.population, [[2, 4]])
+
+
+def test_direct_sequence_keeps_dilution_when_following_callback_fails():
+    """The next process can be retried without a second dilution step."""
+    aerosol = tracer_state()
+    gas = aerosol.gas.concentration.copy()
+
+    def fail(box, **kwargs):
+        raise RuntimeError("callback failed")
+
+    sequence = Dilution(DilutionStrategy(np.log(2.0))) | FunctionProcess(
+        fail, name="observe"
+    )
+    with pytest.raises(RuntimeError, match="callback failed"):
+        sequence.execute(aerosol, 1.0)
+    np.testing.assert_array_equal(aerosol.particles.population, [[2, 4]])
+    np.testing.assert_array_equal(aerosol.gas.concentration, gas / 2)
+    np.testing.assert_array_equal(
+        aerosol.fields.inventory_changes("lab.scalar")["removal"], [22]
+    )
 
 
 def test_partial_dilution_preserves_read_only_passive_tags_in_callback():
