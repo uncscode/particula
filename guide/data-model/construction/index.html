@@ -380,9 +380,26 @@ to endpoint masses can move a large jump across an inclusive cutoff.</p>
 <p>Transport requires each positive endpoint count to remain at least the
 smallest normal float64 value, about 2.23 × 10⁻³⁰⁸. A compact fit can meet
 this limit for a subgroup but fall below it when split among ranks and
-flanks. In that case <code dir="auto">from_populations</code> raises <code dir="auto">ValueError</code>. If a transfer
-would cross the limit in either parcel, <code dir="auto">exchange</code> raises <code dir="auto">OverflowError</code>
-and leaves both parcels unchanged.</p>
+flanks. In that case <code dir="auto">from_populations</code> raises <code dir="auto">ValueError</code>.</p>
+<p>Even when each subgroup fits separately, the receiver’s total count and
+number density (count divided by its air volume in m³) must remain finite.
+If either overflows or an endpoint in either parcel falls below the limit,
+NumPy and Warp both raise <code dir="auto">OverflowError</code> from <code dir="auto">exchange</code> and leave both
+parcels unchanged.</p>
+<p>Detaching a parcel scales individual endpoints before summing by row.
+This can round differently from scaling whole subgroups. Near the float64
+maximum, <code dir="auto">exchange</code> reserves a relative margin of <code dir="auto">(n - 1) * eps</code> for the
+receiver’s count and density when <code dir="auto">n > 2</code>. Here <code dir="auto">eps</code> is float64 machine
+epsilon. Count one term per active subgroup in <code dir="auto">n</code>, plus each positive
+endpoint in a split subgroup. For a fitted subgroup, allow up to four
+endpoints per chemistry rank.</p>
+<p>Even for two unsplit subgroups, a fused multiply-add can round differently
+from separately scaling and summing the counts. If a count and its weight
+both differ from one, the two-term check reserves one float64 step below
+the maximum, or two steps for air volumes below 1 m³. Two unit counts
+can still sum to the exact maximum after weighting. These margins can
+reject a finite sum close to overflow. A zero fraction or an empty donor
+leaves both parcels unchanged without checking the receiver’s range.</p>
 <p>When new subgroups arrive, the receiver packs them by charge, wet size class,
 dominant dry material and dry representative diameter. Two wet size boundaries
 are 2 and 100 µm for water-bearing subgroups. Each mapped row admits at most

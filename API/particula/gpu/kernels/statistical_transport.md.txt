@@ -6,6 +6,26 @@ Warp kernels for conservative transport of fitted statistical subgroups.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L1-L1)
 
+## particula.gpu.kernels.statistical_transport._EPSILON
+
+*attribute* · *module attribute*
+
+```python
+_EPSILON = wp.constant(wp.float64(float_info.epsilon))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L14-L14)
+
+## particula.gpu.kernels.statistical_transport._MAX_COUNT
+
+*attribute* · *module attribute*
+
+```python
+_MAX_COUNT = wp.constant(wp.float64(float_info.max))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L13-L13)
+
 ## particula.gpu.kernels.statistical_transport._MIN_COUNT
 
 *attribute* · *module attribute*
@@ -14,7 +34,7 @@ Warp kernels for conservative transport of fitted statistical subgroups.
 _MIN_COUNT = wp.constant(wp.float64(MIN_POSITIVE_COUNT))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L10-L10)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L12-L12)
 
 ## particula.gpu.kernels.statistical_transport._RowWorkspace
 
@@ -26,7 +46,7 @@ class _RowWorkspace
 
 Per-row scratch shared by sequential device layout passes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L219-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L281-L290)
 
 ### particula.gpu.kernels.statistical_transport._RowWorkspace.first
 
@@ -36,7 +56,7 @@ Per-row scratch shared by sequential device layout passes.
 first: wp.array(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L223-L223)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L285-L285)
 
 ### particula.gpu.kernels.statistical_transport._RowWorkspace.labels
 
@@ -46,7 +66,7 @@ first: wp.array(dtype=wp.int32)
 labels: wp.array(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L225-L225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L287-L287)
 
 ### particula.gpu.kernels.statistical_transport._RowWorkspace.lengths
 
@@ -56,7 +76,7 @@ labels: wp.array(dtype=wp.int32)
 lengths: wp.array(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L224-L224)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L286-L286)
 
 ### particula.gpu.kernels.statistical_transport._RowWorkspace.maximum
 
@@ -66,7 +86,7 @@ lengths: wp.array(dtype=wp.int32)
 maximum: wp.array(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L227-L227)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L289-L289)
 
 ### particula.gpu.kernels.statistical_transport._RowWorkspace.minimum
 
@@ -76,7 +96,7 @@ maximum: wp.array(dtype=wp.float64)
 minimum: wp.array(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L226-L226)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L288-L288)
 
 ### particula.gpu.kernels.statistical_transport._RowWorkspace.scores
 
@@ -86,7 +106,7 @@ minimum: wp.array(dtype=wp.float64)
 scores: wp.array(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L228-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L290-L290)
 
 ## particula.gpu.kernels.statistical_transport._adjust_layout
 
@@ -113,9 +133,9 @@ Move feasible boundaries in sequence on the device.
 - `attempts` (`int`) — Maximum requested direct boundary moves.
 - `fill_only` (`int`) — One to stop when core slots are filled, zero to redistribute.
 - `rows` (`_RowWorkspace`) — Reusable device workspace of row sums and extrema.
-- `status` (`wp.array(dtype=wp.int32)`) — Transaction error, novel-arrival flag and completed move count.
+- `status` (`wp.array(dtype=wp.int32)`) — Error, arrival (0 empty, 1 repeat, 2 new) and move count.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L420-L476)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L482-L538)
 
 ## particula.gpu.kernels.statistical_transport._compute_priorities
 
@@ -136,7 +156,7 @@ Calculate per-subgroup allocation priorities.
 - `blend` (`wp.float64`) — Applied cloud allocation fraction in [0, 1].
 - `priorities` (`wp.array(dtype=wp.float64)`) — Destination for normalized subgroup priorities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L87-L158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L95-L166)
 
 ## particula.gpu.kernels.statistical_transport._compute_totals
 
@@ -155,7 +175,7 @@ Sum one physical inventory column in stable catalog order.
 - `parcel` (`int`) — Target parcel index.
 - `totals` (`wp.array(dtype=wp.float64)`) — Parcel totals in the same column order as inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L65-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L73-L92)
 
 ## particula.gpu.kernels.statistical_transport._find_merge
 
@@ -180,7 +200,7 @@ Choose the lowest priority compatible adjacent pair for a merge.
 
 - Left row index and combined priority of the selected pair.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L279-L321)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L341-L383)
 
 ## particula.gpu.kernels.statistical_transport._move_boundary
 
@@ -211,14 +231,14 @@ Apply one compatible merge or priority-weighted split.
 
 - One for a changed layout, zero when no move was feasible.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L360-L417)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L422-L479)
 
 ## particula.gpu.kernels.statistical_transport._pack_arrivals
 
 *function*
 
 ```python
-def _pack_arrivals(weights: wp.array2d(dtype=wp.float64), starts: wp.array2d(dtype=wp.int32), order: wp.array(dtype=wp.int32), classes: wp.array(dtype=wp.int32), diameter: wp.array(dtype=wp.float64), parcel: int, ratio: wp.float64, limit: int, capacity: int, status: wp.array(dtype=wp.int32))
+def _pack_arrivals(weights: wp.array2d(dtype=wp.float64), starts: wp.array2d(dtype=wp.int32), order: wp.array(dtype=wp.int32), classes: wp.array(dtype=wp.int32), diameter: wp.array(dtype=wp.float64), totals: wp.array(dtype=wp.float64), inventory: wp.array2d(dtype=wp.float64), counts: wp.array(dtype=wp.float64), count_terms: wp.array(dtype=wp.int64), volume: wp.float64, parcel: int, ratio: wp.float64, limit: int, capacity: int, status: wp.array(dtype=wp.int32))
 ```
 
 Pack a receiver within its class, diameter and capacity limits.
@@ -230,13 +250,30 @@ Pack a receiver within its class, diameter and capacity limits.
 - `order` (`wp.array(dtype=wp.int32)`) — Catalog member indices in deterministic traversal order.
 - `classes` (`wp.array(dtype=wp.int32)`) — Joint charge, wet tier and dominant species label.
 - `diameter` (`wp.array(dtype=wp.float64)`) — Representative dry diameter (m) per catalog subgroup.
+- `totals` (`wp.array(dtype=wp.float64)`) — Staged receiver inventories, starting with represented count.
+- `inventory` (`wp.array2d(dtype=wp.float64)`) — Catalog with unit-weight counts in the first column.
+- `counts` (`wp.array(dtype=wp.float64)`) — Rounded count products from the staging kernel.
+- `count_terms` (`wp.array(dtype=wp.int64)`) — Subgroup and endpoint terms in the count range check.
+- `volume` (`wp.float64`) — Receiving air volume (m³).
 - `parcel` (`int`) — Target parcel index.
 - `ratio` (`wp.float64`) — Maximum largest/smallest diameter ratio of a merged row.
 - `limit` (`int`) — Maximum compact subgroups in one mapped row.
 - `capacity` (`int`) — Available core and buffer slots in the receiver.
-- `status` (`wp.array(dtype=wp.int32)`) — Transaction error, novel-arrival flag and completed move count.
+- `status` (`wp.array(dtype=wp.int32)`) — Error, arrival (0 empty, 1 repeat, 2 new) and move count.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L161-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L205-L278)
+
+## particula.gpu.kernels.statistical_transport._receiver_in_range
+
+*function*
+
+```python
+def _receiver_in_range(weights: wp.array2d(dtype=wp.float64), inventory: wp.array2d(dtype=wp.float64), counts: wp.array(dtype=wp.float64), count_terms: wp.array(dtype=wp.int64), parcel: int, number: wp.float64, volume: wp.float64)
+```
+
+Check the staged count and density before any layout change.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L169-L202)
 
 ## particula.gpu.kernels.statistical_transport._split_row
 
@@ -258,14 +295,14 @@ Split before the first member beyond half the chosen row's priority.
 - `recipient` (`int`) — Non-singleton row selected for splitting.
 - `rows` (`_RowWorkspace`) — Workspace containing the current row summaries.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L324-L357)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L386-L419)
 
 ## particula.gpu.kernels.statistical_transport._stage_exchange
 
 *function*
 
 ```python
-def _stage_exchange(original: wp.array2d(dtype=wp.float64), inventory: wp.array2d(dtype=wp.float64), endpoint_minima: wp.array(dtype=wp.float64), staged: wp.array2d(dtype=wp.float64), starts: wp.array2d(dtype=wp.int32), donor: int, fraction: wp.float64, status: wp.array(dtype=wp.int32))
+def _stage_exchange(original: wp.array2d(dtype=wp.float64), inventory: wp.array2d(dtype=wp.float64), endpoint_minima: wp.array(dtype=wp.float64), staged: wp.array2d(dtype=wp.float64), counts: wp.array(dtype=wp.float64), starts: wp.array2d(dtype=wp.int32), donor: int, fraction: wp.float64, status: wp.array(dtype=wp.int32))
 ```
 
 Stage a debit and credit for each subgroup.
@@ -276,12 +313,13 @@ Stage a debit and credit for each subgroup.
 - `inventory` (`wp.array2d(dtype=wp.float64)`) — Subgroup counts in column zero, followed by inventories.
 - `endpoint_minima` (`wp.array(dtype=wp.float64)`) — Lower or exact bound per unit source weight.
 - `staged` (`wp.array2d(dtype=wp.float64)`) — Candidate weight ledger to write on the device.
+- `counts` (`wp.array(dtype=wp.float64)`) — Rounded receiver products for the subsequent range check.
 - `starts` (`wp.array2d(dtype=wp.int32)`) — Candidate row starts, indexed by parcel and catalog member.
 - `donor` (`int`) — Index of the sending parcel.
 - `fraction` (`wp.float64`) — Fraction of physical multiplicity transferred.
-- `status` (`wp.array(dtype=wp.int32)`) — Transaction error, novel-arrival flag and completed move count.
+- `status` (`wp.array(dtype=wp.int32)`) — Error, arrival (0 empty, 1 repeat, 2 new) and move count.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L13-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L17-L70)
 
 ## particula.gpu.kernels.statistical_transport._summarize_rows
 
@@ -308,4 +346,4 @@ Collect class, joint diameter range, priority and membership per row.
 
 - Number of occupied rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L231-L276)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L293-L338)
