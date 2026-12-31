@@ -1337,9 +1337,10 @@ After an accepted cycle, the saved gas can lie outside the precursor
 interval for [nucleation](../processes/nucleation.md). For example,
 nucleation can deplete a vapor that evaporation replenishes before the
 next source evaluation. Resume with the original process order using
-`CPUSimulation.resume(checkpoint, process)`. When an earlier process can
-change the gas, the source checks its precursor interval after that
-process runs. If the concentration still violates the rate law, the
+`CPUSimulation.resume(checkpoint, process)`. When an earlier process is
+configured to change that precursor, the source checks its interval at
+evaluation. A condensation map with no transfer for that gas cannot by
+itself defer this check. If the concentration violates the rate law, the
 step fails without changing the accepted state. Starting a new simulation
 from a snapshot still checks the initial concentration.
 

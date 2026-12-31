@@ -66,7 +66,38 @@ def _check_material_writers(process, ions, particles):
         raise ValueError("attached ion material columns must remain reserved")
 
 
-def _validate_leaf(process, state, *, defer_precursor):
+def _can_change_precursor(process, gas, lane):
+    """Check configured gas writes without advancing the saved cycle."""
+    if type(process) is MassCondensation:
+        strategy = process.condensation_strategy
+        mapping = strategy.species_map
+        skipped = strategy.skip_partitioning_indices
+        return (
+            strategy.update_gases
+            and mapping is not None
+            and gas.partitioning[lane]
+            and (skipped is None or lane not in skipped)
+            and any(index == lane for index, _ in mapping.gas_to_particle)
+        )
+    if type(process) is Dilution:
+        return process.dilution_strategy.coefficient > 0
+    if type(process) is Nucleation:
+        strategy = process.source_config.strategy
+        return (
+            strategy.coefficient > 0
+            and strategy.survival_factor > 0
+            and strategy.injection_composition.molecule_counts[lane] > 0
+        )
+    if type(process) is GasChemistry:
+        bound = process.bound
+        active = np.any(bound.stoichiometry, axis=0)
+        return lane in np.asarray(bound.indices)[active]
+    if type(process) is StatisticalChemistry:
+        return np.any(np.asarray(process.bound.reactions.net)[:, lane])
+    return False
+
+
+def _validate_leaf(process, state, *, previous):
     """Run native admission checks before the first candidate is advanced."""
     if type(process) not in (
         *NATIVE_PROCESSES,
@@ -89,6 +120,7 @@ def _validate_leaf(process, state, *, defer_precursor):
             validate_statistical_source,
         )
 
+        lane = process.source_config.precursor_index
         validate_statistical_source(
             process,
             state.particles,
@@ -96,7 +128,11 @@ def _validate_leaf(process, state, *, defer_precursor):
             state.environment,
             domain_only=True,
             defer_saturation=not process.prescribed_saturation,
-            defer_precursor=defer_precursor,
+            defer_precursor=lane < state.gas.n_species
+            and any(
+                _can_change_precursor(earlier, state.gas, lane)
+                for earlier in previous
+            ),
         )
 
 
@@ -201,17 +237,9 @@ class StatisticalCoupling:
         if type(state) is not Aerosol:
             raise TypeError("statistical execution requires a native Aerosol")
         _validate_state(state)
-        prior_gas_writer = False
-        for process in processes:
+        for index, process in enumerate(processes):
             _validate_leaf(
-                process, state, defer_precursor=resuming and prior_gas_writer
-            )
-            prior_gas_writer = prior_gas_writer or type(process) in (
-                MassCondensation,
-                Dilution,
-                Nucleation,
-                GasChemistry,
-                StatisticalChemistry,
+                process, state, previous=processes[:index] if resuming else ()
             )
         _validate_saturation(processes, refresh_available)
         if self.ions is not None:
