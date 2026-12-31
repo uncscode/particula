@@ -886,6 +886,31 @@ def check_llms_index(dist):
     return errors
 
 
+def check_api_modules(dist, pages, modules):
+    """Check individual pages, module navigation and the full-text download."""
+    errors = []
+    api = dist / "API/particula"
+    landing = pages.get(api / "index.html")
+    links = set(landing.links) if landing else set()
+    reference = api / "llms.txt"
+    for module in modules:
+        if not (dist / module / "index.html").is_file():
+            errors.append(f"Missing API module {module}")
+        if landing and module != "API/particula" and f"/{module}/" not in links:
+            errors.append(f"Missing module link on API page: {module}")
+    if not reference.is_file():
+        return [*errors, "Missing full-text API reference"]
+    text = reference.read_text()
+    if not re.search(r"^## particula\.", text, re.M):
+        return [*errors, "Full-text API reference lacks member documentation"]
+    inline = set(re.findall(r"^# ([\w.]+)\n\n\*module\*$", text, re.M))
+    for module in modules:
+        name = module.removeprefix("API/").replace("/", ".")
+        if name not in inline:
+            errors.append(f"Missing full-text API module {name}")
+    return errors
+
+
 def check_searchable_studies(urls, study_routes):
     """Each canonical study has exactly one actual Pagefind entry."""
     errors = []
@@ -1181,9 +1206,7 @@ def verify():
                 walk(child, path + "/" + name)
 
     walk(data["particula"], "API/particula")
-    for module in modules:
-        if not (dist / module / "index.html").exists():
-            errors.append(f"Missing API module {module}")
+    errors.extend(check_api_modules(dist, pages, modules))
     if not (dist / "pagefind/pagefind.js").exists():
         errors.append("Missing Pagefind search index")
     report = {
