@@ -48,9 +48,6 @@ from particula.dynamics.properties.wall_loss_coefficient import (
 )
 from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.particles.particle_data import ParticleData
-from particula.particles.properties.coulomb_enhancement import (
-    _unobserved_potential,
-)
 from particula.particles.properties.diffusion_coefficient import (
     get_diffusion_coefficient_via_system_state,
 )
@@ -58,7 +55,11 @@ from particula.particles.properties.settling_velocity import (
     ShapeFactor,
     get_particle_settling_velocity_via_system_state,
 )
-from particula.util.constants import BOLTZMANN_CONSTANT, ELEMENTARY_CHARGE_VALUE
+from particula.util.constants import (
+    BOLTZMANN_CONSTANT,
+    ELECTRIC_PERMITTIVITY,
+    ELEMENTARY_CHARGE_VALUE,
+)
 from particula.util.validate_inputs import validate_inputs
 
 from . import _native
@@ -696,6 +697,7 @@ class ChargedWallLossStrategy(WallLossStrategy):
             )
         return np.asarray(neutral), np.asarray(diffusion)
 
+    @unqualified
     def _electrostatic_factor(
         self,
         particle_radius: NDArray[np.float64],
@@ -717,19 +719,16 @@ class ChargedWallLossStrategy(WallLossStrategy):
         """
         if not np.any(particle_charge):
             return np.ones_like(particle_radius, dtype=np.float64)
-        # The rate helper also accepts scalar inputs. A zero-dimensional
-        # radius must use the scalar branch of the pair-potential helper.
+        # Only self-pairs contribute. At separation 2r the contact energy
+        # magnitude is z²e²/(8πεr), so no particle-pair matrix is needed.
         radius = np.asarray(particle_radius)
-        phi_raw = np.asarray(
-            _unobserved_potential(
-                particle_radius=radius[()] if radius.ndim == 0 else radius,
-                charge=particle_charge,
-                temperature=temperature,
-            )
-        )
-        phi = phi_raw.diagonal() if phi_raw.ndim == 2 else phi_raw
+        charge = np.asarray(particle_charge)
+        numerator = -1 * charge * charge * ELEMENTARY_CHARGE_VALUE**2
+        denominator = 4 * np.pi * ELECTRIC_PERMITTIVITY * (radius + radius)
+        phi = numerator / (denominator * BOLTZMANN_CONSTANT * temperature)
+        # The image cap of 50 binds before the pair law's floor of -200.
         factor = np.exp(np.minimum(np.abs(phi), 50.0))
-        return np.where(particle_charge == 0, 1.0, factor)
+        return np.where(charge == 0, 1.0, factor)
 
     def _resolve_electric_field(self) -> float:
         """Return resolved electric field magnitude in V/m.
