@@ -1,5 +1,6 @@
 ---
 import HandbookDownloads from './HandbookDownloads.astro';
+import { partDownloads } from '../../scripts/handbook-covers.mjs';
 import DefaultMarkdownContent from '@astrojs/starlight/components/MarkdownContent.astro';
 import TheorySection from './TheorySection.astro';
 import catalog from '../../.cache/studies.json';
@@ -7,11 +8,23 @@ import { apiStudySections } from './study-api.mjs';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
 const route = Astro.url.pathname.slice(base.length);
+const part = partDownloads('/' + route);
 const links = catalog.apiBacklinks[route];
 const sections = links ? apiStudySections(await Astro.slots.render('default'), links) : [];
 ---
 <DefaultMarkdownContent>
   {route === 'theory/' && <HandbookDownloads />}
+  {part && (
+    <nav id="downloads" class="part-downloads" aria-label="Handbook navigation and downloads">
+      <a href={base + 'theory/'}><span aria-hidden="true">← </span>Handbook</a>
+      <div>
+        <span>Download</span>
+        {part.files.map(({ format, label, url }) => (
+          <a href={url} aria-label={label}>{format}</a>
+        ))}
+      </div>
+    </nav>
+  )}
   {links ? sections.map(({ html, related }) => <>
     <Fragment set:html={html} />
     {related.length > 0 && <aside class="api-related" aria-label={`Related studies for ${related[0].symbol}`}>
@@ -23,6 +36,21 @@ const sections = links ? apiStudySections(await Astro.slots.render('default'), l
   ) : <slot />}
 </DefaultMarkdownContent>
 <style>
+  .part-downloads, .part-downloads div {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .25rem .75rem;
+    font-size: .9375rem;
+  }
+  .part-downloads {
+    justify-content: space-between;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+    padding-bottom: .6rem;
+  }
+  .part-downloads :is(div, span, a) { margin: 0; }
+  .part-downloads a { font-weight: 600; padding-block: .5rem; }
+  @media print { .part-downloads { display: none; } }
   .api-related { border-inline-start: .2rem solid var(--sl-color-accent); padding-inline: .8rem; margin-block: .8rem; }
   .api-related ul { margin: .2rem 0; }
 </style>
