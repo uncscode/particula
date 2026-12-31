@@ -425,20 +425,29 @@ def _charge_mean(
     low: wp.float64,
     tail: wp.float64,
     scale: wp.float64,
+    unscaled: wp.float64,
     count: wp.float64,
 ):
     """Round the local charge numerator without overflowing either fold."""
-    # Near the upper exponent limit, even adding the normalized low part
-    # can overflow. Leave one bit of headroom before either addition.
-    if wp.abs(total) >= _HALF_MAX:
+    # Test in scaled units. Restoring the leading term alone can overflow
+    # before an opposing low part brings the sum back into range.
+    if wp.abs(total) >= _HALF_MAX * scale:
         low, tail = _sum_with_error(low, tail)
         total, low = _sum_with_error(
             total * wp.float64(0.5), low * wp.float64(0.5)
         )
-        # Halving the last subnormal can erase the sign that breaks a tie.
-        return _resolve_midpoint(total, low, tail) / (
+        # Only the sign of the last residual can affect this large sum.
+        # Restore it in the original units so a subnormal can break a tie.
+        return _resolve_midpoint(total, low, tail / scale + unscaled) / (
             count * (scale * wp.float64(0.5))
         )
+    if unscaled != wp.float64(0.0):
+        # After cancellation the saved bits may be the entire numerator.
+        # Add them before dividing to avoid rounding the pieces separately.
+        total, lost = _sum_with_error(total / scale, unscaled)
+        low, lost = _sum_with_error(low / scale, lost)
+        tail = tail / scale + lost
+        scale = wp.float64(1.0)
     return _rounded_sum(total, low, tail) / (count * scale)
 
 
@@ -738,22 +747,13 @@ def _plan_resampling(  # noqa: C901, PLR0915
                 source += 1
                 if source < active:
                     available = concentration[box, sorted_indices[box, source]]
-        if unscaled_charge != wp.float64(0.0):
-            # Restore the original units before rounding the mean. Dividing
-            # the two pieces separately can round both sides of a tie.
-            charge_sum, charge_error, charge_tail, charge_uncertainty = (
-                _accumulate_charge(
-                    charge_sum / charge_scale,
-                    charge_error / charge_scale,
-                    charge_tail / charge_scale,
-                    charge_uncertainty / charge_scale,
-                    wp.float64(1.0),
-                    unscaled_charge,
-                )
-            )
-            charge_scale = wp.float64(1.0)
         replacement_charge[box, target] = _charge_mean(
-            charge_sum, charge_error, charge_tail, charge_scale, equal
+            charge_sum,
+            charge_error,
+            charge_tail,
+            charge_scale,
+            unscaled_charge,
+            equal,
         )
         replacement_concentration[box, target] = equal
     current = int(0)

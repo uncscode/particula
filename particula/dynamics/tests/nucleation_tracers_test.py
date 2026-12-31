@@ -539,6 +539,56 @@ def test_charge_fold_midpoint(device, sign):
     _check_unit_charge_means(device, charges)
 
 
+@pytest.mark.parametrize("sign", [1, -1])
+@pytest.mark.parametrize("units", [0, 1, -1, 2])
+def test_charge_restoration_after_cancellation(device, sign, units):
+    """The leading part alone overflows when restored before cancellation."""
+    high = sign * np.finfo(float).max
+    gap = sign * 2.0**971
+    tiny = sign * units * np.finfo(float).smallest_subnormal
+    charges = (
+        [-high]
+        + [0] * 7
+        + [high, gap, -gap / 2, -gap / 2, tiny, 0, 0, 0]
+        + [-tiny]
+        + [0] * 7
+    )
+    _check_unit_charge_means(device, charges)
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+@pytest.mark.parametrize("divisor,pair", [(1, 1e308), (2, 1.5e308)])
+def test_charge_restoration_at_midpoint(device, sign, divisor, pair):
+    """A subnormal lost during scaling determines the final rounding sign."""
+    high = sign * np.finfo(float).max / divisor
+    gap = sign * 2.0**969 / divisor
+    tiny = sign * np.finfo(float).smallest_subnormal
+    charges = (
+        [-high]
+        + [0] * 7
+        + [high, gap, -tiny, gap, sign * pair, -sign * pair, 0, 0]
+        + [-gap, -gap, tiny]
+        + [0] * 5
+    )
+    _check_unit_charge_means(device, charges)
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+def test_charge_restoration_below_overflow_tie(device, sign):
+    """A tiny term arriving after overflow still tips the midpoint down."""
+    high = sign * np.finfo(float).max
+    gap = sign * 2.0**971
+    tiny = sign * np.finfo(float).smallest_subnormal
+    charges = (
+        [-high]
+        + [0] * 7
+        + [high, gap, -gap / 2, -tiny, 0, 0, 0, 0]
+        + [-gap / 2, tiny]
+        + [0] * 6
+    )
+    _check_unit_charge_means(device, charges)
+
+
 @pytest.mark.parametrize("units", [3, 9, -3, -9])
 @pytest.mark.parametrize("position", [0, 2, 4])
 def test_charge_overflow_residual(device, units, position):
