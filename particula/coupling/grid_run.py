@@ -632,11 +632,18 @@ class GridRun:
                 continue
             inflow = incoming[external, side]
             inlet = self.inlet[external, side]
-            added = (
-                inflow[:, None] * inlet
-                if steps == 1
-                else _face_amount(inflow, np.ones_like(inflow), inlet, steps)
-            )
+            if steps == 1:
+                added = inflow[:, None] * inlet
+            else:
+                # Divide the inlet value only on faces whose carrier
+                # transfer would lose precision before the multiplication.
+                small = (inflow > 0) & (inflow < steps * np.finfo(float).tiny)
+                added = np.empty_like(inlet)
+                with np.errstate(under="ignore"):
+                    added[small] = inflow[small, None] * (inlet[small] / steps)
+                    added[~small] = (inflow[~small, None] / steps) * inlet[
+                        ~small
+                    ]
             new[external] += added
             self.imports[external] += added
             self.exports[external] += _face_amount(

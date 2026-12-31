@@ -262,6 +262,36 @@ def test_substeps_preserve_boundary_ledgers(device):
     np.testing.assert_array_equal(result["exports"][1], [2, 2])
 
 
+@pytest.mark.parametrize(
+    "ratio, units", [(1 / 3, 0), (np.nextafter(1 / 3, 1), 2)]
+)
+def test_inlet_rounds_each_substep_once(device, ratio, units):
+    """The two ratios straddle a half-unit import on each of two substeps."""
+    grid = FlowGrid(
+        (1, 2, 1), ((0, 1), (0, 2), (0, 1)), ("open", "open") + ("closed",) * 4
+    )
+    tiny = np.finfo(float).smallest_subnormal
+    mass = np.array([3 * tiny, 2.0])
+    frame = replace(_still_interval(grid), dry_air_mass=mass)
+    frame.transfer[:, 0] = -mass
+    frame.transfer[:, 1] = mass
+    inlet = np.zeros((2, 6, 2))
+    inlet[0, 0] = [ratio, 2.0]
+    # The other face carries a normal flow and a tiny inlet mixing ratio.
+    inlet[1, 0] = [tiny, 1.0]
+    run = GridRun(
+        GridReplay(grid, [frame], "inlet rounding"),
+        GASES,
+        np.zeros((2, 2)),
+        inlet_mixing_ratio=inlet,
+        device=device,
+    )
+    run.advance()
+    np.testing.assert_array_equal(
+        run.snapshot()["imports"], [[units * tiny, 6 * tiny], [2 * tiny, 2.0]]
+    )
+
+
 @pytest.mark.parametrize("dry_mass", [8.0, 2.0**1023])
 @pytest.mark.parametrize("units", [1, 12])
 def test_face_transfer_with_subnormal_fraction(device, dry_mass, units):
