@@ -419,6 +419,13 @@ with 128 bins and 95% of the first gap interval closed, particle number
 falls but the first coagulation step adds about 85% of the mass processed
 by collisions. The continuous PDF spline has no such number check.
 
+The discrete check and reference loss multiply the two bin densities
+first. If that product underflows or overflows, they combine the binary
+exponents of both densities and the kernel before restoring the scale.
+This protects a representable pair rate. The spline inputs, optimized
+loss contraction, weighted rates and totals still need to fit in floating
+point range.
+
 The 0.5.0 release used forward spacings, which can undercount births on
 expanding grids. The midpoint widths described here are a change since
 that release. Rerun affected discrete simulations from their initial

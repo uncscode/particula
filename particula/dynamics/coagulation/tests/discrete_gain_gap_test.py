@@ -10,6 +10,7 @@ from particula.dynamics import (
     MassCondensation,
     get_coagulation_gain_rate_continuous,
     get_coagulation_gain_rate_discrete,
+    get_coagulation_loss_rate_discrete,
 )
 from particula.dynamics.condensation.species_mapping import (
     CondensationSpeciesMap,
@@ -289,3 +290,73 @@ def test_finite_bins_with_overflowing_totals(loss_scale):
     assert (births / 1e308).sum() > max(limit, loss_scale)
     with pytest.raises(ValueError, match="finite"):
         get_coagulation_gain_rate_discrete(radius, number, kernel)
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize(
+    "radius,density,weight,dt",
+    [
+        (np.geomspace(1e-9, 1e-7, 32), 1e-162, 1e300, 1e-141),
+        (np.arange(1.0, 5.0) * 100, 1e155, 1e-10, 1e-148),
+    ],
+)
+def test_extreme_pair_product_preserves_finite_weighted_rate(
+    mode, radius, density, weight, dt
+):
+    """Equal weighted pair rates must give equal births and parent losses."""
+    number = np.full_like(radius, density)
+    kernel = np.full((radius.size, radius.size), weight)
+    # Multiply the kernel by one density first to form an independent
+    # oracle. Squaring density alone would underflow or overflow.
+    pair_rate = (weight * density) * density
+    expected_gain = get_coagulation_gain_rate_discrete(
+        radius, np.ones_like(radius), np.full_like(kernel, pair_rate)
+    )
+    gain = get_coagulation_gain_rate_discrete(radius, number, kernel)
+    np.testing.assert_allclose(gain, expected_gain, rtol=1e-13, atol=0)
+
+    class FixedKernel(BrownianCoagulationStrategy):
+        def kernel(self, *args, **kwargs):
+            return kernel.copy()
+
+    particle = ParticleData(
+        masses=(4 * np.pi / 3 * 1000 * radius**3)[None, :, None],
+        population=number[None].copy(),
+        charge=np.zeros((1, radius.size)),
+        density=np.array([1000.0]),
+        volume=np.ones(1),
+        distribution_type="discrete",
+    )
+    strategy = FixedKernel("discrete")
+    loss = strategy.loss_rate(particle, kernel, algorithm_mode=mode)
+    expected_loss = radius.size * pair_rate
+    np.testing.assert_allclose(loss, expected_loss, rtol=1e-14, atol=0)
+    strategy.step(particle, 298.15, 101325.0, dt, algorithm_mode=mode)
+    assert 0 < particle.number_density[0] < number.sum()
+    np.testing.assert_allclose(
+        particle.population[0],
+        number + dt * (expected_gain - expected_loss),
+        rtol=1e-13,
+        atol=0,
+    )
+
+
+def test_reference_loss_scales_pairs_individually_across_batches():
+    """Tiny, huge and empty bins can coexist in one outer product."""
+    number = np.zeros(35)
+    number[[0, 32]] = [1e-162, 1e155]
+    kernel = np.zeros((35, 35))
+    kernel[0, 0] = 1e300
+    kernel[32, 32] = 1e-10
+    kernel[0, 32] = kernel[32, 0] = 1e-17
+    kernel[32, 34] = kernel[34, 32] = 1e308
+    expected = np.zeros_like(number)
+    expected[[0, 32]] = [2e-24, 1e300]
+    with citations.collect() as run:
+        loss = get_coagulation_loss_rate_discrete(
+            number, kernel, algorithm_mode="reference"
+        )
+    np.testing.assert_allclose(loss, expected, rtol=1e-14, atol=0)
+    assert run.cite().snapshots()[0].data()["observed"] == [
+        "coagulation.discrete.loss.outer"
+    ]

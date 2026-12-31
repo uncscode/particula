@@ -24,6 +24,7 @@ from particula.dynamics.coagulation._optimized_cpu import (
 _GAIN = "coagulation.discrete.gain.spline"
 _CONTRACTION = "coagulation.discrete.loss.contraction"
 _OUTER = "coagulation.discrete.loss.outer"
+_PAIR_BATCH_SIZE = 32
 
 
 def _record_rate(scope, concentration, kernel, result):
@@ -55,6 +56,8 @@ def get_coagulation_loss_rate_discrete(
 
     For bin j return Lⱼ = Nⱼ Σᵢ Kᵢⱼ Nᵢ. Each self-collision removes two
     parents, so the removal rate has no factor of one half.
+    If the reference product Nᵢ Nⱼ underflows or overflows, combine the
+    binary exponents of all three factors before restoring the scale.
 
     Args:
         concentration: Number concentrations N per bin [m⁻³], shape (n,).
@@ -112,7 +115,41 @@ def get_coagulation_loss_rate_discrete(
             and kern_arr.shape == (conc_arr.size, conc_arr.size)
         ):
             return conc_arr * (conc_arr @ kern_arr)
-    return np.sum(kernel * np.outer(concentration, concentration), axis=0)
+    return np.sum(_weighted_pairs(concentration, concentration, kernel), axis=0)
+
+
+def _weighted_pairs(left, right, kernel):
+    """Return ordered collision rates Kᵢⱼ Nᵢ Nⱼ [m⁻³ s⁻¹]."""
+    try:
+        # Multiply concentrations first so empty partners contribute zero
+        # even when the kernel times one occupied bin would overflow.
+        with np.errstate(under="raise", over="raise"):
+            pairs = np.outer(left, right)
+    except FloatingPointError:
+        # A tiny or huge intermediate can still give a representable rate.
+        # Combine binary exponents before restoring the scale, retaining
+        # the same outer-product ordering for reference loss and gain checks.
+        first, second, weights = np.broadcast_arrays(
+            np.ravel(left)[:, None], np.ravel(right), kernel
+        )
+        rates = np.empty(weights.shape, dtype=np.float64)
+        for start in range(0, rates.shape[0], _PAIR_BATCH_SIZE):
+            rows = slice(start, start + _PAIR_BATCH_SIZE)
+            left_part, left_exp = np.frexp(
+                np.asarray(first[rows], dtype=np.float64)
+            )
+            right_part, right_exp = np.frexp(
+                np.asarray(second[rows], dtype=np.float64)
+            )
+            fraction, exponent = np.frexp(
+                np.asarray(weights[rows], dtype=np.float64)
+            )
+            rates[rows] = np.ldexp(
+                left_part * right_part * fraction,
+                left_exp + right_exp + exponent,
+            )
+        return rates
+    return kernel * pairs
 
 
 def get_coagulation_gain_rate_discrete(
@@ -210,16 +247,16 @@ def _check_discrete_number_balance(
         np.ravel(np.asarray(concentration, dtype=np.float64)), gain.shape
     )
     weights = np.broadcast_to(kernel, (number.size, number.size))
-    # Match reference loss order. K_ij * N_i can overflow even when N_j
-    # is zero. Form N_i * N_j first, keeping only a batch of rows in memory.
-    batch_size = 32
     loss = 0.0
     try:
         with np.errstate(over="raise", invalid="raise"):
-            for start in range(0, number.size, batch_size):
-                rows = slice(start, start + batch_size)
-                pairs = number[rows, None] * number
-                pairs *= np.asarray(weights[rows], dtype=np.float64)
+            for start in range(0, number.size, _PAIR_BATCH_SIZE):
+                rows = slice(start, start + _PAIR_BATCH_SIZE)
+                pairs = _weighted_pairs(
+                    number[rows],
+                    number,
+                    np.asarray(weights[rows], dtype=np.float64),
+                )
                 loss += pairs.sum()
             births = gain.sum()
     except FloatingPointError as exc:
