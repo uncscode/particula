@@ -261,6 +261,15 @@ separate materials for the solid and dissolved ions. Select one internally
 mixed population per box and reserve two slots so the runnable can represent
 a fractional mean charge using adjacent integer charge states.
 
+For non-unit discrete box volumes, use the development backend from the
+same checkout as Particula. For both `discrete` and `particle_resolved`,
+store counts in `particles.population`. Multiply each slot’s number density
+(m⁻³) by its box’s represented air volume (m³) once. The solver uses
+densities and redistributes the represented counts among the reserved
+charge states. To check a closed mass budget in kg/m³, add the participating
+gas concentrations to the sum of `particles.species_mass_density` in each
+box. Continuous radius PDFs are unsupported here.
+
 Native kinetic condensation and parcel transport exchange the configured
 neutral vapors. The species runnable handles ions, crystals and charged gases
 in an instantaneous equilibrium step. After the step, inspect
