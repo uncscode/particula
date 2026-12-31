@@ -527,31 +527,44 @@ def test_spectator_ratio_range(
 @pytest.mark.parametrize("statistical", [False, True])
 @pytest.mark.parametrize("gated", [False, True])
 @pytest.mark.parametrize(
-    "concentration,pure,overflow",
+    "concentration,mass,pure,overflow",
     [
-        (1.2038447841393535e-15, 2.3715e-320, False),
-        (1.2038447841393537e-15, 2.3715e-320, True),
-        (1.7330348871672778e-16, 3.414e-321, False),
+        (1.2038447841393535e-15, 0.7, 2.3715e-320, False),
+        # Scaling c and M together preserves the ratio even at tiny cRT.
+        (
+            1.2038447841393535e-15 * 2.0**-900,
+            0.7 * 2.0**-900,
+            2.3715e-320,
+            False,
+        ),
+        (1.2038447841393537e-15, 0.7, 2.3715e-320, True),
+        (1.7330348871672778e-16, 0.7, 3.414e-321, False),
         # Partial pressure alone rounds this overflow down to a finite value.
-        (7.524029900870961e-19, 1.5e-323, True),
+        (7.524029900870961e-19, 0.7, 1.5e-323, True),
         # Both regrouping cRT and multiplying M by pure give false passes.
-        (5.2668209306096725e-18, 1.04e-322, True),
+        (5.2668209306096725e-18, 0.7, 1.04e-322, True),
+        # The same rounding errors occur at and above the first normal pressure.
+        (2.9044472792474508e-5, 0.018, np.finfo(float).tiny, False),
+        (0.0011295072752628985, 0.7, 2.2250738585072034e-308, False),
+        (0.0036776708955994068, 0.7, 7.244831042001352e-308, True),
+        # Directly splitting pure * 2**1024 would overflow here.
+        (5.076268686292877e304, 0.7, 0.9999999999999999, False),
     ],
 )
 def test_spectator_overflow_boundary(
-    backend, statistical, gated, concentration, pure, overflow
+    backend, statistical, gated, concentration, mass, pure, overflow
 ):
     """Distinguish intermediate rounding from genuine float64 overflow."""
     state, source, provider = _case(statistical, gated=gated)
     strategy = provider.condensation_strategy
     state.gas.concentration[0, 3] = concentration
-    state.gas.molar_mass[3] = strategy.molar_mass[3] = 0.7
+    state.gas.molar_mass[3] = strategy.molar_mass[3] = mass
     strategy.vapor_pressure_strategy[3] = ConstantVaporPressureStrategy(pure)
     exact = (
         Fraction(concentration)
         * Fraction(GAS_CONSTANT)
         * Fraction(298.15)
-        / Fraction(0.7)
+        / Fraction(mass)
         / Fraction(pure)
     )
     if overflow:

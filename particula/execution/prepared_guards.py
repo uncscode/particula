@@ -13,6 +13,9 @@ wp.set_module_options({"fuse_fp": False})
 _GAS_CONSTANT = wp.constant(wp.float64(GAS_CONSTANT))
 _MIN_NORMAL = wp.constant(wp.float64(float_info.min))
 _SPLITTER = wp.constant(wp.float64(2.0**27 + 1.0))
+# Reserve 28 exponent bits for multiplication by the splitter.
+_SPLIT_LIMIT = wp.constant(wp.float64(2.0**996))
+_SCALE_DOWN = wp.constant(wp.float64(2.0**-28))
 _HALF_RANGE = wp.constant(wp.float64(2.0**1023))
 _MIN_RESOLVABLE = wp.constant(wp.float64(float_info.min * 2.0**53))
 # The two products and two divisions each round at most once.
@@ -117,7 +120,9 @@ def refresh_saturation(
     if pure == wp.float64(0.0):
         saturation[box, species] = wp.float64(0.0)
         return
-    numerator = concentration[box, species] * _GAS_CONSTANT * temperature[box]
+    c = concentration[box, species]
+    cr = c * _GAS_CONSTANT
+    numerator = cr * temperature[box]
     # Match native gate rounding and avoid underflow in mass * pure.
     mass = molar_mass[species]
     partial = numerator / mass
@@ -134,17 +139,22 @@ def refresh_saturation(
     if (
         species != gated_precursor
         and pure > 0.0
-        and pure < _MIN_NORMAL
+        and pure < wp.float64(1.0)
         and wp.isfinite(partial)
         and ratio >= _NEAR_OVERFLOW
+        and wp.max(mass, temperature[box]) <= _SPLIT_LIMIT
     ):
         # Rounding can cross the overflow boundary in either direction.
-        # Scale pure by 2**1024 exactly, then recover the low bits of the
-        # difference M * scaled - cRT before the final rounding.
-        scaled = (pure * _HALF_RANGE) * wp.float64(2.0)
+        # Compare M * pure * 2**1024 with cRT. Scale both sides down by
+        # 2**28 only when needed, preserving the low bits of tiny inputs.
+        if pure > _SCALE_DOWN or wp.max(cr, numerator) > _SPLIT_LIMIT:
+            scaled = pure * _SPLIT_LIMIT
+            c = c * _SCALE_DOWN
+            cr = cr * _SCALE_DOWN
+            numerator = numerator * _SCALE_DOWN
+        else:
+            scaled = (pure * _HALF_RANGE) * wp.float64(2.0)
         limit = mass * scaled
-        c = concentration[box, species]
-        cr = c * _GAS_CONSTANT
         gap = (limit - numerator) + _product_error(mass, scaled, limit)
         gap -= _product_error(cr, temperature[box], numerator)
         gap -= _product_error(c, _GAS_CONSTANT, cr) * temperature[box]
