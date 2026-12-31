@@ -365,9 +365,10 @@ def _recover_positions(moved, keys, origins, velocity, when, shifted):
         at = max(when, max(epochs))
         for a, x in enumerate(initial):
             speed = velocity[i, a]
-            # Opposing position and displacement can cancel at any clock
-            # time. Use the flight origin even after an unrelated hit.
-            if speed and (k in shifted or x < 0 < speed or speed < 0 < x):
+            # Align every component of an offset flight, including one
+            # stopped by the new wind. Later steps still need correction
+            # where position and displacement can cancel.
+            if k in shifted or x < 0 < speed or speed < 0 < x:
                 elapsed = Fraction(at) - Fraction(epochs[a])
                 moved[i, a] = Fraction(x) + Fraction(speed) * elapsed
         # Once the global clock reaches this transfer, subsequent steps
@@ -587,7 +588,7 @@ def _update_wall_contacts(
             initial[axis] = position[axis]
 
 
-def _transfer_position(x, axis, velocity, origin, instant, bounds):
+def _transfer_position(x, axis, velocity, origin, instant, source, target=None):
     """Locate the transverse coordinates at the particle's own transfer."""
     epoch, initial = origin
     point = list(x)
@@ -596,9 +597,12 @@ def _transfer_position(x, axis, velocity, origin, instant, bounds):
             coordinate = Fraction(initial[a]) + Fraction(velocity[a]) * (
                 instant - Fraction(epoch[a])
             )
-            # A grouped corner can put a different axis past its face.
-            # Keep that coordinate inside the cell selected for this axis.
-            if bounds[0, a] <= coordinate <= bounds[1, a]:
+            # At a grouped corner the trajectory can reach a transverse
+            # wall before this axis is processed. Use that wall for both
+            # patch selection and the start in a possibly wider neighbor.
+            coordinate = min(source[1, a], max(source[0, a], coordinate))
+            # Preserve the patch already chosen by an untracked batch.
+            if target is None or target[0, a] <= coordinate <= target[1, a]:
                 point[a] = coordinate
     return point
 
@@ -606,11 +610,13 @@ def _transfer_position(x, axis, velocity, origin, instant, bounds):
 def _impact_position(
     p, x, axis, velocity, origin, instant, batch, boxes, shifted
 ):
-    """Locate an ordinary hit independently of the batch and checkpoint."""
+    """Align the next flight and locate an ordinary impact for routing."""
+    # A blocked normal still starts a new flight at the opening's own
+    # instant. Only the impact geometry is supplied by the slide plan.
+    if shifted is not None and instant != batch:
+        shifted.add(p.id)
     if shifted is None or not velocity[axis]:
         return x
-    if instant != batch:
-        shifted.add(p.id)
     # Keep exact transverse coordinates through patch selection. Only
     # the public record and the device position need float64 coordinates.
     return np.array(
@@ -702,7 +708,13 @@ def _cross_faces(
                 epoch[a], initial[a] = instant, positions[k][a]
             else:
                 point = _transfer_position(
-                    positions[k], a, v[i], origins[k], instant, boxes[dst]
+                    positions[k],
+                    a,
+                    v[i],
+                    origins[k],
+                    instant,
+                    boxes[record.cell],
+                    boxes[dst],
                 )
                 origins[k] = [instant] * 3, point
             relative = _relative_velocity(velocity[dst], mesh, speed[k])
@@ -886,8 +898,7 @@ def advance_motion(
     # increase the bit length of the ratios with each transfer. They
     # stay private to this call and never enter the float64 checkpoint.
     origins = {k: ([now] * 3, list(x)) for k, x in positions.items()}
-    track_flights = False
-    shifted = set()
+    shifted = None
     # Accepted right-endpoint crossings update cell membership before restart.
     while live:
         keys = sorted(live)
@@ -908,7 +919,11 @@ def advance_motion(
             origins,
         )
         deferred = {}
-        track_flights = track_flights or bool(contacts)
+        if contacts and shifted is None:
+            # Earlier batches may already have transferred particles.
+            # Align displacement with the same origins used for arrival
+            # comparisons when switching to tracked motion.
+            shifted = set(keys)
         now, hits = _advance_to_face(
             keys,
             live,
@@ -920,7 +935,7 @@ def advance_motion(
             opts,
             device,
             contacts,
-            origins if track_flights else None,
+            origins if shifted is not None else None,
             deferred,
             shifted,
         )
@@ -946,7 +961,7 @@ def advance_motion(
             openings,
             origins,
             deferred,
-            shifted if track_flights else None,
+            shifted,
         )
     result = MotionState(
         finish,
