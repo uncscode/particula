@@ -1,22 +1,21 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 2.8086613030172884,
-  "package_source_sha256": "32305c661d5bdd92b0716ac25ff440f53a636a9acd41e630d1eb0c623e8430b0",
-  "scientific_source_sha256": "329bc5905ca065f416803d587f31a46e722dab374f8fe5ba55dd89062dc93983",
+  "elapsed_seconds": 3.0791654239874333,
+  "package_source_sha256": "6bdf98e5ce0ba761bc559b399fcb46323185f7761f6bd381ea31e8e4311d2012",
+  "scientific_source_sha256": "1ac46d82adbe7db672dd3f531a4e31ca1c8b0153ba08b7c90b83215f44e1f08a",
   "input_sha256": {},
   "example": "adaptive-reservoir-depletion",
   "fingerprint": "4ee11db8c4b63a82919bfd0e13f578a391da7e389d62a3672ee7aa3cd10fc6cc",
   "source": "docs/studies/validation/condensation/adaptive/adaptive_reservoir_depletion.py",
-  "revision": "ff0c6b26ed4df76ebc50e87d9dbd0c60d662f9fb",
+  "revision": "2aeb04653280b1af0c1128b5ad8b88656906e8e9",
   "package_dirty": false,
-  "executed_at": "2026-12-29T09:47:20.679819+00:00",
+  "executed_at": "2026-12-31T20:17:00.598371+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.5.0",
+    "particula": "0.6.0",
     "numpy": "2.3.4",
-    "polars": "2.2.0",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
@@ -30,7 +29,7 @@
     [],
     [
       {
-        "text": "Fixed 0.5 s radius error: 0.008614115979540982 vapor error / initial vapor: 0.03421806629321551 mass residual: 2.6696186140971333e-16 work: {'fixed_steps': 20}\nFixed 0.005 s radius error: 8.205312378684049e-05 vapor error / initial vapor: 0.00032244229243157027 mass residual: 2.6696186140971333e-16 work: {'fixed_steps': 2000}\nCPU RK23 1e-4 radius error: 1.3870784642211476e-05 vapor error / initial vapor: 5.233441539273945e-05 mass residual: 2.6696186140971333e-16 work: {'accepted': 41, 'rejected': 1, 'domain_rejected': 0, 'rate_calls': 127, 'jacobian_calls': 0, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 0}\nCPU RK23 1e-7 radius error: 2.099823070977891e-08 vapor error / initial vapor: 7.922514381447412e-08 mass residual: 1.60177116845828e-15 work: {'accepted': 325, 'rejected': 2, 'domain_rejected': 0, 'rate_calls': 982, 'jacobian_calls': 0, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 0}\nCPU ROS2 1e-5 radius error: 7.699259900739719e-07 vapor error / initial vapor: 2.846784652359454e-06 mass residual: 3.870946990440843e-15 work: {'accepted': 1915, 'rejected': 0, 'domain_rejected': 0, 'rate_calls': 3830, 'jacobian_calls': 1915, 'time_derivative_calls': 1915, 'factorizations': 1915, 'linear_solves': 11490}\n"
+        "text": "Fixed 0.5 s radius error: 0.008614115979540982 vapor error / initial vapor: 0.03421806629321551 mass residual: 2.6696186140971333e-16 work: {'fixed_steps': 20}\nFixed 0.005 s radius error: 8.205312378706253e-05 vapor error / initial vapor: 0.0003224422924315173 mass residual: 1.3348093070485667e-16 work: {'fixed_steps': 2000}\nCPU RK23 1e-4 radius error: 1.3870784642211476e-05 vapor error / initial vapor: 5.233441539273945e-05 mass residual: 2.6696186140971333e-16 work: {'accepted': 41, 'rejected': 1, 'domain_rejected': 0, 'rate_calls': 127, 'jacobian_calls': 0, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 0}\nCPU RK23 1e-7 radius error: 2.099823070977891e-08 vapor error / initial vapor: 7.922514381447412e-08 mass residual: 1.60177116845828e-15 work: {'accepted': 325, 'rejected': 2, 'domain_rejected': 0, 'rate_calls': 982, 'jacobian_calls': 0, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 0}\nCPU ROS2 1e-5 radius error: 7.699259900739719e-07 vapor error / initial vapor: 2.846784652359454e-06 mass residual: 3.870946990440843e-15 work: {'accepted': 1915, 'rejected': 0, 'domain_rejected': 0, 'rate_calls': 3830, 'jacobian_calls': 1915, 'time_derivative_calls': 1915, 'factorizations': 1915, 'linear_solves': 11490}\n"
       },
       {
         "image": "figure-4-1.png"
@@ -39,7 +38,7 @@
   ],
   "files": {
     "source.py": "146bbda52fd1983eae5263e6853384566618920242806ad4bfbe303350df119b",
-    "data.json": "1a5217c833d8bf5ca9a4225e19bb030aeae9f2a27d4b9b3402220af24cdf0da8",
+    "data.json": "055e2bca23b2152c6bd9096f3b817e297b328acce6ab3176a7f52e050b263413",
     "figure-4-1.png": "0ac746ad6be5530ef624c4f20c266859e974773646e21ce14edee3e6bc7b77ab"
   },
   "simulation_fingerprint": "aff119b40e38c7f3cf50cf1f3544d0c49260417a9708ac54e82e8bf8be187eaf"
