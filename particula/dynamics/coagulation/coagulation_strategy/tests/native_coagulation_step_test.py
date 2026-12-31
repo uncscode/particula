@@ -823,3 +823,32 @@ def test_direct_charged_distinct_pair_rate(
         npt.assert_array_equal(particle.charge[0, inactive], 0)
     # Short step with few repeated donors. Allow four Poisson standard errors.
     assert abs(np.mean(losses) - expected) < 4 * np.sqrt(expected / len(losses))
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("charge, trace", [(2.0, 1e-6), (12.0, 1e-12)])
+def test_direct_near_neutral_fallback_at_unit_acceptance(mode, charge, trace):
+    """A mixed tile must use the same pair law for bounds and acceptance."""
+    particle = create_resolved_particle_data(
+        masses=np.full((3, 1), 4 / 3 * np.pi * 1000 * (21e-9) ** 3),
+        density=[1000.0],
+        charge=[charge, -charge, trace],
+        volume=1.0,
+    )
+    strategy = _strategy("gopal", "particle_resolved")
+    strategy.use_direct_kernel = True
+    # The third charge triggers the reference path for the full scan tile.
+    # Seed 11 draws the strongest pair alone at 3 K dt / V = 1. Use this
+    # platform's reference rate to place the trial exactly at the boundary.
+    rate = strategy.kernel(
+        particle, 298.15, 101325.0, algorithm_mode="reference"
+    )[0, 1]
+    particle.volume[:] = 3 * rate
+    strategy.random_generator = np.random.default_rng(11)
+    before = _inventory(particle)
+    strategy.step(particle, 298.15, 101325.0, 1.0, algorithm_mode=mode)
+    npt.assert_array_equal(particle.population, [[0, 1, 1]])
+    npt.assert_array_equal(particle.charge, [[0, 0, trace]])
+    after = _inventory(particle)
+    npt.assert_allclose(after[0], before[0], rtol=2e-15, atol=0)
+    assert after[1] == before[1]
