@@ -166,6 +166,46 @@ def test_resolved_image_matches_self_pair_diagonal(geometry):
     npt.assert_allclose(coefficient, expected, rtol=2e-14, atol=0)
 
 
+@pytest.mark.parametrize("dtype", [np.float32, np.float64, np.longdouble])
+@pytest.mark.parametrize("scalar", [True, False])
+def test_image_precision_and_warning_match_pair_law(dtype, scalar, monkeypatch):
+    """Rounding the factor to float32 can change the thermal-flux warning."""
+    wall = ChargedWallLossStrategy(
+        21826.71418226354, "spherical", chamber_radius=0.5
+    )
+    radius, density, charge = (
+        np.asarray(value if scalar else [value], dtype=dtype)
+        for value in (40e-9, 1000.0, 2.0)
+    )
+    pairs = np.asarray(
+        get_coulomb_enhancement_ratio(
+            radius[()] if scalar else radius, charge, 298.15
+        )
+    )
+    phi = pairs if scalar else pairs.diagonal()
+    expected_factor = np.exp(np.minimum(np.abs(phi), 50.0))
+
+    # Use the former factor at this near-threshold mixing rate. The exact
+    # side of the warning boundary can depend on NumPy and the platform.
+    def evaluate():
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", RuntimeWarning)
+            result = wall.compute_coefficient_from_arrays(
+                radius, density, charge, 298.15, 101325.0
+            )
+        return result, [(w.category, str(w.message)) for w in caught]
+
+    factor = wall._electrostatic_factor(radius, charge, 298.15)
+    actual, emitted = evaluate()
+    monkeypatch.setattr(
+        wall, "_electrostatic_factor", lambda **kwargs: expected_factor
+    )
+    expected, reference_warnings = evaluate()
+    assert emitted == reference_warnings
+    npt.assert_array_equal(factor, expected_factor, strict=True)
+    npt.assert_array_equal(actual, expected, strict=True)
+
+
 def test_image_factor_does_not_tile_particle_pairs(monkeypatch):
     """Reject the pair helper's square allocations before they occur."""
     wall = ChargedWallLossStrategy(0.05, "spherical", chamber_radius=1.0)

@@ -726,7 +726,9 @@ class ChargedWallLossStrategy(WallLossStrategy):
         numerator = -1 * charge * charge * ELEMENTARY_CHARGE_VALUE**2
         denominator = 4 * np.pi * ELECTRIC_PERMITTIVITY * (radius + radius)
         phi = numerator / (denominator * BOLTZMANN_CONSTANT * temperature)
-        # The image cap of 50 binds before the pair law's floor of -200.
+        # Keep the pair law's bounds for dtype promotion before exp. Even
+        # below the image cap, float32 rounding can change the flux warning.
+        phi = np.clip(phi, -200, np.finfo(np.float64).max)
         factor = np.exp(np.minimum(np.abs(phi), 50.0))
         return np.where(charge == 0, 1.0, factor)
 

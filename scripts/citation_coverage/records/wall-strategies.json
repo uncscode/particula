@@ -243,7 +243,9 @@
         "np.abs": {"status": "reviewed", "reason": "NumPy abs for local array arithmetic or validation."},
         "np.any": {"status": "reviewed", "reason": "NumPy any for local array arithmetic or validation."},
         "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "np.clip": {"status": "reviewed", "reason": "Keep the pair potential bounds and dtype promotion before applying the image cap."},
         "np.exp": {"status": "reviewed", "reason": "NumPy exp for local array arithmetic or validation."},
+        "np.finfo": {"status": "reviewed", "reason": "Use the same float64 upper bound as the pair potential."},
         "np.minimum": {"status": "reviewed", "reason": "Cap the absolute exponent at 50 for numerical reasons. This cap provides no physical qualification."},
         "np.ones_like": {"status": "reviewed", "reason": "NumPy ones_like for local array arithmetic or validation."},
         "np.where": {"status": "reviewed", "reason": "NumPy where for local array arithmetic or validation."}
