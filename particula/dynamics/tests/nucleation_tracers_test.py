@@ -123,12 +123,15 @@ def test_resampling_charge_with_tracer(device, order, charges, expected, net):
     [
         ([1] * 4, [2**54, 1, -(2**54), 0]),
         ([1] * 4, [1e308, 1, -1e308, 0]),
+        # The only net charge is in the third signed part or beyond it.
+        ([1] * 6, [2**60, 1, 2**-60, -(2**60), -1, 0]),
+        ([1] * 8, [2**120, 2**60, 1, 2**-60, -(2**120), -(2**60), -1, 0]),
         ([1 + 2**-27, 1, 1, 1 - 2**-27], [1 - 2**-27, -1, 0, 0]),
     ],
 )
 def test_resampling_rejects_lost_net_charge(device, weights, charges):
     """A unit charge or an unrounded product residual must not disappear."""
-    state, process = _pulse(weights, [1] * 4)
+    state, process = _pulse(weights, [1] * len(weights))
     state.particles.charge[0] = charges
     _assert_atomic_rejection(state, process, device)
 
