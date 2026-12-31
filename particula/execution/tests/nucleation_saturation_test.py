@@ -152,7 +152,8 @@ def _assert_statistical_restart(owner, saved):
 
 
 @pytest.mark.parametrize("lower", [3.9e16, 4.5e16])
-def test_statistical_restart_subclass(lower):
+@pytest.mark.parametrize("direct", [False, True])
+def test_statistical_restart_subclass(lower, direct):
     """Subclasses can inspect the real coupling before forwarding it."""
     state, source, _ = _case(True, gated=False)
     _set_precursor_domain(source, lower, 3e17)
@@ -176,6 +177,11 @@ def test_statistical_restart_subclass(lower):
             return obj
 
     class Derived(CPUSimulation, metaclass=Meta):
+        if direct:
+
+            def __new__(cls, *args, **kwargs):
+                return object.__new__(cls)
+
         def __init__(self, aerosol, process, *, statistical_coupling, **kwargs):
             nonlocal nested
             assert statistical_coupling.ions is None
@@ -207,7 +213,7 @@ def test_statistical_restart_subclass(lower):
 
 
 def test_statistical_restart_copied_context():
-    """A metaclass cannot pass restart admission to a fresh context."""
+    """An unrelated state or copied context cannot claim the restart."""
     state, source, _ = _case(True, gated=False)
     _set_precursor_domain(source, 26, 100)
     sequence = Dilution(DilutionStrategy(np.log(2))) | source
@@ -218,6 +224,8 @@ def test_statistical_restart_copied_context():
     class Meta(type):
         def __call__(cls, *args, **kwargs):
             construct = super().__call__
+            fresh = construct(state, sequence, **kwargs)
+            assert fresh.completed_steps == 0
             with pytest.raises(
                 ValueError, match="precursor_number_concentration"
             ):
@@ -229,6 +237,32 @@ def test_statistical_restart_copied_context():
             return super().__new__(cls)
 
     _assert_statistical_restart(Derived.resume(saved, sequence), saved)
+
+
+def test_statistical_restart_duplicate_constructor():
+    """An ambiguous factory cannot retain a usable owner on failure."""
+    state, source, _ = _case(True, gated=False)
+    _set_precursor_domain(source, 26, 100)
+    sequence = Dilution(DilutionStrategy(np.log(2))) | source
+    owner = CPUSimulation(state, sequence, time_step=1)
+    owner.step(1)
+    saved = owner.checkpoint()
+    discarded = []
+
+    class Meta(type):
+        def __call__(cls, *args, **kwargs):
+            construct = super().__call__
+            discarded.append(construct(*args, **kwargs))
+            return construct(*args, **kwargs)
+
+    class Derived(CPUSimulation, metaclass=Meta):
+        pass
+
+    with pytest.raises(ValueError, match="precursor_number_concentration"):
+        Derived.resume(saved, sequence)
+    assert len(discarded) == 1
+    assert not hasattr(discarded[0], "_state")
+    _assert_statistical_restart(CPUSimulation.resume(saved, sequence), saved)
 
 
 @pytest.mark.parametrize("mode", ["unmapped", "other", "disabled", "skipped"])
