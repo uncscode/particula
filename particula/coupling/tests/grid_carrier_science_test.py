@@ -292,6 +292,49 @@ def test_inlet_rounds_each_substep_once(device, ratio, units):
     )
 
 
+@pytest.mark.parametrize(
+    "steps, flux_units, ratio, expected_units",
+    [
+        (3, 3, 2.5, 6),  # 2.5 units per step rounds to two.
+        (5, 5, 0.5, 0),  # Half a unit rounds to zero, as does the seed.
+        (3, 2, 0.75, 0),  # The carrier share itself is not representable.
+        (3, 1, 1.75, 3),  # A share below one unit still imports a unit.
+    ],
+)
+def test_odd_substeps_round_inlet_ties_to_even(
+    device, steps, flux_units, ratio, expected_units
+):
+    """Splitting the inlet must not create a count without material."""
+    grid = FlowGrid(
+        (1, 2, 1), ((0, 1), (0, 2), (0, 1)), ("open", "open") + ("closed",) * 4
+    )
+    tiny = np.finfo(float).smallest_subnormal
+    flux = flux_units * tiny
+    frame = replace(_still_interval(grid), dry_air_mass=np.array([flux, 1.0]))
+    # The independent second row determines the number of substeps.
+    frame.transfer[:, 0] = [-flux, -(steps - 0.5) * 0.8]
+    frame.transfer[:, 1] = -frame.transfer[:, 0]
+    inlet = np.zeros((2, 6, 3))
+    inlet[0, 0] = [ratio, ratio, np.nextafter(ratio, 0)]
+    layout = InventoryLayout(("gas",), ("fine",), ("seed",))
+    run = GridRun(
+        GridReplay(grid, [frame], "odd substeps"),
+        layout,
+        np.zeros((2, 3)),
+        inlet_mixing_ratio=inlet,
+        device=device,
+    )
+    run.advance()
+    assert run.index == 1
+    np.testing.assert_array_equal(
+        run.snapshot()["imports"][0], expected_units * tiny
+    )
+    np.testing.assert_array_equal(
+        run.inlet.numpy() if run.gpu else run.inlet, inlet
+    )
+    assert frame.transfer[0, 0] == -flux
+
+
 @pytest.mark.parametrize("dry_mass", [8.0, 2.0**1023])
 @pytest.mark.parametrize("units", [1, 12])
 def test_face_transfer_with_subnormal_fraction(device, dry_mass, units):
