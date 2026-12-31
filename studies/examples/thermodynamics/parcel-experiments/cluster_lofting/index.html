@@ -45,6 +45,11 @@ buoyancy feedback. The moving block translates rigidly with the air. Radii
 and composition stay fixed in uniform air at 293.15 K and 101325 Pa. This
 CPU example asks which particles change groups and how much of each species
 they carry through a face.</p>
+<p>In a fresh environment, run <code dir="auto">python -m pip install "particula[gpu,plot]>=0.6.0"</code>.
+The <code dir="auto">gpu</code> extra supplies Warp for particle motion on the CPU.
+No GPU is required. The <code dir="auto">plot</code> extra supplies Matplotlib for the figures.
+If you already use <code dir="auto">standard</code>, you have Matplotlib and can add Warp with
+<code dir="auto">python -m pip install "particula[standard,gpu]>=0.6.0"</code>.</p>
 <details>
 <summary>Python · section 1</summary>
 <p><span id="python-source"></span></p>
