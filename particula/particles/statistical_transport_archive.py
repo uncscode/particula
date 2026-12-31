@@ -99,6 +99,7 @@ def load_statistical_transport(path):
         weights.shape != transport._weights.shape
         or weights.dtype != np.float64
         or not np.all(np.isfinite(weights) & (weights >= 0))
+        or transport._endpoints_underflow(weights)
         or starts.shape != weights.shape
         or starts.dtype != bool
         or np.any(starts & (weights == 0))

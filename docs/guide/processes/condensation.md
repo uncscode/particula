@@ -1209,9 +1209,10 @@ evaporation at `min_step` without retiring nodes. Set
 equal-number intervals before evaluating transfer at sharp dry evaporation
 fronts. Compare survivor counts at increasing resolutions for such cases. A
 finer setting costs more evaluations and storage. When standalone condensation
-first decodes a compact fit, its default quadrature averages the chemistry
-ranks within each subgroup while preserving the slopes along both triangle
-flanks. This uses at most three nodes per subgroup before refinement.
+first decodes a compact fit, it uses rank-coarsened subgroup-level quadrature
+by default. This averages chemistry ranks within each subgroup while preserving
+the slopes along both triangle flanks. It uses at most three nodes per
+subgroup before refinement.
 
 After a parcel exchange, use `transport.to_statistical_particles(parcel)` to
 obtain an independently owned population for each parcel's forcing.

@@ -142,6 +142,28 @@ def _get_shape_inventory(packet):
     return packet_ops.get_subgroup_inventory(packet)
 
 
+def _get_endpoint_minima(packet, *, exact=False):
+    """Bound the smallest positive detached count per unit subgroup weight."""
+    if packet_ops.get_packet_kind(packet) != "fitted":
+        return packet_ops.get_min_subgroup_unit_counts(packet)
+    if exact:
+        from particula.particles._statistical.condensation_shape import (
+            _get_condensation_shape,
+        )
+
+        return packet_ops.get_min_subgroup_unit_counts(
+            _get_condensation_shape(packet, max_ranks=None)
+        )
+    # Use the decoder's multiplication order. Zero-share flanks are omitted.
+    # Merging identical ranks or endpoints can only increase this minimum.
+    mode = packet["mode"].astype(float)
+    share = np.minimum(mode, 1 - mode)
+    share[share == 0] = 1
+    return (
+        packet["count"] * share * (1 / packet["rank_codes"].shape[1]) * (1 / 3)
+    )
+
+
 def _inspect_source_subgroups(sources):
     """Return max subgroups per row and whether any row holds mixed charges."""
     max_source_subgroups = 0
@@ -200,7 +222,8 @@ class StatisticalParticleTransport:
             Independent session owning a copy of each source calibration.
 
         Raises:
-            ValueError: Invalid source, material binding or layout control.
+            ValueError: Invalid source, material binding or layout control,
+                or a fitted endpoint count would underflow on detachment.
         """
         if (
             isinstance(diameter_ratio, (bool, np.bool_))
@@ -308,9 +331,7 @@ class StatisticalParticleTransport:
             liquids.append(water)
             count = packet["count"].astype(float)
             counts.append(count)
-            min_unit_counts.append(
-                packet_ops.get_min_subgroup_unit_counts(packet)
-            )
+            min_unit_counts.append(_get_endpoint_minima(packet))
             charges.append(packet["charge"].astype(np.int64))
             diameters.append(packet["target"])
             row = packet["row"].astype(np.intp)
@@ -378,6 +399,35 @@ class StatisticalParticleTransport:
                 self._starts[parcel, indices] = np.r_[
                     True, np.diff(row[indices]) != 0
                 ]
+        if self._endpoints_underflow(self._weights):
+            raise ValueError("initial fitted endpoint counts underflow float64")
+
+    def _exact_endpoint_minima(self):
+        """Resolve coincident ranks and point flanks only near underflow."""
+        return np.concatenate(
+            [
+                _get_endpoint_minima(box.packet, exact=True)
+                for box in self._sources
+            ]
+        )[self._order]
+
+    def _endpoints_underflow(self, *ledgers):
+        """Check both proposed parcels with at most one full rank decode."""
+
+        def below_floor(minima):
+            """Ignore inactive subgroups but catch products rounded to zero."""
+            return any(
+                np.any(
+                    (weights > 0)
+                    & (weights * minima < packet_ops.MIN_POSITIVE_COUNT)
+                )
+                for weights in ledgers
+            )
+
+        with np.errstate(under="ignore", over="ignore"):
+            return below_floor(self._min_unit_counts) and below_floor(
+                self._exact_endpoint_minima()
+            )
 
     def _check_parcel(self, parcel):
         """Validate a session-local parcel index before staging a transaction.
@@ -676,34 +726,29 @@ class StatisticalParticleTransport:
             return
         receiver = 1 - donor
         original = self._weights[donor]
-        transfer = original * fraction
-        remaining = original - transfer
         with np.errstate(over="ignore", under="ignore"):
+            transfer = original * fraction
+            remaining = original - transfer
             arriving = self._weights[receiver] + transfer
-            min_arriving = arriving * self._min_unit_counts
-            min_remaining = remaining * self._min_unit_counts
+            arriving_count = arriving * self._counts
         if (
             not np.isfinite(arriving).all()
-            or not np.isfinite(min_arriving).all()
+            or not np.isfinite(arriving_count).all()
             or np.any(
                 (original > 0)
                 & (
                     (remaining == original)
                     | (arriving == self._weights[receiver])
                     | (transfer < packet_ops.MIN_POSITIVE_COUNT)
-                    | (min_arriving < packet_ops.MIN_POSITIVE_COUNT)
                 )
             )
             or (
                 fraction < 1
                 and np.any(
-                    (original > 0)
-                    & (
-                        (remaining < packet_ops.MIN_POSITIVE_COUNT)
-                        | (min_remaining < packet_ops.MIN_POSITIVE_COUNT)
-                    )
+                    (original > 0) & (remaining < packet_ops.MIN_POSITIVE_COUNT)
                 )
             )
+            or self._endpoints_underflow(arriving, remaining)
         ):
             raise OverflowError(
                 "transfer exceeds float64 multiplicity resolution"

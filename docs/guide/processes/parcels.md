@@ -586,6 +586,16 @@ requires a device activity provider and a constant updraft. Parcel ROS3
 uses a dense Jacobian with a 32 MiB workspace limit. Check the number
 of active quadrature nodes when selecting a method for a large parcel.
 
+With `quadrature="auto"` and one interval per flank, the handoff first
+tries the flank nodes. It reserves two coordinates and budgets one per
+declared vapor per node, including disabled vapors, up to a target of
+1,536 coordinates. If the flanks exceed this target, it uses one node per
+subgroup when that fits, otherwise one per row and charge class. Detaching
+a transport parcel preserves distinct chemistry ranks and can therefore
+change which approximation the handoff selects. Compare
+`len(handoff.initial.number)` before and after detachment. To retain the
+flanks explicitly, set `quadrature="flank"` and check solver capacity.
+
 Use `handoff.aerosol_at(trajectory, sample)` to export a statistical snapshot
 at an output time. The number of physical particles stays attached to each
 class, while the air volume changes. For each exchanging vapor, check that

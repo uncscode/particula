@@ -5,10 +5,16 @@
 
 import warp as wp
 
+from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
+
+_MIN_COUNT = wp.constant(wp.float64(MIN_POSITIVE_COUNT))
+
 
 @wp.kernel
 def _stage_exchange(
     original: wp.array2d(dtype=wp.float64),
+    inventory: wp.array2d(dtype=wp.float64),
+    endpoint_minima: wp.array(dtype=wp.float64),
     staged: wp.array2d(dtype=wp.float64),
     starts: wp.array2d(dtype=wp.int32),
     donor: int,
@@ -19,6 +25,8 @@ def _stage_exchange(
 
     Args:
         original: Committed weight by parcel and compact subgroup.
+        inventory: Subgroup counts in column zero, followed by inventories.
+        endpoint_minima: Lower or exact bound per unit source weight.
         staged: Candidate weight ledger to write on the device.
         starts: Candidate row starts, indexed by parcel and catalog member.
         donor: Index of the sending parcel.
@@ -36,10 +44,16 @@ def _stage_exchange(
         if (
             remaining == available
             or arriving == received
-            or not wp.isfinite(arriving)
-            or (fraction < 1.0 and remaining == 0.0)
+            or not wp.isfinite(arriving * inventory[member, 0])
+            or transfer < _MIN_COUNT
+            or (fraction < 1.0 and remaining < _MIN_COUNT)
         ):
             wp.atomic_max(status, 0, 1)
+        elif arriving * endpoint_minima[member] < _MIN_COUNT or (
+            fraction < 1.0 and remaining * endpoint_minima[member] < _MIN_COUNT
+        ):
+            # Request exact counts if the compact lower bound was used.
+            wp.atomic_max(status, 0, 3)
         if received == 0.0:
             wp.atomic_max(status, 1, 1)
     staged[donor, member] = remaining
