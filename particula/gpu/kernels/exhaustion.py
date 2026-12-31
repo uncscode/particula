@@ -375,6 +375,19 @@ def _validate_counts(
         wp.atomic_add(invalid, 0, 1)
 
 
+@wp.func
+def _accumulate_inventory(
+    total: wp.float64, correction: wp.float64, term: wp.float64
+):
+    """Use Neumaier summation for long source and replacement ledgers."""
+    updated = total + term
+    if wp.abs(total) >= wp.abs(term):  # type: ignore[operator]
+        correction += (total - updated) + term
+    else:
+        correction += (term - updated) + total
+    return updated, correction
+
+
 @wp.kernel
 def _plan_resampling(  # noqa: C901, PLR0915
     masses: wp.array3d(dtype=wp.float64),
@@ -504,14 +517,21 @@ def _plan_resampling(  # noqa: C901, PLR0915
             particle,
             n_particles,
         )
-    total_number = wp.float64(0.0)
+    source_number = wp.float64(0.0)
+    source_number_error = wp.float64(0.0)
     for source in range(active):
-        total_number += concentration[box, sorted_indices[box, source]]
-    equal = total_number / wp.float64(kept)
+        source_number, source_number_error = _accumulate_inventory(
+            source_number,
+            source_number_error,
+            concentration[box, sorted_indices[box, source]],
+        )
+    source_number += source_number_error
+    equal = source_number / wp.float64(kept)
     source = int(0)
     # Match the CPU local-count sweep, including every trailing donor even
     # when its count is smaller than one ULP of the cumulative population.
     available = concentration[box, sorted_indices[box, 0]]
+    carry = wp.float64(0.0)
     for target in range(kept):
         needed = equal
         last = target == kept - 1
@@ -532,8 +552,14 @@ def _plan_resampling(  # noqa: C901, PLR0915
                 overlap * charge[box, source_particle] / equal
             )
             needed -= overlap
-            available -= overlap
-            if available == wp.float64(0):
+            if available > overlap:
+                # Match CPU compensation for donors spanning many targets.
+                left_count = available - overlap
+                carry += (available - left_count) - overlap
+                available = left_count + carry
+                carry -= available - left_count
+            else:
+                carry = wp.float64(0.0)
                 source += 1
                 if source < active:
                     available = concentration[box, sorted_indices[box, source]]
@@ -548,10 +574,12 @@ def _plan_resampling(  # noqa: C901, PLR0915
             current += 1
     for particle in range(current, n_particles):
         released_indices[box, particle] = -1
-    source_number = wp.float64(0.0)
     source_charge_total = wp.float64(0.0)
+    source_charge_error = wp.float64(0.0)
     replacement_number = wp.float64(0.0)
+    number_error = wp.float64(0.0)
     replacement_charge_total = wp.float64(0.0)
+    replacement_charge_error = wp.float64(0.0)
     source_moment = wp.float64(0.0)
     source_mean = wp.float64(0.0)
     source_surface = wp.float64(0.0)
@@ -565,9 +593,10 @@ def _plan_resampling(  # noqa: C901, PLR0915
     )
     for item in range(active):
         particle = sorted_indices[box, item]
-        source_number += concentration[box, particle]
-        source_charge_total += (
-            concentration[box, particle] * charge[box, particle]
+        source_charge_total, source_charge_error = _accumulate_inventory(
+            source_charge_total,
+            source_charge_error,
+            concentration[box, particle] * charge[box, particle],
         )
         radius = source_radii[box, particle]
         source_moment += concentration[box, particle] * radius * radius * radius
@@ -584,9 +613,18 @@ def _plan_resampling(  # noqa: C901, PLR0915
             replacement_concentration[box, item]
         ) or not wp.isfinite(replacement_charge[box, item]):
             replacement_values_finite = False
-        replacement_number += replacement_concentration[box, item]
-        replacement_charge_total += (
-            replacement_concentration[box, item] * replacement_charge[box, item]
+        count = replacement_concentration[box, item]
+        replacement_number, number_error = _accumulate_inventory(
+            replacement_number,
+            number_error,
+            count,
+        )
+        replacement_charge_total, replacement_charge_error = (
+            _accumulate_inventory(
+                replacement_charge_total,
+                replacement_charge_error,
+                count * replacement_charge[box, item],
+            )
         )
         volume = wp.float64(0.0)
         for species in range(n_species):
@@ -600,6 +638,9 @@ def _plan_resampling(  # noqa: C901, PLR0915
         replacement_moment += equal * radius * radius * radius
         replacement_mean += equal * radius
         replacement_surface += equal * wp.float64(4.0) * _PI * radius * radius
+    replacement_number += number_error
+    source_charge_total += source_charge_error
+    replacement_charge_total += replacement_charge_error
     replacement_diversity = _riemer_diversity_dense(
         replacement_masses,
         replacement_concentration,
@@ -645,14 +686,25 @@ def _plan_resampling(  # noqa: C901, PLR0915
         status[box] = PLANNING_EXACT_INVENTORY_FAILURE
     for species in range(n_species):
         source_mass = wp.float64(0.0)
+        source_mass_error = wp.float64(0.0)
         replacement_mass = wp.float64(0.0)
+        replacement_mass_error = wp.float64(0.0)
         for item in range(active):
             particle = sorted_indices[box, item]
-            source_mass += (
-                concentration[box, particle] * masses[box, particle, species]
+            source_mass, source_mass_error = _accumulate_inventory(
+                source_mass,
+                source_mass_error,
+                concentration[box, particle] * masses[box, particle, species],
             )
         for item in range(kept):
-            replacement_mass += equal * replacement_masses[box, item, species]
+            replacement_mass, replacement_mass_error = _accumulate_inventory(
+                replacement_mass,
+                replacement_mass_error,
+                replacement_concentration[box, item]
+                * replacement_masses[box, item, species],
+            )
+        source_mass += source_mass_error
+        replacement_mass += replacement_mass_error
         if source_mass > 0.0:
             source_species_count += 1
         if not wp.isfinite(source_mass) or not wp.isfinite(replacement_mass):
@@ -663,7 +715,6 @@ def _plan_resampling(  # noqa: C901, PLR0915
             status[box] = PLANNING_EXACT_INVENTORY_FAILURE
     if status[box] == PLANNING_SUCCESS and (
         not replacement_values_finite
-        or not wp.isfinite(total_number)
         or not wp.isfinite(equal)
         or not wp.isfinite(source_number)
         or not wp.isfinite(source_charge_total)

@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from fractions import Fraction
+from math import fsum
 
 import numpy as np
 import pytest
@@ -23,12 +24,12 @@ def device(request):
     return request.param
 
 
-def _pulse(weights, tags, initial=0.0):
-    """Fill four slots in size order and admit one event in one cubic metre."""
-    state, config = fixture(volume=1.0)
+def _pulse(weights, tags=None, initial=0.0):
+    """Fill all slots in size order and admit one event in one cubic metre."""
+    state, config = fixture(volume=1.0, capacity=len(weights))
     state.particles.population[0] = weights
     state.particles.masses[0] = (
-        np.arange(1, 5)[:, None] * state.particles.masses[0, 0]
+        np.arange(1, len(weights) + 1)[:, None] * state.particles.masses[0, 0]
     )
     state.gas.concentration[0, 2] = 8 * 0.2 / AVOGADRO_NUMBER
     process = runnable(state, config)
@@ -45,6 +46,8 @@ def _pulse(weights, tags, initial=0.0):
         surface_relative_error=1.0,
         diversity_absolute_error=1.0,
     )
+    if tags is None:
+        return state, process
     scalar = np.array([tags], dtype=float)
     vector = np.stack([np.ones_like(scalar), scalar, scalar * 2], axis=-1)
     for name, values, axes in (
@@ -213,3 +216,44 @@ def test_signed_channels_can_balance_exactly(device, tags):
     )
     for ledger in result.fields.inventory_changes("lab.net").values():
         np.testing.assert_array_equal(ledger, 0)
+
+
+@pytest.mark.parametrize("dominant", [0, -1])
+def test_long_sweep_without_tracers(device, dominant):
+    """A donor spanning almost all targets preserves mass in either order."""
+    _check_long_sweep(device, dominant, 1e-21, 0.0)
+
+
+@pytest.mark.warp
+@pytest.mark.parametrize(
+    "mass,charge", [(1e-18, 0.0), (1e-21, 1.0), (1e-21, -1.0)]
+)
+def test_warp_long_sweep_diagnostics(mass, charge):
+    """Repeated additions must not trigger false mass or charge failures."""
+    pytest.importorskip("warp")
+    _check_long_sweep("cpu", 0, mass, charge)
+
+
+def _check_long_sweep(device, dominant, mass, charge):
+    size = 65536
+    counts = np.ones(size)
+    counts[dominant] = 2e10
+    state, process = _pulse(counts)
+    state.particles.masses[:] = [mass, 0, 0]
+    state.particles.charge[:] = charge
+    result = _advance(state, process, device)
+    # The final slot is the newborn. All original mass is in the survivors.
+    weights = result.particles.population[0, :-1]
+    masses = result.particles.masses[0, :-1, 0]
+    expected = 2e10 + size - 1
+    assert result.particles.population[0, -1] == 1
+    np.testing.assert_allclose(fsum(weights), expected, rtol=1e-12, atol=0)
+    np.testing.assert_allclose(
+        fsum(weights * masses), expected * mass, rtol=1e-12, atol=0
+    )
+    np.testing.assert_allclose(
+        fsum(weights * result.particles.charge[0, :-1]),
+        expected * charge,
+        rtol=1e-12,
+        atol=0,
+    )
