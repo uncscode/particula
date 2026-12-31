@@ -283,15 +283,18 @@ change its storage weight to preserve those counts. Moving half of a
 two-member flank leaves one member in each box. Splitting either one
 in half again gives fractional counts that require expected survival.
 
-At the limits of float64, the dry species and water inventories can depend
-on rounding when several traces share a row. Exchange checks subnormal
-contributions individually and after summing them by material on that row.
-For the row check, it sums the products of mass and physical count before
-rounding. Two contributions of 1.5 minimum mass units therefore total three.
-It tries a bounded set of weights and can reject a transfer before changing
-the boxes. For example, splitting the smallest positive mass in kg equally
-would leave each box with a mass that rounds to zero. Changing the weight
-cannot recover precision already lost when forming the transferred masses.
+For dry species and water, exchange checks each positive contribution
+whose stored mass per unit row weight is subnormal in float64 or rounds
+to zero. When several such contributions share a material and row, it
+also checks their combined mass. For this subset, it sums the exact
+products of per-particle mass and physical count before rounding once.
+
+With a row weight below one, a normal stored mass can yield a subnormal
+physical mass. These contributions fall outside the trace check. Rounding
+during aggregation can make the reported inventory differ from the exact
+sum rounded once. Exchange tries a bounded set of weights and can reject
+a transfer before changing the boxes, for example if splitting the
+smallest positive mass in kg equally would round both halves to zero.
 
 Each subgroup has an integer origin within the closed network. Surviving
 groups keep that identity through condensation, chemistry, particle loss,
