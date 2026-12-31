@@ -810,6 +810,19 @@ def _charge_conserved(
     return abs(replacement - exact) <= 1e-30 + abs(exact) / 10**12
 
 
+def _weighted_species_mass(
+    counts: NDArray[np.float64], masses: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    """Sum slot masses [kg] per species for one box or a batch of boxes."""
+    totals = np.empty((*counts.shape[:-1], masses.shape[-1]), dtype=np.float64)
+    for species in range(masses.shape[-1]):
+        # Keep slots contiguous so NumPy uses pairwise summation even when
+        # a dominant slot precedes many small ones in a multi-species box.
+        weighted = np.multiply(counts, masses[..., species], order="C")
+        totals[..., species] = np.sum(weighted, axis=-1, dtype=np.float64)
+    return totals
+
+
 def _validate_remap_diagnostics(
     source: _CachedBoxState,
     replacement_masses: NDArray[np.float64],
@@ -819,14 +832,10 @@ def _validate_remap_diagnostics(
 ) -> None:
     """Check exact inventories and bounded scalar resampling diagnostics."""
     source_number = np.sum(source.concentrations, dtype=np.float64)
-    source_mass = np.sum(
-        source.concentrations[:, None] * source.masses, axis=0, dtype=np.float64
-    )
+    source_mass = _weighted_species_mass(source.concentrations, source.masses)
     number = np.sum(replacement_concentrations, dtype=np.float64)
-    mass = np.sum(
-        replacement_concentrations[:, None] * replacement_masses,
-        axis=0,
-        dtype=np.float64,
+    mass = _weighted_species_mass(
+        replacement_concentrations, replacement_masses
     )
     if not (
         np.allclose(number, source_number, rtol=1e-12, atol=1e-30)

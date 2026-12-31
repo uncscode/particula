@@ -816,6 +816,23 @@ def test_resampling_apply_rejects_stale_source_and_forged_replacement() -> None:
     )
 
 
+def test_resampling_rejects_species_exchange_atomically() -> None:
+    """Preserving total mass cannot excuse a single species over tolerance."""
+    particles = _resampling_particles(boxes=2)
+    plan = plan_resampling(particles, _resampling_p1(boxes=2))
+    first, second = plan.box_plans
+    row, other = second.replacement_masses
+    # Transfer 2e-11 kg across species in a five-particle slot. The first
+    # species has 10 kg in this box, so its allowed error is only 1e-11 kg.
+    shifted = (row[0] + 4e-12, row[1] - 4e-12)
+    forged = replace(second, replacement_masses=(shifted, other))
+    arrays = (particles.masses, particles.population, particles.charge)
+    before = tuple(array.tobytes() for array in arrays)
+    with pytest.raises(ValueError, match="does not conserve inventory"):
+        apply_resampling(particles, replace(plan, box_plans=(first, forged)))
+    assert tuple(array.tobytes() for array in arrays) == before
+
+
 @pytest.mark.parametrize("field_name", ["concentration", "charge"])
 def test_resampling_apply_rejects_stale_source_sidecars_without_mutation(
     field_name: str,
