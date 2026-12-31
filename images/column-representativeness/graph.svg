@@ -7,7 +7,7 @@
 <rect id="region-1" x="8" y="62" width="744" height="878" rx="22" fill="#dcebe6"/>
 <rect id="region-2" x="8" y="956" width="744" height="526" rx="22" fill="#f6ebd9"/>
 <rect id="region-3" x="8" y="1498" width="744" height="424" rx="22" fill="#dcebe6"/>
-<text x="28" y="100" class="topic">10.4.1  Point and path averages</text>
+<text x="28" y="100" class="topic">Point and path averages</text>
 <rect x="28" y="118" width="704" height="200" fill="#fffefb"/>
 <rect x="28" y="293" width="704" height="25" fill="#b0702a" fill-opacity="0.792"/>
 <rect x="28" y="218" width="704" height="75" fill="#b0702a" fill-opacity="0.088"/>
@@ -68,7 +68,7 @@
 <text x="270" y="860" class="b m">extinction at the ground</text>
 <path d="M48 873H620" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="334" y="906" class="d m">extinction per dry mass × humidity growth</text>
-<text x="120" y="994" class="topic">10.4.2  Resolution and blind zones</text>
+<text x="120" y="994" class="topic">Resolution and blind zones</text>
 <rect id="blind" x="28" y="1050" width="704" height="420" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
 <g data-from="mass" data-to="blind"><path d="M96 930V1042" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
 <text x="112" y="1030" class="v">needs the lowest air</text>
@@ -97,7 +97,7 @@
 <text x="712" y="1398" class="b rr e">no ground value</text>
 <rect id="fair" x="28" y="1592" width="704" height="92" rx="16" fill="#fffefb" stroke="#193951" stroke-width="6"/>
 <g data-from="blind" data-to="fair"><path d="M96 1474V1582" fill="none" stroke="#116965" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
-<text x="732" y="1537" class="topic e">10.4.3  Collocation in space and time</text>
+<text x="732" y="1537" class="topic e">Collocation in space and time</text>
 <text x="114" y="1574" class="v">mean minus ground sample, matched in</text>
 <rect x="69" y="1614" width="150" height="48" rx="24.0" fill="#f8e8c8" stroke="#8a5c12" stroke-width="3"/>
 <path d="M97 1653.0C89 1642.0 86 1638.0 86 1633.0A11 11 0 0 1 108 1633.0C108 1638.0 105 1642.0 97 1653.0Z" fill="#8a5c12"/><circle cx="97.0" cy="1633.0" r="4" fill="#f8e8c8" stroke="none" stroke-width="0"/>

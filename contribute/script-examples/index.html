@@ -39,7 +39,15 @@ The source remains downloadable and executable with Python.</p>
 or copy <code dir="auto">docs/contribute/templates/theory-section.md</code> into <code dir="auto">docs/theory/&#x3C;topic>/</code>.
 Use the <a href="/contribute/theory-style/">scientific style and notation registry</a>.
 Follow the <a href="/contribute/Feature_Workflow/Details/Add_Theory/">writing guide</a>
-and compare your page with <a href="/theory/properties/size-distributions/">§3.1</a>.</p>
+and compare your page with <a href="/theory/properties/size-distributions/">§I.3.1</a>.</p>
+<p>Keep the permanent key in the Markdown heading and in every <code dir="auto">theory-*</code>
+anchor. For example, the Köhler article uses key <code dir="auto">6.1</code>. The website and
+books display <code dir="auto">II.1.1</code> from the January column of <code dir="auto">website/handbook/sections.csv</code>.
+The same prefix applies to subsections, equations and figures. Link to
+the permanent target, for example <code dir="auto">[Section 6.1](../clouds/kohler-activation.md)</code>
+from a sibling subject directory. Keep external locators inside source
+entries or citation titles. Use descriptive labels in diagrams and code
+comments so they survive a change in reading order.</p>
 <p>Keep <code dir="auto">theorySection: true</code> in the YAML header. Preparation preserves this flag
 for Starlight. In <code dir="auto">website/src/components/</code>, <code dir="auto">TheorySection.astro</code> handles
 derivation links, printing and citation previews. <code dir="auto">TheoryShowcase.astro</code>
