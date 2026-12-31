@@ -51,6 +51,10 @@ class WarpStatisticalParticleTransport:
         self._diameter: wp.array = wp.array(
             source._diameter, device=self.device
         )
+        self._endpoint_minima: wp.array = wp.array(
+            source._min_unit_counts, device=self.device
+        )
+        self._exact_minima = False
         self._inventory: wp.array = wp.array(
             np.column_stack(
                 (
@@ -178,6 +182,29 @@ class WarpStatisticalParticleTransport:
         if not fraction or not self._length:
             return
         receiver = 1 - donor
+        error, changed, _ = self._stage_exchange(donor, fraction)
+        if error == 3 and not self._exact_minima:
+            # Resolve coincident ranks once, keeping both ledgers on device.
+            self._endpoint_minima.assign(self._source._exact_endpoint_minima())
+            self._exact_minima = True
+            error, changed, _ = self._stage_exchange(donor, fraction)
+        if error in (1, 3):
+            raise OverflowError(
+                "transfer exceeds float64 multiplicity resolution"
+            )
+        if error == 2:
+            raise OverflowError("receiving statistical row capacity exhausted")
+        self._source._mapped[receiver] |= bool(changed)
+        self._source._relabeled[receiver] |= bool(changed)
+        self._weights, self._staged_weights = (
+            self._staged_weights,
+            self._weights,
+        )
+        self._starts, self._staged_starts = self._staged_starts, self._starts
+
+    def _stage_exchange(self, donor, fraction):
+        """Check the proposed weights and layout before committing either."""
+        receiver = 1 - donor
         wp.copy(self._staged_weights, self._weights)
         wp.copy(self._staged_starts, self._starts)
         self._status.zero_()
@@ -186,6 +213,8 @@ class WarpStatisticalParticleTransport:
             dim=self._length,
             inputs=[
                 self._weights,
+                self._inventory,
+                self._endpoint_minima,
                 self._staged_weights,
                 self._staged_starts,
                 donor,
@@ -220,20 +249,7 @@ class WarpStatisticalParticleTransport:
             True,
             self._status,
         )
-        error, changed, _ = self._status.numpy()
-        if error == 1:
-            raise OverflowError(
-                "transfer exceeds float64 multiplicity resolution"
-            )
-        if error == 2:
-            raise OverflowError("receiving statistical row capacity exhausted")
-        self._source._mapped[receiver] |= bool(changed)
-        self._source._relabeled[receiver] |= bool(changed)
-        self._weights, self._staged_weights = (
-            self._staged_weights,
-            self._weights,
-        )
-        self._starts, self._staged_starts = self._staged_starts, self._starts
+        return self._status.numpy()
 
     def regroup(self, parcel, *, threshold=40.0, target=None):
         """Check the allocation and move feasible boundaries on device.

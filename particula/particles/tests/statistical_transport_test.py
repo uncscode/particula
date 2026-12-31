@@ -257,6 +257,84 @@ def test_regroup_threshold_and_cloud_initialization(backend):
         session.exchange(0, 0.5)
 
 
+def _tiny_fit(scale, *, uniform=False):
+    """Set the smallest single-rank flank count in units of float64 tiny."""
+    mass = np.linspace(0.9e-18, 1.1e-18, 144)
+    salt = np.random.default_rng(123).permutation(np.linspace(0.01, 0.49, 144))
+    if uniform:
+        salt.fill(0)
+    fit = _fit_parcel(
+        ("soot", "salt"),
+        (7, 2),
+        np.column_stack((mass * (1 - salt), mass * salt, np.zeros(144))),
+        np.zeros(144),
+        2,
+        3,
+        0,
+    )
+    packet = fit.boxes[0].packet
+    mode = packet["mode"].astype(float)
+    # Each nondegenerate flank assigns 1/3 of its count to the outer end.
+    minimum = np.min(packet["count"] * np.minimum(mode, 1 - mode) / 3)
+    fit.boxes[0].weight[:] = scale * np.finfo(float).tiny / minimum
+    fit.validate_representation()
+    return fit
+
+
+def test_transport_rejects_unrepresentable_initial_ranks():
+    """The compact fit is valid but splitting it into nine ranks underflows."""
+    fit = _tiny_fit(1.5)
+    with pytest.raises(ValueError, match="endpoint"):
+        StatisticalParticleTransport.from_populations(fit)
+
+
+def test_restore_rejects_underflowing_rank_counts(tmp_path):
+    """An older ledger may conserve subgroup counts but lose endpoints."""
+    fit = _tiny_fit(19)
+    session = StatisticalParticleTransport.from_populations(fit, fit.copy())
+    session.exchange(0, 0.5)
+    # Recreate a second half transfer accepted before the endpoint check.
+    session._weights[0] *= 0.5
+    session._weights[1] += session._weights[0]
+    path = tmp_path / "transport.npz"
+    save_statistical_transport(path, session)
+    with pytest.raises(ValueError, match="ledger"):
+        load_statistical_transport(path)
+
+
+@pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
+def test_exchange_checks_rank_counts_before_commit(backend):
+    """Protect both sides of a transfer without rejecting coincident ranks."""
+    for scale, uniform in [(12, False), (19, False), (6, True)]:
+        fit = _tiny_fit(scale, uniform=uniform)
+        source = StatisticalParticleTransport.from_populations(fit, fit.copy())
+        session = _on_backend(source, backend)
+        weights, starts = source._weights.copy(), source._starts.copy()
+        # A 50% split of 12/9 leaves 2/3 of the minimum normal count.
+        # A smaller transfer can underflow just the receiver, a larger one
+        # just the donor. Coincident ranks admit a split even at scale 6.
+        rejected = [0.5] if scale == 12 else [0.125, 0.875]
+        for fraction in rejected:
+            with pytest.raises(OverflowError, match="multiplicity resolution"):
+                session.exchange(0, fraction)
+            after = _read_session(session)
+            np.testing.assert_array_equal(after._weights, weights)
+            np.testing.assert_array_equal(after._starts, starts)
+            assert after._mapped == after._relabeled == [False, False]
+        if scale != 12:
+            session.exchange(0, 0.5)
+        after = _read_session(session)
+        for parcel in (0, 1):
+            detached = after.to_statistical_particles(parcel)
+            detached.validate_representation()
+            np.testing.assert_allclose(
+                detached.population.sum(),
+                after.get_inventory(parcel)["number"],
+                rtol=2e-14,
+                atol=0,
+            )
+
+
 def test_archive_restores_layout_and_allocation(tmp_path):
     """Checkpoint a mixed pair, then compare subsequent transfer and regroup."""
     session = StatisticalParticleTransport.from_populations(*_make_plumes())

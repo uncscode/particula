@@ -449,8 +449,17 @@ order and all distinct fitted compositions within each subgroup. Match
 material inputs such as CCN hygroscopicities to that order. To check the
 transfer, compare `species_by_fraction` from `get_distributions` on parcel 1
 of the session and box 0 of the detached population using the same cutoffs.
-Total species masses alone cannot reveal a change in how salt, for example,
-is distributed across particles.
+Total species masses alone cannot reveal how salt is distributed across
+particles. If many particles have exactly the cutoff composition, also
+compare just below and above it. Rounding when converting fitted fractions
+to endpoint masses can move a large jump across an inclusive cutoff.
+
+Transport requires each positive endpoint count to remain at least the
+smallest normal float64 value, about 2.23 × 10⁻³⁰⁸. A compact fit can meet
+this limit for a subgroup but fall below it when split among ranks and
+flanks. In that case `from_populations` raises `ValueError`. If a transfer
+would cross the limit in either parcel, `exchange` raises `OverflowError`
+and leaves both parcels unchanged.
 
 When new subgroups arrive, the receiver packs them by charge, wet size class,
 dominant dry material and dry representative diameter. Two wet size boundaries

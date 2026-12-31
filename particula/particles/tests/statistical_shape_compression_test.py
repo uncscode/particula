@@ -4,6 +4,9 @@ import numpy as np
 import pytest
 from particula import Aerosol
 from particula.dynamics import CondensationIsothermal, MassCondensation
+from particula.dynamics.coagulation.statistical_coagulation import (
+    StatisticalCoagulationLayout,
+)
 from particula.dynamics.condensation.species_mapping import (
     CondensationSpeciesMap,
 )
@@ -11,13 +14,20 @@ from particula.dynamics.condensation.statistical_condensation import (
     StatisticalCondensationLayout,
 )
 from particula.dynamics.multivapor_parcel import ParcelVapor
-from particula.dynamics.statistical_parcel import StatisticalParcelHandoff
+from particula.dynamics.statistical_parcel import (
+    StatisticalParcelHandoff,
+    _bind_parcel_layout,
+)
 from particula.gas import (
     ConstantVaporPressureStrategy,
     EnvironmentData,
     GasData,
 )
-from particula.particles import ParticleData, StatisticalParticleData
+from particula.particles import (
+    ParticleData,
+    StatisticalParticleData,
+    StatisticalParticleTransport,
+)
 from particula.particles._statistical.condensation_shape import (
     _get_condensation_shape,
     _refine_flanks,
@@ -229,6 +239,35 @@ def test_condensation_cdf_and_mass_closure_with_coarsened_nodes():
         )
     )
     assert diam_err < 0.02
+
+
+def test_detached_ranks_count_toward_pair_and_parcel_budgets():
+    """The same row budget can require many more cohorts after detachment."""
+    _, fit = _make_multispecies_plume()
+    session = StatisticalParticleTransport.from_populations(fit)
+    detached = session.to_statistical_particles(0)
+    StatisticalCoagulationLayout.from_particles(fit)
+    with pytest.raises(OverflowError, match="pair budget"):
+        StatisticalCoagulationLayout.from_particles(detached)
+
+    vapors = (
+        ParcelVapor("organic", 0, 0.15, 0.73, 298.15, 8.7e5, 7e-6),
+        ParcelVapor("water", 3, 0.01801528, 3169.0, 298.15, 2.5e6, 2.11e-5),
+    )
+    compact, _ = _bind_parcel_layout(fit, vapors, 3, 1, "auto")
+    selected, nodes = _bind_parcel_layout(detached, vapors, 3, 1, "auto")
+    _, full = _bind_parcel_layout(detached, vapors, 3, 1, "flank")
+    assert compact.quadrature == "flank"
+    assert selected.quadrature == "subgroup"
+    assert nodes.n_particles == len(fit.boxes[0].packet["count"])
+    assert full.n_particles > nodes.n_particles
+    for population in (nodes, full):
+        np.testing.assert_allclose(
+            population.population.sum(),
+            fit.population.sum(),
+            rtol=1e-13,
+            atol=0,
+        )
 
 
 def test_rising_parcel_auto_quadrature_stays_below_dense_ros3_cap():

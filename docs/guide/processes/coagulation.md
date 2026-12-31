@@ -244,6 +244,10 @@ triangle. The accepted-event limit applies per box and substep in both modes. Sh
 events; the instantaneous pair count depends on the population and flank
 resolution. With $C$ live cohorts the bound is $C(C+1)/2$. The default admits
 at most 1,447 cohorts, which can be fewer than the flanks in a 512-row fit.
+Detaching a parcel retains distinct fitted chemistry ranks, each with its
+own flanks. Check the pair budget again after detachment. Even when the row
+count stays fixed, a compact fit that passed the check can yield a detached
+population that raises `OverflowError` before the first collision.
 Increasing the limit raises the cost of each event. The native CPU reference
 builds a dense live-cohort kernel, while Warp evaluates the pairs on demand.
 Each event consumes at most one physical collision, so a high-concentration

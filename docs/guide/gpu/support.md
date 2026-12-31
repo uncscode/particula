@@ -184,11 +184,13 @@ species map and sidecars to its `nodes`, then call `step(gas, temperature, press
 the statistical binding. It calls the native four-stage solver with full
 per-node rate evaluation and retains the fixed-capacity resident statistical
 carrier on `.resident`. Call `to_cpu()` to recover statistical particles.
-By default, fitted subgroups use rank-coarsened subgroup-level quadrature
-(preserving conditional chemistry slopes along both mass-triangle flanks) so
-512-row populations remain compact on both CPU and CUDA. Time complete
-synchronized steps and measure snapshot cost separately when comparing against
-resolved storage.
+When standalone condensation decodes a compact fit, it uses rank-coarsened
+subgroup-level quadrature by default. A [detached transport parcel](../data-model/construction.md#regroup-a-fitted-parcel-or-exchange-particles-between-parcels)
+already stores flanks for its distinct chemistry ranks. Both CPU and CUDA
+reuse those flanks. Count the resulting nodes when estimating memory and
+rate evaluations. Even two 512-row populations can require different amounts
+of storage. Time complete synchronized steps and measure snapshot cost
+separately when comparing against resolved storage.
 
 ## Statistical particle capability matrix
 
