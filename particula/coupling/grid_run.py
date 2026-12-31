@@ -17,7 +17,7 @@ from particula.coupling.flow_replay import (
     save_archive,
     validated_interval,
 )
-from particula.coupling.particle_dispersion import _particle_duration
+from particula.coupling.flows import _interval_duration
 from particula.dynamics.parcel_motion import Particle
 
 
@@ -338,7 +338,8 @@ class GridRun:
             "mass" if f.dry_air_mass is not None else "volume"
         ):
             raise ValueError("inlet measure differs from face forcing")
-        dt = _particle_duration(f) if self.releases else f.end - f.start
+        duration = _interval_duration(f.start, f.end)
+        dt = float(duration)
         outgoing = np.maximum(f.transfer, 0) + f.mixing
         incoming = np.maximum(-f.transfer, 0) + f.mixing
         measure = self.grid.volume if f.dry_air_mass is None else f.dry_air_mass
@@ -347,9 +348,8 @@ class GridRun:
             cfl = np.max(outgoing.sum(axis=1) / measure) if host is None else 0
         sub, k, jumps = self._step_schedule(f, dt, cfl)
         host_data = self._validate_host(f, host) if host is not None else None
-        field_dt = f.end - f.start if self.uptake else dt
         self._faulted = True
-        args = (host_data, outgoing, incoming, f.dry_air_mass, sub, field_dt)
+        args = (host_data, outgoing, incoming, f.dry_air_mass, sub, duration)
         if self.layout.bins:
             self._stage_binned_fields(*args)
         else:
@@ -358,9 +358,14 @@ class GridRun:
         # their writes until the entire field update has passed validation.
         if self.releases:
             speed = self._device_array(f.speed)
+            step_dt = dt / sub
             for i in range(sub):
-                start = float(f.start + np.float64(i * dt / sub))
-                self._advance_particles(i, start, dt / sub, speed, k, jumps)
+                offset = i * dt / sub
+                # Keep the usual rounding unless the product overflowed.
+                if offset == np.inf:
+                    offset = i * step_dt
+                start = float(f.start + np.float64(offset))
+                self._advance_particles(i, start, step_dt, speed, k, jumps)
         if self.gpu:
             wp.synchronize_device(self.device)
         self._faulted = False
@@ -483,7 +488,11 @@ class GridRun:
     def _step_schedule(self, f, dt, cfl):
         """Bound the outgoing fraction and stochastic first-contact step."""
         if self.releases:
-            if not 0 < dt < np.inf:
+            if not (
+                0 < dt < np.inf
+                and np.isfinite(float(f.start))
+                and np.isfinite(float(f.end))
+            ):
                 raise ValueError("invalid float64 particle interval")
             rate = np.max(np.abs(f.speed), axis=0)
             rate[2] += self.max_slip / min(

@@ -767,6 +767,37 @@ def test_provider_reuses_buffer_and_host_error():
     np.testing.assert_array_equal(run.snapshot()["state"], a)
 
 
+@pytest.mark.parametrize("owner", ["particula", "host"])
+def test_narrow_clock_uptake_and_flight(device, owner):
+    """Use the accepted half-life while preserving the host's field inputs."""
+    grid = FlowGrid((1, 1, 1), ((0, 2), (0, 1), (0, 1)))
+    start, end = np.float16(2.0**-12), np.float16(1)
+    dt = 1 - 2.0**-12
+    frame = WIND.interval(grid, start, end, None)
+    initial = np.array([[8e-6, 6, 0, 6e-17]])
+    grain = Particle("p", "0", (0.5, 0.5, 0.5), 1e-6, 1000, 4, (1e-15,), -2)
+    run = GridRun(
+        GridReplay(grid, [frame], "narrow clock"),
+        InventoryLayout(("gas",), ("fine",), ("product", "seed")),
+        initial,
+        releases=[Release(grain, 0)],
+        uptake=Uptake("gas", "fine", "product", np.log(2) / dt),
+        owner=owner,
+        device=device,
+    )
+    host = None
+    if owner == "host":
+        zero = np.zeros_like(initial)
+        host = HostTransport(start, end, initial, zero, zero)
+    assert run.advance(host) == end
+    state = run.snapshot()
+    np.testing.assert_array_equal(state["world"], [[0.5 + dt, 0.5, 0.5]])
+    np.testing.assert_allclose(
+        state["state"], [[4e-6, 6, 4e-6, 6e-17]], rtol=4e-15, atol=0
+    )
+    np.testing.assert_array_equal(initial, [[8e-6, 6, 0, 6e-17]])
+
+
 def test_substep_contact_time_at_nonzero_start(device):
     """The second step starts halfway between consecutive float16 times."""
     dt = 2.0**-10
@@ -785,6 +816,46 @@ def test_substep_contact_time_at_nonzero_start(device):
     np.testing.assert_array_equal(state["status"], [3])
     np.testing.assert_array_equal(state["event_time"], [1 + 0.75 * dt])
     np.testing.assert_array_equal(run.budget()["escaped"], [4, -8, 4e-15])
+
+
+def test_large_finite_third_substep_contact(device):
+    """The last launch offsets by two thirds of a finite 1e308 s interval."""
+    grid = FlowGrid((1, 1, 1), ((0, 1e8), (0, 1), (0, 1)), OPEN)
+    wind = UniformFlow((9e-301, 0, 0), 290, 1e5, 0.005)
+    frame = wind.interval(grid, 0.0, 1e308, None)
+    frame.transfer[0, 1] = 2 * grid.volume[0]  # Three transport substeps.
+    grain = Particle("p", "0", (2e7, 0.5, 0.5), 1e-6, 1000, 4, (1e-15,), -2)
+    run = GridRun(
+        GridReplay(grid, [frame], "large interval"),
+        GAS,
+        np.zeros((1, 1)),
+        releases=[Release(grain, 0)],
+        device=device,
+    )
+    run.advance()
+    state = run.snapshot()
+    np.testing.assert_array_equal(state["status"], [3])
+    np.testing.assert_allclose(state["event_time"], [8e7 / 9e-301], rtol=1e-15)
+
+
+def test_particle_endpoint_beyond_float64(device):
+    """Reject an infinite device clock even when the duration fits."""
+    from particula.coupling.flow_replay import LiveGrid
+
+    if np.finfo(np.longdouble).max == np.finfo(float).max:
+        pytest.skip("longdouble has no extra range on this platform")
+    grid = FlowGrid((1, 1, 1), ((0, 1),) * 3)
+    live = LiveGrid(grid, 1e308, "large endpoint")
+    wind = UniformFlow((0, 0, 0), 290, 1e5, 0.005)
+    frame = wind.interval(grid, 1e308, np.longdouble("2e308"), None)
+    grain = Particle("p", "0", (0.5, 0.5, 0.5), 1e-6, 1000, 4, (1e-15,), -2)
+    run = GridRun(
+        live, GAS, np.zeros((1, 1)), releases=[Release(grain, 0)], device=device
+    )
+    with pytest.raises(ValueError, match="float64 particle interval"):
+        run.advance_interval(frame)
+    assert run.index == 0 and not live.frames
+    assert run.advance_interval(replace(frame, end=1.5e308)) == 1.5e308
 
 
 def test_unrepresentable_particle_step_is_retryable(device):

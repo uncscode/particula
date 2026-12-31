@@ -925,16 +925,24 @@ the step schedule can affect borderline arrivals through rounding. A
 position can round to the outlet even when the computed arrival falls
 after the substep. Use the recorded fate to check for escape.
 
-For resolved releases, `GridRun` subtracts the accepted endpoints at
-float64 precision or higher before converting elapsed seconds to float64.
-Motion and mixing use that same duration. At large absolute times, the
-float64 event time can round to the start or end of a short interval.
-If the substep duration rounds to zero, the run rejects the interval before
-changing fields or particles. A live driver can retry from the same
-accepted boundary.
+Spatial flows and `GridRun` subtract the accepted endpoints at float64
+precision or higher. This keeps integrated face transfers, uptake and
+particle motion consistent even when a host supplies low-precision times.
+Particle motion and mixing use the resulting duration in float64 seconds.
+If an endpoint or duration exceeds the float64 range or a particle substep
+rounds to zero, the run rejects the particle interval before changing fields
+or particles. A live driver can retry from the same boundary.
+
 For the next interval, use the time returned by `advance_interval()`.
 It preserves the original accepted endpoint, including any extra precision
 used by the host.
+
+Use a local time origin when possible. At large absolute times, rounding
+substep starts and event times to float64 can place an event past the
+accepted endpoint, causing checkpoint restore to fail. Replay archives and
+their identities also use float64 timestamps. Closely spaced endpoints
+from a wider clock can coincide on load or change a particle's fate on
+replay even when the forcing identity matches.
 
 `forcing.save(path)` writes versioned gridded forcing for
 `FlowFactory().get_strategy("grid_replay", {"path": path})`. It retains

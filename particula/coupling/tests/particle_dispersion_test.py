@@ -122,6 +122,53 @@ def test_substep_below_float16_range(device):
 
 
 @pytest.mark.parametrize("variable", [False, True])
+def test_narrow_clock_face_transfers_and_walk(tmp_path, device, variable):
+    """Preserve integrated transfers and distinguish a genuine face K change."""
+    grid = FlowGrid((2, 1, 1), ((0, 2), (0, 1), (0, 1)))
+    wind = UniformFlow((1, 0, 0), 290, 1e5, 0.005)
+    dt = 1 - 2.0**-12
+    face_k = 0.0625 if variable else 0.125
+
+    class FaceMixing:
+        def coefficient(self, flow, grid, ref, axis):
+            if axis == 0:
+                return np.where(ref[:, 0] == 1, face_k, 0.125)
+            return np.zeros(len(ref))
+
+    mixing = FaceMixing() if variable else DirectionalMixing((0.125, 0, 0))
+    walk = ParticleDispersion(12, 0.1)
+    releases = _at_center(grid, 32)
+    positions = []
+    for dtype in (np.float16, np.float64):
+        frame = wind.interval(
+            grid, dtype(2.0**-12), dtype(1), mixing, device=device
+        )
+        replay = GridReplay(grid, [frame], "narrow clock")
+        path = tmp_path / "forcing.npz"
+        replay.save(path)
+        for forcing in (replay, GridReplay.load(path)):
+            stored = forcing.frames[0]
+            np.testing.assert_array_equal(
+                stored.transfer[:, :2], [[0, dt], [-dt, 0]]
+            )
+            np.testing.assert_array_equal(
+                stored.mixing[:, :2], [[0, dt * face_k], [dt * face_k, 0]]
+            )
+            k, jumps = walk.coefficients(grid, stored)
+            if variable:
+                np.testing.assert_array_equal(k, 0)
+                np.testing.assert_array_equal(jumps, stored.mixing)
+            else:
+                np.testing.assert_array_equal(k, [0.125, 0, 0])
+                assert jumps is None
+            run = _runner(forcing, releases, walk, device)
+            run.advance()
+            positions.append(run.snapshot()["world"])
+    for actual in positions[1:]:
+        np.testing.assert_array_equal(actual, positions[0])
+
+
+@pytest.mark.parametrize("variable", [False, True])
 def test_dispersion_duration_independent_of_time_origin(device, variable):
     """A clock offset cannot change the walk law or exterior jump fractions."""
     from particula.coupling.flow_replay import LiveGrid

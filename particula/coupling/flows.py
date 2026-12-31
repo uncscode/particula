@@ -13,6 +13,19 @@ from particula.flow.fields import SoundingAir, UniformAir, _points, _profile
 from particula.flow.sounding import Sounding as Sounding
 
 
+def _interval_duration(start, end):
+    """Subtract accepted times at their precision or higher, in seconds."""
+    if isinstance(start, (int, np.integer)) and isinstance(
+        end, (int, np.integer)
+    ):
+        return np.float64(int(end) - int(start))
+    # Rounding a large absolute time first can erase or lengthen a short
+    # flight. Use at least float64 for subtraction and retain wider clocks.
+    dtype = np.result_type(start, end, np.float64)
+    with np.errstate(over="ignore"):
+        return np.subtract(end, start, dtype=dtype)
+
+
 @dataclass(frozen=True)
 class GridInterval:
     """Accepted forcing for one interval, with outward-positive transfers.
@@ -98,7 +111,7 @@ class SpatialFlow(FlowStrategy, ABC):
         """Integrate steady face volume flux and mixing across one interval."""
         if not np.isfinite([start, end]).all() or not end > start:
             raise ValueError("require increasing finite seconds")
-        dt = end - start
+        dt = _interval_duration(start, end)
         if mixing is None:
             mixing = DirectionalMixing()
         mid = start + dt / 2

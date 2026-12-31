@@ -8,32 +8,16 @@ from typing import ClassVar
 import numpy as np
 
 from particula._citation_guard import native_real, seen_marks
-
-
-def _particle_duration(frame):
-    """Subtract accepted times at their precision or higher, in seconds."""
-    start, end = frame.start, frame.end
-    if isinstance(start, (int, np.integer)) and isinstance(
-        end, (int, np.integer)
-    ):
-        return float(int(end) - int(start))
-    # Rounding a large absolute time first can erase or lengthen a short
-    # flight. Promote narrow inputs, then round only the duration for Warp.
-    dtype = np.result_type(start, end, np.float64)
-    with np.errstate(over="ignore"):
-        return float(np.subtract(end, start, dtype=dtype))
+from particula.coupling.flows import _interval_duration
 
 
 def _forward_interval(start, end):
-    """Check the duration in the supplied arithmetic without changing it."""
+    """Require a positive duration in the same precision as the walk."""
     if not all(native_real(t) and np.ndim(t) == 0 for t in (start, end)):
         return False
     try:
         with np.errstate(over="ignore", invalid="ignore", under="ignore"):
-            duration = end - start
-            # NumPy cannot check Python integers wider than uint64 directly.
-            if type(duration) is int:
-                duration = float(duration)
+            duration = float(_interval_duration(start, end))
             return end > start and np.isfinite(duration) and duration > 0
     except (TypeError, OverflowError, ValueError):
         return False
@@ -140,7 +124,7 @@ class ParticleDispersion:
             return _coefficients(self, frame, k[0])
         if self._uniform_cartesian(grid, frame, k, active):
             return _coefficients(self, frame, k[0])
-        dt = _particle_duration(frame)
+        dt = float(_interval_duration(frame.start, frame.end))
         exchange = frame.mixing.copy()
         for side, mode in enumerate(grid.boundaries):
             axis = side // 2
@@ -163,7 +147,7 @@ class ParticleDispersion:
         """Check both cell samples and face conductances against constant K."""
         if grid.bed or not np.all(k == k[0]):
             return False
-        dt = _particle_duration(frame)
+        dt = float(_interval_duration(frame.start, frame.end))
         for axis in np.flatnonzero(active):
             side = 2 * axis + 1
             internal = grid.neighbors[:, side] >= 0
