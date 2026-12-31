@@ -665,8 +665,10 @@ With condensation, saturation is derived from current gas and temperature using
 the configured vapor-pressure law. A gated nucleation precursor needs finite,
 positive pure vapor pressure and a finite, nonnegative ratio at every refresh.
 If either check fails, the device stops dependent writes before the source
-can debit gas. Synchronize to surface the failure. A zero vapor pressure
-in a different gas column still gives a zero ratio.
+can debit gas. Synchronize to surface the failure. For gases outside the
+gate, zero pure vapor pressure gives a zero ratio. With positive pure vapor
+pressure, an empty gas column also gives zero, even when multiplying molar
+mass by pure vapor pressure would round to zero.
 
 With condensation, `update_environment` rejects a prescribed saturation
 ratio. Forcing updates change values in place and refresh thermodynamics
