@@ -284,15 +284,18 @@ def move_particles(  # noqa: C901 - single-device face traversal
             vel[a] += wp.sqrt(F(2.0) * diffusivity[a] / dt) * _normal_draw(
                 keys[p], interval, step, a
             )
-    point = Position3(pos[p, 0], pos[p, 1], pos[p, 2])
-    # Frozen cell velocity for a bounded substep. Traverse every crossed
-    # face in reference coordinates; the physical bottom is the mapped bed.
-    remaining = dt
-    while remaining > F(0.0):
+    # Velocity is frozen in reference coordinates. Measure each crossing
+    # from the start of that axis's straight segment. A transverse crossing
+    # must not round the distance or time left to an outlet.
+    origin = Position3(pos[p, 0], pos[p, 1], pos[p, 2])
+    origin_time = Position3()
+    elapsed = F(0.0)
+    while elapsed < dt:
         axis = int(-1)
         sign = int(0)
-        travel = remaining
-        terminal = bool(False)
+        arrival = dt
+        face = F(0.0)
+        mode = int(-1)  # Internal face.
         for a in range(3):
             v = vel[a]
             if v != F(0.0):
@@ -301,54 +304,47 @@ def move_particles(  # noqa: C901 - single-device face traversal
                 if v < F(0.0):
                     edge = idx[a]
                     direction = -1
-                lag = wp.max(
-                    F(0.0),
-                    (lo[a] + F(edge) * width[a] - point[a]) / v,
+                boundary = lo[a] + F(edge) * width[a]
+                hit = wp.max(
+                    elapsed, origin_time[a] + (boundary - origin[a]) / v
                 )
-                if lag <= travel:
-                    # No next iteration can recover an outlet at the
-                    # endpoint. Keep the existing order among absorbing
-                    # faces and always take a strictly earlier crossing.
-                    absorbs = bool(False)
-                    if lag == remaining and (edge == 0 or edge == shape[a]):
-                        side = 2 * a + int(direction > 0)
-                        absorbs = bc[side] >= 2
-                    if lag < travel or not terminal or absorbs:
-                        travel = lag
+                if hit <= arrival:
+                    candidate = int(-1)
+                    if edge == 0 or edge == shape[a]:
+                        candidate = bc[2 * a + int(direction > 0)]
+                    # Record absorption on the incident side of a tie,
+                    # keeping the existing order among absorbing faces.
+                    if hit < arrival or mode < 2 or candidate >= 2:
+                        arrival = hit
+                        face = boundary
                         sign = direction
                         axis = a
-                        terminal = absorbs
-        point += vel * travel
-        remaining -= travel
+                        mode = candidate
+        elapsed = arrival
         if axis < 0:
             break
-        edge_index = idx[axis]
-        if sign > 0:
-            edge_index += 1
-        point[axis] = lo[axis] + F(edge_index) * width[axis]
-        dest = idx[axis] + sign
-        if dest >= 0 and dest < shape[axis]:
-            idx[axis] = dest
-        else:
-            side = 2 * axis
-            if sign > 0:
-                side += 1
-            mode = bc[side]
-            if mode == 1:
-                idx[axis] = (dest + shape[axis]) % shape[axis]
-                point[axis] -= F(sign * shape[axis]) * width[axis]
-            elif mode == 0:
-                if diffusivity[axis] > F(0.0):
-                    vel[axis] = -vel[axis]
-                else:
-                    vel[axis] = F(0.0)
+        if mode < 0:
+            idx[axis] += sign
+            if elapsed < dt:
+                continue
+        # Only this component changes segment or ends exactly on a face.
+        origin[axis] = face
+        origin_time[axis] = elapsed
+        if mode == 1:
+            idx[axis] = (idx[axis] + sign + shape[axis]) % shape[axis]
+            origin[axis] -= F(sign * shape[axis]) * width[axis]
+        elif mode == 0:
+            if diffusivity[axis] > F(0.0):
+                vel[axis] = -vel[axis]
             else:
-                status[p] = mode
-                event_time[p] = start + (dt - remaining)
-                break
+                vel[axis] = F(0.0)
+        elif mode >= 2:
+            status[p] = mode
+            event_time[p] = start + elapsed
+            break
     cell[p] = (idx[0] * shape[1] + idx[1]) * shape[2] + idx[2]
     for a in range(3):
-        pos[p, a] = point[a]
+        pos[p, a] = origin[a] + vel[a] * (elapsed - origin_time[a])
 
 
 @wp.kernel
