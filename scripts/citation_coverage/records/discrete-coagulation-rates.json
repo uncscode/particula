@@ -85,20 +85,33 @@
         "type": {"status": "reviewed", "reason": "Avoid invoking custom type behavior."}
       }
     },
+    "_scaled_pair_rates": {
+      "decisions": [
+        {"branch": "range limits", "status": "no-independent-claim", "reason": "Round ambiguous extreme products once before the discrete loss sum or gain check. This numerical safeguard introduces no distinct physical method."}
+      ],
+      "calls": {
+        "int": {"status": "reviewed", "reason": "Recover exact binary significands and integer shifts for ambiguous products."},
+        "min": {"status": "reviewed", "reason": "Include downward scaling in the single rounding step."},
+        "np.abs": {"status": "reviewed", "reason": "Compare product magnitudes with rounding boundaries."},
+        "np.finfo": {"status": "reviewed", "reason": "Use float64 precision and exponent limits to locate those boundaries."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Select only ambiguous products within one batch for exact multiplication."},
+        "np.frexp": {"status": "reviewed", "reason": "Separate each factor into a fraction and a binary exponent."},
+        "np.ldexp": {"status": "reviewed", "reason": "Measure distance to the range limits and restore the final power of two."}
+      }
+    },
     "_weighted_pairs": {
       "decisions": [
         {"branch": "ordered pair arithmetic", "status": "no-independent-claim", "reason": "Reference loss and the discrete gain check use the same outer product. Separating binary exponents for extreme intermediate products changes no physical model or loss attribution."}
       ],
       "calls": {
+        "_scaled_pair_rates": {"status": "reviewed", "reason": "Compute weighted rates for extreme intermediate products only."},
         "np.abs": {"status": "reviewed", "reason": "Compare the magnitude of each unweighted product with the normal range."},
         "np.asarray": {"status": "reviewed", "reason": "Use float64 factors in the scaled calculation."},
         "np.broadcast_arrays": {"status": "reviewed", "reason": "Match the outer product and kernel shapes, including scalar weights."},
         "np.empty": {"status": "reviewed", "reason": "Allocate the ordered rates returned to the caller."},
         "np.errstate": {"status": "reviewed", "reason": "Detect an extreme unweighted product, then identify the affected pairs within each batch."},
         "np.finfo": {"status": "reviewed", "reason": "Identify the smallest normal float64 product."},
-        "np.frexp": {"status": "reviewed", "reason": "Separate each factor into a fraction and a binary exponent."},
         "np.isinf": {"status": "reviewed", "reason": "Locate overflowed concentration products for rescaling."},
-        "np.ldexp": {"status": "reviewed", "reason": "Restore the scale only after including the kernel."},
         "np.multiply": {"status": "reviewed", "reason": "Apply the kernel directly to ordinary products to avoid double rounding."},
         "np.outer": {"status": "reviewed", "reason": "Form ordered concentration pairs before applying the kernel."},
         "np.ravel": {"status": "reviewed", "reason": "Match the flattening used by the outer product."},
@@ -123,7 +136,7 @@
       "calls": {
         "_current": {"status": "reviewed", "reason": "Skip masked or foreign calls and read the current accepted uses."},
         "_gain_per_radius": {"status": "reviewed", "reason": "Integrate the pair density over represented parents before restoring the product bin width."},
-        "ValueError": {"status": "reviewed", "reason": "Reject too few nodes for the cubic fit before dividing by bin widths."},
+        "ValueError": {"status": "reviewed", "reason": "Reject too few nodes for the cubic fit or overflow when restoring bin widths."},
         "_check_discrete_number_balance": {"status": "reviewed", "reason": "Reject a net number source before observing gain."},
         "_native_gain": {"status": "reviewed", "reason": "Evaluate the original gain under suppression, including conversions and spline evaluation."},
         "_record_rate": {"status": "reviewed", "reason": "Check the returned per-bin rate before marking its implementation."},
@@ -131,6 +144,7 @@
         "native_real": {"status": "reviewed", "reason": "Restrict observations to ordinary real operands and results."},
         "np.asarray": {"status": "reviewed", "reason": "Use the existing array conversion and dtype conventions."},
         "np.diff": {"status": "reviewed", "reason": "Split each radius interval in metres equally between its two nodes. The endpoints receive one half-interval each."},
+        "np.errstate": {"status": "reviewed", "reason": "Detect overflow when converting finite birth densities to per-bin rates."},
         "seen_marks": {"status": "reviewed", "reason": "Bypass collection work when inactive."},
         "suppress": {"status": "reviewed", "reason": "Keep callbacks and failed calculations isolated."}
       }

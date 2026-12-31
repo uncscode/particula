@@ -1,5 +1,7 @@
 """Discrete Brownian coagulation after growth toward an empty bin."""
 
+from fractions import Fraction
+
 import numpy as np
 import pytest
 from particula import Aerosol, citations
@@ -263,10 +265,9 @@ def test_nonfinite_parent_loss_cannot_admit_a_finite_gain():
     assert not run.cite().snapshots()
 
 
-@pytest.mark.parametrize("loss_scale", [1.5, 1.9])
-def test_finite_bins_with_overflowing_totals(loss_scale):
-    """Reject overflow in births alone or in both sides of the balance."""
-    box, growth, dt = _box(64, 0.95, 0.25)
+def _scaled_gap(fraction, loss_scale):
+    """Keep the density spline finite near the integrated rate limit."""
+    box, growth, dt = _box(64, fraction, 0.25)
     growth.execute(box, time_step=dt)
     particle = box.particles
     number = particle.population[0] / 0.25
@@ -276,10 +277,30 @@ def test_finite_bins_with_overflowing_totals(loss_scale):
     # Stretch the radius coordinate so the spline inputs remain finite.
     radius = particle.radii[0] * 1e10
     kernel *= (loss_scale / (number @ kernel @ number)) * 1e308
-    loss = (kernel * np.outer(number, number)).sum(axis=0)
     widths = np.diff(
         np.r_[radius[0], (radius[:-1] + radius[1:]) / 2, radius[-1]]
     )
+    return radius, number, kernel, widths
+
+
+def test_overflow_restoring_discrete_bin_width():
+    """Reject overflow of an individual birth before marking gain."""
+    radius, number, kernel, widths = _scaled_gap(0.995, 0.1)
+    density = get_coagulation_gain_rate_continuous(
+        radius, number / widths, kernel
+    )
+    assert np.all(np.isfinite(density))
+    assert (density / 1e308 * widths).max() > np.finfo(float).max / 1e308
+    with citations.collect() as run, pytest.raises(ValueError, match="finite"):
+        get_coagulation_gain_rate_discrete(radius, number, kernel)
+    assert not run.cite().snapshots()
+
+
+@pytest.mark.parametrize("loss_scale", [1.5, 1.9])
+def test_finite_bins_with_overflowing_totals(loss_scale):
+    """Reject overflow in births alone or in both sides of the balance."""
+    radius, number, kernel, widths = _scaled_gap(0.95, loss_scale)
+    loss = (kernel * np.outer(number, number)).sum(axis=0)
     births = (
         get_coagulation_gain_rate_continuous(radius, number / widths, kernel)
         * widths
@@ -382,3 +403,55 @@ def test_extreme_pair_preserves_rounding_of_unrelated_loss(
         )
         np.testing.assert_array_equal(loss[:2], [tiny, tiny])
         np.testing.assert_allclose(loss[2], expected, rtol=1e-14, atol=0)
+
+
+def test_subnormal_pair_with_an_inactive_neighbor():
+    """An unrelated underflow must preserve the same two removals and birth."""
+    t = np.ldexp(1.0, -537)
+    radius = np.geomspace(1e-10, 1e-8, 4)
+    kernel = np.zeros((4, 4))
+    kernel[0, 1] = kernel[1, 0] = np.nextafter(1 / 6, np.inf)
+    # The exact pair is three subnormal units times a weight just above
+    # 1/6. Rounding once gives one unit, not the tie at half a unit.
+    unit = np.finfo(float).smallest_subnormal
+    for neighbor in (0.0, 1e-162):
+        number = np.array([t, 3 * t, neighbor, 0.0])
+        gain = get_coagulation_gain_rate_discrete(radius, number, kernel)
+        loss = get_coagulation_loss_rate_discrete(
+            number, kernel, algorithm_mode="reference"
+        )
+        np.testing.assert_array_equal(gain, [0.0, unit, 0.0, 0.0])
+        np.testing.assert_array_equal(loss, [unit, unit, 0.0, 0.0])
+
+
+@pytest.mark.parametrize(
+    "density,weight,finite",
+    [
+        ("0x1.c621fbcd16d92p+520", "0x1.4565c434d7383p-18", True),
+        ("0x1.0520a8b493c04p+520", "0x1.ec1701926560ep-17", False),
+    ],
+)
+def test_pair_rounding_at_overflow_boundary(density, weight, finite):
+    """The exact product determines which side of overflow the pair is on."""
+    radius = np.linspace(1e50, 1.2e50, 4)
+    number = np.array([float.fromhex(density), 0.0, 0.0, 0.0])
+    kernel = np.zeros((4, 4))
+    kernel[0, 0] = float.fromhex(weight)
+    exact = Fraction(number[0]) ** 2 * Fraction(kernel[0, 0])
+    if finite:
+        assert float(exact) == np.finfo(float).max
+        gain = get_coagulation_gain_rate_discrete(radius, number, kernel)
+        np.testing.assert_array_equal(gain, np.zeros(4))
+        loss = get_coagulation_loss_rate_discrete(
+            number, kernel, algorithm_mode="reference"
+        )
+        np.testing.assert_array_equal(loss, [float(exact), 0.0, 0.0, 0.0])
+    else:
+        with pytest.raises(OverflowError):
+            float(exact)
+        with pytest.raises(ValueError, match="finite"):
+            get_coagulation_gain_rate_discrete(radius, number, kernel)
+        with np.errstate(over="raise"), pytest.raises(FloatingPointError):
+            get_coagulation_loss_rate_discrete(
+                number, kernel, algorithm_mode="reference"
+            )

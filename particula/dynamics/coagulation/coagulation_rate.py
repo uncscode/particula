@@ -149,15 +149,43 @@ def _weighted_pairs(left, right, kernel):
             )
             batch = rates[rows]
             np.multiply(product, weight, out=batch, where=~scale)
-            left_part, left_exp = np.frexp(x[scale])
-            right_part, right_exp = np.frexp(y[scale])
-            fraction, exponent = np.frexp(weight[scale])
-            batch[scale] = np.ldexp(
-                left_part * right_part * fraction,
-                left_exp + right_exp + exponent,
-            )
+            batch[scale] = _scaled_pair_rates(x[scale], y[scale], weight[scale])
         return rates
     return kernel * pairs
+
+
+def _scaled_pair_rates(left, right, weight):
+    """Round exceptional pair rates at the float64 range limits."""
+    x, x_exp = np.frexp(left)
+    y, y_exp = np.frexp(right)
+    k, k_exp = np.frexp(weight)
+    fraction = x * y * k
+    exponent = x_exp + y_exp + k_exp
+
+    # Three nonzero fractions give a magnitude in [1/8, 1). Only the
+    # following exponent windows can straddle a subnormal midpoint or
+    # overflow. Allow for rounding in both multiplications.
+    limits = np.finfo(np.float64)
+    error = 2 * limits.eps
+    unit_exp = limits.minexp - limits.nmant  # Smallest subnormal is 2^-1074.
+    low = (exponent >= unit_exp) & (exponent < limits.minexp + 3)
+    units = np.ldexp(np.abs(fraction[low]), exponent[low] - unit_exp)
+    low[low] = np.abs(units % 1 - 0.5) <= error * units
+    high = (exponent >= limits.maxexp) & (exponent <= limits.maxexp + 3)
+    ratio = np.ldexp(np.abs(fraction[high]), exponent[high] - limits.maxexp)
+    high[high] = np.abs(ratio - 1) <= error
+
+    # Each binary64 fraction is an integer times 2^-53. Multiply those
+    # integers exactly and round once, including any downward scaling in
+    # the division. Leave upward scaling to ldexp for NumPy overflow handling.
+    bits = limits.nmant + 1
+    scale = 1 << bits
+    for i in np.flatnonzero(low | high):
+        product = int(x[i] * scale) * int(y[i] * scale) * int(k[i] * scale)
+        shift = min(int(exponent[i]), 0)
+        fraction[i] = product / (1 << (3 * bits - shift))
+        exponent[i] -= shift
+    return np.ldexp(fraction, exponent)
 
 
 def get_coagulation_gain_rate_discrete(
@@ -234,7 +262,12 @@ def get_coagulation_gain_rate_discrete(
     widths = 0.5 * (spacing[:-1] + spacing[1:])
     concentration_pdf = concentration / widths
 
-    gain = _gain_per_radius(radius, concentration_pdf, kernel) * widths
+    gain_pdf = _gain_per_radius(radius, concentration_pdf, kernel)
+    try:
+        with np.errstate(over="raise"):
+            gain = gain_pdf * widths
+    except FloatingPointError as exc:
+        raise ValueError("Discrete number balance must be finite.") from exc
     _check_discrete_number_balance(gain, concentration, kernel)
     return gain
 
