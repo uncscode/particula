@@ -76,6 +76,8 @@ def test_cloud_priority_and_wet_diameter_classes():
     material. Identical dry members at full cloud blend share 96% of
     the priority equally. The remaining 0.8 × 0.05 follows liquid kg.
     Only the middle class has three members and earns the extra row.
+    In the second case a 5 pg dry particle exceeds 2 µm but enters
+    the cloud class only when it carries liquid water.
     """
     water = np.array([0, 2, 2.3, 6, 520000, 530000, 800000]) * 1e-15
     group, priority, rows = partition._get_class_allocations(
@@ -92,6 +94,16 @@ def test_cloud_priority_and_wet_diameter_classes():
     assert_allclose(
         priority, 0.96 / 7 + 0.04 * water / water.sum(), rtol=_RTOL, atol=0
     )
+
+    group, _, _ = partition._get_class_allocations(
+        np.array([[5], [2], [5]]) * 1e-15,
+        np.array([0, 0, 1]) * 1e-15,
+        np.zeros(3),
+        np.array([1000.0]),
+        blend=1,
+        row_budget=2,
+    )
+    assert group[0] == group[1] != group[2]
 
 
 def test_chemistry_split_removes_between_population_variance():
@@ -135,7 +147,7 @@ def test_charge_subgroups_keep_rows_and_order_by_dry_volume():
     """Keep equal charges local to a row and sort by volume within a charge.
 
     Particula contributors (2026), charge-pure storage and diameter order
-    https://github.com/uncscode/particula/blob/ba2e0550357128b04e75557995d7534b91d80fe9/particula/particles/_statistical/partition.py#L280-L338
+    https://github.com/uncscode/particula/blob/ba2e0550357128b04e75557995d7534b91d80fe9/particula/particles/_statistical/partition.py#L280-L342
 
     Synthetic A occupies twice the volume per kg of B. In row zero
     negative members 0 and 2 occupy 4 and 3 volume units, respectively,
@@ -278,6 +290,10 @@ def test_trace_species_keeps_a_share_without_filling_empty_slots():
     B's 2⁻²⁰ trace receives just the reserved share. Water splits
     equally, so the earlier wet slot gets the odd share. Row two has
     only B. Units are kg and the independent fraction is binary32.
+
+    In units of one mass unit divided by 2000 kg/m³, volumes 4+t,
+    2 and 1-t carry dry masses 2+t, 4 and 1-t respectively (t is the
+    trace). The parcel mean weights sphere diameters by these masses.
     """
     trace = 2.0**-20
     dry = np.array([[2, trace], [0, 2], [1, 0], [0, 1 - trace], [1, 0]]) * _KG
@@ -295,6 +311,10 @@ def test_trace_species_keeps_a_share_without_filling_empty_slots():
     assert_array_equal(packet["water"], np.array([2, 0]) * _KG)
     assert_array_equal(packet["dom"], [0, 1])
     assert_array_equal(packet["slope_dom"], [0, 0, 1, 1])
+    volumes = np.array([4 + trace, 2, 1 - trace]) * (_KG / 2000)
+    diameters = (6 * volumes / np.pi) ** (1 / 3)
+    mean = np.dot([2 + trace, 4, 1 - trace], diameters) / 7
+    assert_allclose(packet["parcel_d"], mean, rtol=_RTOL, atol=0)
     assert_allclose(packet["free"], [[0.2], [0]], rtol=6e-8, atol=0)
     assert_array_equal(
         packet["shares"],
@@ -362,7 +382,8 @@ def test_repair_conserves_each_species_in_affected_subgroups():
     Replace the negative draw by the subgroup mean (2,3,0). This
     splits A in ratio 2:5 and B in ratio 3:2. Replacing a massless
     member in the second pair leads to a 1:2 split for both present
-    species. Preserve the valid pair and every structural zero.
+    species. Preserve every structural zero and leave the valid pair
+    untouched even if its target A total differs by one rounding step.
     """
     dry = (
         np.array(
@@ -371,6 +392,7 @@ def test_repair_conserves_each_species_in_affected_subgroups():
         * _KG
     )
     target = np.array([[4, 6, 0], [0, 4, 8], [3, 2, 4]]) * _KG
+    target[2, 0] = np.nextafter(target[2, 0], np.inf)
     untouched = dry[4:].copy()
     repaired = composition._repair_member_masses(
         dry,
