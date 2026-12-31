@@ -227,6 +227,13 @@ the number of rows. Distinct daughter cohorts can still increase both storage
 and pair work. Inspect the number decrease alongside each species inventory,
 water and charge when choosing a timestep and work limits.
 
+If each cohort starts with a whole number of members and each transfer is
+integral, CPU coagulation preserves whole counts even when daughters share
+a row. You can then use binomial dilution or wall loss within the
+[per-flank sampling limits](wall-loss.md#wall-deposition-of-statistical-particles).
+An integer row total alone is insufficient because individual flanks can
+have fractional counts.
+
 After a CPU collision, each surviving member's charge and the daughter's
 charge must fit in a signed 64-bit integer measured in elementary charges.
 If either falls outside that range, the process raises `OverflowError`

@@ -4,10 +4,21 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
-from particula.dynamics import BrownianCoagulationStrategy, Coagulation
+from particula.dynamics import (
+    BrownianCoagulationStrategy,
+    Coagulation,
+    Dilution,
+    DilutionStrategy,
+    SphericalWallLossStrategy,
+    WallLoss,
+)
 from particula.dynamics.coagulation.statistical_coagulation import (
     StatisticalCoagulationLayout,
     _collide_cohorts_with_delta,
+)
+from particula.particles import (
+    StatisticalParticleData,
+    create_resolved_particle_data,
 )
 from particula.particles.statistical_archive import (
     load_statistical_particles,
@@ -179,16 +190,95 @@ def test_daughter_generations_close_all_material_and_charge_without_buffer():
     assert process.rate(aerosol)[0] == 0
 
 
-def test_overflow_preserves_daughter_subgroup_and_parent_flank():
+@pytest.mark.parametrize("loss", ["dilution", "wall"])
+@pytest.mark.parametrize(
+    "members, seed, capacity, events",
+    [
+        (35, 9, 16, 3),
+        (49, 7, 1, 2),
+        (64, 7, 1, 4),
+        (35.5, 9, 16, 3),
+        (np.nextafter(35.0, 36.0), 9, 16, 3),
+    ],
+)
+def test_brownian_cohorts_before_binomial_loss(
+    members, seed, capacity, events, loss
+):
+    """Keep discrete parents and dimers eligible, even in a shared row."""
+    resolved = create_resolved_particle_data(
+        masses=[[1e-18]],
+        density=[1000.0],
+        charge=[-1.0],
+        population=[members],
+        volume=1e-12,
+    )
+    data = StatisticalParticleData.from_resolved(
+        resolved,
+        species=("core",),
+        capacity=capacity,
+        buffer_capacity=0 if capacity == 1 else 16,
+    )
+    data.boxes[0].rng[0] = seed
+    aerosol = _build_test_aerosol(data)
+    aerosol.environment.temperature[:] = 298.15
+    aerosol.environment.pressure[:] = 101325.0
+    coag = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+    coag.execute(aerosol, time_step=2.5)
+
+    box = data.boxes[0]
+    mass, count, charge, _ = StatisticalCoagulationLayout.from_particles(
+        data
+    ).box_arrays(0)
+    np.testing.assert_array_equal(count, [members - 2 * events] + [1] * events)
+    np.testing.assert_array_equal(charge, [-1] + [-2] * events)
+    np.testing.assert_array_equal(mass[:, 0], -charge * 1e-18)
+    np.testing.assert_allclose(
+        data.species_mass_inventory, [[members * 1e-18]], rtol=1e-15, atol=0
+    )
+    np.testing.assert_array_equal(data.charge_inventory, [-members])
+    np.testing.assert_array_equal(box.rng, [seed, 2 * events + 1])
+    assert box.clock == 2.5
+    assert len(box.row_ids) == (1 if capacity == 1 else events + 1)
+
+    if loss == "dilution":
+        process = Dilution(
+            DilutionStrategy(0.1), statistical_survival="binomial"
+        )
+    else:
+        process = WallLoss(
+            SphericalWallLossStrategy(
+                chamber_radius=0.4,
+                wall_eddy_diffusivity=0.031,
+                distribution_type="particle_resolved",
+            ),
+            statistical_survival="binomial",
+        )
+    if members != int(members):
+        with pytest.raises(ValueError, match="requires integral cohort counts"):
+            process.execute(aerosol, time_step=2.5)
+        assert data.boxes[0] is box
+        assert box.clock == 2.5
+        np.testing.assert_array_equal(box.rng, [seed, 2 * events + 1])
+        return
+    process.execute(aerosol, time_step=2.5)
+    assert data.boxes[0].clock == 5.0
+    assert data.boxes[0].rng[1] == 2 * events + 1 + members - events
+    sink = process.last_statistical_sink
+    assert data.population.sum() + sink["number"][0] == members - events
+    assert data.charge_inventory[0] + sink["charge"][0] == -members
+
+
+@pytest.mark.parametrize("members", [6, 9])
+def test_overflow_preserves_daughter_subgroup_and_parent_flank(members):
     """A full single-row parcel retains both parent shape and daughter point."""
     fit = replace(_one_flank(), capacity=1, buffer_capacity=0)
-    fit.boxes[0].weight[:] = 6
+    fit.boxes[0].weight[:] = members
     layout = StatisticalCoagulationLayout.from_particles(fit)
     mass, _, charge, _ = layout.box_arrays(0)
     box = layout.restore_box(
         0,
         np.vstack((mass, 2 * mass)),
-        np.array([4.0, 1.0]),
+        np.array([members - 2.0, 1.0]),
         np.r_[charge, 2 * charge],
         np.array([0, -1]),
         elapsed=1.0,
@@ -200,7 +290,11 @@ def test_overflow_preserves_daughter_subgroup_and_parent_flank():
         box.packet["node_mass"][0], fit.boxes[0].packet["node_mass"][0]
     )
     np.testing.assert_array_equal(box.packet["charge"], [1, 2])
-    np.testing.assert_array_equal(result.population.sum(1), [5])
+    counts = StatisticalCoagulationLayout.from_particles(result).box_arrays(0)[
+        1
+    ]
+    np.testing.assert_array_equal(counts, [members - 2, 1])
+    np.testing.assert_array_equal(result.population.sum(1), [members - 1])
     np.testing.assert_allclose(_inventory(result), _inventory(fit), atol=0)
 
 
@@ -215,6 +309,9 @@ def test_archive_restarts_a_seeded_collision_sequence(tmp_path):
     restored = _build_test_aerosol(load_statistical_particles(path))
     for state in (aerosol, restored):
         process.execute(state, 0.3, sub_steps=3)
+        layout = StatisticalCoagulationLayout.from_particles(state.particles)
+        counts = layout.box_arrays(0)[1]
+        np.testing.assert_array_equal(counts, np.floor(counts))
     for actual, expected in zip(
         aerosol.particles.boxes, restored.particles.boxes, strict=True
     ):
