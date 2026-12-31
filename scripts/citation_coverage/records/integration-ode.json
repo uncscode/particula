@@ -30,9 +30,11 @@
       }
     },
     "_rk23_stages": {
-      "decisions": [{"status": "mapped", "branch": "rk23", "scope": "integration.rk23", "reason": "Bogacki-Shampine 3(2) update and signed embedded defect. Only acceptance in AdaptiveSolver.step selects it."}, {"branch": "other callers", "status": "outside-scope", "reason": "Parcel exchange can call this arithmetic without selecting a complete solver step."}],
+      "decisions": [{"status": "mapped", "branch": "rk23", "scope": "integration.rk23", "reason": "Bogacki-Shampine 3(2) update and signed embedded defect. Only acceptance in AdaptiveSolver.step selects it."}, {"branch": "guard_midpoint", "status": "outside-scope", "reason": "Particula's chemistry controller adds a scaled midpoint comparison beyond the published embedded pair."}, {"branch": "other callers", "status": "outside-scope", "reason": "Parcel exchange can call this arithmetic without selecting a complete solver step."}],
       "calls": {
         "combine": {"status": "unindexed", "reason": "Opaque derivative, state check or linear algebra provider. No attribution inferred from dispatch."},
+        "np.abs": {"status": "reviewed", "reason": "Take the magnitudes of the embedded and scaled midpoint differences."},
+        "np.maximum": {"status": "reviewed", "reason": "Select the larger error magnitude for each chemistry component."},
         "rate": {"status": "unindexed", "reason": "Opaque derivative, state check or linear algebra provider. No attribution inferred from dispatch."}
       }
     },
