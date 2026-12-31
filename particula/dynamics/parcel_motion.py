@@ -255,8 +255,8 @@ def _patch_interval(x, velocity, axis, lo, hi):
 def _first_opening(x, velocity, walls, now, finish):
     """Find the first intersection of a slide with a positive-area patch."""
     # A rounded time comparison can both invent and lose corner contacts.
-    # Use exact ratios of the binary inputs for this contact only. Convert
-    # back after choosing the first time, axis and destination in that order.
+    # Keep the exact time through comparison with other arrivals. Round
+    # the contact point only after selecting the time, axis and destination.
     start = tuple(map(Fraction, x))
     drift = tuple(map(Fraction, velocity))
     first = None
@@ -281,7 +281,7 @@ def _first_opening(x, velocity, walls, now, finish):
     if arrival > np.finfo(float).max or float(arrival) > finish:
         return None
     point = np.array([float(start[a] + drift[a] * time) for a in range(3)])
-    return float(arrival), axis, dst, point
+    return arrival, axis, dst, point
 
 
 def _plan_slides(
@@ -306,10 +306,49 @@ def _plan_slides(
     return contacts
 
 
+def _merge_arrivals(contacts, hits, next_time, tol, keys, origins, bounds, v):
+    """Compare competing slides and outer faces before rounding their times."""
+    candidates = contacts.copy()
+    first = min(candidates)[0]
+    if hits and abs(float(first) - next_time) <= tol:
+        # Subtracting coordinates before dividing can round a simultaneous
+        # exit past the slide. Recheck from the start of each unchanged
+        # flight, including across intermediate events for other particles.
+        for i, axis in hits:
+            start, x = origins[keys[i]]
+            speed = v[i, axis]
+            face = bounds[i, int(speed > 0), axis]
+            distance = Fraction(face) - Fraction(x[axis])
+            arrival = Fraction(float(start)) + distance / Fraction(speed)
+            candidates.append((arrival, i, axis))
+        first = min(candidates)[0]
+    elif hits and next_time < first:
+        return next_time, hits
+    return float(first), sorted(
+        [i, axis] for time, i, axis in candidates if time == first
+    )
+
+
 def _advance_to_face(
-    keys, live, positions, boxes, v, now, finish, opts, device, contacts=()
+    keys,
+    live,
+    positions,
+    boxes,
+    v,
+    now,
+    finish,
+    opts,
+    device,
+    contacts=(),
+    origins=None,
 ):
     pos = wp.array(np.stack([positions[k] for k in keys]), **opts)
+    # Rounding an intermediate position at a large coordinate can shift a
+    # competing exit outside the tie window. Time both flights from their
+    # own origins, then subtract the time already spent travelling.
+    start = pos
+    if contacts:
+        start = wp.array(np.stack([origins[k][1] for k in keys]), **opts)
     vel = wp.array(v, **opts)
     bounds = np.stack([boxes[live[k].cell] for k in keys])
     times = wp.empty(v.shape, **opts)
@@ -317,7 +356,7 @@ def _advance_to_face(
         arrivals,
         v.shape,
         [
-            pos,
+            start,
             vel,
             wp.array(bounds[:, 0], **opts),
             wp.array(bounds[:, 1], **opts),
@@ -327,6 +366,9 @@ def _advance_to_face(
         device=device,
     )
     arrivals_host = times.numpy()
+    if contacts:
+        elapsed = np.array([now - origins[k][0] for k in keys])
+        arrivals_host = np.maximum(0, arrivals_host - elapsed[:, None])
     first = float(arrivals_host.min())
     remaining = finish - now
     tol = 16 * np.spacing(max(abs(now), abs(finish), 1.0))
@@ -336,16 +378,14 @@ def _advance_to_face(
     else:
         h = min(first, remaining)
         hits = np.argwhere(arrivals_host <= first + tol).tolist()
-    # A later slide must not join an earlier arrival by tolerance. Use
-    # the scheduled absolute time even after other particles split the step.
     next_time = finish if h == remaining else now + h
-    for time, i, axis in contacts:
-        if time < next_time:
-            next_time, h, hits = time, time - now, []
-        if time == next_time:
-            hits.append([i, axis])
     if contacts:
-        hits.sort()
+        when, hits = _merge_arrivals(
+            contacts, hits, next_time, tol, keys, origins, bounds, v
+        )
+        if when != next_time:
+            next_time = max(now, min(finish, when))
+            h = next_time - now
     out = wp.empty(v.shape, **opts)
     wp.launch(displace, v.shape, [pos, vel, h], [out], device=device)
     positions.update(zip(keys, out.numpy(), strict=True))
@@ -417,10 +457,12 @@ def _cross_faces(
     velocity,
     speed,
     openings=None,
+    origins=None,
 ):
     # Process one axis at a time. Re-locate corner hits in the new cell.
     axis = min(a for _, a in hits)
     pending = []
+    origins = {} if origins is None else origins
     next_occupancy = occupancy.copy()
     for i, a in ((i, a) for i, a in hits if a == axis):
         k = keys[i]
@@ -452,6 +494,7 @@ def _cross_faces(
             live[k] = replace(record, cell=dst)
             if kind == "periodic":
                 positions[k][a] = face
+            origins[k] = now, positions[k].copy()
             relative = _relative_velocity(velocity[dst], mesh, speed[k])
             if sign * relative[a] < 0:
                 raise ValueError(
@@ -628,6 +671,7 @@ def advance_motion(
     blocked = _retained_contacts(state.retained, live, velocity, mesh, speed)
     patches = _wall_patches(cluster, boxes)
     openings = {}
+    origins = {k: (now, x) for k, x in positions.items()}
     # Accepted right-endpoint crossings update cell membership before restart.
     while live:
         keys = sorted(live)
@@ -641,7 +685,17 @@ def advance_motion(
             keys, live, positions, v, blocked, patches, openings, now, finish
         )
         now, hits = _advance_to_face(
-            keys, live, positions, boxes, v, now, finish, opts, device, contacts
+            keys,
+            live,
+            positions,
+            boxes,
+            v,
+            now,
+            finish,
+            opts,
+            device,
+            contacts,
+            origins,
         )
         if not hits:
             break
@@ -663,6 +717,7 @@ def advance_motion(
             velocity,
             speed,
             openings,
+            origins,
         )
     result = MotionState(
         finish,
