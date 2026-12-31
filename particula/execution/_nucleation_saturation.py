@@ -1,5 +1,6 @@
 """Resolve saturation ownership for native nucleation cycles."""
 
+from collections.abc import Sequence
 from copy import copy
 
 import numpy as np
@@ -14,14 +15,18 @@ from particula.particles.statistical_particle_data import (
 )
 
 
+def _gated_source(process):
+    """Return whether this leaf reads precursor saturation."""
+    return (
+        isinstance(process, Nucleation)
+        and process.source_config.strategy.validity_domain.saturation
+        is not None
+    )
+
+
 def nucleation_provider(processes, *, prepared=False):
     """Bind one full-gas vapor law to the precursor lanes read in this cycle."""
-    sources = [
-        p
-        for p in processes
-        if isinstance(p, Nucleation)
-        and p.source_config.strategy.validity_domain.saturation is not None
-    ]
+    sources = [p for p in processes if _gated_source(p)]
     if not sources:
         return None
     providers = [
@@ -45,9 +50,36 @@ def nucleation_provider(processes, *, prepared=False):
     return provider, lanes
 
 
-def _saturation_update(state, binding):
+def _precursor_pressures(vapor, gas, box, temperature, lanes):
+    """Give pressure callbacks detached inputs for just the current box."""
+    row = copy(gas)
+    if isinstance(vapor, Sequence):
+        if len(vapor) != gas.n_species:
+            raise ValueError(
+                "vapor pressure strategies must follow full gas order"
+            )
+        # Independent laws can have different temperature domains. Delay
+        # each one until its own source or the cycle boundary.
+        row.name = [gas.name[i] for i in lanes]
+        row.molar_mass = gas.molar_mass[lanes]
+        row.partitioning = gas.partitioning[lanes]
+        row.concentration = gas.concentration[box : box + 1, lanes]
+        return _native_gas_pressures(
+            [vapor[i] for i in lanes], row, temperature
+        )
+    # A single vector law expects full gas order. Give each invocation fresh
+    # arrays so even an in-place edit cannot affect the next box or caller.
+    row.concentration = gas.concentration[box : box + 1].copy()
+    row.molar_mass = gas.molar_mass.copy()
+    pure, partial = _native_gas_pressures(vapor, row, temperature)
+    return pure[lanes], partial[lanes]
+
+
+def _saturation_update(state, binding, process):
     """Validate original storage and compute all boxes before writing."""
     provider, lanes = binding
+    if process is not None:
+        lanes = [process.source_config.precursor_index]
     target = state.environment.saturation_ratio
     if isinstance(state.particles, StatisticalParticleData):
         from particula.dynamics.condensation.statistical_condensation import (
@@ -64,7 +96,7 @@ def _saturation_update(state, binding):
         validate(state, ("environment.saturation_ratio",))
     if target.dtype != np.float64:
         raise ValueError("saturation_ratio must use float64 storage")
-    gas = copy(state.gas)
+    gas = state.gas
     if (
         provider.species_map is None
         or provider.species_map.gas_names != tuple(gas.name)
@@ -73,14 +105,17 @@ def _saturation_update(state, binding):
         raise ValueError("saturation provider must follow full gas order")
     ratios = np.empty((gas.n_boxes, len(lanes)))
     for box, temperature in enumerate(state.environment.temperature):
-        gas.concentration = state.gas.concentration[box : box + 1]
-        pure, partial = _native_gas_pressures(
-            provider.vapor_pressure_strategy, gas, float(temperature)
+        pure, partial = _precursor_pressures(
+            provider.vapor_pressure_strategy,
+            gas,
+            box,
+            float(temperature),
+            lanes,
         )
-        if np.any(pure[lanes] <= 0):
+        if np.any(pure <= 0):
             raise ValueError("gated precursor needs positive vapor pressure")
         with np.errstate(over="ignore"):
-            ratios[box] = partial[lanes] / pure[lanes]
+            ratios[box] = partial / pure
     if not np.all(np.isfinite(ratios)) or np.any(ratios < 0):
         raise ValueError("invalid derived precursor saturation")
     return target, lanes, ratios
@@ -88,20 +123,14 @@ def _saturation_update(state, binding):
 
 def refresh_saturation(state, binding, process=None):
     """Update a detached candidate or publish a completed cycle's ratios."""
-    if binding is not None and (
-        process is None or isinstance(process, Nucleation)
-    ):
-        target, lanes, ratios = _saturation_update(state, binding)
+    if binding is not None and (process is None or _gated_source(process)):
+        target, lanes, ratios = _saturation_update(state, binding, process)
         target[:, lanes] = ratios
 
 
 def execute_sequence_leaf(state, binding, process, interval, **options):
     """Include the in-place refresh in a plain sequence's source transaction."""
-    if (
-        binding is None
-        or not isinstance(process, Nucleation)
-        or process.source_config.strategy.validity_domain.saturation is None
-    ):
+    if binding is None or not _gated_source(process):
         return process.execute(state, interval, sub_steps=1, **options)
     if not interval:
         # Resolved sources already stop after checking their configuration.
@@ -121,7 +150,7 @@ def execute_sequence_leaf(state, binding, process, interval, **options):
                 defer_saturation=True,
             )
         return process.execute(state, interval, sub_steps=1, **options)
-    target, lanes, ratios = _saturation_update(state, binding)
+    target, lanes, ratios = _saturation_update(state, binding, process)
     previous = target[:, lanes]  # Advanced indexing copies only gated columns.
     target[:, lanes] = ratios
     try:

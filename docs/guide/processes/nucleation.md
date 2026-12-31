@@ -136,10 +136,16 @@ molar mass $M$ (kg/mol), temperature $T$ (K) and pure vapor pressure
 $p_\mathrm{sat}(T)$ (Pa), the dimensionless ratio is
 $S=cRT/(M p_\mathrm{sat}(T))$, where $R$ is the molar gas constant.
 
-A runnable sequence, `CPUSimulation` or prepared simulation refreshes the
-ratio before the gate and at the end of each cycle. Native CPU cycles
-refresh the gated precursor columns. Prepared condensation refreshes all
-gas columns. Order matters. At fixed temperature, fourfold dilution
+A runnable sequence or `CPUSimulation` refreshes each source's precursor
+immediately before its gate and all gated precursors at the cycle boundary.
+With separate vapor-pressure laws, a later source can therefore use the
+temperature set by an intervening process. A single vector law still takes
+the full gas mixture. Prepared condensation refreshes all gas columns.
+For a gated precursor, both paths compute partial pressure first and then
+divide by pure vapor pressure. This keeps rounding consistent at the
+inclusive lower bound.
+
+Order matters. At fixed temperature, fourfold dilution
 takes $S=2$ to $0.5$. A gate with lower bound 1.8 then admits no births.
 If nucleation goes first it can admit births once, before dilution closes
 the gate for the next cycle.
