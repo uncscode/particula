@@ -732,3 +732,103 @@ def test_excess_smaller_than_half_ulp_at_cap(mode):
             algorithm_mode=mode,
         )
     assert rng.bit_generator.state == before
+
+
+@pytest.mark.parametrize(
+    "radii, volume, duration, expected",
+    [
+        ([1.6e-162, 1.61e-162], None, 1.0, 2),
+        ([1.6e-162, 1.61e-162], 3e-286, 20.0, 18),
+        ([2.7e-162, 2.71e-162], 6e-286, 1.0, 2),
+    ],
+)
+def test_float32_table_with_tiny_weights(
+    budgets, radii, volume, duration, expected
+):
+    """Multiplying the two weights first can double or halve the rate."""
+    grid = np.array([1e-200, 1.0])
+    kernel = np.array([[0.0, 0.0], [0.0, 1e38]], dtype=np.float32)
+    corner = float(kernel[1, 1])
+    if volume is None:
+        volume = float.fromhex("0x1p-1074") * corner / 3
+    # On this grid the normalized coordinates round to the original radii.
+    rate = corner * radii[0] * radii[1]
+    probability = rate * duration / volume / expected
+    draws = []
+    for mode in ("optimized", "reference"):
+        rng = np.random.default_rng(0)
+        result = method.get_particle_resolved_coagulation_step(
+            np.array(radii),
+            kernel,
+            grid,
+            volume,
+            duration,
+            rng,
+            algorithm_mode=mode,
+        )
+        events, trials, probabilities = budgets[-1]
+        assert (events, trials) == (1, expected)
+        np.testing.assert_allclose(
+            probabilities, probability, rtol=5e-16, atol=0
+        )
+        draws.append((result.tolist(), rng.bit_generator.state))
+    assert draws[0] == draws[1]
+
+
+@pytest.mark.skipif(
+    np.finfo(np.longdouble).maxexp <= np.finfo(float).maxexp,
+    reason="longdouble has no wider exponent range",
+)
+@pytest.mark.parametrize("value", ["1e1000", "1e-1000"])
+def test_out_of_range_table_rejects_before_draws(mode, value):
+    """A finite rate must not overflow to infinity or disappear on cast."""
+    rng = np.random.default_rng(7)
+    before = rng.bit_generator.state
+    with pytest.raises(ValueError, match="float64"):
+        method.get_particle_resolved_coagulation_step(
+            np.array([1.2, 1.8]),
+            np.full((2, 2), np.longdouble(value)),
+            np.array([1.0, 2.0]),
+            1.0,
+            1.0,
+            rng,
+            algorithm_mode=mode,
+        )
+    assert rng.bit_generator.state == before
+
+
+def test_nonfinite_corners_have_no_support(mode, monkeypatch):
+    """Nonfinite lookup entries contribute zero without exact evaluation."""
+
+    def forbidden(*args):
+        pytest.fail("nonfinite corners cannot support a positive rate")
+
+    monkeypatch.setattr(method, "_rounded_rate", forbidden)
+    rng = np.random.default_rng(7)
+    before = rng.bit_generator.state
+    pairs = method.get_particle_resolved_coagulation_step(
+        np.array([1.2, 1.8]),
+        np.array([[np.inf, np.nan], [-np.inf, 0.0]]),
+        np.array([1.0, 2.0]),
+        1.0,
+        1.0,
+        rng,
+        algorithm_mode=mode,
+    )
+    assert not pairs.size
+    assert rng.bit_generator.state == before
+
+
+def test_list_lookup_preserves_finite_corners(mode, budgets):
+    """A finite corner still contributes beside nonfinite zero-rate entries."""
+    method.get_particle_resolved_coagulation_step(
+        [1.5, 1.5],
+        [[np.inf, np.nan], [-np.inf, 2.0]],
+        [1.0, 2.0],
+        1.0,
+        1.0,
+        np.random.default_rng(7),
+        algorithm_mode=mode,
+    )
+    assert budgets[0][:2] == (1, 1)
+    np.testing.assert_array_equal(budgets[0][2], [0.5])
