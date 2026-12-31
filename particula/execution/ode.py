@@ -75,7 +75,9 @@ def _readonly(value):
     return result
 
 
-def _rk23_stages(rate, t, y, h, end, k1, combine=np.add):
+def _rk23_stages(
+    rate, t, y, h, end, k1, combine=np.add, *, guard_midpoint=False
+):
     """Finish a Bogacki–Shampine trial from a supplied first derivative.
 
     The owner controls first-stage reuse, candidate reconstruction, and
@@ -86,6 +88,15 @@ def _rk23_stages(rate, t, y, h, end, k1, combine=np.add):
     candidate = combine(y, h * (2 * k1 / 9 + k2 / 3 + 4 * k3 / 9))
     k4 = rate(t + h if end is None else end, candidate)
     error = h * (-5 * k1 / 72 + k2 / 12 + k3 / 9 - k4 / 8)
+    if guard_midpoint:
+        # For y' = -k*y and x = k*h, the embedded defect has magnitude
+        # |y| x³ |1-x| / 48. The RK3 increment minus explicit midpoint
+        # (h*k2) has magnitude |y| x³ / 6 and no zero at x = 1.
+        # Taking 1/16 of that difference sets a floor at half the
+        # small-step coefficient, leaving x <= 1/2 unchanged for decay.
+        # Work with rates before adding the increment or any carry to y.
+        floor = h * ((k1 - k2) / 72 + (k3 - k2) / 36)
+        error = np.maximum(np.abs(error), np.abs(floor))
     return candidate, error, k4
 
 
@@ -119,6 +130,8 @@ class AdaptiveSolver:
     counters. Earlier accepted steps are never rolled back. Output/restart
     orchestration observes this owner only between successful step() calls.
     """
+
+    _guard_midpoint = False
 
     @unqualified
     def __init__(
@@ -239,7 +252,14 @@ class AdaptiveSolver:
             if self._fsal:
                 self._fsal_k1 = k1
         candidate, error, self._trial_k4 = _rk23_stages(
-            self._rate, t, y, h, end, k1, self._rk23_candidate
+            self._rate,
+            t,
+            y,
+            h,
+            end,
+            k1,
+            self._rk23_candidate,
+            guard_midpoint=self._guard_midpoint,
         )
         return candidate, error
 

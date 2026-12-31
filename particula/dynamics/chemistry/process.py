@@ -117,6 +117,7 @@ def _solver(solver_type, problem, state, settings):
 def _integrate_problem(problem, state, duration, settings, label):
     """Apply one trial budget across the full interval."""
     ode = _solver(AdaptiveSolver, problem, state, settings)
+    ode._guard_midpoint = True
     _advance(ode, duration, settings, label)
     return ode.state, ode.statistics
 
@@ -242,6 +243,9 @@ def _integrate_gas_extents(
             ode.frequency = lambda _: decay[1]
         else:
             ode = _solver(_GasBoxSolver, problem, state, solver)
+            # The specialized solvers above already check their increments
+            # against exact decay or the full explicit midpoint estimate.
+            ode._guard_midpoint = True
         ode.statistics = stats
         ode._carry = carry
         _advance(ode, span, solver, "gas box")
