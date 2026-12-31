@@ -221,8 +221,38 @@ def _initial_motion(
     return velocity, limits, live, occupancy, positions, speed
 
 
+def _wall_patches(cluster, boxes):
+    """Index positive-area shared patches by cell and outward normal."""
+    patches = {}
+    for left, right, axis in cluster.faces:
+        lo = np.maximum(boxes[left][0], boxes[right][0])
+        hi = np.minimum(boxes[left][1], boxes[right][1])
+        patches.setdefault((left, axis, 1), []).append((lo, hi))
+        patches.setdefault((right, axis, -1), []).append((lo, hi))
+    return patches
+
+
+def _patch_entry(x, velocity, axis, lo, hi):
+    """Intersect the time intervals inside both tangential bounds."""
+    # A restored contact already on the patch enters at time zero.
+    enter, leave = 0.0, np.inf
+    for a in range(3):
+        if a == axis:
+            continue
+        speed = velocity[a]
+        if speed == 0:
+            if not lo[a] <= x[a] <= hi[a]:
+                return np.inf
+            continue
+        t0 = (lo[a] - x[a]) / speed
+        t1 = (hi[a] - x[a]) / speed
+        enter = max(enter, min(t0, t1))
+        leave = min(leave, max(t0, t1))
+    return enter if enter <= leave else np.inf
+
+
 def _advance_to_face(
-    keys, live, positions, boxes, v, now, finish, opts, device
+    keys, live, positions, boxes, v, now, finish, opts, device, contacts=()
 ):
     pos = wp.array(np.stack([positions[k] for k in keys]), **opts)
     vel = wp.array(v, **opts)
@@ -242,6 +272,14 @@ def _advance_to_face(
         device=device,
     )
     arrivals_host = times.numpy()
+    # A blocked axis has no normal velocity, but can reach an opening.
+    openings = {}
+    for i, axis, patches in contacts:
+        for lo, hi in patches:
+            time = _patch_entry(positions[keys[i]], v[i], axis, lo, hi)
+            if time < arrivals_host[i, axis]:
+                arrivals_host[i, axis] = time
+                openings[i, axis] = (lo, hi)
     first = float(arrivals_host.min())
     remaining = finish - now
     tol = 16 * np.spacing(max(abs(now), abs(finish), 1.0))
@@ -262,6 +300,14 @@ def _advance_to_face(
             x[axis] = min(x[axis], bounds[i, 1, axis])
         else:
             x[axis] = max(x[axis], bounds[i, 0, axis])
+    if openings and hits:
+        # Only resolve the first axis. Roundoff at the patch rim must not
+        # cause another retain event at the same time.
+        first_axis = min(a for _, a in hits)
+        for i, axis in hits:
+            if axis == first_axis and (i, axis) in openings:
+                lo, hi = openings[i, axis]
+                positions[keys[i]] = np.clip(positions[keys[i]], lo, hi)
     return finish if h == remaining else now + h, hits
 
 
@@ -322,7 +368,7 @@ def _cross_faces(
     for i, a in ((i, a) for i, a in hits if a == axis):
         k = keys[i]
         p = live[k]
-        sign = 1 if v[i, a] > 0 else -1
+        sign = blocked.pop((k, a), 1 if v[i, a] > 0 else -1)
         x = positions[k]
         x[a] = boxes[p.cell][int(sign > 0), a]
         dst, face, kind = _face_rule(
@@ -492,8 +538,9 @@ def advance_motion(
     axis 0/1/2 and sign −1/+1. Modes are retain, periodic, open and deposit.
     Coincident arrivals are resolved by axis then stable ID. Capacity is per
     destination cell. A rejected call leaves its input checkpoint intact.
-    CPU or native CUDA computes arrival times and displacements; the host
-    reserves slots and records events at each crossing boundary.
+    CPU or native CUDA computes outer face arrivals and displacements. The
+    host checks for openings along retaining walls, reserves slots and
+    records events at each crossing boundary.
     """
     if gradient:
         raise ValueError("gradients require smooth physics without migration")
@@ -520,6 +567,7 @@ def advance_motion(
     now = state.time
     finish = now + duration
     blocked = _retained_contacts(state.retained, live, velocity, mesh, speed)
+    patches = _wall_patches(cluster, boxes)
     # Accepted right-endpoint crossings update cell membership before restart.
     while live:
         keys = sorted(live)
@@ -529,12 +577,16 @@ def advance_motion(
                 for k in keys
             ]
         )
+        contacts = []
         for i, k in enumerate(keys):
             for a in range(3):
-                if (k, a) in blocked:
+                sign = blocked.get((k, a))
+                if sign is not None:
                     v[i, a] = 0
+                    wall = (live[k].cell, a, sign)
+                    contacts.append((i, a, patches.get(wall, ())))
         now, hits = _advance_to_face(
-            keys, live, positions, boxes, v, now, finish, opts, device
+            keys, live, positions, boxes, v, now, finish, opts, device, contacts
         )
         if not hits:
             break

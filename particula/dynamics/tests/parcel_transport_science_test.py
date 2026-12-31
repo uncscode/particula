@@ -457,3 +457,208 @@ def test_advance_motion_is_galilean_invariant_from_nonzero_epoch(trace, device):
         rtol=0,
         atol=KINEMATIC_ATOL,
     )
+
+
+def _side_opening(trace, *, split=False):
+    bounds = {
+        "room": ((0, int(split), 0), (1, 2, 1)),
+        "outlet": ((1, 0, 0), (2, 1, 1)),
+    }
+    if split:
+        bounds["hall"] = ((0, 0, 0), (1, 1, 1))
+    mass = 4 * np.pi / 3 * 1000 * (1e-6) ** 3
+    p = Particle("p", "room", (0.75, 1.25, 0.5), 1e-6, 1000, 8, (mass,), -2)
+    return _custom_cluster(trace, bounds), MotionState(0.0, (p,))
+
+
+@pytest.mark.parametrize("split", [False, True])
+@pytest.mark.parametrize("stop", [None, 0.75, 1.0, 1.5])
+def test_slide_to_outlet(trace, device, tmp_path, split, stop):
+    """Splitting the room at the opening must not change outlet delivery."""
+    cluster, state = _side_opening(trace, split=split)
+    opts = dict(
+        air_velocity=(0.5, -0.25, 0),
+        boundaries={("outlet", 0, 1): "open"},
+        capacity=1,
+        device=device,
+    )
+    if stop is not None:
+        state = advance_motion(cluster, state, duration=stop, **opts)
+        state.save(tmp_path / "slide.json")
+        state = MotionState.load(tmp_path / "slide.json")
+        (p,) = state.particles
+        assert p.cell == ("room" if stop < 1 else "outlet")
+        assert p.position[:2] == (1 + 0.5 * max(stop - 1, 0), 1.25 - stop / 4)
+        assert state.retained == ((("p", 0, 1),) if stop < 1 else ())
+
+    end = advance_motion(cluster, state, duration=3.5 - state.time, **opts)
+    assert not end.particles and not end.retained
+    expected = [(0.5, "retain", "room")]
+    if split:
+        expected.append((1.0, "cross", "hall"))
+    expected.extend([(1.0, "cross", "outlet"), (3.0, "open", None)])
+    assert [(e.time, e.kind, e.destination) for e in end.events] == expected
+    assert end.events[-2].record.position[:2] == (1, 1)
+    exported = end.events[-1].record
+    assert exported.position[:2] == (2, 0.5)
+    assert exported.count == 8 and exported.count * exported.charge == -16
+    assert exported.count * exported.masses[0] == pytest.approx(
+        3.351032163829112e-14, rel=1e-14, abs=0
+    )
+
+
+@pytest.mark.parametrize(
+    ("y", "vy", "events"),
+    [
+        (1.25, 0, [(0.5, "retain")]),
+        (1.25, 0.125, [(0.5, "retain")]),
+        (0.75, 0, [(0.5, "cross"), (2.5, "open")]),
+    ],
+)
+def test_outlet_requires_contact_with_opening(trace, device, y, vy, events):
+    """Stationary and receding slides keep contact on the solid wall."""
+    cluster, start = _side_opening(trace)
+    p = replace(start.particles[0], position=(0.75, y, 0.5))
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (p,)),
+        duration=2.5,
+        air_velocity=(0.5, vy, 0),
+        boundaries={("outlet", 0, 1): "open"},
+        capacity=1,
+        device=device,
+    )
+    assert [(e.time, e.kind) for e in end.events] == events
+    if y > 1:
+        assert end.retained == (("p", 0, 1),)
+        assert end.particles[0].position[:2] == (1, y + 2.5 * vy)
+    else:
+        assert not end.particles and not end.retained
+
+
+def test_slide_reserves_capacity_with_simultaneous_exit(trace, device):
+    """Reject a full outlet atomically unless its occupant exits at entry."""
+    cluster, start = _side_opening(trace)
+    opts = dict(
+        air_velocity=(0.5, -0.25, 0),
+        boundaries={("outlet", 0, 1): "open"},
+        capacity=1,
+        device=device,
+    )
+    contact = advance_motion(cluster, start, duration=0.75, **opts)
+    occupant = replace(
+        start.particles[0], id="q", cell="outlet", position=(1.75, 0.5, 0.5)
+    )
+    full = replace(contact, particles=(*contact.particles, occupant))
+    with pytest.raises(ValueError, match="destination capacity"):
+        advance_motion(cluster, full, duration=0.25, **opts)
+    assert full.particles == (*contact.particles, occupant)
+    assert full.events == contact.events and full.retained == (("p", 0, 1),)
+
+    leaving = replace(occupant, position=(1.875, 0.5, 0.5))
+    swap = replace(contact, particles=(*contact.particles, leaving))
+    end = advance_motion(cluster, swap, duration=0.25, **opts)
+    assert [(e.time, e.particle, e.kind) for e in end.events[1:]] == [
+        (1, "p", "cross"),
+        (1, "q", "open"),
+    ]
+    assert [(p.id, p.cell) for p in end.particles] == [("p", "outlet")]
+
+
+def test_restart_inside_opening(trace, device):
+    """Release a previously blocked contact at the supplied restart time."""
+    cluster, start = _side_opening(trace)
+    p = replace(start.particles[0], position=(1, 0.875, 0.5))
+    stale = MotionState(1.5, (p,), retained=(("p", 0, 1),))
+    end = advance_motion(
+        cluster,
+        stale,
+        duration=0.5,
+        air_velocity=(0.5, 0, 0),
+        capacity=1,
+        device=device,
+    )
+    (event,) = end.events
+    assert (event.time, event.kind, event.destination) == (
+        1.5,
+        "cross",
+        "outlet",
+    )
+    assert end.particles[0].position[:2] == (1.25, 0.875)
+    assert not end.retained
+
+
+@pytest.mark.parametrize("vy", [0, 0.25, 0.5])
+def test_settle_through_shelf(trace, device, vy):
+    """Reach the opening at x=1 m only if still within its y extent."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "shelf": ((0, 0, 1), (2, 2, 2)),
+            "b": ((1, 0, 0.999), (2, 0.5, 1)),
+            "a": ((1, 0.5, 0.999), (2, 0.75, 1)),
+        },
+    )
+    mass = 4 * np.pi * (5e-6) ** 3 * 1000 / 3
+    p = Particle("p", "shelf", (0.75, 0.5, 1.001), 5e-6, 1000, 8, (mass,), -2)
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (p,)),
+        duration=1.5,
+        air_velocity={"shelf": (0.25, vy, 0), "a": (0, 0, 0), "b": (0, 0, 0)},
+        temperature=290.0,
+        pressure=100000.0,
+        boundaries={("a", 2, -1): "deposit"},
+        capacity=1,
+        device=device,
+    )
+    if vy == 0.5:
+        assert end.retained == (("p", 2, -1),)
+        assert end.particles[0].position == (1.125, 1.25, 1)
+        assert len(end.events) == 1
+        return
+    # At y=0.5 both patches contain the rim. The smaller ID wins.
+    assert [(e.kind, e.destination) for e in end.events] == [
+        ("retain", "shelf"),
+        ("cross", "a"),
+        ("deposit", None),
+    ]
+    # Two 1 mm falls at 3.0793 mm/s separated by a slide until t=1 s.
+    np.testing.assert_allclose(
+        [e.time for e in end.events], [0.324751, 1, 1.324751], rtol=0, atol=5e-7
+    )
+    assert end.events[-1].record == replace(
+        p, cell="a", position=(1, 0.5 + vy, 0.999)
+    )
+    assert not end.particles and not end.retained
+
+
+def test_slide_reaches_narrow_patch_once(trace, device):
+    """Rounding 5.5 * (0.09 / 5.5) below the rim must not repeat contact."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((0, 0, 0), (1, 1, 1)),
+            "far": ((-1, 0.2, 0), (0, 0.3, 1)),
+            "near": ((-1, 0.09, 0), (0, 0.1, 1)),
+        },
+    )
+    p = Particle("p", "source", (0, 0, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (p,)),
+        duration=0.05,
+        air_velocity={
+            "source": (-1, 5.5, 0),
+            "near": (-1, 0, 0),
+            "far": (0, 0, 0),
+        },
+        capacity=1,
+        device=device,
+    )
+    retain, cross = end.events
+    assert (retain.time, retain.kind) == (0, "retain")
+    assert (cross.kind, cross.destination) == ("cross", "near")
+    assert cross.time == pytest.approx(0.09 / 5.5, rel=1e-15, abs=0)
+    assert cross.record.position[:2] == (0, 0.09)
+    assert not end.retained
