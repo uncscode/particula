@@ -2809,3 +2809,92 @@ def test_slide_activation_after_future_retain(
             offset + sign * (duration + 8),
             2.5,
         )
+
+
+@pytest.mark.parametrize("stop", [-2e16, 16, 2e16])
+@pytest.mark.parametrize("wall", [16.5, 17, 18, 19, 22])
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_slide_does_not_replay_grouped_retain(trace, device, stop, wall, sign):
+    """A slide at 16 s cannot replay another particle's 8 s retain."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "room": ((0, 0, 0), (8, 100, 1)),
+            "outlet": ((8, 16, 0), (20, 100, 1)),
+            "other": ((0, -100, 2), (wall, 100, 3)),
+        },
+    )
+    p = Particle("p", "room", (0, 0, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="other", position=(0, 0, 2.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        q.radius, q.density, 288.15, 101325.0
+    )
+    opts = dict(
+        air_velocity={
+            "room": (1, 1, slip),
+            "outlet": (0, 0, slip),
+            "other": (1, sign, slip),
+        },
+        capacity=1,
+        device=device,
+    )
+    start = MotionState(stop - 16, (p, q))
+    mid = advance_motion(cluster, start, duration=16, **opts)
+    direct = advance_motion(cluster, start, duration=24, **opts)
+    resumed = advance_motion(cluster, mid, duration=8, **opts)
+    assert mid.time == stop
+    # The large clock groups the x retain with p at +8 s. The normal
+    # coordinate stays on the wall, while y travels for exactly 16 s.
+    x = 16 if stop == 16 else wall
+    assert mid.particles[-1].position == (x, sign * 16, 2.5)
+    assert direct.particles[-1].position == (wall, sign * 24, 2.5)
+    assert resumed == direct
+    if stop != 16:
+        (hit,) = [e for e in mid.events if e.particle == "q"]
+        assert (hit.kind, hit.time) == ("retain", stop - 8)
+        assert hit.record.position == (wall, sign * 8, 2.5)
+        assert mid.events == direct.events
+        alone = advance_motion(
+            cluster, MotionState(stop - 16, (q,)), duration=16, **opts
+        )
+        assert alone.particles == (mid.particles[-1],)
+
+
+@pytest.mark.parametrize("stop", [-2e16, 2e16])
+@pytest.mark.parametrize("wall", [16.5, 17, 18])
+def test_slide_preserves_current_rounded_retain(trace, device, stop, wall):
+    """Keep a real tracked hit beyond the patch that ends at y = 16."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "room": ((0, 0, 0), (8, 100, 1)),
+            "outlet": ((8, 16, 0), (20, 100, 1)),
+            "other": ((0, 0, 2), (wall, 100, 3)),
+            "behind": ((wall, 15, 2), (30, 16, 3)),
+        },
+    )
+    p = Particle("p", "room", (8, 0, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="other", position=(0, 0, 2.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        q.radius, q.density, 288.15, 101325.0
+    )
+    opts = dict(
+        air_velocity={
+            "room": (1, 1, slip),
+            "outlet": (0, 0, slip),
+            "other": (1, 1, slip),
+            "behind": (0, 0, slip),
+        },
+        capacity=1,
+        device=device,
+    )
+    # Here p is already sliding, so q is routed at its own impact.
+    start = MotionState(stop - 16, (p, q), retained=(("p", 0, 1),))
+    mid = advance_motion(cluster, start, duration=16, **opts)
+    (hit,) = [e for e in mid.events if e.particle == "q"]
+    assert (hit.kind, hit.time) == ("retain", stop)
+    assert hit.record.position == (wall, wall, 2.5)
+    assert mid.particles[-1] == hit.record
+    resumed = advance_motion(cluster, mid, duration=8, **opts)
+    assert resumed.events == mid.events
+    assert resumed.particles[-1].cell == "other"
