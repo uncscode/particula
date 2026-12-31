@@ -129,6 +129,8 @@ def get_coagulation_gain_rate_discrete(
     cubic pair-density spline times r²/y² over r_min ≤ x ≤ r/∛2 using
     trapezoids refined on the input grid. Products at or below ∛2 times
     the first radius have zero gain. Restore the bin width afterward.
+    The last bin samples births from the reconstructed density just
+    inside the cutoff. Its parents are not point masses at the nodes.
 
     Args:
         radius: Increasing positive radius nodes [m], shape (n,), n ≥ 4.
@@ -346,7 +348,8 @@ def get_coagulation_gain_rate_continuous(
     smaller parent radius r_min ≤ x ≤ r/∛2, where y = (r³ − x³)^(1/3).
     Use input nodes where one uniform panel can skip both intervals
     adjacent to a parent node. The gain is zero when the integration
-    interval is empty or has zero length.
+    interval is empty or has zero length. At the largest product radius
+    the partner lies below the upper cutoff, so gain can be positive.
 
     Args:
         radius: Increasing positive radius nodes [m], shape (n,), n ≥ 4.

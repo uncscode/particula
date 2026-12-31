@@ -315,9 +315,28 @@ use the cubic spline gain integral. It counts only parents on the represented
 radius interval. For a product of radius $r$,
 the smaller parent ranges from $r_{\min}$ to $r/\sqrt[3]{2}$. Gain is zero
 at and below $\sqrt[3]{2}\,r_{\min}$ because the interval has no width.
-With either method, products larger than the last node leave the grid.
-Their parents contribute to loss without a corresponding gain. Check number
-and material mass separately as you refine the grid and extend the upper limit.
+
+**Upper cutoff.** Both methods stop at the last product radius $R$.
+They differ in how they represent the parents.
+
+- The fixed pivot method above adds the volumes of two exact nodes.
+  If their sum exceeds the largest pivot, both parents contribute to
+  loss and the product contributes no gain.
+- Spline gain reconstructs a continuous pair density from either input.
+  For discrete bins it first divides each bin concentration by its
+  radius width. The last sample describes a density that can extend below $R$.
+  For a smaller parent $x$, partners up to $(R^3-x^3)^{1/3}$ can still
+  produce represented births. Only partners above that limit overflow.
+  A birth density at $R$ therefore contributes with the last half-interval
+  weight. No overflow is deposited at the endpoint.
+
+For example, adding a 5 nm particle to a particle exactly at 8 µm puts
+the product above an 8 µm cutoff. But the partner that gives a product
+exactly at the cutoff lies about $6.5\times10^{-16}$ m below it.
+Treating the entire last bin as particles at exactly 8 µm can greatly
+overestimate the outflow of the reconstructed density. Conversely, the
+spline cannot represent an isolated point mass reliably. Check both number
+and material mass under refinement and extend the grid past occupied modes.
 
 **Separated size modes.** A 5 nm particle merging with a 1.5 µm particle
 adds little volume to its partner, but the collision still removes one
@@ -382,18 +401,23 @@ fraction.
 | 128 | −0.0994% |
 | 256 | −0.0245% |
 
-Why does volume increase at 16 nodes? Estimate how
-much volume would leave the grid along each simulated trajectory. Before
-each step, select pairs whose combined volume exceeds the largest node's
-volume. Multiply the kernel by both bin concentrations, the combined volume
-and the step duration. Sum over all ordered pairs in that selection,
-including same-bin pairs, and divide by two.
+Why does volume increase at 16 nodes? The coarse grid gives substantial
+interpolation and integration errors. To estimate how much material crosses
+the upper cutoff in the reconstructed distribution, fit the same cubic
+spline to $K_{ij} f_i f_j$, where $f_i$ is number density per unit radius.
+Integrate its positive part over $x^3+y^3>R^3$ inside the represented
+parent square.
+Weight by the combined volume and half the step duration for ordered pairs.
+Sum over all 360 steps.
 
-Over the hour, that estimate reaches 46% of the initial volume on the
-16-node grid. Spurious gain more than offsets this loss. The coarse grid
-cannot resolve the spectrum reliably, even though the net volume change
-looks small. At 32 nodes and above the estimate is below 0.00003%, and
-the volume error falls roughly fourfold with each doubling.
+For the 16-node trajectory, this integral gives about **3.68%** of the
+initial volume. Counting whole nodal pairs above the same cutoff would give
+46%. The latter calculation treats every collision involving the last node
+as an escape. Neither estimate is an exact budget for the numerical update,
+which uses separate quadratures for births and losses. A small net change
+can therefore hide large errors. At 32 nodes the spline estimate is below
+0.000001% of the initial volume. From 32 to 256 nodes the net volume error
+falls roughly fourfold with each doubling.
 
 Gain/loss/net-rate APIs remain discrete/PDF operations. Native resolved kernel
 support does not introduce deterministic resolved rate APIs. The examples below
