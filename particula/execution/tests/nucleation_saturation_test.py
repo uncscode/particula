@@ -22,6 +22,7 @@ from particula.execution.cpu_restart import (
     save_cpu_checkpoint,
 )
 from particula.execution.cpu_simulation import CPUSimulation
+from particula.execution.statistical_coupling import StatisticalCoupling
 from particula.extension_fields import FieldSpec
 from particula.gas import ConstantVaporPressureStrategy, WaterBuckStrategy
 from particula.particles import (
@@ -147,6 +148,77 @@ def _assert_statistical_restart(owner, saved):
     np.testing.assert_array_equal(
         actual.state[3].saturation_ratio, saved.state[3].saturation_ratio
     )
+
+
+@pytest.mark.parametrize("lower", [3.9e16, 4.5e16])
+def test_statistical_restart_subclass(lower):
+    """Subclasses can inspect the real coupling before forwarding it."""
+    state, source, _ = _case(True, gated=False)
+    _set_precursor_domain(source, lower, 3e17)
+    state.gas.concentration[0, 1:3] = (
+        state.gas.molar_mass[1:3] * [9e17, 1.12e17] / AVOGADRO_NUMBER
+    )
+    source.commit_config = replace(
+        source.commit_config, maximum_slot_weight=1e20
+    )
+    sequence = Dilution(DilutionStrategy(np.log(2))) | source
+    owner = CPUSimulation(state, sequence, time_step=1)
+    owner.step(1)
+    saved = owner.checkpoint()
+
+    class Derived(CPUSimulation):
+        def __init__(self, aerosol, process, *, statistical_coupling, **kwargs):
+            assert statistical_coupling.ions is None
+            assert type(statistical_coupling) is StatisticalCoupling
+            if lower == 4.5e16:
+                # This fresh owner gets the same state and arguments.
+                with pytest.raises(
+                    ValueError, match="precursor_number_concentration"
+                ):
+                    CPUSimulation(
+                        aerosol,
+                        process,
+                        statistical_coupling=statistical_coupling,
+                        **kwargs,
+                    )
+            super().__init__(
+                aerosol,
+                process,
+                statistical_coupling=statistical_coupling,
+                **kwargs,
+            )
+
+    restored = Derived.resume(saved, sequence)
+    assert type(restored) is Derived
+    _assert_statistical_restart(restored, saved)
+
+
+@pytest.mark.parametrize("mode", ["unmapped", "other", "disabled", "skipped"])
+def test_statistical_restart_requires_precursor_writer(mode):
+    """A vapor-pressure provider alone cannot change the saved precursor."""
+    state, source, provider = _case(True, gated=False)
+    _set_precursor_domain(source, 50, 100)
+    strategy = provider.condensation_strategy
+    if mode == "other":
+        strategy.species_map = CondensationSpeciesMap(
+            tuple(state.gas.name), ((1, 1),)
+        )
+    elif mode != "unmapped":
+        strategy.species_map = CondensationSpeciesMap(
+            tuple(state.gas.name), ((2, 0),)
+        )
+        if mode == "disabled":
+            strategy.update_gases = False
+        else:
+            strategy.skip_partitioning_indices = [2]
+    sequence = provider | source
+    owner = CPUSimulation(state, sequence, time_step=1)
+    owner.step(1)
+    np.testing.assert_allclose(
+        _molecules(owner.snapshot())[1], 48, rtol=1e-12, atol=0
+    )
+    with pytest.raises(ValueError, match="precursor_number_concentration"):
+        CPUSimulation.resume(owner.checkpoint(), sequence)
 
 
 def test_statistical_restart_after_evaporation(tmp_path):

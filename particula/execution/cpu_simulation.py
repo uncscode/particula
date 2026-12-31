@@ -90,13 +90,6 @@ class CPUCheckpoint:
     auxiliary: tuple
 
 
-@dataclass(frozen=True)
-class _StatisticalContinuation:
-    """Identify an accepted boundary without changing subclass constructors."""
-
-    coupling: StatisticalCoupling
-
-
 class CPUSimulation:
     """Own a detached CPU simulation with explicit duration and RNG identity.
 
@@ -135,9 +128,7 @@ class CPUSimulation:
                 population. Ion kinetics precede end-of-cycle exchange.
         """
         self._coupling = None
-        resuming = isinstance(statistical_coupling, _StatisticalContinuation)
-        if resuming:
-            statistical_coupling = statistical_coupling.coupling
+        resuming = self.__dict__.pop("_resuming_statistical", False)
         if isinstance(
             getattr(aerosol, "particles", None), StatisticalParticleData
         ):
@@ -483,20 +474,25 @@ class CPUSimulation:
             state, coupling = StatisticalCoupling.unpack(
                 checkpoint.state, checkpoint.processes[-1]
             )
-            if checkpoint.completed_steps:
-                coupling = _StatisticalContinuation(coupling)
         else:
             state = unpack_native(checkpoint.state)
-        owner = cls(
-            state,
-            process,
+        options = dict(
             time_step=checkpoint.time_step,
             time=checkpoint.time,
             root_seed=checkpoint.root_seed,
             box_ids=checkpoint.box_ids,
             statistical_coupling=coupling,
-            **({"capture_citations": True} if capture_citations else {}),
         )
+        if capture_citations:
+            options["capture_citations"] = True
+        if coupling is not None and checkpoint.completed_steps:
+            # Mark only this instance before the subclass constructor runs.
+            # Nested fresh owners can receive exactly the same arguments.
+            owner = cls.__new__(cls, state, process, **options)
+            owner._resuming_statistical = True
+            owner.__init__(state, process, **options)
+        else:
+            owner = cls(state, process, **options)
         if owner._plans != checkpoint.processes:
             raise ValueError(
                 "CPU process configuration/order differs from checkpoint"
