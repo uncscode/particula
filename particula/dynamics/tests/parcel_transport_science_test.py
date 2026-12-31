@@ -1596,43 +1596,71 @@ def test_slide_near_periodic_capacity_cycle(trace, device):
 
 @pytest.mark.parametrize("speed", [8, 10, 3, 49])
 @pytest.mark.parametrize("epoch", [0.0, 1.0])
-def test_slide_corner_axis_order_at_rounded_epoch(trace, device, speed, epoch):
-    """The inlet particle crosses x and exits y before the z slide enters."""
-    cluster = _custom_cluster(
-        trace,
-        {
-            "source": ((0, -1, 1), (1, 1, 2)),
-            "inlet": ((-1, 0, 0), (0, 1, 1)),
-            "outlet": ((0, 0, 0), (1, 1, 1)),
-        },
-    )
+@pytest.mark.parametrize("gap", [0.0, np.spacing(1.0)])
+@pytest.mark.parametrize("slide", [False, True])
+def test_slide_corner_axis_order_at_rounded_epoch(
+    trace, device, speed, epoch, gap, slide
+):
+    """A second flight after the x crossing must follow the pending z entry."""
+    edge = 1.0 + gap
+    boxes = {
+        "source": ((0, -1, 1), (1, 1, 2)),
+        "inlet": ((-1, 0, 0), (0, 1, 1)),
+        "outlet": ((0, 0, 0), (1, 2 if slide else edge, 1)),
+    }
+    if slide:
+        boxes["floor"] = ((0, edge, -1), (1, 2, 0))
+    cluster = _custom_cluster(trace, boxes)
     p = Particle("p", "source", (0.5, -1, 1), 1e-6, 1000, 1, (4e-15,), 0)
-    q = replace(p, id="q", cell="inlet", position=(-1, 0, 0.5))
+    # An ordinary departure wins a tie by axis. A sliding departure on
+    # the same axis as p wins a tie by particle ID.
+    q = replace(
+        p,
+        id="a" if slide else "q",
+        cell="inlet",
+        position=(-1, 0, 0 if slide else 0.5),
+    )
     slip = parcel_motion.get_particle_settling_velocity_via_system_state(
         p.radius, p.density, 288.15, 101325.0
     )
-    when = float(Fraction(epoch) + Fraction(1, speed))
-    for capacity in (2, 1):
-        end = advance_motion(
-            cluster,
-            MotionState(epoch, (p, q)),
-            duration=1 / speed + 0.01,
-            air_velocity={
-                "source": (0, speed, -1 + slip),
-                "inlet": (speed, speed, slip),
-                "outlet": (0, speed, slip),
-            },
-            boundaries={("outlet", 1, 1): "open"},
-            capacity=capacity,
-            device=device,
-        )
-        assert [
-            (e.particle, e.axis, e.time, e.kind) for e in end.events[1:]
-        ] == [
-            ("q", 0, when, "cross"),
-            ("q", 1, when, "open"),
-            ("p", 2, when, "cross"),
-        ]
+    vertical = -1 + slip if slide else slip
+    air = {
+        "source": (0, speed, -1 + slip),
+        "inlet": (speed, speed, vertical),
+        "outlet": (0, 300, vertical),
+    }
+    if slide:
+        air["floor"] = (0, 0, vertical)
+    start = MotionState(epoch, (p, q))
+    opts = dict(
+        duration=1 / speed + 0.001,
+        air_velocity=air,
+        boundaries={("outlet", 1, 1): "open"},
+        device=device,
+    )
+    free = advance_motion(cluster, start, capacity=2, **opts)
+    instant = Fraction(epoch) + Fraction(1, speed)
+    # A one-spacing gap takes less than one float spacing in time to
+    # traverse. Only the zero-gap departure can free the slot immediately.
+    delay = Fraction(gap) / 300
+    assert delay < np.spacing(float(instant))
+    entry = ("p", 2, "cross")
+    departure = (q.id, 2, "cross") if slide else (q.id, 1, "open")
+    contacts = 2 if slide else 1
+    assert [e.kind for e in free.events[:contacts]] == ["retain"] * contacts
+    transfers = free.events[contacts:]
+    assert transfers[0].time == transfers[1].time == float(instant)
+    assert float(instant) <= transfers[2].time <= float(instant + delay)
+    assert [(e.particle, e.axis, e.kind) for e in transfers] == [
+        (q.id, 0, "cross"),
+        *([entry, departure] if gap else [departure, entry]),
+    ]
+    if gap:
+        with pytest.raises(ValueError, match="destination capacity"):
+            advance_motion(cluster, start, capacity=1, **opts)
+        assert not start.events and not start.retained
+    else:
+        assert advance_motion(cluster, start, capacity=1, **opts) == free
 
 
 @pytest.mark.parametrize("y", [-1.1e-16, 0.0])
