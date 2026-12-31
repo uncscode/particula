@@ -221,6 +221,43 @@ def _tracer_means(weights, source, starts, counts):
     return bounded
 
 
+def _removal_ledger(before, after, values, ledger):
+    """Accumulate each signed sink with its prior per-box ledger entry."""
+    weights = before - after
+    if values.ndim == 3:
+        weights = weights[..., None]
+    with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+        terms = weights * values
+        result = ledger + np.sum(terms, axis=1)
+    if not np.all(np.isfinite(terms)):
+        raise ValueError("field inventory ledger must be finite")
+
+    # Keep the vectorized path for one sign. Under cancellation even the
+    # rounding of a single count difference or product can dominate the net.
+    positive = (ledger > 0) | np.any((weights > 0) & (values > 0), axis=1)
+    negative = (ledger < 0) | np.any((weights > 0) & (values < 0), axis=1)
+    underflow = (result == 0) & (positive | negative)
+    for index in zip(
+        *np.nonzero((positive & negative) | underflow), strict=True
+    ):
+        box, *channel = index
+        tags = values[box, :, *channel]
+        net = (
+            Fraction(ledger[index])
+            + _exact_inventory(before[box], tags)
+            - _exact_inventory(after[box], tags)
+        )
+        try:
+            result[index] = float(net)
+        except OverflowError as error:
+            raise ValueError("field inventory ledger must be finite") from error
+        if net and result[index] == 0:
+            raise ValueError("field inventory ledger underflow")
+    if not np.all(np.isfinite(result)):
+        raise ValueError("field inventory ledger must be finite")
+    return result
+
+
 class ExtensionFields:
     """Own named numeric arrays with explicit shape and dtype admission."""
 
@@ -416,15 +453,18 @@ class ExtensionFields:
         """Account count-only sinks, then clear retired slot values."""
         if np.any(after_counts > before_counts):
             raise ValueError("sink unexpectedly increased represented counts")
-        removed = before_counts - after_counts
+        updates = {}
         for name in self.particle_names():
             values = self._arrays[name]
             if self._specs[name].particle_policy == "additive":
-                weights = removed if values.ndim == 2 else removed[..., None]
-                self._ledgers[f"__field_ledger__.removal.{name}"] += np.sum(
-                    weights * values, axis=1
+                key = f"__field_ledger__.removal.{name}"
+                updates[key] = _removal_ledger(
+                    before_counts, after_counts, values, self._ledgers[key]
                 )
-            values[after_counts == 0] = 0
+        for key, update in updates.items():
+            self._ledgers[key][...] = update
+        for name in self.particle_names():
+            self._arrays[name][after_counts == 0] = 0
 
 
 def field_dimensions(particles, gas):

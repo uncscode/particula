@@ -1,0 +1,184 @@
+"""Signed additive inventory on native and prepared dilution paths."""
+
+from decimal import Decimal, localcontext
+
+import numpy as np
+import pytest
+from numpy.testing import assert_array_equal
+from particula import Aerosol, FieldSpec
+from particula.dynamics import Dilution, DilutionStrategy
+from particula.dynamics.tests.native_dilution_test import snapshots
+from particula.gas import EnvironmentData, GasData
+from particula.particles import ParticleData
+
+
+@pytest.fixture(
+    params=[
+        None,
+        pytest.param("cpu", marks=pytest.mark.warp),
+        pytest.param("cuda:0", marks=[pytest.mark.warp, pytest.mark.cuda]),
+    ],
+    ids=["native", "warp-cpu", "cuda"],
+)
+def device(request):
+    """Leave native coverage available without Warp."""
+    if request.param is not None:
+        wp = pytest.importorskip("warp")
+        if request.param == "cuda:0" and not wp.is_cuda_available():
+            pytest.skip("CUDA unavailable")
+    return request.param
+
+
+def _state(counts, labels):
+    """Keep the represented counts independent of the sampled air volume."""
+    boxes, slots = counts.shape
+    aerosol = Aerosol(
+        particles=ParticleData(
+            np.full((boxes, slots, 2), 1e-18),
+            counts.copy(),
+            np.zeros_like(counts),
+            np.array([1000.0, 1200.0]),
+            np.array([0.25, 4.0])[:boxes],
+            distribution_type="particle_resolved",
+        ),
+        gas=GasData(
+            ["inert"], np.array([0.1]), np.ones((boxes, 1)), np.array([False])
+        ),
+        environment=EnvironmentData(
+            np.full(boxes, 298.15),
+            np.full(boxes, 101325.0),
+            np.ones((boxes, 1)),
+        ),
+    )
+    for name, axes, values in (
+        ("lab.scalar", ("box", "particle"), labels),
+        (
+            "lab.vector",
+            ("box", "particle", "particle_species"),
+            np.stack((-labels, np.abs(labels)), axis=-1),
+        ),
+    ):
+        aerosol.fields.add(
+            FieldSpec(name, axes, "1", particle_policy="additive"), values
+        )
+    return aerosol
+
+
+def _step(aerosol, device, rate=np.log(2.0)):
+    process = Dilution(DilutionStrategy(rate))
+    if device is None:
+        process.execute(aerosol, 1.0)
+        return aerosol
+    with process.prepare(aerosol, device=device, time_step=1.0) as prepared:
+        prepared.step()
+        return prepared.snapshot()
+
+
+def _net(before, after, labels):
+    """Subtract and multiply the binary inputs without float intermediates."""
+    with localcontext() as context:
+        context.prec = 200
+        return float(
+            sum(
+                (Decimal(a) - Decimal(b)) * Decimal(tag)
+                for a, b, tag in zip(before, after, labels, strict=True)
+            )
+        )
+
+
+@pytest.mark.parametrize("rate", [np.log(2.0), np.log(3.0)])
+@pytest.mark.parametrize(
+    ("weights", "tags"),
+    [
+        (
+            np.full((2, 3), 2.0),
+            np.array(
+                [
+                    [2.0**54, 1.0, -(2.0**54)],
+                    [2.0**54, -(2.0**54), 1.0],
+                ]
+            ),
+        ),
+        # At half-life (1 + x)(1 - x) rounds to 1, hiding -x².
+        (
+            np.array([[2 * (1 + 2.0**-27), 2.0, 0.5]]),
+            np.array([[1 - 2.0**-27, -1.0, 0.0]]),
+        ),
+    ],
+    ids=["permutations", "fractional"],
+)
+def test_signed_removal(device, rate, weights, tags):
+    """Permuted slots and a rounded fractional product retain their nets."""
+    aerosol = _state(weights, tags)
+    initial = {name: array.copy() for name, array in aerosol.fields.items()}
+    result = _step(aerosol, device, rate)
+    after = result.particles.population
+    np.testing.assert_allclose(after, weights * np.exp(-rate), rtol=1e-15)
+    assert_array_equal(result.particles.masses, 1e-18)
+    expected = [_net(*row) for row in zip(weights, after, tags, strict=True)]
+    positive = np.sum((weights - after) * np.abs(tags), axis=1)
+    for name, net in (
+        ("lab.scalar", expected),
+        (
+            "lab.vector",
+            np.stack((np.negative(expected), positive), axis=-1),
+        ),
+    ):
+        assert_array_equal(result.fields[name], initial[name])
+        ledger = result.fields.inventory_changes(name)
+        assert_array_equal(ledger["source"], 0.0)
+        np.testing.assert_allclose(ledger["removal"], net, rtol=1e-15, atol=0)
+
+
+def test_many_signed_pairs(device):
+    """Only the unpaired slot contributes after 96 opposing pairs cancel."""
+    rng = np.random.default_rng(2730)
+    weights = 2.0 ** rng.uniform(-4, 15, 96)
+    tags = 10.0 ** rng.uniform(-100, 100, 96)
+    order = rng.permutation(193)
+    counts = np.r_[weights, weights, 3.0][order]
+    labels = np.r_[tags, -tags, -0.25][order]
+    result = _step(_state(counts[None, :], labels[None, :]), device)
+    assert_array_equal(
+        result.fields.inventory_changes("lab.scalar")["removal"], [-0.375]
+    )
+
+
+def test_prior_removal_participates_in_cancellation(device):
+    """A second sink can cancel a large existing ledger entry."""
+    aerosol = _state(np.full((1, 2), 4.0), np.array([[2.0**53, 0.0]]))
+    aerosol = _step(aerosol, device)
+    aerosol.fields["lab.scalar"][:] = [[-(2.0**54), -1.0]]
+    result = _step(aerosol, device)
+    assert_array_equal(
+        result.fields.inventory_changes("lab.scalar")["removal"], [-1]
+    )
+
+
+@pytest.mark.parametrize("fault", ["overflow", "underflow"])
+def test_unrepresentable_signed_removal(device, fault):
+    """Reject a bad ledger, preserving native inputs and faulting device work."""
+    maximum = np.finfo(float).max
+    if fault == "overflow":
+        aerosol = _state(
+            np.full((1, 3), 2.0), np.array([[maximum, -1.0, maximum]])
+        )
+    else:
+        # Half of the smallest subnormal cannot be recorded.
+        aerosol = _state(
+            np.array([[2.0, 2.0, 1.0]]), np.array([[1.0, -1.0, 2.0**-1074]])
+        )
+    original = snapshots(aerosol)
+    process = Dilution(DilutionStrategy(np.log(2.0)))
+    if device is None:
+        with pytest.raises(ValueError, match="ledger"):
+            process.execute(aerosol, 1.0)
+    else:
+        with process.prepare(aerosol, device=device, time_step=1.0) as prepared:
+            prepared.step()
+            with pytest.raises(ValueError, match="invalid field"):
+                prepared.synchronize()
+            with pytest.raises(RuntimeError, match="faulted"):
+                prepared.step()
+    for array, values in original:
+        assert_array_equal(array, values)
