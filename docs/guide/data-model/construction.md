@@ -310,6 +310,14 @@ ranks. A seeded `particles.materialize(0, seed=42)` additionally applies the
 calibrated redraw corrections and returns a detached resolved box with water
 in the last column. Observing a draw leaves the physics stream unchanged.
 
+After condensation, each sampled member represents a share of its flank's
+physical count. Use the returned `population` weights when computing totals.
+For example, two exact members representing 1,024 particles each still give
+two diagnostic slots after detachment and a water increase with `subgroup`
+or `row` quadrature. Compression adds the draw budgets of the flanks it
+combines. Retaining more chemistry ranks or refining flanks can increase
+the sample size, even at the same physical number.
+
 To document how the rows were made, collect the fit and the checkpoint
 read separately. Use the same 32 members from above. Both populations
 have identical stored counts, but only the fit ranks the input masses.

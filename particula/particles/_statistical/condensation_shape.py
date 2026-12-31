@@ -452,7 +452,8 @@ def compress_shape_packet(packet, *, mode="flank"):
 
     Conserves exact represented particle count, every dry species mass, liquid
     water mass and signed charge per subgroup (or per ``(row, charge)`` class
-    in ``row`` mode).
+    in ``row`` mode). Each projected segment inherits the sum of the
+    diagnostic draw budgets of the flanks it replaces.
 
     Args:
         packet: Validated v3 or v4 statistical packet.
@@ -475,6 +476,11 @@ def compress_shape_packet(packet, *, mode="flank"):
     if n_groups == 0:
         return shape
 
+    # Detachment folds physical row weights into counts. Only the incoming
+    # flank budgets describe how many diagnostic members to sample.
+    group_draws = np.zeros(n_groups, dtype=np.int64)
+    np.add.at(group_draws, shape["edge_group"], shape["draws"])
+
     if mode == "subgroup":
         inv = _get_node_inventory(shape)
         counts = shape["count"]
@@ -483,7 +489,6 @@ def compress_shape_packet(packet, *, mode="flank"):
         mass[:, 1, :] = mean_mass
         node_count = np.zeros((n_groups, 2), dtype=float)
         node_count[:, 1] = counts
-        draws = np.maximum(1, np.rint(counts)).astype(np.int64)
         return _get_shape_packet(
             shape["registry"],
             shape["rho"],
@@ -492,7 +497,7 @@ def compress_shape_packet(packet, *, mode="flank"):
             np.arange(n_groups, dtype=int),
             mass,
             node_count,
-            draws,
+            group_draws,
             controller=bool(shape["controller"]),
             exchange_origin=shape.get("exchange_origin"),
         )
@@ -510,7 +515,8 @@ def compress_shape_packet(packet, *, mode="flank"):
         mass[:, 1, :] = mean_mass
         node_count = np.zeros((n_classes, 2), dtype=float)
         node_count[:, 1] = class_counts
-        draws = np.maximum(1, np.rint(class_counts)).astype(np.int64)
+        draws = np.zeros(n_classes, dtype=np.int64)
+        np.add.at(draws, inverse, group_draws)
         return _get_shape_packet(
             shape["registry"],
             shape["rho"],
@@ -578,9 +584,7 @@ def compress_shape_packet(packet, *, mode="flank"):
         out_groups.append(np.array([g], dtype=int))
         out_masses.append(ep_mass)
         out_counts.append(ep_count)
-        out_draws.append(
-            np.array([max(1, int(np.rint(total_count)))], dtype=np.int64)
-        )
+        out_draws.append(group_draws[g : g + 1])
     return _get_shape_packet(
         shape["registry"],
         shape["rho"],

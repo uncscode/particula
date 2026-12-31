@@ -118,6 +118,22 @@ def test_compress_shape_packet_caps_growth_and_conserves_exact_inventories(
     refined = _refine_flanks(_get_condensation_shape(fit.boxes[0].packet), 8)
     compressed = compress_shape_packet(refined, mode=mode)
 
+    def budgets(packet):
+        """Collect budgets by the physical classes the projection retains."""
+        totals = {}
+        for group, draws in zip(
+            packet["edge_group"], packet["draws"], strict=True
+        ):
+            key = (
+                (packet["row"][group], packet["charge"][group])
+                if mode == "row"
+                else group
+            )
+            totals[key] = totals.get(key, 0) + int(draws)
+        return totals
+
+    assert budgets(compressed) == budgets(refined)
+
     pop = fit.copy()
     pop.boxes[0].packet = compressed
     pop.validate_representation()
@@ -126,6 +142,19 @@ def test_compress_shape_packet_caps_growth_and_conserves_exact_inventories(
     n_rows = len(fit.boxes[0].weight)
     if mode == "flank":
         assert len(compressed["edge_group"]) <= 2 * n_subgroups
+        first = pop.materialize(0, seed=11)
+        np.testing.assert_array_equal(
+            first.masses, pop.materialize(0, seed=11).masses
+        )
+        assert not np.array_equal(
+            first.masses, pop.materialize(0, seed=12).masses
+        )
+        np.testing.assert_allclose(
+            first.species_mass_inventory[0],
+            np.r_[fit.species_mass_inventory[0], fit.water_mass_inventory],
+            rtol=1e-13,
+            atol=0,
+        )
     elif mode == "subgroup":
         assert len(compressed["edge_group"]) == n_subgroups
     elif mode == "row":
@@ -144,6 +173,63 @@ def test_compress_shape_packet_caps_growth_and_conserves_exact_inventories(
     np.testing.assert_allclose(
         pop.charge_inventory, fit.charge_inventory, rtol=1e-13
     )
+
+
+@pytest.mark.parametrize("quadrature", ["subgroup", "row"])
+@pytest.mark.parametrize("weights", [(1024.0, 1024.0), (0.25, 7.5), (1e9, 1e9)])
+def test_compression_keeps_draws_independent_of_multiplicity(
+    quadrature, weights
+):
+    """Two exact members stay two diagnostics across detachment and growth."""
+    source = ParticleData(
+        masses=np.array([[[1e-18, 2e-18], [2e-18, 3e-18]]]),
+        population=np.array([weights]),
+        density=np.array([1500.0, 1000.0]),
+        charge=np.array([[1.0, -1.0]]),
+        volume=np.array([sum(weights) / 2e9]),
+        distribution_type="particle_resolved",
+    )
+    fit = StatisticalParticleData.from_resolved(
+        source, species=("dry",), water_index=1, capacity=2, buffer_capacity=2
+    )
+    detached = StatisticalParticleTransport.from_populations(
+        fit
+    ).to_statistical_particles(0)
+    for particles in (fit, detached):
+        for step in (1, 2):
+            layout, nodes = StatisticalCondensationLayout.from_particles(
+                particles, water_index=1, quadrature=quadrature
+            )
+            nodes.masses[:, :, 1] *= 1.01
+            particles = layout.restore(nodes, elapsed=1.0)
+            box = particles.boxes[0]
+            np.testing.assert_array_equal(box.packet["draws"], [1, 1])
+            np.testing.assert_array_equal(particles.population[0, :2], weights)
+            np.testing.assert_allclose(
+                particles.number_density, [2e9], rtol=1e-14
+            )
+            np.testing.assert_array_equal(
+                particles.charge_inventory, [weights[0] - weights[1]]
+            )
+            expected = source.species_mass_inventory[0] * [1, 1.01**step]
+            np.testing.assert_allclose(
+                particles.species_mass_inventory[0], expected[:1], rtol=1e-14
+            )
+            np.testing.assert_allclose(
+                particles.water_mass_inventory, expected[1:], rtol=1e-14
+            )
+            # At large multiplicities only inspect the stored budget.
+            if max(weights) <= 1024:
+                rng = box.rng.copy()
+                sample = particles.materialize(0, seed=11)
+                np.testing.assert_array_equal(
+                    sample.population, source.population
+                )
+                np.testing.assert_array_equal(sample.charge, source.charge)
+                np.testing.assert_allclose(
+                    sample.species_mass_inventory[0], expected, rtol=1e-14
+                )
+                np.testing.assert_array_equal(box.rng, rng)
 
 
 @pytest.mark.parametrize("quadrature", ["flank", "subgroup", "row"])
@@ -259,6 +345,9 @@ def test_detached_ranks_count_toward_pair_and_parcel_budgets():
     _, full = _bind_parcel_layout(detached, vapors, 3, 1, "flank")
     assert compact.quadrature == "flank"
     assert selected.quadrature == "subgroup"
+    packet = detached.boxes[0].packet
+    assert len(packet["draws"]) > 2 * len(packet["row"])
+    assert selected.packets[0]["draws"].sum() == packet["draws"].sum()
     assert nodes.n_particles == len(fit.boxes[0].packet["count"])
     assert full.n_particles > nodes.n_particles
     for population in (nodes, full):
