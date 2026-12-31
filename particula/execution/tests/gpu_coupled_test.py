@@ -120,12 +120,12 @@ def test_rejection_cannot_repeat_stochastic_events(device, monkeypatch):
     called = 0
     original = GPUCondensationODE._trial
 
-    def reject_once(self, h):
+    def reject_once(self, h, end):
         nonlocal called
         called += 1
         if called == 1:
             return 8.0
-        return original(self, h)
+        return original(self, h, end)
 
     with (source | collision).prepare(
         initial, device=device, time_step=1, root_seed=17

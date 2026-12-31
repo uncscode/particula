@@ -59,8 +59,10 @@ class GPUCondensationODE:
 
     Optional forcing is a pure time -> (temperature[K], pressure[Pa]) callback.
     Every stage explicitly uploads those box values. EnvironmentForcing tables
-    impose knot boundaries; opaque discontinuous callbacks require explicit
-    step boundaries. No arbitrary/stochastic runnable is adapted.
+    impose knot boundaries. Discontinuous callbacks require explicit step
+    boundaries. RK23 evaluates its last stage at the exact boundary when
+    the trial spans the remaining interval, or at the shorter trial's end.
+    No arbitrary/stochastic runnable is adapted.
     Capture is unsupported because each trial reads control reductions on host.
     """
 
@@ -750,7 +752,7 @@ class GPUCondensationODE:
             self._provider.detail.zero_()
             self._provider_stage = 0
 
-    def _trial(self, h):
+    def _trial(self, h, end):
         self._begin_activity_trial()
         if self._ros3 is not None:
             return self._ros3.trial(self, h)
@@ -769,7 +771,7 @@ class GPUCondensationODE:
         self._combine(h, (0, 0.75, 0), self._stage)
         self._rate(self.time + 3 * h / 4, self._stage, k3)
         self._combine(h, (2 / 9, 1 / 3, 4 / 9), self._candidate)
-        self._rate(self.time + h, self._candidate, k4)
+        self._rate(end, self._candidate, k4)
         self._norm.zero_()
         if self.algorithm_mode == "optimized":
             from particula.execution import _condensation_ode_opt as ode_opt
@@ -838,9 +840,12 @@ class GPUCondensationODE:
                     self._activity_failure()
                     or "accuracy requires a step below min_step"
                 )
+            # Reconstructing a boundary as t + (bound - t) can round either
+            # way. Share the exact endpoint with RK23, even after a retry.
+            trial_end = bound if h == bound - self.time else self.time + h
             domain_failure = False
             try:
-                norm = self._trial(h)
+                norm = self._trial(h, trial_end)
             except TrialDomainError:
                 domain_failure, norm = True, np.inf
             except Exception:
@@ -849,7 +854,7 @@ class GPUCondensationODE:
                 raise
             if norm <= 1:
                 self._state, self._candidate = self._candidate, self._state
-                self._time = bound if h == bound - self.time else self.time + h
+                self._time = trial_end
                 if (
                     self._ros3 is None
                     and self.algorithm_mode == "optimized"
