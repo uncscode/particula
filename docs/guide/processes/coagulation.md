@@ -285,21 +285,39 @@ existing ambient-pressure convention; this migration does not change its law.
 | Radius-PDF gain/loss/net rate | Radius-density change, m⁻⁴ s⁻¹ |
 | Friction factor | kg/s |
 
-PDF quadrature uses the declared radius coordinate; physical kernel radii are
-still derived from material mass and density. Discrete gain converts bin concentrations
-to a radius density on those physical radii. The cubic gain interpolation
-requires at least four increasing positive nodes for a nonzero population;
-shared container metadata does not supply a lower-order alternative. Zero-work
-rates remain zero. Supplied pair kernels must be real, finite, nonnegative
-square matrices matching the population width.
+PDF quadrature uses the declared `radius_grid`. Physical kernel radii follow
+from the current masses and material densities. Gain requires at least four
+increasing positive nodes for a nonzero population. Empty populations have
+zero rates. Supply a symmetric, real, finite, nonnegative pair kernel with
+one row and column per node.
 
-For both discrete bins and radius PDFs, the CPU gain integral counts only
-parents on the represented radius interval. For a product of radius $r$,
+**After condensation or evaporation**, keep integrating the PDF on its
+original grid. Growth can change the physical radius by a different factor
+at each node. Adding cubes of the original coordinates would then give the
+wrong product volume. In 0.6.0 this could cause substantial material loss
+during subsequent coagulation even for a single species. Rerun affected
+sequences from before the first such coagulation step.
+
+When physical radii are no longer proportional to the grid, the CPU strategy
+uses the [fixed pivot technique](https://www.sciencedirect.com/science/article/pii/0009250996884892).
+It weights the PDF by the original trapezoidal widths to count collisions
+and adds the parents' material volumes. A product one quarter of the way
+between two volumes contributes three quarters of a birth to the smaller
+node and one quarter to the larger. This linear split preserves one birth
+and its volume, so it conserves represented mass for uniform composition.
+Dividing births by the original widths returns a rate per metre on the
+unchanged grid. Refine the grid to check the shape of the size distribution.
+If material volumes are zero, repeated or out of order, gain and stepping
+reject a nonempty PDF before updating it.
+
+Discrete bins and PDFs whose physical radii remain proportional to the grid
+use the cubic spline gain integral. It counts only parents on the represented
+radius interval. For a product of radius $r$,
 the smaller parent ranges from $r_{\min}$ to $r/\sqrt[3]{2}$. Gain is zero
 at and below $\sqrt[3]{2}\,r_{\min}$ because the interval has no width.
-Products larger than the last node leave the grid, so their parents contribute
-to loss without a corresponding gain. Check number and material mass separately
-as you refine the grid and extend the upper limit.
+With either method, products larger than the last node leave the grid.
+Their parents contribute to loss without a corresponding gain. Check number
+and material mass separately as you refine the grid and extend the upper limit.
 
 For discrete gain, split each radius interval equally between its two
 nodes. An interior bin spans the arithmetic midpoints with its neighbors.
