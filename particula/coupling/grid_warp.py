@@ -67,6 +67,42 @@ def transport(
 
 
 @wp.kernel
+def check_inventory(
+    state: FloatMatrix,
+    imports: FloatMatrix,
+    exports: FloatMatrix,
+    gases: int,
+    bins: int,
+    materials: int,
+    status: IntVector,
+):
+    """Mirror the host inventory checks and report only a failure code."""
+    i = wp.tid()
+    for j in range(state.shape[1]):
+        if (
+            not wp.isfinite(state[i, j])
+            or state[i, j] < F(0.0)
+            or not wp.isfinite(imports[i, j])
+            or not wp.isfinite(exports[i, j])
+        ):
+            wp.atomic_max(status, 0, 1)
+            return
+    for b in range(bins):
+        count = state[i, gases + b]
+        occupied = bool(False)
+        for m in range(materials):
+            mass = state[i, gases + bins + b * materials + m]
+            if mass > F(0.0):
+                occupied = True
+                if count > F(0.0):
+                    individual = mass / count
+                    if not wp.isfinite(individual) or individual == F(0.0):
+                        wp.atomic_max(status, 0, 3)
+        if occupied != (count > F(0.0)):
+            wp.atomic_max(status, 0, 2)
+
+
+@wp.kernel
 def uptake(
     state: FloatMatrix,
     gas: int,

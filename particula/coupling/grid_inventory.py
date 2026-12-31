@@ -38,7 +38,11 @@ class InventoryLayout:
         return len(self.gases) + len(self.bins) * (1 + len(self.materials))
 
     def validate(self, inventory, n):
-        """Reject nonphysical inventories including mass in an empty bin."""
+        """Require matching occupancy and representable per-particle masses."""
+        return self._validate(inventory, n, None)
+
+    def _validate(self, inventory, n, mass_out):
+        """Check the actual division used to fill occupied native bins."""
         a = np.asarray(inventory, dtype=float)
         if (
             a.shape != (n, self.width)
@@ -48,11 +52,22 @@ class InventoryLayout:
             raise ValueError("invalid grid inventories")
         if self.bins:
             g, b = len(self.gases), len(self.bins)
+            counts = a[:, g : g + b, None]
             mass = a[:, g + b :].reshape(n, b, len(self.materials))
-            if np.any((a[:, g : g + b] == 0) != np.all(mass == 0, axis=2)):
+            if np.any(
+                (counts == 0) != np.all(mass == 0, axis=2, keepdims=True)
+            ):
                 raise ValueError(
                     "particle number and material must occupy the same bins"
                 )
+            if mass_out is None:
+                mass_out = np.zeros_like(mass)
+            with np.errstate(over="ignore", under="ignore"):
+                np.divide(mass, counts, out=mass_out, where=counts > 0)
+            if not np.isfinite(mass_out).all() or np.any(
+                (mass > 0) & (mass_out == 0)
+            ):
+                raise ValueError("unrepresentable per-particle mass")
         return a
 
     def _check_native(self, grid, gas, particles):
@@ -86,28 +101,25 @@ class InventoryLayout:
         )
 
     def unpack(self, grid, inventory, gas, particles):
-        """Return detached native gas and particle copies in the same order."""
+        """Return detached native copies or raise ValueError on range loss."""
         self._check_native(grid, gas, particles)
         n = len(grid.volume)
-        a = self.validate(inventory, n)
+        gas, particles = gas.copy(), particles.copy()
+        a = self._validate(inventory, n, particles.masses)
         g, b = len(self.gases), len(self.bins)
         counts = a[:, g : g + b]
-        gas, particles = gas.copy(), particles.copy()
-        gas.concentration[:] = a[:, :g] / grid.volume[:, None]
-        particles.population[:] = (
-            counts * (particles.volume / grid.volume)[:, None]
-        )
-        if not np.all(np.isfinite(particles.population)):
-            raise ValueError(
-                "grid counts overflow the target sample population"
+        with np.errstate(over="ignore", under="ignore", invalid="ignore"):
+            gas.concentration[:] = a[:, :g] / grid.volume[:, None]
+            particles.population[:] = (
+                counts * (particles.volume / grid.volume)[:, None]
             )
-        mass = a[:, g + b :].reshape(n, b, len(self.materials))
-        np.divide(
-            mass,
-            counts[:, :, None],
-            out=particles.masses,
-            where=counts[:, :, None] > 0,
-        )
+        if not np.isfinite(gas.concentration).all():
+            raise ValueError("grid gas mass overflows the target concentration")
+        if not np.isfinite(particles.population).all() or np.any(
+            (counts > 0) & (particles.population == 0)
+        ):
+            raise ValueError("unrepresentable target sample population")
+        particles.validate_representation()
         return gas, particles
 
 

@@ -820,6 +820,29 @@ Repeat the same physical duration with shorter forcing intervals and
 compare the change in your quantity of interest, such as final gas mass
 in the inlet cell, with your accuracy target.
 
+### Check very dilute particle bins
+
+At the edge of a plume, transport can round the count or the material
+mass to zero while the other stays positive. Even when both remain
+positive, dividing the condensed mass by a tiny count can overflow.
+Every positive count still qualifies for full-interval uptake.
+
+Before accepting the interval, `GridRun` checks that each populated bin
+contains material, each empty bin has zero mass, and each positive
+material mass gives a finite, positive mass per particle. If this check
+fails, `advance()` or `advance_interval()` raises `ValueError`. The previous
+interval remains available for inspection and checkpointing. No count
+or material is clipped or redistributed. On CUDA the check reads back
+one status value per binned interval.
+
+If an older run failed to unpack or restart, return to the last valid
+checkpoint and check the plume edge and uptake assumptions before
+rerunning. A smaller timestep alone may still produce an unrepresentable
+tail. When converting a valid grid to a different sample volume, `unpack`
+also rejects a positive count that would round to zero or overflow.
+
+### Track resolved releases and restart a run
+
 Prescribed humidity belongs to the flow. For resolved grains, `Release`
 takes a native particle record, a terminal slip speed in m/s, and a launch
 interval. An interval of -1 starts airborne. Grid cells have stable row IDs
