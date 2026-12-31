@@ -600,6 +600,7 @@ def _restore_mutated_box(
         node_mass,
         node_count,
         draws,
+        controller=bool(template_box.packet.get("controller", False)),
         exchange_origin=_get_rebuilt_origins(template, box_index, sg_slots),
     )
     return StatisticalParticleBox(
