@@ -270,8 +270,11 @@
         {"branch": "storage", "reason": "Check that a gas or environment array is writable and independent of other statistical state. This check selects no physical law.", "status": "no-independent-claim"}
       ],
       "calls": {
+        "aerosol.fields.items": {"status": "reviewed", "reason": "Protect registered field arrays against overlapping writes."},
+        "aerosol.fields.transaction_arrays": {"status": "reviewed", "reason": "Protect registered field inventory ledgers against overlapping writes."},
         "box.packet.items": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "enumerate": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "fields.update": {"status": "reviewed", "reason": "Include extension storage in the ownership check."},
         "getattr": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
         "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
         "validate_writable_arrays": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},

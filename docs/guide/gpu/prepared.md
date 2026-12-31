@@ -662,11 +662,17 @@ work and check status.
 | `close()` | Drains outstanding work and releases resources; does not download a final snapshot. Context managers call it automatically. |
 
 With condensation, saturation is derived from current gas and temperature using
-the configured vapor-pressure law. Prescribing it separately rejects. Forcing
-updates change values in place and refresh derived thermodynamics. They do not
-change the immutable plan. Gas replacement is an external source or sink: record
-its actual inventory change when checking conservation. Volume remains owned by
-`ParticleData`, not the environment.
+the configured vapor-pressure law. A gated nucleation precursor needs finite,
+positive pure vapor pressure and a finite, nonnegative ratio at every refresh.
+If either check fails, the device stops dependent writes before the source
+can debit gas. Synchronize to surface the failure. A zero vapor pressure
+in a different gas column still gives a zero ratio.
+
+With condensation, `update_environment` rejects a prescribed saturation
+ratio. Forcing updates change values in place and refresh thermodynamics
+while keeping the plan fixed. Gas replacement is an external source or sink.
+Record its actual inventory change when checking conservation.
+`ParticleData` owns the volume.
 
 ### Change one vapor while preserving the other gases
 

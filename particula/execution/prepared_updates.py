@@ -47,33 +47,30 @@ def apply_forcing(owner: Any, updates: tuple[tuple[Any, np.ndarray], ...]):
         raise
 
 
-def compose_operations(context: BuiltinPreparationContext, plans, operations):
-    """Refresh saturation before declared consumers and after complete steps."""
-    if "condensation" not in context.bindings:
-        return operations
+def bind_refresh(prepared, gas, environment, failure, gated_precursor):
+    """Bind the single optional source gate to every resident refresh."""
+    import warp as wp
+
     from particula.execution.prepared_guards import refresh_saturation
     from particula.gpu.kernels.thermodynamics import (
         _refresh_vapor_pressure_kernel_guarded,
     )
 
-    prepared = context.bindings["condensation"].prepared
-    wp = context.wp
-    saturation = context.environment.saturation_ratio
-    failure = context.failure
-    dim = context.gas.concentration.shape
+    dim = gas.concentration.shape
     vapor_inputs = [
         prepared.thermodynamics_modes,
         prepared.thermodynamics_parameters,
         prepared.refresh_temperature,
-        context.gas.vapor_pressure,
+        gas.vapor_pressure,
         failure,
     ]
     ratio_inputs = [
-        context.gas.concentration,
+        gas.concentration,
         prepared.gas_molar_mass,
-        context.gas.vapor_pressure,
+        gas.vapor_pressure,
         prepared.refresh_temperature,
-        saturation,
+        environment.saturation_ratio,
+        gated_precursor,
         failure,
     ]
 
@@ -96,15 +93,34 @@ def compose_operations(context: BuiltinPreparationContext, plans, operations):
         ProcessCapabilities,
     )
 
-    refresh_operation = PreparedOperation(
+    return PreparedOperation(
         "execution.thermodynamics",
         refresh,
         (tuple(vapor_inputs), tuple(ratio_inputs)),
         ProcessCapabilities(resident=True, capture=True, checkpoint=True),
     )
-    context.refresh = refresh_operation
+
+
+def compose_operations(context: BuiltinPreparationContext, plans, operations):
+    """Refresh saturation before declared consumers and after complete steps."""
+    if "condensation" not in context.bindings:
+        return operations
     from particula.execution.process_extensions import _RegisteredPlan
 
+    precursor = -1
+    for plan in plans:
+        if plan.family == "nucleation":
+            config = dict(plan.values["config"])
+            if config["saturation_lower"] is not None:
+                precursor = config["precursor_index"]
+    refresh_operation = bind_refresh(
+        context.bindings["condensation"].prepared,
+        context.gas,
+        context.environment,
+        context.failure,
+        precursor,
+    )
+    context.refresh = refresh_operation
     result = []
     for plan, operation in zip(plans, operations, strict=True):
         if plan.family == "nucleation" or (
@@ -119,7 +135,7 @@ def compose_operations(context: BuiltinPreparationContext, plans, operations):
         }:
             result.append(refresh_operation)
     result.append(refresh_operation)
-    refresh()
+    refresh_operation()
     return tuple(result)
 
 

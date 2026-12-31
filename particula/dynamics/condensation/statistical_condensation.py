@@ -565,6 +565,8 @@ def _validate_statistical_writer(aerosol, writer):
     from particula._array_validation import validate_writable_arrays
 
     fields = {"particles.volume": aerosol.particles.volume}
+    fields.update(aerosol.fields.items())
+    fields.update(aerosol.fields.transaction_arrays())
     for name in ("gas", "environment"):
         for key, value in vars(getattr(aerosol, name)).items():
             if isinstance(value, np.ndarray):

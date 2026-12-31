@@ -144,6 +144,13 @@ takes $S=2$ to $0.5$. A gate with lower bound 1.8 then admits no births.
 If nucleation goes first it can admit births once, before dilution closes
 the gate for the next cycle.
 
+In a native runnable sequence, keep `environment.saturation_ratio` in
+independent, writable `float64` storage with one column per gas species.
+If a source fails, its refresh rolls back with it. Earlier successful
+processes in the sequence keep their updates. At zero duration the
+sequence validates the source configuration without evaluating or
+writing its gas-derived saturation ratio.
+
 For an externally imposed ratio, use
 `Nucleation(source, commit, prescribed_saturation=True)`. The gate reads
 `environment.saturation_ratio` in full gas order even when the gas

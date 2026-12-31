@@ -528,12 +528,16 @@ def _get_formation_rates(
     return rates
 
 
-def get_statistical_nucleation_rate(process, aerosol):
+def get_statistical_nucleation_rate(
+    process, aerosol, *, defer_saturation=False
+):
     """Read the precursor-dependent potential formation rate for every box.
 
     Args:
         process: Configured native Nucleation runnable.
         aerosol: Statistical particles, gas and physical forcing.
+        defer_saturation: Only validate inputs for a zero-duration sequence
+            with a derived gate. No rate is needed in that case.
 
     Returns:
         Potential rates (m⁻³ s⁻¹), before inventory limitation.
@@ -543,7 +547,12 @@ def get_statistical_nucleation_rate(process, aerosol):
             "statistical sources have no extension-field initialization"
         )
     return validate_statistical_source(
-        process, aerosol.particles, aerosol.gas, aerosol.environment
+        process,
+        aerosol.particles,
+        aerosol.gas,
+        aerosol.environment,
+        domain_only=defer_saturation,
+        defer_saturation=defer_saturation,
     )
 
 
@@ -576,7 +585,14 @@ def get_depleted_source_gas(gas, removal):
 
 
 def execute_statistical_nucleation(
-    process, aerosol, time_step, sub_steps, context, time
+    process,
+    aerosol,
+    time_step,
+    sub_steps,
+    context,
+    time,
+    *,
+    defer_saturation=False,
 ):
     """Advance gas-limited formation and publish one atomic substep at a time.
 
@@ -587,6 +603,7 @@ def execute_statistical_nucleation(
         sub_steps: Number of equal time intervals.
         context: Optional CPU batch context, validated for box alignment.
         time: Absolute start time in seconds.
+        defer_saturation: Skip a sequence's derived gate only at zero duration.
 
     Returns:
         The aerosol with actual gas debit and source multiplicity committed.
@@ -610,7 +627,11 @@ def execute_statistical_nucleation(
         np.zeros(boxes),
     )
     for _ in range(sub_steps):
-        rate = get_statistical_nucleation_rate(process, aerosol)
+        rate = get_statistical_nucleation_rate(
+            process,
+            aerosol,
+            defer_saturation=duration == 0 and defer_saturation,
+        )
         if duration == 0:
             process.last_statistical_source = total
             return aerosol
