@@ -33,9 +33,15 @@ def _pulse(weights, tags=None, initial=0.0):
     )
     state.gas.concentration[0, 2] = 8 * 0.2 / AVOGADRO_NUMBER
     process = runnable(state, config)
+    # This fixed pulse tests tracer transport independently of saturation.
+    strategy = process.source_config.strategy
     process.source_config = replace(
         process.source_config,
-        strategy=replace(process.source_config.strategy, coefficient=0.125),
+        strategy=replace(
+            strategy,
+            coefficient=0.125,
+            validity_domain=replace(strategy.validity_domain, saturation=None),
+        ),
     )
     process.commit_config = replace(
         process.commit_config,
