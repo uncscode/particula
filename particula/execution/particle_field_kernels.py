@@ -24,6 +24,138 @@ def merge_fields(
         values[box, donor, channel] = wp.float64(0)
 
 
+# Fixed local storage per box and channel, independent of slot capacity.
+# Reject exhaustion instead of discarding a partial that may become the net.
+_MAX_PARTIALS = wp.constant(64)
+_Partials = wp.types.vector(length=_MAX_PARTIALS, dtype=wp.float64)
+# A product has at most 106 significant bits. Below this threshold
+# even a fused product residual can round in the subnormal range.
+_FULL_PRODUCT = wp.constant(wp.float64(2.0**-968))
+_MIN_NET = wp.constant(wp.float64(2.0**-1074 * 1e12))
+
+
+@wp.func_native("""
+    #if defined(__CUDA_ARCH__)
+    return __fma_rn(a, b, c);
+    #else
+    return __builtin_fma(a, b, c);
+    #endif
+""")
+def _fma(  # type: ignore[empty-body]
+    a: wp.float64, b: wp.float64, c: wp.float64
+) -> wp.float64:
+    """Round once, including when recovering the residual of a product."""
+    ...
+
+
+@no_type_check
+@wp.func
+def _accumulate(parts: _Partials, size: int, term: wp.float64):
+    """Keep nonoverlapping partial sums, smallest first, as in math.fsum."""
+    used = int(0)
+    for index in range(size):
+        term, low = _sum_with_error(term, parts[index])
+        if low != wp.float64(0):
+            parts[used] = low
+            used += 1
+    if term != wp.float64(0):
+        if used == _MAX_PARTIALS or not wp.isfinite(term):
+            return parts, int(-1)
+        parts[used] = term
+        used += 1
+    return parts, used
+
+
+@no_type_check
+@wp.func
+def _signed_removal(
+    values: wp.array3d(dtype=Any),
+    before: wp.array2d(dtype=wp.float64),
+    after: wp.array2d(dtype=wp.float64),
+    prior: wp.float64,
+    box: int,
+    channel: int,
+):
+    """Recompute a mixed-sign ledger without rounding between slots."""
+    parts = _Partials()
+    parts[0] = prior
+    size = int(1)
+    minimum = wp.float64(0)
+    for slot in range(after.shape[1]):
+        tag = wp.float64(values[box, slot, channel])
+        count, tail = _sum_with_error(before[box, slot], -after[box, slot])
+        weights = wp.vec2d(count, tail)
+        for i in range(2):
+            weight = weights[i]
+            if weight != wp.float64(0) and tag != wp.float64(0):
+                product = _fma(weight, tag, wp.float64(0))
+                error = _fma(weight, tag, -product)
+                if (
+                    wp.abs(product) < _FULL_PRODUCT
+                    and wp.abs(weight) != wp.float64(1)
+                    and wp.abs(tag) != wp.float64(1)
+                ):
+                    # Allow one least subnormal per product at 1e-12
+                    # relative to the net, with no absolute tolerance.
+                    minimum += _MIN_NET
+                parts, size = _accumulate(parts, size, product)
+                if size < 0:
+                    return wp.float64(0), False
+                if error != wp.float64(0):
+                    parts, size = _accumulate(parts, size, error)
+                    if size < 0:
+                        return wp.float64(0), False
+    total = wp.float64(0)
+    for index in range(size):
+        total += parts[index]
+    return total, minimum == wp.float64(0) or wp.abs(total) > minimum
+
+
+@no_type_check
+@wp.func
+def _plan_retirement(
+    values: wp.array3d(dtype=Any),
+    before: wp.array2d(dtype=wp.float64),
+    after: wp.array2d(dtype=wp.float64),
+    removed: wp.array2d(dtype=wp.float64),
+    additive: int,
+    box: int,
+    channel: int,
+):
+    """Check losses and retain the one-pass sum for single-sign labels."""
+    inventory = wp.float64(0)
+    prior = wp.float64(0)
+    if additive != 0:
+        prior = removed[box, channel]
+    positive = prior > wp.float64(0)
+    negative = prior < wp.float64(0)
+    retired = bool(False)
+    for slot in range(after.shape[1]):
+        if after[box, slot] > before[box, slot]:
+            return prior, retired, int(91)
+        retired = retired or after[box, slot] == wp.float64(0)
+        if additive != 0:
+            weight = before[box, slot] - after[box, slot]
+            tag = wp.float64(values[box, slot, channel])
+            inventory += weight * tag
+            positive = positive or (
+                weight > wp.float64(0) and tag > wp.float64(0)
+            )
+            negative = negative or (
+                weight > wp.float64(0) and tag < wp.float64(0)
+            )
+    total = prior + inventory
+    valid = bool(True)
+    underflow = total == wp.float64(0) and (positive or negative)
+    if (positive and negative) or underflow:
+        total, valid = _signed_removal(
+            values, before, after, prior, box, channel
+        )
+    if not valid or not wp.isfinite(total):
+        return prior, retired, int(90)
+    return total, retired, int(0)
+
+
 @no_type_check
 @wp.kernel
 def retire_fields(
@@ -39,18 +171,18 @@ def retire_fields(
     box, channel = wp.tid()
     if failure[0] != 0:
         return
-    inventory = wp.float64(0)
-    for slot in range(after.shape[1]):
-        if after[box, slot] > before[box, slot]:
-            wp.atomic_max(failure, 0, 91)
-        if additive != 0:
-            inventory += (before[box, slot] - after[box, slot]) * wp.float64(
-                values[box, slot, channel]
-            )
-        if after[box, slot] == wp.float64(0):
-            values[box, slot, channel] = zero
+    total, retired, status = _plan_retirement(
+        values, before, after, removed, additive, box, channel
+    )
+    if status != 0:
+        wp.atomic_max(failure, 0, status)
+        return
     if additive != 0:
-        removed[box, channel] += inventory
+        removed[box, channel] = total
+    if retired:
+        for slot in range(after.shape[1]):
+            if after[box, slot] == wp.float64(0):
+                values[box, slot, channel] = zero
 
 
 @no_type_check

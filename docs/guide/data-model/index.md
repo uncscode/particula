@@ -520,6 +520,25 @@ are explicit:
 
 `inventory_changes(name)` returns detached per-box `source` and `removal`
 arrays for additive fields; vector fields retain the particle-species axis.
+For dilution, wall loss and condensation, each removal update adds the
+sum of `(count_before - count_after) * value` to the previous removal.
+Use represented counts directly, even when the box volume differs from
+1 m³. Removing negative labels can decrease the cumulative ledger. If one
+particle leaves each of three slots labeled `2**54`, `1` and `-2**54`,
+the net removal is one regardless of slot order.
+
+When signs oppose, native CPU evaluates the update exactly from the stored
+numbers before rounding to float64. Each weighted loss and the final
+ledger must be finite. Prepared Warp retains rounding errors in up to 64
+partial sums per box and component. It faults if the calculation needs
+more partial sums, an intermediate overflows or possible product underflow
+makes the net uncertain at relative tolerance `1e-12`.
+A failed CPU substep leaves the
+box state unchanged. A [prepared failure](../gpu/prepared.md#evolving-compatibility-and-failure)
+can leave earlier device writes in place. Both paths store each completed
+update in float64, so later cancellations cannot recover precision lost
+in previous steps.
+
 These ledgers account for supported native events. Custom processes own their
 scientific source/sink accounting. Inventory preservation during resampling
 does not guarantee preservation of the joint tracer/particle distribution.
