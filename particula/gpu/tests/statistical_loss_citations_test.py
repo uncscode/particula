@@ -262,7 +262,7 @@ def test_explicit_fallback_uses_only_the_cpu_calculation():
 
 
 def _empty_gas(wp, device):
-    # The existing overlap check requires an address even for zero columns.
+    # Keep coverage for an empty view with a non-null pointer.
     storage = wp.empty((2, 1), dtype=wp.float64, device=device)
     gas = wp.array(
         ptr=storage.ptr, shape=(2, 0), dtype=wp.float64, device=device
