@@ -290,10 +290,13 @@ def _lost_trace(masses, counts, relative, scale, rows):
             & (masses > 0)
             & (counts[:, :, None] > 0)
         )
-        physical = masses[edge, end, material] * counts[edge, end]
+        mass = masses[edge, end, material]
+        count = counts[edge, end]
+        physical = mass * count
         if (physical == 0).any():
             raise ValueError("unrepresentable statistical exchange inventory")
-        amount = stored[edge, end, material]
+        individual = stored[edge, end, material]
+        amount = individual
         # Both inventory readers sum each material on the row before
         # applying its weight. Subnormal sums are exact in minimum kg
         # units, but rounding the weighted sum need not match the sum of
@@ -310,14 +313,9 @@ def _lost_trace(masses, counts, relative, scale, rows):
             # 1.5-unit contributions). Sum the exact binary inputs for
             # shared traces only, then round the row mass once.
             totals = [Fraction() for _ in first]
-            for group, mass, count in zip(
-                index,
-                masses[edge, end, material],
-                counts[edge, end],
-                strict=True,
-            ):
+            for group, m, n in zip(index, mass, count, strict=True):
                 if shared[group]:
-                    totals[group] += Fraction(mass) * Fraction(count)
+                    totals[group] += Fraction(m) * Fraction(n)
             edge = np.concatenate((edge, edge[first[shared]]))
             amount = np.concatenate(
                 (amount, np.bincount(index, weights=amount)[shared])
@@ -331,8 +329,7 @@ def _lost_trace(masses, counts, relative, scale, rows):
         # unit. If the product fell short, try one more unit. Otherwise
         # reduce the scale to recover the physical mass at this amount.
         short = recovered < physical
-        incremented = np.nextafter(amount, np.inf)
-        amount[short] = incremented[short]
+        amount = np.where(short, np.nextafter(amount, np.inf), amount)
         limit = physical[lost] / amount[lost]
         if edge.size > 1:
             # Two materials can share a rounding interval without either
@@ -346,15 +343,24 @@ def _lost_trace(masses, counts, relative, scale, rows):
         affected = edge[lost]
         fallback = limit
         if (limit >= scale[affected]).any():
-            # Equal contributions gain stored units together. If adding
-            # one unit to their sum repeats a failed weight, try one more
-            # unit per constituent. The caller checks the new candidate.
+            # A short contribution needs another stored unit. Step just
+            # below the weight where its unrounded mass crosses the next
+            # half unit. For a sum, try the first constituent to change.
+            # Neither half a unit nor the exact product need fit a float.
+            half = Fraction(np.finfo(float).smallest_subnormal) / 2
+            transition = np.asarray(
+                [
+                    Fraction(m) * Fraction(n) / (Fraction(value) + half)
+                    for m, n, value in zip(mass, count, individual, strict=True)
+                ],
+                dtype=float,
+            )
             if edge.size > 1:
-                sums = np.bincount(index, weights=incremented[: end.size])
-                incremented[end.size :] = sums[shared]
-            fallback = np.minimum(
-                physical[lost] / incremented[lost],
-                np.nextafter(scale[affected], 0.0),
+                first_change = np.zeros(size.size)
+                np.maximum.at(first_change, index, transition)
+                transition = np.concatenate((transition, first_change[shared]))
+            fallback = np.nextafter(
+                np.minimum(transition[lost], scale[affected]), 0.0
             )
         return affected, limit, fallback
 

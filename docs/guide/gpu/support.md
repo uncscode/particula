@@ -290,9 +290,12 @@ also checks their combined mass. For this subset, it sums the exact
 products of per-particle mass and physical count before rounding once.
 
 With a row weight below one, a normal stored mass can yield a subnormal
-physical mass. These contributions fall outside the trace check. Rounding
-during aggregation can make the reported inventory differ from the exact
-sum rounded once. Exchange tries a bounded set of weights and can reject
+physical mass or round to zero. These contributions fall outside the
+trace check. Rounding during storage and again when applying the weight
+can erase even a single contribution without raising an error. A reported
+total can also differ from the exact sum rounded once.
+
+Exchange tries a bounded set of weights and can reject
 a transfer before changing the boxes, for example if splitting the
 smallest positive mass in kg equally would round both halves to zero.
 
