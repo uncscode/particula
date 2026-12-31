@@ -236,11 +236,12 @@
     },
     "_remaining_times": {
       "decisions": [
-        {"branch": "event handling", "status": "unresolved", "reason": "Keep arrival candidates whose transfer coordinates cannot be represented in device precision."}
+        {"branch": "event handling", "status": "unresolved", "reason": "Recover travel times affected by coordinate rounding or cancellation of elapsed time."}
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Measure time remaining from the selected instant."},
-        "_face_time": {"status": "reviewed", "reason": "Recompute a face hit from the exact transfer coordinate."},
+        "_face_time": {"status": "reviewed", "reason": "Recompute a face hit from the exact flight origin."},
+        "abs": {"status": "reviewed", "reason": "Compare elapsed time with the magnitude of the current clock."},
         "enumerate": {"status": "reviewed", "reason": "Match the device rows and axes."},
         "float": {"status": "reviewed", "reason": "Check coordinate representation in device precision."},
         "int": {"status": "reviewed", "reason": "Select the face in the direction of motion."},
@@ -275,6 +276,7 @@
         {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
       ],
       "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Recover the time lost to rounding a long displacement near time zero."},
         "_merge_arrivals": {"status": "reviewed", "reason": "Reconcile scheduled sliding and device outer face arrivals."},
         "_remaining_times": {"status": "reviewed", "reason": "Resolve candidate travel times before selecting the next batch."},
         "abs": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},

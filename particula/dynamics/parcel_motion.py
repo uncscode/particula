@@ -319,18 +319,24 @@ def _face_time(origin, axis, face, speed):
 
 
 def _remaining_times(times, origins, keys, instant, bounds, velocity):
-    """Keep an inexact device coordinate from hiding an earlier arrival."""
-    elapsed = float(instant) - np.array(
-        [origins[k][0] for k in keys], dtype=float
-    )
+    """Recover travel times lost to coordinate rounding or cancellation."""
+    now = float(instant)
+    elapsed = now - np.array([origins[k][0] for k in keys], dtype=float)
     remaining = np.maximum(0, times - elapsed)
+    # Even for binary coordinates, subtracting two long flights can
+    # lose the delay after a slide near time zero. Recheck when elapsed
+    # time dominates both the current clock and the remaining travel.
+    cancellation = elapsed > np.maximum(abs(now), remaining)
     # Dividing a one-spacing position error by a small speed can put the
     # true arrival outside the candidate batch. Correct these inputs
     # before selecting the batch, including after the last slide.
     for i, k in enumerate(keys):
         for a, x in enumerate(origins[k][1]):
             speed = velocity[i, a]
-            if speed and isinstance(x, Fraction) and x != float(x):
+            if speed and (
+                cancellation[i, a]
+                or (isinstance(x, Fraction) and x != float(x))
+            ):
                 face = bounds[i, int(speed > 0), a]
                 arrival = _face_time(origins[k], a, face, speed)
                 delay = max(0, arrival - Fraction(instant))
@@ -412,11 +418,13 @@ def _advance_to_face(
     # Rounding an intermediate position at a large coordinate can shift a
     # competing exit outside the tie window. Time both flights from their
     # own origins, then subtract the time already spent travelling.
-    start = pos
-    if origins is not None:
-        start = wp.array(
+    start = (
+        pos
+        if origins is None
+        else wp.array(
             np.array([origins[k][1] for k in keys], dtype=float), **opts
         )
+    )
     vel = wp.array(v, **opts)
     bounds = np.stack([boxes[live[k].cell] for k in keys])
     times = wp.empty(v.shape, **opts)
@@ -470,7 +478,13 @@ def _advance_to_face(
             next_time = max(instant, when)
     out = wp.empty(v.shape, **opts)
     wp.launch(displace, v.shape, [pos, vel, h], [out], device=device)
-    positions.update(zip(keys, out.numpy(), strict=True))
+    moved = out.numpy()
+    # A long step ending near zero can round away the entire last part
+    # of the displacement. Apply that residual before resolving faces.
+    if exact_hits and abs(next_time) < h:
+        residual = float(Fraction(next_time) - Fraction(instant) - Fraction(h))
+        moved += residual * v
+    positions.update(zip(keys, moved, strict=True))
     # Speed * rounded duration can fall one float short of a corner.
     # Place confirmed ties on their faces before changing cells. For
     # nearby hits bound only overshoot, leaving interior points inside.

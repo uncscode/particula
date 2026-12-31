@@ -2165,3 +2165,72 @@ def test_slide_just_before_occupied_exit(
     with pytest.raises(ValueError, match="destination capacity"):
         advance_motion(cluster, start, capacity=1, **opts)
     assert not start.events and not start.retained
+
+
+@pytest.mark.parametrize(
+    "width, face, finish",
+    [
+        (1e16, 1.0, 0.0),
+        (1e16, 1.0, 2.0),
+        (1e16, 2.0, 2.0),
+        (1e16, -1.0, 0.0),
+        (1000.0, 5e-14, 0.0),
+        (1000.0, 5e-14, 1.0),
+        (1000.0, 1e-12, 1.0),
+        (1000.0, 0.0, 0.0),
+        (1000.0, -5e-14, 0.0),
+    ],
+)
+@pytest.mark.parametrize("intervene", [False, True])
+def test_slide_remaining_time_across_zero(
+    trace, device, width, face, finish, intervene
+):
+    """A slide at zero must not erase the rest of another particle's flight."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "room": ((0, -width, 0), (1, 2, 1)),
+            "outlet": ((1, 0, 0), (2, 1, 1)),
+            "other": ((-width, 3, 0), (face, 4, 1)),
+            "extra": ((-width, 5, 0), (0.5, 6, 1)),
+        },
+    )
+    p = Particle("p", "room", (1, -width, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="other", position=(-width, 3.5, 0.5))
+    r = replace(q, id="r", cell="extra", position=(-width, 5.5, 0.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    end = advance_motion(
+        cluster,
+        MotionState(-width, (p, q, r) if intervene else (p, q)),
+        duration=width + finish,
+        air_velocity={
+            "room": (1, 1, slip),
+            "outlet": (0, 0, slip),
+            "other": (1, 0, slip),
+            "extra": (1, 0, slip),
+        },
+        boundaries={("other", 0, 1): "open", ("extra", 0, 1): "open"},
+        capacity=1,
+        device=device,
+    )
+    # In the mesh frame q has x(t) = t. Its exact exit time is the face
+    # coordinate even when width + face rounds to width.
+    expected = [(-width, "p", "retain"), (0.0, "p", "cross")]
+    live = [replace(p, cell="outlet", position=(1, 0, 0.5))]
+    exits = [(q, face)]
+    if intervene:
+        exits.append((r, 0.5))
+    for particle, exit_time in exits:
+        if exit_time <= finish:
+            expected.append((exit_time, particle.id, "open"))
+        else:
+            live.append(
+                replace(particle, position=(finish, *particle.position[1:]))
+            )
+    assert end.particles == tuple(live)
+    assert end.time == finish
+    assert [(e.time, e.particle, e.kind) for e in end.events] == sorted(
+        expected
+    )
