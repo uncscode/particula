@@ -397,11 +397,8 @@ def _accumulate_inventory(
 
 
 @wp.func
-def _rounded_count(total: wp.float64, low: wp.float64, tail: wp.float64):
-    """Round a three-part count once, including either side of a tie."""
-    total, low = _sum_with_error(total, low)
-    low, tail = _sum_with_error(low, tail)
-    total, low = _sum_with_error(total, low)
+def _resolve_midpoint(total: wp.float64, low: wp.float64, tail: wp.float64):
+    """Break a rounded tie using only the sign of the remaining tail."""
     # At a midpoint the residual is exactly half the gap to the next
     # float in its direction. A tail of the same sign breaks that tie.
     if (low > 0.0 and tail > 0.0) or (low < 0.0 and tail < 0.0):
@@ -410,6 +407,15 @@ def _rounded_count(total: wp.float64, low: wp.float64, tail: wp.float64):
         if neighbor - total == gap:
             return neighbor
     return total
+
+
+@wp.func
+def _rounded_sum(total: wp.float64, low: wp.float64, tail: wp.float64):
+    """Round a three-part sum once, including either side of a tie."""
+    total, low = _sum_with_error(total, low)
+    low, tail = _sum_with_error(low, tail)
+    total, low = _sum_with_error(total, low)
+    return _resolve_midpoint(total, low, tail)
 
 
 @wp.func
@@ -590,7 +596,7 @@ def _plan_resampling(  # noqa: C901, PLR0915
             source_number_error, roundoff
         )
         source_number_tail += lost
-    source_number = _rounded_count(
+    source_number = _rounded_sum(
         source_number, source_number_error, source_number_tail
     )
     equal = source_number / wp.float64(kept)
@@ -653,13 +659,20 @@ def _plan_resampling(  # noqa: C901, PLR0915
                         # cancel. Halve the numerator and denominator together
                         # only when necessary, keeping all signed corrections.
                         if not wp.isfinite(
-                            charge_sum + part * charge_scale * q
+                            charge_sum + part * q * charge_scale
                         ):
                             charge_scale *= wp.float64(0.5)
                             charge_sum *= wp.float64(0.5)
                             charge_error *= wp.float64(0.5)
                             charge_tail *= wp.float64(0.5)
                             charge_uncertainty *= wp.float64(0.5)
+                        # Scale the larger factor. A subnormal overlap or
+                        # charge can round to zero before multiplication.
+                        charge_part = part
+                        if wp.abs(part) > wp.abs(q):
+                            charge_part *= charge_scale
+                        else:
+                            q *= charge_scale
                         (
                             charge_sum,
                             charge_error,
@@ -670,7 +683,7 @@ def _plan_resampling(  # noqa: C901, PLR0915
                             charge_error,
                             charge_tail,
                             charge_uncertainty,
-                            part * charge_scale,
+                            charge_part,
                             q,
                         )
             for species in range(n_species):
@@ -684,12 +697,22 @@ def _plan_resampling(  # noqa: C901, PLR0915
                 source += 1
                 if source < active:
                     available = concentration[box, sorted_indices[box, source]]
-        charge_sum, charge_error, charge_uncertainty = _finish_charge(
-            charge_sum, charge_error, charge_tail, charge_uncertainty
-        )
-        replacement_charge[box, target] = (charge_sum + charge_error) / (
-            equal * charge_scale
-        )
+        # The low part can reach the overflow midpoint even when every
+        # addition above was finite. Leave room to resolve the signed tail.
+        if not wp.isfinite(charge_sum + charge_error + charge_tail):
+            # Combine the smaller terms before scaling. Only the sign of
+            # the last residual matters here, and halving it can erase it.
+            charge_error, charge_tail = _sum_with_error(
+                charge_error, charge_tail
+            )
+            charge_scale *= wp.float64(0.5)
+            charge_sum, charge_error = _sum_with_error(
+                charge_sum * wp.float64(0.5), charge_error * wp.float64(0.5)
+            )
+            numerator = _resolve_midpoint(charge_sum, charge_error, charge_tail)
+        else:
+            numerator = _rounded_sum(charge_sum, charge_error, charge_tail)
+        replacement_charge[box, target] = numerator / (equal * charge_scale)
         replacement_concentration[box, target] = equal
     current = int(0)
     for particle in range(n_particles):

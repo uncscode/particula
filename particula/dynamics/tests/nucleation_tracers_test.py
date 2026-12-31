@@ -469,6 +469,69 @@ def test_charge_partial_sum_overflow(device):
     )
 
 
+@pytest.mark.parametrize("units,charge", [(1, 1e308), (3, -1e308)])
+def test_scaled_charge_subnormal_overlap(device, units, charge):
+    """Overflow recovery must retain even an odd subnormal correction."""
+    tiny = units * np.finfo(float).smallest_subnormal
+    weights = [1] * 6 + [tiny] + [1] * 6
+    state, process = _boundary_pulse(weights, [0] * 13, 3)
+    state.particles.masses[0] *= np.arange(1, 14)[:, None]
+    state.particles.charge[0] = (
+        np.array([-1, 0, 0, 0, 1, 1, 0, -1, -1, 1, 0, 0, 0]) * charge
+    )
+    result = _advance(state, process, device)
+    # The middle survivor takes two like charges, a neutral tiny donor,
+    # then 2 - tiny from the opposite sign. Its initial sum overflows.
+    middle = float(Fraction(tiny) * Fraction(charge) / 4)
+    np.testing.assert_array_equal(result.particles.population[0, :3], 4)
+    np.testing.assert_array_equal(
+        result.particles.charge[0, :3], [-charge / 4, middle, charge / 4]
+    )
+
+
+def test_scaled_charge_subnormal_value(device):
+    """Scaling an ordinary overlap must also preserve a tiny charge."""
+    tiny = np.finfo(float).smallest_subnormal
+    weights = [1, 11, 1, 1, 8, 1, 1, 12]
+    state, process = _boundary_pulse(weights, [0] * 8, 3)
+    state.particles.masses[0] *= np.arange(1, 9)[:, None]
+    state.particles.charge[0] = [
+        -1e308,
+        0,
+        1e308,
+        1e308,
+        tiny,
+        -1e308,
+        -1e308,
+        0,
+    ]
+    result = _advance(state, process, device)
+    np.testing.assert_array_equal(result.particles.population[0, :3], 12)
+    np.testing.assert_array_equal(
+        result.particles.charge[0, :3], [-1e308 / 12, tiny, 0]
+    )
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+@pytest.mark.parametrize("residual", [1, np.finfo(float).smallest_subnormal])
+def test_charge_final_rounding_overflow(device, sign, residual):
+    """The last signed bit puts a subtotal just below the overflow midpoint."""
+    high = sign * np.finfo(float).max
+    gap = sign * 2.0**969
+    tail = sign * residual
+    charges = [-high, 0, 0, 0, high, gap, -tail, gap, -gap, -gap, tail, 0]
+    state, process = _boundary_pulse([1] * 12, [0] * 12, 3)
+    state.particles.masses[0] *= np.arange(1, 13)[:, None]
+    state.particles.charge[0] = charges
+    result = _advance(state, process, device)
+    expected = [
+        float(sum(map(Fraction, charges[i : i + 4])) / 4)
+        for i in range(0, 12, 4)
+    ]
+    np.testing.assert_array_equal(result.particles.population[0, :3], 4)
+    np.testing.assert_array_equal(result.particles.charge[0, :3], expected)
+
+
 @pytest.mark.parametrize("d", [2.0**-27, 2.0**-52])
 def test_cancelling_charge_products(device, d):
     """Opposite local product residuals matter even with a neutral box."""

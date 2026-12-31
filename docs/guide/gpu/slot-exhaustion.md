@@ -186,9 +186,11 @@ weighted sum. Resampling multiplies each signed overlap correction by
 the same donor value before adding it to that survivor's inventory.
 For mixed-sign charges, native CPU computes the local mean with exact
 rational products. Warp tracks product residuals within the supported
-range of its charge accumulator. If a partial charge sum would overflow
-before cancellation, Warp halves both the numerator and denominator of
-the mean.
+range of its charge accumulator. If a partial sum or its final rounding
+would overflow, Warp halves both the numerator and denominator of the
+mean. It scales the larger factor of each subsequent product so a tiny
+overlap or charge survives multiplication. The signed residual can still
+decide which way a midpoint rounds.
 
 Prepared Warp nucleation with additive fields reserves up to six transport
 entries per slot for the overlaps and their corrections. Each entry stores
