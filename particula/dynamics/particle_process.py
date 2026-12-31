@@ -18,6 +18,7 @@ from particula.aerosol import Aerosol
 from particula.aerosol_validation import validate_aerosol_structure
 from particula.dynamics.dilution import (
     DilutionStrategy,
+    _commit_native_dilution,
     _validate_nonnegative_scalar,
 )
 from particula.dynamics.nucleation.nucleation_configuration import (
@@ -1312,6 +1313,15 @@ class Dilution(_NativeBatchRunnable):
 
     _strategy_attribute = "dilution_strategy"
     _namespace = "dilution"
+
+    def _publish_batch(self, aerosol, candidate, writers):
+        """Derive retired slots from net loss across the staged boxes."""
+        from particula._cpu_batch import arrays
+
+        staged = arrays(candidate)
+        _commit_native_dilution(
+            aerosol, {name: staged[name] for name in writers}
+        )
 
     def _advance_box(self, aerosol, time_step):
         """Account once for net loss, including overridden strategy steps."""
