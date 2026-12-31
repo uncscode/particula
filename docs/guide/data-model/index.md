@@ -527,14 +527,20 @@ Use represented counts directly, even when the box volume differs from
 particle leaves each of three slots labeled `2**54`, `1` and `-2**54`,
 the net removal is one regardless of slot order.
 
-When signs oppose, native CPU evaluates the update exactly from the stored
-numbers before rounding to float64. Each weighted loss and the final
-ledger must be finite. Prepared Warp retains rounding errors in up to 64
-partial sums per box and component. It faults if the calculation needs
-more partial sums, an intermediate overflows or possible product underflow
-makes the net uncertain at relative tolerance `1e-12`.
-A failed CPU substep leaves the
-box state unchanged. A [prepared failure](../gpu/prepared.md#evolving-compatibility-and-failure)
+When signs oppose, including the previous removal, native CPU and prepared
+Warp use a fast sum only if its estimated error bound is below `5e-14`
+of the net. Strong cancellation can make the update slower. CPU then
+recomputes the update exactly from the stored inputs before rounding to
+float64. Warp keeps up to 64 partial sums per component and checks tiny
+product residuals by scaling them up. It can fault if the sum needs more
+storage, an intermediate overflows or product underflow leaves the net
+uncertain at relative tolerance `1e-12`.
+
+Same-sign contributions use ordinary float64 summation. Both paths recheck
+a sum that rounds to zero despite nonzero contributions. Subnormal values
+can still have limited relative precision. Each weighted loss and the final
+ledger must be finite. A failed CPU substep leaves the box state unchanged.
+A [prepared failure](../gpu/prepared.md#evolving-compatibility-and-failure)
 can leave earlier device writes in place. Both paths store each completed
 update in float64, so later cancellations cannot recover precision lost
 in previous steps.

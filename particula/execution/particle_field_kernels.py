@@ -31,6 +31,10 @@ _Partials = wp.types.vector(length=_MAX_PARTIALS, dtype=wp.float64)
 # A product has at most 106 significant bits. Below this threshold
 # even a fused product residual can round in the subnormal range.
 _FULL_PRODUCT = wp.constant(wp.float64(2.0**-968))
+_RESCALE = wp.constant(wp.float64(2.0**128))
+# Match the CPU fast-sum threshold (5e-14) and reserve 1e-12 for
+# the final underflow check on the more accurate sum.
+_REMOVAL_INVERSE_RTOL = wp.constant(wp.float64(2e13))
 _MIN_NET = wp.constant(wp.float64(2.0**-1074 * 1e12))
 
 
@@ -46,6 +50,23 @@ def _fma(  # type: ignore[empty-body]
 ) -> wp.float64:
     """Round once, including when recovering the residual of a product."""
     ...
+
+
+@no_type_check
+@wp.func
+def _lost_product_bits(
+    a: wp.float64, b: wp.float64, product: wp.float64, error: wp.float64
+):
+    """Check whether the product residual itself rounded near underflow."""
+    if product == wp.float64(0):
+        return True
+    # Even the least subnormal, scaled by 2**128, has room for all
+    # 106 product bits. Scale the smaller factor to avoid overflow.
+    if wp.abs(a) < wp.abs(b):
+        scaled = _fma(a * _RESCALE, b, -product * _RESCALE)
+    else:
+        scaled = _fma(a, b * _RESCALE, -product * _RESCALE)
+    return scaled != error * _RESCALE
 
 
 @no_type_check
@@ -90,10 +111,8 @@ def _signed_removal(
             if weight != wp.float64(0) and tag != wp.float64(0):
                 product = _fma(weight, tag, wp.float64(0))
                 error = _fma(weight, tag, -product)
-                if (
-                    wp.abs(product) < _FULL_PRODUCT
-                    and wp.abs(weight) != wp.float64(1)
-                    and wp.abs(tag) != wp.float64(1)
+                if wp.abs(product) < _FULL_PRODUCT and _lost_product_bits(
+                    weight, tag, product, error
                 ):
                     # Allow one least subnormal per product at 1e-12
                     # relative to the net, with no absolute tolerance.
@@ -130,6 +149,11 @@ def _plan_retirement(
     positive = prior > wp.float64(0)
     negative = prior < wp.float64(0)
     retired = bool(False)
+    block = wp.float64(0)
+    subtotal = wp.float64(0)
+    correction = wp.float64(0)
+    errors = wp.float64(0)
+    gross = wp.abs(prior)
     for slot in range(after.shape[1]):
         if after[box, slot] > before[box, slot]:
             return prior, retired, int(91)
@@ -137,7 +161,15 @@ def _plan_retirement(
         if additive != 0:
             weight = before[box, slot] - after[box, slot]
             tag = wp.float64(values[box, slot, channel])
-            inventory += weight * tag
+            product = weight * tag
+            inventory += product
+            gross += wp.abs(product)
+            block += product
+            if slot % 32 == 31:
+                subtotal, error = _sum_with_error(subtotal, block)
+                correction += error
+                errors += wp.abs(error)
+                block = wp.float64(0)
             positive = positive or (
                 weight > wp.float64(0) and tag > wp.float64(0)
             )
@@ -148,9 +180,21 @@ def _plan_retirement(
     valid = bool(True)
     underflow = total == wp.float64(0) and (positive or negative)
     if (positive and negative) or underflow:
-        total, valid = _signed_removal(
-            values, before, after, prior, box, channel
+        total = prior + (subtotal + block) + correction
+        # At most 32 adds per block, plus subtraction, product and
+        # final additions. Account separately for summing residuals.
+        slots = wp.float64(after.shape[1])
+        margin = _EPS * (
+            wp.float64(64) * (gross + slots * _TINY) + slots * errors
         )
+        if (
+            not wp.isfinite(total)
+            or not wp.isfinite(margin)
+            or wp.abs(total) <= margin * _REMOVAL_INVERSE_RTOL
+        ):
+            total, valid = _signed_removal(
+                values, before, after, prior, box, channel
+            )
     if not valid or not wp.isfinite(total):
         return prior, retired, int(90)
     return total, retired, int(0)
