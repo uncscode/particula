@@ -31,6 +31,10 @@ In both tables, divide `wind` by 100 for the mean subcloud wind in m/s. The code
 - `arrivals.csv` gives all cores and those at wet radii of at least 40 or 50 µm per starting m³ at first arrival.
 - `clouds.csv` has one row per wind, mode, seed and level. Pair by seed within wind and mode. The columns `onset` and `onset_mass` give seconds to one drop or 0.01 mg liquid per initial m³ at wet radius ≥50 µm. A blank means the threshold was never reached during 900 s. Liquid columns ending in `_mg` give mg per initial m³. The suspended, moving-bottom and size-cutoff contributions sum to the total.
 
+To check the sign of the timing change, select `mode = mix`, `wind = 40` and `seed = 100` in `clouds.csv`. Read `onset` at levels 1021 and 0. The 29 m shortcut reached the count threshold at 51.5 s and uptake from release at 104.0 s. For this seed the change was 51.5 − 104.0 = −52.5 s, an advance of 52.5 seconds. Level 850 tests the longer 200 m growth interval. Leave it out of this pair.
+
+Repeat the subtraction within each of the 32 seeds at that wind and mode. The mean is −56.02 s, shown as −56.0 s on the plot and 56.0 seconds earlier in the [study table](index.md). Using `onset_mass` instead answers when the drops carried the specified liquid mass, a different question even for the same seed.
+
 The [method comparisons](methods.md) use `forced`, `vapor`, `closed`, `gust` and `mix` in order of increasing coupling. Mode `native` repeats the mixed cloud with Particula’s active-only sampler. The other modes test efficiency (`half`), time step (`temporal`), number of representatives (`spatial`), both refinements (`both`), common arrivals (`common`), salt dilution (`diluted`), background drops per cm³ (`N25`, `N100`) and removal radius in µm (`exit70`, `exit100`).
 
 ## Rebuild the two wind ensembles and the 2,160 cloud trajectories

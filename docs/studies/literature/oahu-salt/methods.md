@@ -83,6 +83,8 @@ Each step updates the air and condensation, removes a well-mixed fraction $1-\ex
 | 0.40 m/s, release | 0.5132 | 0.1559 | 0.2511 | 0.9203 |
 | 0.40 m/s, last 29 m | 0.5112 | 0.1593 | 0.2604 | 0.9309 |
 
+With fixed positions and the stronger wind, the shortcut increased the mean total even though slightly less water remained aloft. Subtract the release row from the last 29 m row at 0.40 m/s. The two exits together gained about 0.0127 mg per initial m³, while the suspended amount fell by 0.0020 mg per initial m³. The net gain of about 0.011 mg per initial m³ depends on counting the exported water. For a probe sampling the layer at 15 minutes, divide the suspended mass by the cloud volume at that time. The [active-only sampler](index.md) leaves the sign of the total change uncertain.
+
 Over 2,160 trajectories including 96 native runs, the largest relative salt and total water errors were 3.71 × 10⁻¹⁵ and 1.53 × 10⁻¹⁴. Vapor dominates the total water denominator. The largest sampled collision probability was below 0.358. The model checks represented counts against mergers and exits every minute.
 
 We drew 10,000 bootstrap samples of whole paired cloud seeds. In each draw we divided the difference of means by the corresponding mean for uptake from release to estimate the relative mass change. The intervals cover cloud sampling alone. They omit uncertainties in the observations, subcloud weather, assumed background, dilution and collection law. The [downloadable calculation](onset.py) reproduces the intervals directly from individual runs.
