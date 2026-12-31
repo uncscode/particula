@@ -23,6 +23,19 @@
       ],
       "calls": {}
     },
+    "_interval_duration": {
+      "decisions": [
+        {"branch": "elapsed seconds", "status": "no-independent-claim", "reason": "Subtract endpoints at their precision or higher for grid transfers, uptake and particle motion."}
+      ],
+      "calls": {
+        "int": {"status": "reviewed", "reason": "Subtract integer endpoints without fixed-width overflow."},
+        "isinstance": {"status": "reviewed", "reason": "Identify integer endpoint pairs."},
+        "np.errstate": {"status": "reviewed", "reason": "Let the schedule reject a nonfinite duration before any writes."},
+        "np.float64": {"status": "reviewed", "reason": "Convert the exact integer difference to seconds."},
+        "np.result_type": {"status": "reviewed", "reason": "Promote narrow endpoint types while retaining extended precision."},
+        "np.subtract": {"status": "reviewed", "reason": "Calculate the duration before converting it to float64."}
+      }
+    },
     "GridInterval": {
       "decisions": [
         {"branch": "GridInterval", "status": "no-independent-claim", "reason": "Stores a time span, sampled air, reference speeds, diffusivities and integrated signed and symmetric faces in a common carrier unit."}
@@ -113,6 +126,7 @@
         "DirectionalMixing": {"status": "reviewed", "reason": "Build the DirectionalMixing record or provider."},
         "GridInterval": {"status": "reviewed", "reason": "Build the GridInterval record or provider."},
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_interval_duration": {"status": "reviewed", "reason": "Scale face transfers by elapsed seconds and locate the midpoint."},
         "air[:, :3].copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
         "grid.face_geometry": {"status": "reviewed", "reason": "Read the mapped geometry in SI units."},
         "grid.jacobian": {"status": "reviewed", "reason": "Read the mapped geometry in SI units."},

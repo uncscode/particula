@@ -305,7 +305,11 @@ def test_walk_selection_requires_forward_time_and_native_selector():
     with citations.collect() as skipped:
         walk.coefficients(GRID, replace(frame, end=frame.start))
         walk.coefficients(GRID, replace(dry, end=-1))
-        for start, end in [(-1e308, 1e308), (np.int8(-100), np.int8(100))]:
+        for start, end in [
+            (-1e308, 1e308),
+            (np.int8(100), np.int8(-100)),
+            (0, 2**1024),
+        ]:
             k, jumps = walk.coefficients(
                 GRID, replace(dry, start=start, end=end)
             )
@@ -316,11 +320,43 @@ def test_walk_selection_requires_forward_time_and_native_selector():
         k, jumps = walk.coefficients(GRID, dry)
     assert jumps is None and k[0] == 0.1
     assert _observed(accepted) == {"coupling.walk.cartesian"}
-    # A finite Python integer can exceed NumPy's fixed-width integer range.
-    with citations.collect() as wide:
-        k, jumps = walk.coefficients(GRID, replace(dry, start=0, end=2**64))
-    assert jumps is None and k[0] == 0.1
-    assert _observed(wide) == _observed(accepted)
+    # Both differences exceed the source integer range and fit in float64.
+    for start, end in [(0, 2**64), (np.int8(-100), np.int8(100))]:
+        with citations.collect() as promoted:
+            k, jumps = walk.coefficients(
+                GRID, replace(dry, start=start, end=end)
+            )
+        assert jumps is None and k[0] == 0.1
+        assert _observed(promoted) == _observed(accepted)
+
+
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+def test_dry_walk_and_uptake_share_promoted_seconds(device):
+    """An int8 clock spanning 200 seconds drives both uptake and a walk."""
+    if device != "cpu" and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    start, end = np.int8(-100), np.int8(100)
+    wind = UniformFlow((0, 0, 0), 290, 1e5, 0.005)
+    frame = wind.interval(
+        GRID, start, end, DirectionalMixing((0.001, 0, 0)), device=device
+    )
+    dry = replace(frame, dry_air_mass=np.ones(2))
+    grain = Particle("p", "0", (0.5, 0.5, 0.5), 1e-6, 1000, 1, (1e-15,), 0)
+    run = GridRun(
+        GridReplay(GRID, [dry], "fixed dry mass"),
+        InventoryLayout(("gas",), ("fine",), ("product",)),
+        np.array([[1e-6, 1, 1e-15]] * 2),
+        releases=[Release(grain, 0)],
+        dispersion=ParticleDispersion(1, 200),
+        uptake=Uptake("gas", "fine", "product", 0.01),
+        device=device,
+    )
+    with citations.collect() as accepted:
+        run.advance()
+    assert "coupling.walk.cartesian" in _observed(accepted)
+    np.testing.assert_allclose(
+        run.snapshot()["state"][:, 0], 1e-6 * np.exp(-2), rtol=4e-15, atol=0
+    )
 
 
 def test_pending_pulse_and_uptake_remain_visible():
