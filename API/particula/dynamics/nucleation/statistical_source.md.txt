@@ -36,7 +36,7 @@ class StatisticalSourceLayout
 
 Original shapes and a fixed workspace of occupied and free rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L132-L273)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L132-L275)
 
 ### particula.dynamics.nucleation.statistical_source.StatisticalSourceLayout.charge
 
@@ -149,7 +149,7 @@ Recombine source rows with untouched fitted flanks at an observation.
 
 - Independent validated statistical population.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L187-L273)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L187-L275)
 
 ## particula.dynamics.nucleation.statistical_source.StatisticalSourceLedger
 
@@ -235,7 +235,7 @@ Allocate exact source points on detached CPU slots in stable row order.
 
 - Candidate count, mass and charge arrays; exhaustion raises atomically.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L276-L329)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L278-L331)
 
 ## particula.dynamics.nucleation.statistical_source._get_formation_rates
 
@@ -260,7 +260,7 @@ Check the formation-law domain and optionally evaluate its rates.
 
 - Potential rates in m⁻³ s⁻¹, or zeros for domain-only admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L472-L528)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L474-L530)
 
 ## particula.dynamics.nucleation.statistical_source.emit_statistical_particles
 
@@ -285,7 +285,7 @@ Inject external point particles without gas consumption or elapsed time.
 - Per-box admitted number, dry material mass, water and charge ledger.
 - A full parcel can still accept matching points with available weight.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L332-L364)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L334-L366)
 
 ## particula.dynamics.nucleation.statistical_source.execute_statistical_nucleation
 
@@ -311,7 +311,7 @@ Advance gas-limited formation and publish one atomic substep at a time.
 
 - The aerosol with actual gas debit and source multiplicity committed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L587-L681)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L589-L683)
 
 ## particula.dynamics.nucleation.statistical_source.get_depleted_source_gas
 
@@ -338,7 +338,7 @@ Calculate remaining gas concentration before updating the inventory.
 admitted amount. Increasing the source interval can resolve a
 small debit against a large gas inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L559-L584)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L561-L586)
 
 ## particula.dynamics.nucleation.statistical_source.get_source_inputs
 
@@ -406,7 +406,7 @@ Read the precursor-dependent potential formation rate for every box.
 
 - Potential rates (m⁻³ s⁻¹), before inventory limitation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L531-L556)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L533-L558)
 
 ## particula.dynamics.nucleation.statistical_source.validate_statistical_source
 
@@ -431,4 +431,4 @@ Check mappings, physical forcing and fixed-capacity source controls.
 
 - Potential formation rates (m⁻³ s⁻¹) evaluated by the native strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L367-L469)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L369-L471)

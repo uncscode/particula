@@ -20,7 +20,7 @@ Simultaneous, closed transport of aerosols and optional free ions.
 
 - `edges` (`tuple[tuple[int, int, float], ...]`) — Directed (donor ID, receiver ID, fractional rate in 1/s) triples. One explicit step transfers rate times duration of the initial physical count. The sum leaving a donor cannot exceed one. Gas, air volume and thermodynamic forcing remain local.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L18-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L19-L99)
 
 ### particula.particles.statistical_exchange.StatisticalExchange.edges
 
@@ -30,7 +30,7 @@ Simultaneous, closed transport of aerosols and optional free ions.
 edges: tuple[tuple[int, int, float], ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L30-L30)
 
 ### particula.particles.statistical_exchange.StatisticalExchange.__init__
 
@@ -63,7 +63,7 @@ Commit all destination boxes only after successful reconstruction.
 - Detached updated ion inventory or None. Attached material travels
 - only as part of the fitted shapes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L69-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L70-L99)
 
 ### particula.particles.statistical_exchange.StatisticalExchange.matrix
 
@@ -84,7 +84,7 @@ Return receiver-by-donor fractions for a single synchronous step.
 
 - Column-stochastic transfer matrix including retained material.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L31-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L32-L68)
 
 ## particula.particles.statistical_exchange._get_exchange_packets
 
@@ -100,7 +100,7 @@ Surviving fractions keep their key through subsequent transfers and
 checkpoints. Otherwise a bidirectional split doubles the number of
 stored copies on every step. Fresh fits receive new keys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L141-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L142-L166)
 
 ## particula.particles.statistical_exchange._get_rebuilt_origins
 
@@ -123,7 +123,7 @@ Retain surviving origins and allocate disjoint IDs for new products.
 - Network-wide IDs in output order, or None for a box that has never
 - participated in exchange. Its first transfer assigns its IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L168-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L169-L199)
 
 ## particula.particles.statistical_exchange._group_products
 
@@ -146,7 +146,7 @@ Map flanks to products in encounter order before assigning buffer rows.
 - First flank per product, product index per flank and mean wet mass
 - per member of each product in kg.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L201-L221)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L202-L222)
 
 ## particula.particles.statistical_exchange._next_exchange_origin
 
@@ -158,7 +158,7 @@ def _next_exchange_origin(packets)
 
 Return the first unused subgroup ID above the live network range.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L129-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L130-L139)
 
 ## particula.particles.statistical_exchange._receiver
 
@@ -174,7 +174,7 @@ Identical flanks within an incoming subgroup add their endpoint counts.
 Separate donor subgroups keep their distinct-member corrections even
 when the row budget places them together.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L224-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L225-L346)
 
 ## particula.particles.statistical_exchange.mix_statistical_particles
 
@@ -195,4 +195,4 @@ Rebuild detached receivers from physical fractions of frozen sources.
 
 - Detached boxes with the same capacities, clocks and physical IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L101-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L102-L127)

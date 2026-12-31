@@ -24,7 +24,7 @@ Binding metadata and device continuation arrays.
 - `side` (`tuple`) — Labels, current pools, RNG keys and counters in box order, followed by the next unused network-wide product origin.
 - `source` (`Any`) — Detached birth process for forcing-domain validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L247-L360)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L249-L362)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.coupling
 
@@ -34,7 +34,7 @@ Binding metadata and device continuation arrays.
 coupling: StatisticalCoupling
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L261-L261)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L263-L263)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.side
 
@@ -44,7 +44,7 @@ coupling: StatisticalCoupling
 side: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L263-L263)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L265-L265)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.signature
 
@@ -54,7 +54,7 @@ side: tuple
 signature: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L262-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L264-L264)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.source
 
@@ -64,7 +64,7 @@ signature: tuple
 source: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L264-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L266-L266)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.state
 
@@ -74,7 +74,7 @@ source: Any
 state: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L260-L260)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L262-L262)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.__init__
 
@@ -96,7 +96,7 @@ def checkpoint(inner)
 
 Pair canonical native bytes with the fixed statistical topology.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L305-L317)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L307-L319)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.inventory
 
@@ -115,7 +115,7 @@ Return a detached snapshot of the statistical ion inventory.
 - of positive ions, negative ions and neutral products, in that
 - order, independent of the dry species order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L289-L303)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L291-L305)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.restore
 
@@ -127,7 +127,7 @@ def restore(nodes, elapsed)
 
 Download only at observation and advance the physical clocks once.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L266-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L268-L289)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.validate_forcing
 
@@ -143,7 +143,7 @@ A birth law can depend on the preceding gas depletion or heating.
 Only read the small forcing arrays, never particle state, and only
 when validating an explicit host update to a source simulation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L319-L360)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L321-L362)
 
 ## particula.execution.statistical_endpoints._get_endpoint_intervals
 
@@ -179,7 +179,7 @@ def _restore_box(particles, index, nodes, labels)
 
 Rebuild native rows from live flanks, retaining each product's role.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L167-L244)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L169-L246)
 
 ## particula.execution.statistical_endpoints.build_endpoints
 
@@ -202,7 +202,7 @@ Allocate two physical endpoints per flank with a fixed vacant reserve.
 
 - Native solver workspace and integer metadata for the fitted flanks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L106-L164)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L106-L166)
 
 ## particula.execution.statistical_endpoints.initial_side
 
@@ -214,4 +214,4 @@ def initial_side(labels, particles, coupling, seed, logical_ids)
 
 Initialize continuation state using stable box identities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L363-L375)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L365-L377)

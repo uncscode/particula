@@ -264,7 +264,7 @@ contain zero live rows. The population read pads unused capacity with zero.
 - `buffer_capacity` (`int`) — Additional rows reserved for incoming material, particle sources and coagulation daughters.
 - `box_ids` (`tuple[int, ...] | None`) — Stable physical box identifiers used by the RNG streams.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L359-L806)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L359-L809)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.box_ids
 
@@ -324,7 +324,7 @@ distribution_type: str = 'statistical_particle'
 distributions = get_distributions
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L805-L805)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L808-L808)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.mass_weighted_diameter
 
@@ -334,7 +334,7 @@ distributions = get_distributions
 mass_weighted_diameter = get_mass_weighted_diameter
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L806-L806)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L809-L809)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.species
 
@@ -610,7 +610,7 @@ cutoffs.
 - `ValueError` — Cutoffs are nonfinite, unordered, outside their domains
 or not one-dimensional.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L746-L788)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L749-L791)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.get_mass_weighted_diameter
 
@@ -626,7 +626,7 @@ Average stored subgroup dry diameters by represented dry mass.
 
 - One diameter (m) per box, or NaN for an empty box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L790-L802)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L793-L805)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.materialize
 
@@ -647,16 +647,19 @@ draw.
 **Returns**
 
 - One resolved CPU box with dry species in registry order, water in
-- the final column and row source weights as multiplicities. Exact
-- rows retain their source masses. Evolved rows stratify draws along
-- each flank and balance their mean coordinate to preserve the
-- represented number and each material inventory.
+- the final column. Exact and fitted rows use their source weights
+- as multiplicities. Evolved rows divide each flank's physical
+- count equally among its diagnostic draws. They stratify draws
+- along the flank and balance their mean coordinate to preserve
+- the represented number and each material inventory.
 
 **Raises**
 
 - `ValueError` — The diagnostic seed is negative or is not an integer.
+- `OverflowError` — The combined draw budget of an evolved box exceeds
+the NumPy index range.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L708-L744)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L708-L747)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.next_physics_seed
 
@@ -721,7 +724,7 @@ Validate encoded dry and water shares against subgroup occupancy.
 - `ValueError` — An empty subgroup or absent species receives mass, or an
 occupied subgroup contains no dry mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L940-L975)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L943-L978)
 
 ## particula.particles.statistical_particle_data._check_singletons
 
@@ -745,7 +748,7 @@ Verify exact singleton masses against the fitted row inventories.
 - `ValueError` — Exact masses have invalid shape, dtype or inventory, or a
 row represents multiple members.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L861-L885)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L864-L888)
 
 ## particula.particles.statistical_particle_data._check_v3_field_schemas
 
@@ -787,7 +790,7 @@ Extract active resolved members in contiguous dry-species order.
 - `ValueError` — A slot has invalid charge, mass or weight, an inactive slot
 retains material or charge, or an active slot lacks dry mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L809-L858)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L812-L861)
 
 ## particula.particles.statistical_particle_data._get_field_shape
 
@@ -838,7 +841,7 @@ water.
 - `ValueError` — The water index or density, dry species count or registry
 IDs are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L888-L937)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L891-L940)
 
 ## particula.particles.statistical_particle_data._get_packet_dimensions
 
@@ -909,7 +912,7 @@ arrays.
 - `NotImplementedError` — The supplied process has no statistical particle
 implementation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L978-L993)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L981-L996)
 
 ## particula.particles.statistical_particle_data._validate_v3_packet
 

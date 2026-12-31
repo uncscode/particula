@@ -91,7 +91,7 @@ change. A core or buffer slot holds a bounded mixture of these subgroups.
 Input populations remain independently usable. Session species order is
 ascending stable material ID. Volume is the original air volume in m³.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L189-L860)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L189-L864)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport._check_exchange
 
@@ -175,7 +175,7 @@ Get the cloud allocation from wet subgroup counts.
 
 - Cloud allocation in [0, 1] from the wet representative diameter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L795-L809)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L799-L813)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport._get_priority
 
@@ -196,7 +196,7 @@ Calculate allocation priority at candidate subgroup weights.
 
 - One normalized priority per catalog subgroup.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L695-L710)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L699-L714)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport._initialize_catalog
 
@@ -230,7 +230,7 @@ Transfer an extensive fraction of each donor subgroup atomically.
 - `ValueError` — Invalid parcel or fraction.
 - `OverflowError` — The receiving capacity or float64 range is exhausted.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L712-L793)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L716-L797)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.from_populations
 
@@ -289,7 +289,7 @@ Integrate original conditional shapes at the current multiplicities.
 
 - `ValueError` — The parcel index or cutoff grids are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L634-L693)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L638-L697)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.get_inventory
 
@@ -334,7 +334,7 @@ Read extensive counts, masses and charges for the current live rows.
 - follow StatisticalParticleBox. Directly rebuilt overflow rows have
 - incoming role 3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L593-L632)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L597-L636)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.get_row_members
 
@@ -376,7 +376,7 @@ Check the allocation gap and move feasible boundaries directly.
 
 - Allocation gaps in points and requested and actual move counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L811-L860)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L815-L864)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.to_statistical_particles
 
@@ -399,7 +399,7 @@ Detach one live parcel for native condensation and future transport.
 - retains its distinct fitted chemistry ranks. Material columns
 - use the common stable registry order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L498-L591)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L498-L595)
 
 ## particula.particles.statistical_transport._get_allocation_update
 

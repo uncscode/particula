@@ -268,6 +268,20 @@ a present species. These integrals use the fitted mass triangles and chemistry
 ranks. A seeded <code dir="auto">particles.materialize(0, seed=42)</code> additionally applies the
 calibrated redraw corrections and returns a detached resolved box with water
 in the last column. Observing a draw leaves the physics stream unchanged.</p>
+<p>After condensation, each sampled member represents a share of its flank’s
+physical count. Use the returned <code dir="auto">population</code> weights when computing totals.
+For example, two exact members representing 1,024 particles each still give
+two diagnostic slots after detachment and a water increase with <code dir="auto">subgroup</code>
+or <code dir="auto">row</code> quadrature. Compression adds the draw budgets of the flanks it
+combines. Retaining more chemistry ranks or refining flanks can increase
+the sample size, even at the same physical number.</p>
+<p>Compression raises <code dir="auto">OverflowError</code> if one combined budget exceeds the
+unsigned 64-bit range. Separate budgets can still fit in storage even when
+their sum exceeds the NumPy index range. In that case <code dir="auto">materialize</code> raises
+<code dir="auto">OverflowError</code>. The prepared coupled solver stores signed 64-bit labels
+and rejects any individual budget above that range. For large samples,
+use <code dir="auto">get_distributions</code> to inspect the population without allocating a
+slot for every draw.</p>
 <p>To document how the rows were made, collect the fit and the checkpoint
 read separately. Use the same 32 members from above. Both populations
 have identical stored counts, but only the fit ranks the input masses.</p>
