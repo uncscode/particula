@@ -305,17 +305,18 @@ class WallLossStrategy(MobilityStrategy, SettlingShape, ABC):
         loss coefficient [s⁻¹] and ``volume`` is the represented air volume
         [m³]. Negative values indicate loss.
 
+        For the total number rate [m⁻³ s⁻¹], sum the rates over discrete
+        bins or resolved slots. A continuous PDF gives rates per metre of
+        radius. Use ``np.trapezoid(rates, particle.radius_grid)``
+        to account for nonuniform spacing.
+
         Args:
             particle: Native particle data to evaluate.
             temperature: Gas temperature [K].
             pressure: Gas pressure [Pa].
 
         Returns:
-            Signed number rates per discrete bin or resolved slot
-            [m⁻³ s⁻¹]. Sum these for the total rate. For a continuous
-            radius PDF, rates are per metre of radius [m⁻⁴ s⁻¹]. Use
-            ``np.trapezoid(rates, particle.radius_grid)`` for the total
-            [m⁻³ s⁻¹], including on nonuniform grids.
+            Bin or slot rates [m⁻³ s⁻¹] or radius PDF rates [m⁻⁴ s⁻¹].
         """
         return _native.rate(self, particle, temperature, pressure)
 
@@ -327,17 +328,18 @@ class WallLossStrategy(MobilityStrategy, SettlingShape, ABC):
     ) -> NDArray[np.float64]:
         """Return the wall loss rate as an array.
 
+        For the total number rate [m⁻³ s⁻¹], sum the signed rates over
+        discrete bins or resolved slots. For a continuous radius PDF, use
+        ``np.trapezoid(rates, particle.radius_grid)`` to integrate over the
+        radius nodes in metres.
+
         Args:
             particle: Native particle data to evaluate.
             temperature: Gas temperature [K].
             pressure: Gas pressure [Pa].
 
         Returns:
-            One signed rate per discrete bin or resolved slot [m⁻³ s⁻¹],
-            or per metre of radius for a continuous PDF [m⁻⁴ s⁻¹].
-            For the total number rate [m⁻³ s⁻¹], sum bin or slot rates.
-            For a PDF, integrate over radius with
-            ``np.trapezoid(rates, particle.radius_grid)``.
+            Bin or slot rates [m⁻³ s⁻¹] or radius PDF rates [m⁻⁴ s⁻¹].
         """
         return np.asarray(
             self.loss_rate(
