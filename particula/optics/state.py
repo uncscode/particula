@@ -57,12 +57,18 @@ class OpticalConfig:
     particle index (scalar or per wavelength), or a species index table
     (wavelength, material) in native particle-material order. Medium index
     is real, positive and constant across the spectrum.
+
+    For a continuous PDF, `pdf_radius="grid"` uses the explicit radius
+    nodes as sphere sizes. Choose `"material"` to follow per-particle
+    mass changes on a fixed integration grid. Other distributions always
+    use material radii.
     """
 
     wavelength: tuple[float, ...]
     medium_index: float
     particle_index: tuple[complex, ...] | None
     species_index: tuple[tuple[complex, ...], ...] | None
+    pdf_radius: str = "grid"
 
     def __init__(
         self,
@@ -71,8 +77,14 @@ class OpticalConfig:
         particle_index=None,
         species_index=None,
         medium_index=1.0,
+        pdf_radius="grid",
     ):
-        """Validate and freeze wavelengths and the chosen index model."""
+        """Validate and freeze the optical spectrum and PDF size convention."""
+        if not isinstance(pdf_radius, str) or pdf_radius not in (
+            "grid",
+            "material",
+        ):
+            raise ValueError("pdf_radius must be 'grid' or 'material'")
         if np.iscomplexobj(wavelength) or np.iscomplexobj(medium_index):
             raise ValueError("Wavelength and medium index must be real")
         wave = np.atleast_1d(np.asarray(wavelength, dtype=np.float64))
@@ -116,6 +128,7 @@ class OpticalConfig:
         object.__setattr__(self, "medium_index", medium)
         object.__setattr__(self, "particle_index", prescribed)
         object.__setattr__(self, "species_index", species)
+        object.__setattr__(self, "pdf_radius", pdf_radius)
 
     def validate_materials(self, materials):
         """Check the species table against the native material axis."""
@@ -133,7 +146,7 @@ class OpticalConfig:
             else self.species_index
         )
         index = np.asarray(values)
-        return {
+        metadata = {
             "wavelength_m": list(self.wavelength),
             "medium_index": self.medium_index,
             "index_type": "prescribed"
@@ -142,6 +155,10 @@ class OpticalConfig:
             "index_real": index.real.tolist(),
             "index_imag": index.imag.tolist(),
         }
+        # Existing optical histories compare serialized metadata exactly.
+        if self.pdf_radius != "grid":
+            metadata["pdf_radius"] = self.pdf_radius
+        return metadata
 
 
 @staged
@@ -150,24 +167,29 @@ def particle_optics(particles, config):
 
     Arrays have axes (box, wavelength, slot). Empty slots have zero radius
     for the optical calculation. Discrete and resolved sizes come from
-    material mass and density. Continuous PDFs use their explicit nodes.
+    material mass and density. Continuous PDFs use their explicit nodes
+    unless config.pdf_radius is "material". In that mode a fully evaporated
+    cohort has zero area even if its PDF ordinate remains positive.
     """
     if particles.distribution_type == "statistical_particle":
         raise ValueError("use population_optics for statistical particles")
     particles.validate_representation()
     config.validate_materials(particles.n_species)
     active = particles.population > 0
-    native_radius = (
-        particles.radius_grid
-        if particles.distribution_type == "continuous_pdf"
-        else particles.radii
-    )
+    is_pdf = particles.distribution_type == "continuous_pdf"
+    if is_pdf and config.pdf_radius == "grid":
+        native_radius = particles.radius_grid
+    else:
+        native_radius = particles.radii
+        if is_pdf:
+            # Evaporation can leave a prescribed count with no material to mix.
+            active &= np.any(particles.masses > 0, axis=-1)
     radius = np.where(active, native_radius, 0)[:, None, :]
     if config.species_index is None:
         index = np.asarray(config.particle_index)[None, :, None]
     else:
         volumes = particles.masses / particles.density
-        volumes = np.where(particles.population[..., None] > 0, volumes, 0)
+        volumes = np.where(active[..., None], volumes, 0)
         total = volumes.sum(axis=-1, keepdims=True)
         if np.any(active & (total[..., 0] <= 0)):
             raise ValueError(
@@ -194,7 +216,12 @@ def particle_optics(particles, config):
 def population_optics(
     particles, config, *, core_material=None, statistical_quadrature="rank"
 ) -> PopulationOptics:
-    """Evaluate number-weighted wet optics on a CPU snapshot.
+    """Evaluate number-weighted optics on a CPU snapshot.
+
+    A continuous PDF always integrates over its original radius grid.
+    By default these nodes also set the optical size, even after growth.
+    Set `pdf_radius="material"` in OpticalConfig for wet spheres whose
+    per-particle masses evolve at fixed nodes.
 
     Args:
         particles: Native population. Statistical observations integrate

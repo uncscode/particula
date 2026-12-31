@@ -72,6 +72,7 @@
         "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
         "_index": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
         "float": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "isinstance": {"status": "reviewed", "reason": "Require a string for the PDF radius convention."},
         "lorentz_lorenz": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
         "map": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
         "np.all": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
@@ -108,7 +109,7 @@
     },
     "particle_optics": {
       "decisions": [
-        {"branch": "homogeneous", "reason": "Use a supplied particle index or volume mixing. Active PDF nodes use the radius grid. Other native slots use mass-derived radii. Evaluate efficiencies and areas for the returned particles.", "status": "mapped", "scope": "optics.homogeneous"}
+        {"branch": "homogeneous", "reason": "Use a supplied index or volume mixing. PDF spheres use grid radii by default or current material radii by request. Fully evaporated material spheres have zero area. Other native slots use mass-derived radii.", "status": "mapped", "scope": "optics.homogeneous"}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
@@ -138,7 +139,7 @@
     },
     "_get_homogeneous_optics": {
       "decisions": [
-        {"branch": "population", "reason": "Normalize native weights and sum per-particle areas. An empty slot axis bypasses both the solver and reduction.", "status": "mapped", "scope": "optics.population"}
+        {"branch": "population", "reason": "Normalize native weights and sum per-particle areas. Both PDF size conventions retain the original grid quadrature. An empty slot axis bypasses both the solver and reduction.", "status": "mapped", "scope": "optics.population"}
       ],
       "calls": {
         "PopulationOptics": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
