@@ -259,7 +259,15 @@
     },
     "_validate_gas_writer": {
       "decisions": [
-        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+        {"branch": "storage", "reason": "Select gas concentration as the destination for a storage check. This step performs no mass transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_validate_statistical_writer": {"status": "reviewed", "reason": "Delegate gas array ownership checks to the shared statistical storage validator."}
+      }
+    },
+    "_validate_statistical_writer": {
+      "decisions": [
+        {"branch": "storage", "reason": "Check that a gas or environment array is writable and independent of other statistical state. This check selects no physical law.", "status": "no-independent-claim"}
       ],
       "calls": {
         "box.packet.items": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
