@@ -1,5 +1,7 @@
 """Particle-resolved coagulation helpers with bounded kernel interpolation."""
 
+import math
+from fractions import Fraction
 from itertools import batched, product
 from typing import Callable, Optional, Tuple, Union
 
@@ -317,6 +319,68 @@ def _occupied_extrema(
     return values[[0, 1, -2, -1]]
 
 
+def _extreme_pairs(
+    extrema: dict[int, NDArray[np.float64]], lo: int, hi: int
+) -> list[tuple[float, float]]:
+    """Return occupied corners, excluding self-pairs in both orders."""
+    left, right = extrema[lo], extrema[hi]
+    low, high = left[0], left[-1]
+    if lo != hi:
+        return list(product((low, high), (right[0], right[-1])))
+    return [
+        (low, high),
+        (high, low),
+        (low, left[1]),
+        (left[1], low),
+        (high, left[-2]),
+        (left[-2], high),
+    ]
+
+
+def _rounded_rate(
+    x: float,
+    y: float,
+    lo: int,
+    hi: int,
+    grid: NDArray[np.float64],
+    kernel: NDArray[np.float64],
+) -> float:
+    """Round a bilinear sum once near an integer trial boundary."""
+
+    # Use the same binary64 coordinates as the two interpolators. Their
+    # different grouping of the four products can straddle a work limit.
+    def coordinate(value: float, index: int) -> Fraction:
+        start, end = map(float, grid[index : index + 2])
+        return Fraction((float(value) - start) / (end - start))
+
+    tx, ty = coordinate(x, lo), coordinate(y, hi)
+    return float(
+        sum(
+            Fraction(float(kernel[lo + i, hi + j])) * a * b
+            for i, a in enumerate((1 - tx, tx))
+            for j, b in enumerate((1 - ty, ty))
+            if np.isfinite(kernel[lo + i, hi + j])
+        )
+    )
+
+
+def _binned_work(
+    rate: float, time_step: float, events: int, volume: float
+) -> float:
+    """Round K dt N / V once without overflowing or losing K dt to zero."""
+    if not rate or not events:
+        return 0.0
+    # Integer ratios preserve the supplied binary64 values, even when the
+    # product K dt alone lies outside the floating-point exponent range.
+    k, kd = rate.as_integer_ratio()
+    t, td = time_step.as_integer_ratio()
+    v, vd = volume.as_integer_ratio()
+    try:
+        return (k * t * events * vd) / (kd * td * v)
+    except OverflowError:
+        return math.inf  # Rejected during preflight before any draws.
+
+
 def _binned_bounds(
     members: dict[int, NDArray[np.int64]],
     bin_pairs: list[tuple[int, int]],
@@ -334,6 +398,8 @@ def _binned_bounds(
     extrema. For a self-pair use the next slot at that end instead. Near
     underflow, scan the actual rounded rates in bounded tiles.
     """
+    if np.any((kernel < 0) & np.isfinite(kernel)):
+        raise ValueError("binned kernel rates must be nonnegative")
     extrema = {
         b: _occupied_extrema(radii[indices], grid)
         for b, indices in members.items()
@@ -357,8 +423,25 @@ def _binned_bounds(
                 continue
             small, large = members[lo].size, members[hi].size
             pairs = small * (large - 1) // 2 if lo == hi else small * large
+            work = _binned_work(rate, time_step, pairs, volume)
+            # Proximity triggers a more accurate evaluation, never a relaxed
+            # comparison. Keep the tiled result for subnormal interpolation.
+            if (
+                rate >= 8 * np.finfo(float).tiny
+                and 0 < work < math.inf
+                and math.isclose(
+                    work, round(work), rel_tol=8 * np.finfo(float).eps
+                )
+                and not _flat_cell(kernel, lo, hi)
+            ):
+                rate = max(
+                    _rounded_rate(x, y, lo, hi, grid, kernel)
+                    for x, y in _extreme_pairs(extrema, lo, hi)
+                )
+                bounds[index] = rate
+                work = _binned_work(rate, time_step, pairs, volume)
             # Removing donors can only decrease pairs / max(small, large).
-            if rate * time_step * pairs / volume > 10 * max(small, large):
+            if work > 10 * max(small, large):
                 raise ValueError(
                     "binned resolved coagulation requires a smaller timestep"
                 )
@@ -388,22 +471,7 @@ def _bound_batch(
             bounds[index] = kernel[lo, hi]
             continue
         starts[index] = len(candidates)
-        if lo == hi:
-            low, high = left[0], left[-1]
-            candidates.extend(
-                [
-                    (low, high),
-                    (high, low),
-                    (low, left[1]),
-                    (left[1], low),
-                    (high, left[-2]),
-                    (left[-2], high),
-                ]
-            )
-        else:
-            candidates.extend(
-                product((left[0], left[-1]), (right[0], right[-1]))
-            )
+        candidates.extend(_extreme_pairs(extrema, lo, hi))
     if not candidates:
         return
     rates = interpolate(*np.asarray(candidates).T)
@@ -411,9 +479,14 @@ def _bound_batch(
     for index, rate in zip(starts, maxima, strict=True):
         lo, hi = batch[index]
         if _needs_interpolation_scan(rate, lo, hi, extrema, grid, kernel):
+            # Out-of-grid slots remain in the sampling pool but have K=0.
+            def in_grid(slots: NDArray[np.int64]) -> NDArray[np.int64]:
+                values = radii[slots]
+                return slots[(values >= grid[0]) & (values <= grid[-1])]
+
             rate = _tiled_maximum(
-                members[lo],
-                members[hi],
+                in_grid(members[lo]),
+                in_grid(members[hi]),
                 lambda i, j: interpolate(radii[i], radii[j]),
             )
         bounds[index] = rate
@@ -591,7 +664,11 @@ def _particle_resolved_step_optimized(  # noqa: C901
         )
         events = int(np.ceil(events_count))
 
-        tests = int(np.ceil(max_kernel_val * time_step * events / volume))
+        tests = (
+            math.ceil(_binned_work(max_kernel_val, time_step, events, volume))
+            if binned_bounds.size
+            else int(np.ceil(max_kernel_val * time_step * events / volume))
+        )
         if tests <= 0 or events == 0:
             continue
         max_tests = max(n_small, n_large) * 10
@@ -754,8 +831,8 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
         describing coagulation events.
 
     Raises:
-        ValueError: If direct index rates are invalid or the trial budget
-            requires a smaller timestep.
+        ValueError: If a finite tabulated rate is negative, direct index
+            rates are invalid or the trial budget requires a smaller timestep.
     """
     mode = validate_algorithm_mode(algorithm_mode)
     precompute_bounds = exact_pair_rates is None and (
@@ -893,7 +970,15 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
 
         # Step 7: Determine the number of coagulation tests to run based
         # on kernel value and system parameters
-        tests = int(np.ceil(kernel_values.item() * time_step * events / volume))
+        tests = (
+            math.ceil(
+                _binned_work(kernel_values.item(), time_step, events, volume)
+            )
+            if binned_bounds.size
+            else int(
+                np.ceil(kernel_values.item() * time_step * events / volume)
+            )
+        )
         if tests <= 0 or events == 0:
             continue
         max_tests = max(len(small_indices), len(large_indices)) * 10
@@ -1064,18 +1149,24 @@ def _calculate_probabilities(
         Probability (or array of probabilities) that collisions occur during
         the step.
     """
-    if direct or binned:
+    if binned:
+        # Evaluate the same K dt N / V on the sampled vector. Keep powers
+        # of two separate until the dimensionless intensity is available.
+        k, ke = np.frexp(kernel_values)
+        t, te = math.frexp(time_step)
+        v, ve = math.frexp(volume)
+        probabilities = np.ldexp(k * t * events / v, ke + te - ve) / tests
+        # Interpolation and vector products can round a few ulps above unity.
+        if not np.all(
+            (probabilities >= 0)
+            & (probabilities <= 1 + 8 * np.finfo(float).eps)
+        ):
+            raise ValueError("binned kernel exceeded its sampling bound")
+        return np.minimum(probabilities, 1.0)
+    if direct:
         # Match the operation order used to round up the trial count.
         # Multiplying tests by volume first can round a unit probability up.
         probabilities = kernel_values * time_step * events / volume / tests
-        if binned:
-            # A flat cell can round a few ulps above its corner maximum.
-            if not np.all(
-                (probabilities >= 0)
-                & (probabilities <= 1 + 8 * np.finfo(float).eps)
-            ):
-                raise ValueError("binned kernel exceeded its sampling bound")
-            return np.minimum(probabilities, 1.0)
         if np.any(probabilities > 1):
             raise ValueError("direct kernel exceeded its sampling bound")
         return probabilities

@@ -531,8 +531,18 @@ on both axes therefore bounds every pair in exact arithmetic. Within a
 single bin the sampler also checks the next slot at each end to exclude
 self-pairs. It uses constant cells exactly. Near floating-point underflow,
 rounding can make an interior rate larger than the endpoint rates. The
-sampler then scans distinct pairs in that cell in bounded tiles, which
-can take quadratic work in the number of slots there.
+sampler then scans distinct in-grid pairs in that cell in bounded tiles,
+which can take quadratic work in the number of in-grid slots there.
+
+For the maximum pair rate $K$ in m³/s, $N$ possible pairs, effective duration
+$\Delta t$ in seconds (including the common slot weight), and volume $V$
+in m³, the binned sampler rounds $K N \Delta t / V$ up to a whole number
+of trials. It scales these factors together so an intermediate product
+cannot erase a representable probability. During the initial work check,
+if a rate away from underflow puts this count within rounding error of
+an integer, both modes recompute the weighted sum at the occupied extremes
+using float64 interpolation coordinates and round the sum once. The work
+limit still applies strictly. Negative tabulated rates are invalid.
 
 With `use_direct_kernel=True`, supported charged CPU strategies use the
 original slot properties. Oppositely charged particles can attract even when
