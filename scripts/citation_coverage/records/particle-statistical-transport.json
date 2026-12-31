@@ -9,6 +9,7 @@
     "from numbers import Integral, Real",
     "from particula.particles._distribution_citations import record",
     "from particula.particles._statistical import packet_ops",
+    "from particula.particles._statistical.condensation_shape import _get_condensation_shape",
     "from particula.particles._statistical.condensation_shape import _get_condensation_shape, _get_shape_packet",
     "from particula.particles._statistical.transport_layout import _get_mandatory_starts, _get_priorities, _get_rows, _move_boundary",
     "from particula.particles.statistical_particle_data import StatisticalParticleBox",
@@ -78,6 +79,18 @@
         "packet_ops.get_subgroup_inventory": {"status": "reviewed", "reason": "Read represented counts or inventory from the packet."}
       }
     },
+    "_get_endpoint_minima": {
+      "decisions": [
+        {"branch": "representability", "reason": "Bound the smallest positive endpoint count per unit subgroup weight. Decode all fitted ranks when the bound alone cannot establish representability.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_get_condensation_shape": {"status": "reviewed", "reason": "Expand distinct fitted ranks to check the actual endpoint counts."},
+        "np.minimum": {"status": "reviewed", "reason": "Find the smaller flank share before excluding zero shares."},
+        "packet['mode'].astype": {"status": "reviewed", "reason": "Convert flank fractions to floating point for the count bound."},
+        "packet_ops.get_min_subgroup_unit_counts": {"status": "reviewed", "reason": "Read the smallest positive unit count for each subgroup."},
+        "packet_ops.get_packet_kind": {"status": "reviewed", "reason": "Select the rank-aware bound for fitted packets."}
+      }
+    },
     "_inspect_source_subgroups": {
       "decisions": [
         {"branch": "role", "reason": "Inspect subgroup capacity and mixed charge rows.", "status": "no-independent-claim"}
@@ -136,6 +149,8 @@
         {"branch": "role", "reason": "Index source subgroups and weights for subsequent calculations.", "status": "no-independent-claim"}
       ],
       "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject initial weights that would underflow on detachment."},
+        "_get_endpoint_minima": {"status": "reviewed", "reason": "Cache the lower bounds in subgroup order."},
         "_get_shape_inventory": {"status": "reviewed", "reason": "Inspect occupied subgroup properties before admission."},
         "charges.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
         "chemistry.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
@@ -166,14 +181,42 @@
         "packet['charge'].astype": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
         "packet['count'].astype": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
         "packet['row'].astype": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
-        "packet_ops.get_min_subgroup_unit_counts": {"status": "reviewed", "reason": "Read represented counts or inventory from the packet."},
         "range": {"status": "reviewed", "reason": "Index or traverse aligned data."},
         "roles.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
         "row_sizes.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "self._endpoints_underflow": {"status": "reviewed", "reason": "Check the initial parcel weights before making the session available."},
         "self._masses.argmax": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
         "source_rows.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
         "source_weights.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
         "zip": {"status": "reviewed", "reason": "Index or traverse aligned data."}
+      }
+    },
+    "StatisticalParticleTransport._exact_endpoint_minima": {
+      "decisions": [
+        {"branch": "role", "reason": "Collect decoded count minima in transport order for a floating-point range check.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_get_endpoint_minima": {"status": "reviewed", "reason": "Request exact unit counts for each source packet."},
+        "np.concatenate": {"status": "reviewed", "reason": "Join source minima before reordering them."}
+      }
+    },
+    "StatisticalParticleTransport._endpoints_underflow": {
+      "decisions": [
+        {"branch": "role", "reason": "Verify that positive endpoint counts remain representable for the proposed weights.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "below_floor": {"status": "reviewed", "reason": "Check the cached bound first and confirm possible failures with decoded minima."},
+        "np.errstate": {"status": "reviewed", "reason": "Handle range limits explicitly during the product check."},
+        "self._exact_endpoint_minima": {"status": "reviewed", "reason": "Account for merged ranks and coincident endpoints near the count floor."}
+      }
+    },
+    "StatisticalParticleTransport._endpoints_underflow.below_floor": {
+      "decisions": [
+        {"branch": "role", "reason": "Test active subgroup weights against the minimum positive count.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "any": {"status": "reviewed", "reason": "Check every supplied weight ledger until one fails."},
+        "np.any": {"status": "reviewed", "reason": "Detect any active subgroup below the count floor."}
       }
     },
     "StatisticalParticleTransport._check_parcel": {
@@ -221,7 +264,7 @@
       "calls": {
         "StatisticalParticleBox.from_packet": {"status": "reviewed", "reason": "Reconstruct native state from packet fields."},
         "StatisticalParticleData": {"status": "reviewed", "reason": "Reconstruct native state from packet fields."},
-        "_get_condensation_shape": {"status": "reviewed", "reason": "Express the input packet as affine flanks for transport."},
+        "_get_condensation_shape": {"status": "reviewed", "reason": "Retain distinct fitted chemistry ranks when detaching the transported parcel."},
         "_get_shape_packet": {"status": "reviewed", "reason": "Pack the transported endpoint masses and counts."},
         "counts.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
         "draws.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
@@ -306,10 +349,11 @@
         "np.errstate": {"status": "reviewed", "reason": "Set local floating-point handling."},
         "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."},
         "np.isfinite(arriving).all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
-        "np.isfinite(min_arriving).all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.isfinite(arriving_count).all": {"status": "reviewed", "reason": "Reject nonfinite receiving subgroup counts."},
         "range": {"status": "reviewed", "reason": "Index or traverse aligned data."},
         "record": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
         "self._check_exchange": {"status": "reviewed", "reason": "Validate the representation or request."},
+        "self._endpoints_underflow": {"status": "reviewed", "reason": "Check both donor and receiver endpoint counts before publishing the transfer."},
         "self._get_priority": {"status": "reviewed", "reason": "Evaluate the allocation target or row priorities."},
         "self._weights[donor].any": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
         "starts.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."}
