@@ -47,7 +47,7 @@ factor returns exactly ``0.0`` after basic input validation and conversion.
 - `survival_factor` (`float`) — Caller-supplied nonnegative dimensionless factor.
 - `coefficient_provenance` (`str | None`) — Optional description of coefficient origin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L512-L588)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L516-L592)
 
 ### particula.dynamics.nucleation.nucleation_strategies.ActivationNucleationStrategy.coefficient
 
@@ -57,7 +57,7 @@ factor returns exactly ``0.0`` after basic input validation and conversion.
 coefficient: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L530-L530)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L534-L534)
 
 ### particula.dynamics.nucleation.nucleation_strategies.ActivationNucleationStrategy.coefficient_provenance
 
@@ -67,7 +67,7 @@ coefficient: float
 coefficient_provenance: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L535-L535)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L539-L539)
 
 ### particula.dynamics.nucleation.nucleation_strategies.ActivationNucleationStrategy.formation_metadata
 
@@ -77,7 +77,7 @@ coefficient_provenance: str | None = None
 formation_metadata: FormationMetadata
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L533-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L537-L537)
 
 ### particula.dynamics.nucleation.nucleation_strategies.ActivationNucleationStrategy.injection_composition
 
@@ -87,7 +87,7 @@ formation_metadata: FormationMetadata
 injection_composition: InjectionComposition
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L532-L532)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L536-L536)
 
 ### particula.dynamics.nucleation.nucleation_strategies.ActivationNucleationStrategy.survival_factor
 
@@ -97,7 +97,7 @@ injection_composition: InjectionComposition
 survival_factor: float = 1.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L534-L534)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L538-L538)
 
 ### particula.dynamics.nucleation.nucleation_strategies.ActivationNucleationStrategy.validity_domain
 
@@ -107,7 +107,7 @@ survival_factor: float = 1.0
 validity_domain: NucleationValidityDomain
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L531-L531)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L535-L535)
 
 ### particula.dynamics.nucleation.nucleation_strategies.ActivationNucleationStrategy.__init__
 
@@ -134,7 +134,7 @@ Validate immutable activation-strategy configuration.
 - `TypeError` — If a scalar configuration value is not a scalar real.
 - `ValueError` — If configuration values or metadata records are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L537-L551)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L541-L555)
 
 ### particula.dynamics.nucleation.nucleation_strategies.ActivationNucleationStrategy.potential_rate
 
@@ -168,7 +168,7 @@ exactly ``0.0``.
 - `ValueError` — If inputs are physically invalid, out of domain, or
 yield a nonfinite conversion or rate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L553-L588)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L557-L592)
 
 ## particula.dynamics.nucleation.nucleation_strategies.ClosedInterval
 
@@ -400,7 +400,7 @@ factor returns exactly ``0.0`` after basic input validation and conversion.
 - `survival_factor` (`float`) — Caller-supplied nonnegative dimensionless factor.
 - `coefficient_provenance` (`str | None`) — Optional description of coefficient origin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L591-L667)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L595-L671)
 
 ### particula.dynamics.nucleation.nucleation_strategies.KineticNucleationStrategy.coefficient
 
@@ -410,7 +410,7 @@ factor returns exactly ``0.0`` after basic input validation and conversion.
 coefficient: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L609-L609)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L613-L613)
 
 ### particula.dynamics.nucleation.nucleation_strategies.KineticNucleationStrategy.coefficient_provenance
 
@@ -420,7 +420,7 @@ coefficient: float
 coefficient_provenance: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L614-L614)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L618-L618)
 
 ### particula.dynamics.nucleation.nucleation_strategies.KineticNucleationStrategy.formation_metadata
 
@@ -430,7 +430,7 @@ coefficient_provenance: str | None = None
 formation_metadata: FormationMetadata
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L612-L612)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L616-L616)
 
 ### particula.dynamics.nucleation.nucleation_strategies.KineticNucleationStrategy.injection_composition
 
@@ -440,7 +440,7 @@ formation_metadata: FormationMetadata
 injection_composition: InjectionComposition
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L611-L611)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L615-L615)
 
 ### particula.dynamics.nucleation.nucleation_strategies.KineticNucleationStrategy.survival_factor
 
@@ -450,7 +450,7 @@ injection_composition: InjectionComposition
 survival_factor: float = 1.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L613-L613)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L617-L617)
 
 ### particula.dynamics.nucleation.nucleation_strategies.KineticNucleationStrategy.validity_domain
 
@@ -460,7 +460,7 @@ survival_factor: float = 1.0
 validity_domain: NucleationValidityDomain
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L610-L610)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L614-L614)
 
 ### particula.dynamics.nucleation.nucleation_strategies.KineticNucleationStrategy.__init__
 
@@ -487,7 +487,7 @@ Validate immutable kinetic-strategy configuration.
 - `TypeError` — If a scalar configuration value is not a scalar real.
 - `ValueError` — If configuration values or metadata records are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L616-L630)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L620-L634)
 
 ### particula.dynamics.nucleation.nucleation_strategies.KineticNucleationStrategy.potential_rate
 
@@ -521,7 +521,7 @@ exactly ``0.0``.
 - `ValueError` — If inputs are physically invalid, out of domain, or
 yield a nonfinite conversion or rate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L632-L667)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L636-L671)
 
 ## particula.dynamics.nucleation.nucleation_strategies.NucleationStrategy
 
@@ -663,7 +663,7 @@ Calculate a finite activation or kinetic potential rate [#/m³/s].
 
 - `ValueError` — If the final float64 rate is nonfinite.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L471-L509)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L475-L513)
 
 ## particula.dynamics.nucleation.nucleation_strategies._convert_number_concentration
 
@@ -700,7 +700,7 @@ def _evaluate_rate(strategy: ActivationNucleationStrategy | KineticNucleationStr
 
 Isolate input conversions and return None if a gate skips the law.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L670-L695)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L674-L699)
 
 ## particula.dynamics.nucleation.nucleation_strategies._finite_scalar
 
@@ -810,7 +810,7 @@ def _potential_rate(strategy: ActivationNucleationStrategy | KineticNucleationSt
 
 Credit a completed direct calculation, including rounded underflow.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L698-L723)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L702-L727)
 
 ## particula.dynamics.nucleation.nucleation_strategies._preflight_rate_inputs
 
@@ -879,7 +879,7 @@ so only the final ``ldexp`` can underflow or overflow.
 *function*
 
 ```python
-def _validate_rate_domain(validity_domain: NucleationValidityDomain, concentration: float, temperature: float, saturation: float | None) -> bool
+def _validate_rate_domain(validity_domain: NucleationValidityDomain, concentration: float | None, temperature: float, saturation: float | None) -> bool
 ```
 
 Validate nonzero-path domains and apply the lower saturation gate.
@@ -887,7 +887,7 @@ Validate nonzero-path domains and apply the lower saturation gate.
 **Parameters**
 
 - `validity_domain` (`NucleationValidityDomain`) — Inclusive concentration, temperature, and saturation constraints.
-- `concentration` (`float`) — Validated precursor number concentration [#/m³].
+- `concentration` (`float | None`) — Validated precursor number concentration [#/m³], or None during restart before an earlier gas writer runs.
 - `temperature` (`float`) — Validated temperature [K].
 - `saturation` (`float | None`) — Validated optional dimensionless saturation.
 
@@ -900,7 +900,7 @@ Validate nonzero-path domains and apply the lower saturation gate.
 - `ValueError` — If concentration, temperature, or saturation exceeds its
 applicable validity domain.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L427-L468)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L427-L472)
 
 ## particula.dynamics.nucleation.nucleation_strategies._validate_strategy_configuration
 

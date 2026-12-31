@@ -988,6 +988,16 @@ start time. A failure leaves the entire cycle uncommitted. Use
 <code dir="auto">update_statistical_forcing</code> between calls to <code dir="auto">step</code> to change temperature
 (K), pressure (Pa), saturation ratios or full gas concentrations (kg/m³).
 The next CPU checkpoint includes those updates.</p>
+<p>After an accepted cycle, the saved gas can lie outside the precursor
+interval for <a href="/guide/processes/nucleation/">nucleation</a>. For example,
+nucleation can deplete a vapor that evaporation replenishes before the
+next source evaluation. Resume with the original process order using
+<code dir="auto">CPUSimulation.resume(checkpoint, process)</code>. When an earlier process is
+configured to change that precursor, the source checks its interval at
+evaluation. A condensation map with no transfer for that gas cannot by
+itself defer this check. If the concentration violates the rate law, the
+step fails without changing the accepted state. Starting a new simulation
+from a snapshot still checks the initial concentration.</p>
 <p>If nucleation uses a saturation interval, <code dir="auto">CPUSimulation</code> rejects a cycle
 that also changes gas concentrations through chemistry or reactive uptake.
 The CPU cycle does not recompute saturation after chemistry. Reversing the

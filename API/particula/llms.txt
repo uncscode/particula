@@ -87065,7 +87065,7 @@ factor returns exactly ``0.0`` after basic input validation and conversion.
 - `survival_factor` (`float`) — Caller-supplied nonnegative dimensionless factor.
 - `coefficient_provenance` (`str | None`) — Optional description of coefficient origin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L512-L588)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L516-L592)
 
 ### particula.dynamics.nucleation.ActivationNucleationStrategy.coefficient
 
@@ -87075,7 +87075,7 @@ factor returns exactly ``0.0`` after basic input validation and conversion.
 coefficient: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L530-L530)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L534-L534)
 
 ### particula.dynamics.nucleation.ActivationNucleationStrategy.coefficient_provenance
 
@@ -87085,7 +87085,7 @@ coefficient: float
 coefficient_provenance: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L535-L535)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L539-L539)
 
 ### particula.dynamics.nucleation.ActivationNucleationStrategy.formation_metadata
 
@@ -87095,7 +87095,7 @@ coefficient_provenance: str | None = None
 formation_metadata: FormationMetadata
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L533-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L537-L537)
 
 ### particula.dynamics.nucleation.ActivationNucleationStrategy.injection_composition
 
@@ -87105,7 +87105,7 @@ formation_metadata: FormationMetadata
 injection_composition: InjectionComposition
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L532-L532)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L536-L536)
 
 ### particula.dynamics.nucleation.ActivationNucleationStrategy.survival_factor
 
@@ -87115,7 +87115,7 @@ injection_composition: InjectionComposition
 survival_factor: float = 1.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L534-L534)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L538-L538)
 
 ### particula.dynamics.nucleation.ActivationNucleationStrategy.validity_domain
 
@@ -87125,7 +87125,7 @@ survival_factor: float = 1.0
 validity_domain: NucleationValidityDomain
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L531-L531)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L535-L535)
 
 ### particula.dynamics.nucleation.ActivationNucleationStrategy.__init__
 
@@ -87152,7 +87152,7 @@ Validate immutable activation-strategy configuration.
 - `TypeError` — If a scalar configuration value is not a scalar real.
 - `ValueError` — If configuration values or metadata records are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L537-L551)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L541-L555)
 
 ### particula.dynamics.nucleation.ActivationNucleationStrategy.potential_rate
 
@@ -87186,7 +87186,7 @@ exactly ``0.0``.
 - `ValueError` — If inputs are physically invalid, out of domain, or
 yield a nonfinite conversion or rate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L553-L588)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L557-L592)
 
 ## particula.dynamics.nucleation.ClosedInterval
 
@@ -88100,7 +88100,7 @@ factor returns exactly ``0.0`` after basic input validation and conversion.
 - `survival_factor` (`float`) — Caller-supplied nonnegative dimensionless factor.
 - `coefficient_provenance` (`str | None`) — Optional description of coefficient origin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L591-L667)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L595-L671)
 
 ### particula.dynamics.nucleation.KineticNucleationStrategy.coefficient
 
@@ -88110,7 +88110,7 @@ factor returns exactly ``0.0`` after basic input validation and conversion.
 coefficient: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L609-L609)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L613-L613)
 
 ### particula.dynamics.nucleation.KineticNucleationStrategy.coefficient_provenance
 
@@ -88120,7 +88120,7 @@ coefficient: float
 coefficient_provenance: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L614-L614)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L618-L618)
 
 ### particula.dynamics.nucleation.KineticNucleationStrategy.formation_metadata
 
@@ -88130,7 +88130,7 @@ coefficient_provenance: str | None = None
 formation_metadata: FormationMetadata
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L612-L612)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L616-L616)
 
 ### particula.dynamics.nucleation.KineticNucleationStrategy.injection_composition
 
@@ -88140,7 +88140,7 @@ formation_metadata: FormationMetadata
 injection_composition: InjectionComposition
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L611-L611)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L615-L615)
 
 ### particula.dynamics.nucleation.KineticNucleationStrategy.survival_factor
 
@@ -88150,7 +88150,7 @@ injection_composition: InjectionComposition
 survival_factor: float = 1.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L613-L613)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L617-L617)
 
 ### particula.dynamics.nucleation.KineticNucleationStrategy.validity_domain
 
@@ -88160,7 +88160,7 @@ survival_factor: float = 1.0
 validity_domain: NucleationValidityDomain
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L610-L610)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L614-L614)
 
 ### particula.dynamics.nucleation.KineticNucleationStrategy.__init__
 
@@ -88187,7 +88187,7 @@ Validate immutable kinetic-strategy configuration.
 - `TypeError` — If a scalar configuration value is not a scalar real.
 - `ValueError` — If configuration values or metadata records are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L616-L630)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L620-L634)
 
 ### particula.dynamics.nucleation.KineticNucleationStrategy.potential_rate
 
@@ -88221,7 +88221,7 @@ exactly ``0.0``.
 - `ValueError` — If inputs are physically invalid, out of domain, or
 yield a nonfinite conversion or rate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L632-L667)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L636-L671)
 
 ## particula.dynamics.nucleation.NucleationFactory
 
@@ -91262,7 +91262,7 @@ factor returns exactly ``0.0`` after basic input validation and conversion.
 - `survival_factor` (`float`) — Caller-supplied nonnegative dimensionless factor.
 - `coefficient_provenance` (`str | None`) — Optional description of coefficient origin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L512-L588)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L516-L592)
 
 ### particula.dynamics.nucleation.nucleation_strategies.ActivationNucleationStrategy.coefficient
 
@@ -91272,7 +91272,7 @@ factor returns exactly ``0.0`` after basic input validation and conversion.
 coefficient: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L530-L530)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L534-L534)
 
 ### particula.dynamics.nucleation.nucleation_strategies.ActivationNucleationStrategy.coefficient_provenance
 
@@ -91282,7 +91282,7 @@ coefficient: float
 coefficient_provenance: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L535-L535)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L539-L539)
 
 ### particula.dynamics.nucleation.nucleation_strategies.ActivationNucleationStrategy.formation_metadata
 
@@ -91292,7 +91292,7 @@ coefficient_provenance: str | None = None
 formation_metadata: FormationMetadata
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L533-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L537-L537)
 
 ### particula.dynamics.nucleation.nucleation_strategies.ActivationNucleationStrategy.injection_composition
 
@@ -91302,7 +91302,7 @@ formation_metadata: FormationMetadata
 injection_composition: InjectionComposition
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L532-L532)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L536-L536)
 
 ### particula.dynamics.nucleation.nucleation_strategies.ActivationNucleationStrategy.survival_factor
 
@@ -91312,7 +91312,7 @@ injection_composition: InjectionComposition
 survival_factor: float = 1.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L534-L534)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L538-L538)
 
 ### particula.dynamics.nucleation.nucleation_strategies.ActivationNucleationStrategy.validity_domain
 
@@ -91322,7 +91322,7 @@ survival_factor: float = 1.0
 validity_domain: NucleationValidityDomain
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L531-L531)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L535-L535)
 
 ### particula.dynamics.nucleation.nucleation_strategies.ActivationNucleationStrategy.__init__
 
@@ -91349,7 +91349,7 @@ Validate immutable activation-strategy configuration.
 - `TypeError` — If a scalar configuration value is not a scalar real.
 - `ValueError` — If configuration values or metadata records are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L537-L551)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L541-L555)
 
 ### particula.dynamics.nucleation.nucleation_strategies.ActivationNucleationStrategy.potential_rate
 
@@ -91383,7 +91383,7 @@ exactly ``0.0``.
 - `ValueError` — If inputs are physically invalid, out of domain, or
 yield a nonfinite conversion or rate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L553-L588)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L557-L592)
 
 ## particula.dynamics.nucleation.nucleation_strategies.ClosedInterval
 
@@ -91615,7 +91615,7 @@ factor returns exactly ``0.0`` after basic input validation and conversion.
 - `survival_factor` (`float`) — Caller-supplied nonnegative dimensionless factor.
 - `coefficient_provenance` (`str | None`) — Optional description of coefficient origin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L591-L667)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L595-L671)
 
 ### particula.dynamics.nucleation.nucleation_strategies.KineticNucleationStrategy.coefficient
 
@@ -91625,7 +91625,7 @@ factor returns exactly ``0.0`` after basic input validation and conversion.
 coefficient: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L609-L609)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L613-L613)
 
 ### particula.dynamics.nucleation.nucleation_strategies.KineticNucleationStrategy.coefficient_provenance
 
@@ -91635,7 +91635,7 @@ coefficient: float
 coefficient_provenance: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L614-L614)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L618-L618)
 
 ### particula.dynamics.nucleation.nucleation_strategies.KineticNucleationStrategy.formation_metadata
 
@@ -91645,7 +91645,7 @@ coefficient_provenance: str | None = None
 formation_metadata: FormationMetadata
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L612-L612)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L616-L616)
 
 ### particula.dynamics.nucleation.nucleation_strategies.KineticNucleationStrategy.injection_composition
 
@@ -91655,7 +91655,7 @@ formation_metadata: FormationMetadata
 injection_composition: InjectionComposition
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L611-L611)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L615-L615)
 
 ### particula.dynamics.nucleation.nucleation_strategies.KineticNucleationStrategy.survival_factor
 
@@ -91665,7 +91665,7 @@ injection_composition: InjectionComposition
 survival_factor: float = 1.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L613-L613)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L617-L617)
 
 ### particula.dynamics.nucleation.nucleation_strategies.KineticNucleationStrategy.validity_domain
 
@@ -91675,7 +91675,7 @@ survival_factor: float = 1.0
 validity_domain: NucleationValidityDomain
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L610-L610)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L614-L614)
 
 ### particula.dynamics.nucleation.nucleation_strategies.KineticNucleationStrategy.__init__
 
@@ -91702,7 +91702,7 @@ Validate immutable kinetic-strategy configuration.
 - `TypeError` — If a scalar configuration value is not a scalar real.
 - `ValueError` — If configuration values or metadata records are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L616-L630)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L620-L634)
 
 ### particula.dynamics.nucleation.nucleation_strategies.KineticNucleationStrategy.potential_rate
 
@@ -91736,7 +91736,7 @@ exactly ``0.0``.
 - `ValueError` — If inputs are physically invalid, out of domain, or
 yield a nonfinite conversion or rate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L632-L667)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L636-L671)
 
 ## particula.dynamics.nucleation.nucleation_strategies.NucleationStrategy
 
@@ -91878,7 +91878,7 @@ Calculate a finite activation or kinetic potential rate [#/m³/s].
 
 - `ValueError` — If the final float64 rate is nonfinite.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L471-L509)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L475-L513)
 
 ## particula.dynamics.nucleation.nucleation_strategies._convert_number_concentration
 
@@ -91915,7 +91915,7 @@ def _evaluate_rate(strategy: ActivationNucleationStrategy | KineticNucleationStr
 
 Isolate input conversions and return None if a gate skips the law.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L670-L695)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L674-L699)
 
 ## particula.dynamics.nucleation.nucleation_strategies._finite_scalar
 
@@ -92025,7 +92025,7 @@ def _potential_rate(strategy: ActivationNucleationStrategy | KineticNucleationSt
 
 Credit a completed direct calculation, including rounded underflow.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L698-L723)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L702-L727)
 
 ## particula.dynamics.nucleation.nucleation_strategies._preflight_rate_inputs
 
@@ -92094,7 +92094,7 @@ so only the final ``ldexp`` can underflow or overflow.
 *function*
 
 ```python
-def _validate_rate_domain(validity_domain: NucleationValidityDomain, concentration: float, temperature: float, saturation: float | None) -> bool
+def _validate_rate_domain(validity_domain: NucleationValidityDomain, concentration: float | None, temperature: float, saturation: float | None) -> bool
 ```
 
 Validate nonzero-path domains and apply the lower saturation gate.
@@ -92102,7 +92102,7 @@ Validate nonzero-path domains and apply the lower saturation gate.
 **Parameters**
 
 - `validity_domain` (`NucleationValidityDomain`) — Inclusive concentration, temperature, and saturation constraints.
-- `concentration` (`float`) — Validated precursor number concentration [#/m³].
+- `concentration` (`float | None`) — Validated precursor number concentration [#/m³], or None during restart before an earlier gas writer runs.
 - `temperature` (`float`) — Validated temperature [K].
 - `saturation` (`float | None`) — Validated optional dimensionless saturation.
 
@@ -92115,7 +92115,7 @@ Validate nonzero-path domains and apply the lower saturation gate.
 - `ValueError` — If concentration, temperature, or saturation exceeds its
 applicable validity domain.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L427-L468)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/nucleation_strategies.py#L427-L472)
 
 ## particula.dynamics.nucleation.nucleation_strategies._validate_strategy_configuration
 
@@ -93565,7 +93565,7 @@ Allocate exact source points on detached CPU slots in stable row order.
 *function*
 
 ```python
-def _get_formation_rates(strategy, precursor, gas, environment, domain_only, defer_saturation)
+def _get_formation_rates(strategy, precursor, gas, environment, *, domain_only, defer_saturation, defer_precursor)
 ```
 
 Check the formation-law domain and optionally evaluate its rates.
@@ -93578,12 +93578,13 @@ Check the formation-law domain and optionally evaluate its rates.
 - `environment` — Current box temperatures and saturation ratios.
 - `domain_only` — Skip rate arithmetic when it will run on the device.
 - `defer_saturation` — Check derived ratios only at the actual gate.
+- `defer_precursor` — Defer the interval only during restart preflight.
 
 **Returns**
 
 - Potential rates in m⁻³ s⁻¹, or zeros for domain-only admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L474-L530)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L483-L547)
 
 ## particula.dynamics.nucleation.statistical_source.emit_statistical_particles
 
@@ -93634,7 +93635,7 @@ Advance gas-limited formation and publish one atomic substep at a time.
 
 - The aerosol with actual gas debit and source multiplicity committed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L589-L683)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L606-L700)
 
 ## particula.dynamics.nucleation.statistical_source.get_depleted_source_gas
 
@@ -93661,7 +93662,7 @@ Calculate remaining gas concentration before updating the inventory.
 admitted amount. Increasing the source interval can resolve a
 small debit against a large gas inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L561-L586)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L578-L603)
 
 ## particula.dynamics.nucleation.statistical_source.get_source_inputs
 
@@ -93729,14 +93730,14 @@ Read the precursor-dependent potential formation rate for every box.
 
 - Potential rates (m⁻³ s⁻¹), before inventory limitation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L533-L558)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L550-L575)
 
 ## particula.dynamics.nucleation.statistical_source.validate_statistical_source
 
 *function*
 
 ```python
-def validate_statistical_source(process, particles, gas, environment, *, domain_only=False, defer_saturation=False)
+def validate_statistical_source(process, particles, gas, environment, *, domain_only=False, defer_saturation=False, defer_precursor=False)
 ```
 
 Check mappings, physical forcing and fixed-capacity source controls.
@@ -93749,12 +93750,13 @@ Check mappings, physical forcing and fixed-capacity source controls.
 - `environment` — Native air temperature, pressure and saturation ratios.
 - `domain_only` (default: `False`) — Validate support without duplicating device rate work.
 - `defer_saturation` (default: `False`) — In domain-only checks, leave the gate to the operation that reads the refreshed ratio after preceding writers.
+- `defer_precursor` (default: `False`) — On CPU restart, leave the concentration interval check to the source after earlier gas writers have run.
 
 **Returns**
 
 - Potential formation rates (m⁻³ s⁻¹) evaluated by the native strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L369-L471)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L369-L480)
 
 ---
 
@@ -134882,6 +134884,16 @@ It does not infer custom code identity or impose GPU capability restrictions.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L1-L1)
 
+## particula.execution.cpu_simulation._claim_restart
+
+*attribute* · *module attribute*
+
+```python
+_claim_restart: ContextVar[Callable | None] = ContextVar('cpu_statistical_restart', default=None)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L96-L98)
+
 ## particula.execution.cpu_simulation.CPUCheckpoint
 
 *class* · *dataclass*
@@ -134892,7 +134904,7 @@ class CPUCheckpoint
 
 Retain native carriers and canonical CPU random continuation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L77-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L80-L93)
 
 ### particula.execution.cpu_simulation.CPUCheckpoint.auxiliary
 
@@ -134902,7 +134914,7 @@ Retain native carriers and canonical CPU random continuation.
 auxiliary: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L90-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L93-L93)
 
 ### particula.execution.cpu_simulation.CPUCheckpoint.box_ids
 
@@ -134912,7 +134924,7 @@ auxiliary: tuple
 box_ids: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L88-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L91-L91)
 
 ### particula.execution.cpu_simulation.CPUCheckpoint.completed_steps
 
@@ -134922,7 +134934,7 @@ box_ids: tuple[str, ...]
 completed_steps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L86-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L89-L89)
 
 ### particula.execution.cpu_simulation.CPUCheckpoint.processes
 
@@ -134932,7 +134944,7 @@ completed_steps: int
 processes: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L83-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L86-L86)
 
 ### particula.execution.cpu_simulation.CPUCheckpoint.rng
 
@@ -134942,7 +134954,7 @@ processes: tuple
 rng: bytes
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L89-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L92-L92)
 
 ### particula.execution.cpu_simulation.CPUCheckpoint.root_seed
 
@@ -134952,7 +134964,7 @@ rng: bytes
 root_seed: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L87-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L90-L90)
 
 ### particula.execution.cpu_simulation.CPUCheckpoint.schema_version
 
@@ -134962,7 +134974,7 @@ root_seed: int
 schema_version: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L81-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L84-L84)
 
 ### particula.execution.cpu_simulation.CPUCheckpoint.state
 
@@ -134972,7 +134984,7 @@ schema_version: int
 state: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L82-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L85-L85)
 
 ### particula.execution.cpu_simulation.CPUCheckpoint.time
 
@@ -134982,7 +134994,7 @@ state: tuple
 time: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L84-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L87-L87)
 
 ### particula.execution.cpu_simulation.CPUCheckpoint.time_step
 
@@ -134992,7 +135004,7 @@ time: float
 time_step: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L85-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L88-L88)
 
 ### particula.execution.cpu_simulation.CPUCheckpoint.__init__
 
@@ -135020,7 +135032,7 @@ times may shorten cycles; exact continuation assumes the same subsequent
 schedule and forcing. Native arrays/configuration supplied by the caller
 may subsequently change without mutating this owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L93-L501)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L162-L596)
 
 ### particula.execution.cpu_simulation.CPUSimulation._citations
 
@@ -135030,7 +135042,7 @@ may subsequently change without mutating this owner.
 _citations = AcceptedEvidence() if capture_citations else None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L179-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L264-L264)
 
 ### particula.execution.cpu_simulation.CPUSimulation._context
 
@@ -135040,7 +135052,7 @@ _citations = AcceptedEvidence() if capture_citations else None
 _context = CPUExecutionContext(root_seed, ids)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L176-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L261-L261)
 
 ### particula.execution.cpu_simulation.CPUSimulation._coupling
 
@@ -135050,7 +135062,7 @@ _context = CPUExecutionContext(root_seed, ids)
 _coupling = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L130-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L208-L208)
 
 ### particula.execution.cpu_simulation.CPUSimulation._plans
 
@@ -135060,7 +135072,7 @@ _coupling = None
 _plans = tuple((cpu_process_identity(p, particles=aerosol.particles) for p in leaves))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L152-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L235-L237)
 
 ### particula.execution.cpu_simulation.CPUSimulation._processes
 
@@ -135070,7 +135082,7 @@ _plans = tuple((cpu_process_identity(p, particles=aerosol.particles) for p in le
 _processes = deepcopy(leaves)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L166-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L251-L251)
 
 ### particula.execution.cpu_simulation.CPUSimulation._state
 
@@ -135080,7 +135092,7 @@ _processes = deepcopy(leaves)
 _state = _cpu_batch.detached(aerosol)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L167-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L252-L252)
 
 ### particula.execution.cpu_simulation.CPUSimulation._time
 
@@ -135090,7 +135102,7 @@ _state = _cpu_batch.detached(aerosol)
 _time = _cpu_batch.duration(time, 1)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L159-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L242-L242)
 
 ### particula.execution.cpu_simulation.CPUSimulation.completed_steps
 
@@ -135100,7 +135112,7 @@ _time = _cpu_batch.duration(time, 1)
 completed_steps = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L178-L178)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L263-L263)
 
 ### particula.execution.cpu_simulation.CPUSimulation.time_step
 
@@ -135110,7 +135122,7 @@ completed_steps = 0
 time_step = _cpu_batch.duration(time_step, 1)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L168-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L253-L253)
 
 ### particula.execution.cpu_simulation.CPUSimulation.ion_inventory
 
@@ -135122,7 +135134,7 @@ ion_inventory
 
 Return detached free and neutral counts, or None without pools.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L376-L382)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L461-L467)
 
 ### particula.execution.cpu_simulation.CPUSimulation.time
 
@@ -135134,7 +135146,7 @@ time
 
 Return accepted absolute time [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L182-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L267-L269)
 
 ### particula.execution.cpu_simulation.CPUSimulation.__init__
 
@@ -135157,7 +135169,19 @@ Validate built-in processes and detach state/configuration.
 - `box_ids` (default: `None`) — Context stream names in storage order. Statistical boxes default to the string forms of their physical IDs.
 - `statistical_coupling` (default: `None`) — Optional StatisticalCoupling for a fitted population. Ion kinetics precede end-of-cycle exchange.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L103-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L180-L264)
+
+### particula.execution.cpu_simulation.CPUSimulation.__init_subclass__
+
+*method*
+
+```python
+def __init_subclass__(**kwargs)
+```
+
+Recognize the receiving owner even with a custom allocator.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L172-L178)
 
 ### particula.execution.cpu_simulation.CPUSimulation._advance_native
 
@@ -135167,7 +135191,7 @@ Validate built-in processes and detach state/configuration.
 def _advance_native(candidate, context, processes, duration, stop, stage)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L267-L306)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L352-L391)
 
 ### particula.execution.cpu_simulation.CPUSimulation._auxiliary
 
@@ -135179,7 +135203,7 @@ def _auxiliary()
 
 Detach last-step latent energy as a diagnostic.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L405-L419)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L490-L504)
 
 ### particula.execution.cpu_simulation.CPUSimulation._restore_auxiliary
 
@@ -135191,7 +135215,7 @@ def _restore_auxiliary(auxiliary)
 
 Validate per-process diagnostic state before restore.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L421-L451)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L506-L536)
 
 ### particula.execution.cpu_simulation.CPUSimulation._step
 
@@ -135201,7 +135225,7 @@ Validate per-process diagnostic state before restore.
 def _step(bound)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L229-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L314-L350)
 
 ### particula.execution.cpu_simulation.CPUSimulation.checkpoint
 
@@ -135213,7 +135237,7 @@ def checkpoint()
 
 Detach native state and RNG bytes between accepted cycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L388-L403)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L473-L488)
 
 ### particula.execution.cpu_simulation.CPUSimulation.cite
 
@@ -135238,7 +135262,7 @@ Return a frozen bibliography for this native CPU simulation.
 - `RuntimeError` — Observed capture was disabled on this owner.
 - `ValueError` — The requested mode is unknown.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L204-L227)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L289-L312)
 
 ### particula.execution.cpu_simulation.CPUSimulation.resume
 
@@ -135250,7 +135274,13 @@ def resume(checkpoint, process, *, capture_citations=False)
 
 Restore identical declared process configurations and CPU RNG.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L453-L501)
+A subclass factory must initialize and return a single owner for
+the checkpoint arguments. Replaying the same constructor call
+before returning a different instance is unsupported. The first
+identical invocation cannot be distinguished from the intended
+restart. Use the owner only after resume returns successfully.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L538-L596)
 
 ### particula.execution.cpu_simulation.CPUSimulation.snapshot
 
@@ -135262,7 +135292,7 @@ def snapshot()
 
 Return detached native accepted state with auxiliary fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L384-L386)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L469-L471)
 
 ### particula.execution.cpu_simulation.CPUSimulation.step
 
@@ -135274,7 +135304,7 @@ def step(bound)
 
 Accept a complete CPU cycle; retain state/RNG/clock on failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L186-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L271-L287)
 
 ### particula.execution.cpu_simulation.CPUSimulation.update_statistical_forcing
 
@@ -135298,7 +135328,31 @@ Replace statistical box forcing atomically between CPU cycles.
 - `ValueError` — Missing, invalid or unsupported forcing. No fields
 are published when a coupled process rejects the update.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L308-L373)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L393-L458)
+
+## particula.execution.cpu_simulation._bind_restart
+
+*function*
+
+```python
+def _bind_restart(initialize)
+```
+
+Bind at the outer initializer, before it can create nested owners.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L101-L114)
+
+## particula.execution.cpu_simulation._resume_statistical
+
+*function*
+
+```python
+def _resume_statistical(state, process, options)
+```
+
+Restore exactly one owner through the normal constructor.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L117-L159)
 
 ## particula.execution.cpu_simulation.pack_native
 
@@ -135310,7 +135364,7 @@ def pack_native(state)
 
 Detach native carriers, auxiliary field schemas, values and budgets.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L32-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L35-L50)
 
 ## particula.execution.cpu_simulation.unpack_native
 
@@ -135322,7 +135376,7 @@ def unpack_native(saved)
 
 Validate and reconstruct native fields with explicit names and shapes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L50-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L53-L77)
 
 ---
 
@@ -166365,7 +166419,7 @@ End-of-cycle physics for native CPU and prepared statistical runs.
 - `kinetics` (`StatisticalIonConfig | None`) — Optional kinetic controls. Without kinetics, free pools still undergo dilution and transport.
 - `exchange` (`StatisticalExchange | None`) — Optional simultaneous transfer between physical box IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L165-L347)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L202-L396)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.exchange
 
@@ -166375,7 +166429,7 @@ End-of-cycle physics for native CPU and prepared statistical runs.
 exchange: StatisticalExchange | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L178-L178)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L215-L215)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.ions
 
@@ -166385,7 +166439,7 @@ exchange: StatisticalExchange | None = None
 ions: StatisticalIonInventory | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L176-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L213-L213)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.kinetics
 
@@ -166395,7 +166449,7 @@ ions: StatisticalIonInventory | None = None
 kinetics: StatisticalIonConfig | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L177-L177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L214-L214)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.__init__
 
@@ -166417,7 +166471,7 @@ def _retain_chemistry_ranks(particles, processes)
 
 Decode all ranks before an earlier operator can coarsen them.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L241-L252)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L290-L301)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.advance
 
@@ -166446,7 +166500,7 @@ ion kinetics or exchange, which leaves particle clocks unchanged.
 - A coupling with updated ion pools to publish together with
 - the staged aerosol after validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L254-L312)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L303-L361)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.identity
 
@@ -166458,7 +166512,7 @@ def identity(particles)
 
 Freeze physical identities and controls independently of counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L224-L239)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L273-L288)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.pack
 
@@ -166470,7 +166524,7 @@ def pack(state)
 
 Detach buffers, random streams, ion pools and forcing for disk.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L314-L323)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L363-L372)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.unpack
 
@@ -166482,14 +166536,14 @@ def unpack(saved, identity)
 
 Rebind physical pools to the saved box and material identities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L325-L347)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L374-L396)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.validate
 
 *method*
 
 ```python
-def validate(state, processes, duration, *, refresh_available=False)
+def validate(state, processes, duration, *, refresh_available=False, resuming=False)
 ```
 
 Validate the complete cycle before execution or restart.
@@ -166500,8 +166554,9 @@ Validate the complete cycle before execution or restart.
 - `processes` — Ordered process leaves for one repeating cycle.
 - `duration` — Physical step length in seconds.
 - `refresh_available` (default: `False`) — Whether the executor will recompute saturation from gas and temperature before consumers run.
+- `resuming` (default: `False`) — Restore an accepted CPU cycle whose gas may change before the next nucleation rate evaluation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L180-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L217-L271)
 
 ## particula.execution.statistical_coupling.StatisticalIonConfig
 
@@ -166522,7 +166577,7 @@ Optional LF2013 ion step after the ordered aerosol processes.
 - `max_events` (`int`) — Maximum accepted events in each box per interval.
 - `algorithm_mode` (`str`) — Implementation mode: ``"optimized"`` (default, cached per-slot radii and attachment rates with block-cooperative prefix evaluation) or ``"reference"`` (textbook per-event recomputation).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L133-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L170-L199)
 
 ### particula.execution.statistical_coupling.StatisticalIonConfig.algorithm_mode
 
@@ -166532,7 +166587,7 @@ Optional LF2013 ion step after the ordered aerosol processes.
 algorithm_mode: str = 'optimized'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L153-L153)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L190-L190)
 
 ### particula.execution.statistical_coupling.StatisticalIonConfig.cleanup
 
@@ -166542,7 +166597,7 @@ algorithm_mode: str = 'optimized'
 cleanup: bool = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L150-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L187-L187)
 
 ### particula.execution.statistical_coupling.StatisticalIonConfig.max_events
 
@@ -166552,7 +166607,7 @@ cleanup: bool = False
 max_events: int = 1024
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L152-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L189-L189)
 
 ### particula.execution.statistical_coupling.StatisticalIonConfig.omitted
 
@@ -166562,7 +166617,7 @@ max_events: int = 1024
 omitted: str = 'reject'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L151-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L188-L188)
 
 ### particula.execution.statistical_coupling.StatisticalIonConfig.production_rate
 
@@ -166572,7 +166627,7 @@ omitted: str = 'reject'
 production_rate: float = 0.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L148-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L185-L185)
 
 ### particula.execution.statistical_coupling.StatisticalIonConfig.recombination
 
@@ -166582,7 +166637,7 @@ production_rate: float = 0.0
 recombination: float = 1.7e-12
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L149-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L186-L186)
 
 ### particula.execution.statistical_coupling.StatisticalIonConfig.__init__
 
@@ -166604,7 +166659,7 @@ def __post_init__()
 
 Validate algorithm_mode immediately at construction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L155-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L192-L199)
 
 ## particula.execution.statistical_coupling._advance_clocks
 
@@ -166616,7 +166671,19 @@ def _advance_clocks(particles, clocks, duration)
 
 Reject a positive physical step lost to overflow or roundoff.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L125-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L162-L167)
+
+## particula.execution.statistical_coupling._can_change_precursor
+
+*function*
+
+```python
+def _can_change_precursor(process, gas, lane)
+```
+
+Check configured gas writes without advancing the saved cycle.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L69-L97)
 
 ## particula.execution.statistical_coupling._check_material_writers
 
@@ -166635,12 +166702,12 @@ Protect attached ion lanes from other material sources and sinks.
 *function*
 
 ```python
-def _validate_leaf(process, state)
+def _validate_leaf(process, state, *, previous)
 ```
 
 Run native admission checks before the first candidate is advanced.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L69-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L100-L136)
 
 ## particula.execution.statistical_coupling._validate_saturation
 
@@ -166652,7 +166719,7 @@ def _validate_saturation(processes, refresh_available)
 
 Check all chemistry and source dependencies before splitting a cycle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L102-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L139-L159)
 
 ---
 

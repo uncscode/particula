@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 4.785973377991468,
-  "package_source_sha256": "6a295c527f213160cb8567bb17d69a0ff235a625610619236e0ae1a30054712e",
-  "scientific_source_sha256": "1760024d7b27cd454f1d6b34592f69c6c4c1dba7161d7c8aef501e641a898d40",
+  "elapsed_seconds": 2.797882470069453,
+  "package_source_sha256": "bc339573176e65b680a07a7af9f4100343e491185f45580e75e4e5abe3714dcb",
+  "scientific_source_sha256": "f184cc743d9b32efd133c37bbbe09c962ed6608b2fd6f2b580d105ba8891a259",
   "input_sha256": {
     "particula/particles/statistical_exchange.py": "05eebb697540e9facfefa9d9ff54c1f44ffec63ff9846c17810b1e76f674fdb2",
-    "particula/execution/statistical_coupling.py": "428ead558474ca7fef424950ddfd293a6a3ea7b26bdc39a7a189c4cc781e6c23",
+    "particula/execution/statistical_coupling.py": "e00ca32e61b3cef34fcbd157f4505cab9ae13c025ab101d700b47adb432d9c21",
     "particula/particles/statistical_particle_data.py": "b7d48fb1305cfb13f3e33791dd518c9b4c653e459e7a2a43b59180c1996d46dd"
   },
   "example": "statistical-particle-exchange",
-  "fingerprint": "ad50fb340654b56c4085088e2cb738d81232cd646cd1b903c210075ce4481aea",
+  "fingerprint": "6f1e0bde5b8949175b3875a9078dd220c1efe3bdd41acaa971dc0674e615ecb2",
   "source": "docs/studies/tutorials/building-an-aerosol/statistical_particle_exchange.py",
-  "revision": "aed3d3516361ac858f1c2550b7c95a6d7db2bff0",
+  "revision": "7510dbf622dbba56158028f277d7994d7737a7fb",
   "package_dirty": false,
-  "executed_at": "2026-12-31T14:38:05.622824+00:00",
+  "executed_at": "2026-12-31T19:36:31.504876+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -46,5 +46,5 @@
     "data.json": "dc5a9f1d87ff96d9d47760f03d07e23f70d4fc5bd22d8ea0895619ca3624683b",
     "figure-5-1.png": "d31fb4bbae3101c72e30ffbf7ec9f8552748225344b0f9fe754ece956f75e7c8"
   },
-  "simulation_fingerprint": "44ce7894ba57f6d8226cc40407cdcd730a479cefda7c36f3914454275264d997"
+  "simulation_fingerprint": "13e0f34f2e758ece8c04b7234e872dd6a05c85b0b39bbf210cc5d3055834c873"
 }
