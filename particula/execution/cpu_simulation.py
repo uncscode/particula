@@ -108,6 +108,9 @@ def _bind_restart(initialize):
             claim(self, *args, **kwargs)
         return initialize(self, *args, **kwargs)
 
+    # Check identity because functools.wraps can copy the marker to a new
+    # initializer that also needs to bind before it calls super().
+    wrapped._cpu_restart_binding = wrapped
     return wrapped
 
 
@@ -140,6 +143,10 @@ def _resume_statistical(cls, state, process, options):
             raise ValueError(
                 "statistical restart must return the initialized owner"
             )
+        if candidate is not None and "_restart_inputs" in candidate.__dict__:
+            raise ValueError(
+                "statistical restart requires CPUSimulation.__init__"
+            )
         candidate = None
         return result
     finally:
@@ -165,8 +172,10 @@ class CPUSimulation:
     def __init_subclass__(cls, **kwargs):
         """Recognize the receiving owner even with a custom allocator."""
         super().__init_subclass__(**kwargs)
-        if "__init__" in cls.__dict__:
-            cls.__init__ = _bind_restart(cls.__init__)
+        # A cooperative mixin may run before CPUSimulation.__init__.
+        initialize = cls.__init__
+        if getattr(initialize, "_cpu_restart_binding", None) is not initialize:
+            cls.__init__ = _bind_restart(initialize)
 
     @_bind_restart
     def __init__(
