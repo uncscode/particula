@@ -370,6 +370,7 @@ class GridRun:
                 len(self.layout.gases),
                 len(self.layout.bins),
                 len(self.layout.materials),
+                self.layout._mass_sum_limit,
                 status,
             ],
             device=self.device,
@@ -388,6 +389,10 @@ class GridRun:
         self._emit_binned()
         if host_data is not None:
             self._install_host(*host_data)
+        elif self.layout.bins and not (outgoing.any() or incoming.any()):
+            # Zero exchange is the identity. An unused donor concentration
+            # can overflow even when the extensive inventory is finite.
+            selected("coupling.grid.exchange")
         else:
             outgoing = outgoing / sub
             incoming = incoming / sub

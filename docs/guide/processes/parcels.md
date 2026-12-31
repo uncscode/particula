@@ -804,11 +804,15 @@ Every positive count still qualifies for full-interval uptake.
 
 Before accepting the interval, `GridRun` checks that each populated bin
 contains material, each empty bin has zero mass, and each positive
-material mass gives a finite, positive mass per particle. If this check
-fails, `advance()` or `advance_interval()` raises `ValueError`. The previous
-interval remains available for inspection and checkpointing. No count
-or material is clipped or redistributed. On CUDA the check reads back
-one status value per binned interval.
+material mass gives a finite, positive mass per particle. The sum across
+materials must also be finite for each particle. With three or more
+positive materials, the check reserves a small margin for rounding near
+the float64 maximum because summing in a different order can overflow.
+
+If a check fails, `advance()` or `advance_interval()` raises `ValueError`.
+The previous interval remains available for inspection and checkpointing.
+No count or material is clipped or redistributed. On CUDA the check reads
+back one status value per binned interval.
 
 If an older run failed to unpack or restart, return to the last valid
 checkpoint and check the plume edge and uptake assumptions before

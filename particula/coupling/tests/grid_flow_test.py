@@ -712,6 +712,84 @@ def test_unpack_rejects_unrepresentable_particle_mass(tail):
         layout.unpack(grid, state, gas, particles)
 
 
+def test_unpack_checks_total_mass_per_particle():
+    """Two finite material masses can overflow a particle's total mass."""
+    grid, layout, gas, particles = _seed_column()
+    state = layout.pack(grid, gas, particles)
+    state[0, 1:] = [1e-308, 1, 1]
+    with np.errstate(over="raise"):
+        with pytest.raises(ValueError, match="per-particle mass"):
+            layout.unpack(grid, state, gas, particles)
+
+        state[0, 1] = 2e-308
+        _, native = layout.unpack(grid, state, gas, particles)
+        assert native.total_mass[0, 0] == pytest.approx(1e308, rel=1e-15)
+        assert np.isfinite(native.effective_density).all()
+        np.testing.assert_array_equal(native.masses[1:], particles.masses[1:])
+
+
+def test_uptake_rejects_overflowing_total_mass(device):
+    """Each material would give 1e308 kg per particle after uptake."""
+    grid = FlowGrid((1, 1, 1), ((0, 1),) * 3, ("closed",) * 6)
+    replay = record(grid, UniformFlow((0, 0, 0), 298.15, 101325, 0.008))
+    layout = InventoryLayout(("gas",), ("fine",), ("seed", "product"))
+    run = GridRun(
+        replay,
+        layout,
+        [[2, 1e-308, 1, 0]],
+        uptake=Uptake("gas", "fine", "product", np.log(2)),
+        device=device,
+    )
+    before = run.snapshot()
+    with pytest.raises(ValueError, match="per-particle mass"):
+        run.advance()
+    assert run.index == 0
+    after = run.snapshot()
+    for key in before:
+        np.testing.assert_array_equal(after[key], before[key])
+
+
+def test_uptake_rejects_order_dependent_mass_overflow(device):
+    """Tiny additions can vanish in a serial sum but overflow a pairwise sum."""
+    grid = FlowGrid((1, 1, 1), ((0, 1),) * 3, ("closed",) * 6)
+    replay = record(grid, UniformFlow((0, 0, 0), 298.15, 101325, 0.008))
+    materials = tuple(f"m{i}" for i in range(8))
+    layout = InventoryLayout(("gas",), ("fine",), materials)
+    count = np.finfo(float).tiny
+    # Half the gas gives float64.max kg per particle. Each trace material
+    # adds a quarter of the spacing at that limit.
+    gas = 2 * (np.finfo(float).max * count)
+    initial = np.array([[gas, count, 0, *([2.0**-53] * 7)]])
+    run = GridRun(
+        replay,
+        layout,
+        initial,
+        uptake=Uptake("gas", "fine", "m0", np.log(2)),
+        device=device,
+    )
+    with pytest.raises(ValueError, match="per-particle mass"):
+        run.advance()
+    assert run.index == 0
+    np.testing.assert_array_equal(run.snapshot()["state"], initial)
+
+
+@pytest.mark.parametrize("cells", [1, 2])
+def test_zero_exchange_needs_no_donor_concentration(device, cells):
+    """A stationary inventory needs no division by the tiny cell volume."""
+    grid = FlowGrid(
+        (cells, 1, 1),
+        ((0, cells * 1e-4), (0, 1e-4), (0, 1e-4)),
+        ("closed",) * 6,
+    )
+    replay = record(grid, UniformFlow((0, 0, 0), 298.15, 101325, 0.008))
+    layout = InventoryLayout(("gas",), ("fine",), ("seed", "product"))
+    initial = np.tile([1e300, 1, 1, 0], (cells, 1))
+    run = GridRun(replay, layout, initial, device=device)
+    run.advance()
+    assert run.index == 1
+    np.testing.assert_array_equal(run.snapshot()["state"], initial)
+
+
 def test_unpack_gas_concentration_range():
     """A positive gas mass must give a finite, positive concentration."""
     grid, layout, gas, particles = _seed_column()
