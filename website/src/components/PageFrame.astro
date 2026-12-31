@@ -29,7 +29,25 @@ const { hasSidebar } = Astro.locals.starlightRoute;
     if (!drawer || !links || !toggle || drawer.dataset.ready) return;
     drawer.dataset.ready = 'true';
     const desktop = matchMedia('(min-width: 50rem)');
+    // The reading layout only reserves space beside the drawer at 72rem.
+    const sideBySide = matchMedia('(min-width: 72rem)');
     const isDocumentation = drawer.dataset.documentation === 'true';
+    let dismissedForFocus = false;
+
+    const closeOverlay = () => {
+      if (sideBySide.matches || !drawer.matches(':popover-open')) return;
+      const focused = document.activeElement;
+      // Keep the invoker usable for both Shift+Tab and click-to-close.
+      if (focused === toggle || drawer.contains(focused)) return;
+      dismissedForFocus = true;
+      drawer.hidePopover();
+    };
+    document.addEventListener('focusin', closeOverlay);
+    sideBySide.addEventListener('change', closeOverlay);
+    document.addEventListener('astro:before-swap', () => {
+      document.removeEventListener('focusin', closeOverlay);
+      sideBySide.removeEventListener('change', closeOverlay);
+    }, { once: true });
 
     function centerCurrentPage() {
       const active = links!.querySelector<HTMLElement>('a[aria-current="page"]');
@@ -54,10 +72,11 @@ const { hasSidebar } = Astro.locals.starlightRoute;
       toggle.setAttribute('aria-expanded', String(open));
       toggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
       if (open) centerCurrentPage();
-      // The hero always starts closed; mobile use never changes desktop preference.
-      if (isDocumentation && desktop.matches) {
+      // Moving focus out of an overlay isn't a change to the desktop preference.
+      if (isDocumentation && desktop.matches && !dismissedForFocus) {
         try { localStorage.setItem('particula:sidebar-collapsed', String(!open)); } catch {}
       }
+      dismissedForFocus = false;
     });
 
     // Restore only explicit desktop preference. First visits and the hero are closed.
