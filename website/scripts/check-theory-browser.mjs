@@ -456,6 +456,24 @@ try {
     const box = await current.boundingBox();
     assert.ok(box && box.y >= pane.y && box.y + box.height <= settings.y + 1);
     await drawer.getByRole('button', { name: 'Close navigation menu' }).click();
+    await page.goto(origin + '/');
+    const handbook = page.getByRole('navigation', { name: 'Handbook', exact: true });
+    const cards = handbook.getByRole('link', { name: /^(Complete Handbook|Part [IV]+ · .+)/ });
+    assert.equal(await cards.count(), 8);
+    const homeLinks = await cards.evaluateAll(links => links.map(link => ({
+      path: link.pathname, cover: link.querySelector('img')?.src,
+    })));
+    assert.equal(homeLinks[0].path, '/theory/');
+    assert.ok(await cards.evaluateAll(links => links.every(link => link.scrollWidth <= link.clientWidth)));
+    const columns = await cards.evaluateAll(links =>
+      links.filter(link => link.offsetTop === links[0].offsetTop).length);
+    assert.equal(columns, width === 360 ? 1 : 2);
+    const skip = handbook.getByRole('link', { name: 'Skip to Work with Particula' });
+    await skip.press('Enter');
+    await page.waitForURL(origin + '/#work-with-particula');
+    assert.ok(await page.locator('main #work-with-particula:target').isVisible());
+    await handbook.getByRole('link', { name: 'Chapters and downloads', exact: true }).click();
+    await page.waitForURL(origin + '/theory/#downloads');
     await page.goto(origin + '/theory/');
     const panel = page.locator('main #downloads');
     const covers = page.locator('main img[data-handbook-cover]');
@@ -463,7 +481,12 @@ try {
     if (coverDirectory()) {
       await page.evaluate(() => document.documentElement.dataset.theme = 'dark');
       assert.ok(await covers.evaluateAll(images => images.every(img => getComputedStyle(img).opacity === '1')));
-      assert.equal(await page.locator('main a img[data-handbook-cover="outline"]').count(), 7);
+      const outline = page.locator('main a img[data-handbook-cover="outline"]');
+      assert.equal(await outline.count(), 7);
+      // Part numbers and historical route names differ. Match the published outline in order.
+      assert.deepEqual(homeLinks.slice(1), await outline.evaluateAll(images => images.map(img => ({
+        path: img.closest('a').pathname, cover: img.src,
+      }))));
       if (width === 360) {
         const credit = await panel.locator('small').boundingBox();
         assert.ok(credit.width >= (await panel.boundingBox()).width - 1, 'Cover credit must span the mobile panel');
