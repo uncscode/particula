@@ -258,10 +258,8 @@ class StatisticalCoagulationLayout:
         member_mass, charge = member_mass[live], charge[live]
         parent = origin >= 0
         packet = self.packets[index]
-        initial_count = (
-            packet["node_count"].sum(1)
-            * box.weight[packet["row"][packet["edge_group"]]]
-        )
+        initial_weight = box.weight[packet["row"][packet["edge_group"]]]
+        initial_count = packet["node_count"].sum(1) * initial_weight
         if np.array_equal(
             origin, np.arange(len(initial_count))
         ) and np.array_equal(count, initial_count):
@@ -304,13 +302,22 @@ class StatisticalCoagulationLayout:
         with np.errstate(over="ignore", under="ignore"):
             relative = count / weights[rows]
             rescale = rows[relative * weights[rows] != count]
-        if rescale.size:
+        near_minimum = parent_count < 2 * MIN_POSITIVE_COUNT
+        if rescale.size or near_minimum.any():
             # Move toward unity to the adjacent power of two. This makes
             # the round trip exact without amplifying large relative counts
             # at small weights or shrinking tiny ones at large weights.
             scale = weights[rescale]
             exponent = np.frexp(scale)[1] - (scale >= 1)
             weights[rescale] = np.ldexp(1.0, exponent)
+            # Two endpoints can each round to the physical minimum while
+            # their total rounds just below twice that minimum. A half-unit
+            # scale preserves this split when a row would move to unity.
+            edges = source[near_minimum]
+            dest = parent_row[near_minimum]
+            split = packet["node_count"][edges].all(axis=1)
+            promoted = (initial_weight[edges] < 1) & (weights[dest] == 1)
+            weights[dest[split & promoted]] = 0.5
             relative = count / weights[rows]
         relative_count = np.zeros((len(count), 2))
         draws = np.ones(len(count), dtype=int)
@@ -341,7 +348,15 @@ class StatisticalCoagulationLayout:
                 continue  # A point has no split.
             edge = flank[k]
             weight = float(weights[rows[edge]])
-            physical = Fraction(count[edge]) * min(left, right) / (left + right)
+            original = origin[edge]
+            if count[edge] == initial_count[original]:
+                # Only the row scale changed. Recover the spectator directly
+                # because its rounded total can distort the endpoint ratio.
+                physical = Fraction(initial_weight[original]) * min(left, right)
+            else:
+                physical = (
+                    Fraction(count[edge]) * min(left, right) / (left + right)
+                )
             share = float(physical / Fraction(weight))
             if min(float(physical), share) < MIN_POSITIVE_COUNT:
                 raise ValueError(

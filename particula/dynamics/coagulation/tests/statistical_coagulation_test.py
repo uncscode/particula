@@ -338,6 +338,73 @@ def test_collision_preserves_unchanged_flank_at_endpoint_floor():
     np.testing.assert_array_equal(data.population, [[sum(counts), 1.0]])
 
 
+@pytest.mark.parametrize(
+    "reverse, steps",
+    [(False, 0), (True, 0), (False, 1), (True, 1), (False, None)],
+)
+@pytest.mark.parametrize(
+    "buffer, members, duration, scale, draws",
+    [
+        (0, 2, 2.5, 1.0, 2),  # Daughter promoted onto the shared row.
+        (1, 5, 2.5, 1.0, 4),  # Second daughter promoted.
+        (1, 5, 0.005, 0.0625, 3),  # Three survivors need a binary scale.
+        (1, 2, 2.5, None, 2),  # No change to the spectator's row.
+    ],
+)
+def test_rescaled_spectator_at_physical_floor(
+    reverse, steps, buffer, members, duration, scale, draws
+):
+    """A collision in the same row changes storage but debits no spectator."""
+
+    class SelfKernel(_UnitKernel):
+        def kernel(self, particle, temperature, pressure):
+            active = particle.masses[0, :, 0] == 5
+            return 10.0 * np.outer(active, active)
+
+    if steps is None:
+        # Both endpoints decode to tiny, but their total is one float
+        # below twice tiny. Promotion to unit weight would lose a member share.
+        weight = float.fromhex("0x1.5d459ca054100p-5")
+        left = right = float.fromhex("0x1.7745a6f85119cp-1018")
+        if scale == 1.0:
+            scale = 0.5
+    else:
+        weight = float.fromhex("0x1.7bacd5e0b881ep-5")
+        left = float.fromhex("0x1.5938b0a0d72cbp-1018")
+        right = float.fromhex("0x1.02ea8478a1633p-1017")
+        left += steps * np.spacing(left)
+        right -= steps * np.spacing(right)
+    counts = [right, left] if reverse else [left, right]
+    packet = _get_shape_packet(
+        np.array([7]),
+        np.array([1500.0]),
+        np.array([0, 0]),
+        np.array([2, 3]),
+        np.arange(2),
+        np.array([[[1, 0], [3, 0]], [[0, 0], [5, 0]]], dtype=float),
+        np.array([counts, [0, members / weight]]),
+        np.ones(2, dtype=int),
+    )
+    box = StatisticalParticleBox.from_packet(packet, weight=[weight])
+    data = StatisticalParticleData(
+        (box,), ("organic",), np.array([1.0]), 1, buffer
+    )
+    before = _inventory(data)
+    Coagulation(SelfKernel("particle_resolved")).execute(
+        _build_test_aerosol(data), time_step=duration
+    )
+
+    result = data.boxes[0]
+    endpoints = result.packet["node_count"][0]
+    assert result.weight[0] == (weight if scale is None else scale)
+    if scale is None:
+        np.testing.assert_array_equal(endpoints, counts)
+    assert endpoints.sum() * result.weight[0] == (left + right) * weight
+    assert endpoints[int(reverse)] * result.weight[0] == left * weight
+    np.testing.assert_array_equal(result.rng, [0, draws])
+    np.testing.assert_array_equal(_inventory(data), before)
+
+
 def test_changed_flank_respects_endpoint_floor():
     """A proportional debit can reach the endpoint floor but cannot cross it."""
     tiny = np.finfo(float).tiny
