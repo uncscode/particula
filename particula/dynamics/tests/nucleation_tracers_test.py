@@ -1,4 +1,4 @@
-"""Count-weighted additive fields during a one-particle nucleation pulse."""
+"""Count-weighted additive fields during nucleation pulses."""
 
 from dataclasses import replace
 from fractions import Fraction
@@ -131,7 +131,7 @@ def test_constant_at_bounds_survives_resampling(device):
         ([1, 1, 1, 3], [2**54, 1, -(2**54), 0], True),
         ([1, 1, 1, 1], [1, 1e-14, -1, 0], True),
         # The first product rounds to 1, but the exact net is -2**-54.
-        ([1 + 2**-27, 1, 1, 6], [1 - 2**-27, -1, 0, 0], False),
+        ([1 + 2**-27, 1, 1, 1 - 2**-27], [1 - 2**-27, -1, 0, 0], False),
     ],
 )
 def test_unrepresentable_channel_rejects_before_commit(
@@ -151,6 +151,11 @@ def test_unrepresentable_channel_rejects_before_commit(
         Fraction(w) * Fraction(t) for w, t in zip(weights, tags, strict=True)
     )
     assert float(exact) != 0
+    _assert_atomic_rejection(state, process, device)
+
+
+def _assert_atomic_rejection(state, process, device):
+    """Inspect resident buffers as well as the original host state."""
     before = {name: value.copy() for name, value in arrays(state).items()}
     if device is None:
         with pytest.raises(ValueError, match="resampling"):
@@ -190,6 +195,18 @@ def test_invalid_donor_rejected_before_remap(device):
         np.testing.assert_array_equal(value, before[name])
 
 
+def _exact_net(state):
+    """Compute the reference inventory from unrounded binary64 products."""
+    return sum(
+        Fraction(w) * Fraction(t)
+        for w, t in zip(
+            state.particles.population[0],
+            state.fields["lab.net"][0],
+            strict=True,
+        )
+    )
+
+
 @pytest.mark.parametrize("tags", [[1, -1, 1, 0], [1, -1, -3, 1]])
 def test_signed_channels_can_balance_exactly(device, tags):
     """A signed sum of one or zero remains representable after merging."""
@@ -202,20 +219,114 @@ def test_signed_channels_can_balance_exactly(device, tags):
         np.array([tags], dtype=float),
     )
     result = _advance(state, process, device)
-    actual = sum(
-        Fraction(w) * Fraction(t)
-        for w, t in zip(
-            result.particles.population[0],
-            result.fields["lab.net"][0],
-            strict=True,
-        )
+    assert _exact_net(result) == sum(
+        w * t for w, t in zip(weights, tags, strict=True)
     )
-    assert actual == sum(w * t for w, t in zip(weights, tags, strict=True))
     np.testing.assert_array_equal(
         result.fields.inventory_changes("lab.tag")["source"], 1
     )
     for ledger in result.fields.inventory_changes("lab.net").values():
         np.testing.assert_array_equal(ledger, 0)
+
+
+def _net_pulse(weights, tags, survivors=1):
+    """Release all but the requested slots, with zero tracer at birth."""
+    state, process = _pulse(weights)
+    size = len(weights)
+    state.particles.masses[:] = [2.0**-70] * 3
+    state.gas.concentration[0, 2] = 2 * size * 0.2 / AVOGADRO_NUMBER
+    process.source_config = replace(
+        process.source_config,
+        strategy=replace(
+            process.source_config.strategy,
+            coefficient=(size - survivors) / (2 * size),
+        ),
+    )
+    state.fields.add(
+        FieldSpec(
+            "lab.net", ("box", "particle"), "1", particle_policy="additive"
+        ),
+        np.array([tags], dtype=float),
+    )
+    return state, process
+
+
+def test_product_residual_survives_when_signed_donors_stay_together(device):
+    """The first pair has exact net -2**-54 despite rounded products ±1."""
+    state, process = _pulse([1 + 2**-27, 1, 1, 6], [1] * 4, initial=1.0)
+    state.fields.add(
+        FieldSpec(
+            "lab.net", ("box", "particle"), "1", particle_policy="additive"
+        ),
+        np.array([[1 - 2**-27, -1, 0, 0]]),
+    )
+    before = _exact_net(state)
+    assert before == Fraction(-1, 2**54)
+    result = _advance(state, process, device)
+    assert abs(_exact_net(result) - before) * 10**12 <= abs(before)
+
+
+@pytest.mark.parametrize(
+    "weights,tags",
+    [
+        ([1] * 4, [1, 2**54, 1, 1]),
+        ([1] * 4, [2**54, 1, -(2**54), 0]),
+        ([1 + 2**-27, 1, 1, 1 - 2**-27], [1 - 2**-27, -1, 0, 0]),
+        (
+            [1] * 4,
+            [
+                1,
+                float.fromhex("0x1.e666666666666p-55"),
+                -1,
+                float.fromhex("0x1.ba5dfe71c1920p-15"),
+            ],
+        ),
+    ],
+)
+def test_one_survivor_retains_small_terms(device, weights, tags):
+    """Round the donor group's net only after collecting small terms."""
+    state, process = _net_pulse(weights, tags)
+    exact = _exact_net(state)
+    result = _advance(state, process, device)
+    assert result.particles.population[0, 0] == 4
+    np.testing.assert_array_equal(
+        result.fields["lab.net"][0], [float(exact / 4), 0, 0, 0]
+    )
+
+
+@pytest.mark.parametrize("scale", [0.99, 1.0])
+def test_signed_net_at_relative_limit(device, scale):
+    """Two survivors lose x, an error hidden by rounding each net first."""
+    x = float.fromhex("0x1.e666666666666p-55") * scale
+    y = float.fromhex("0x1.ba5dfe71c0000p-15")
+    state, process = _net_pulse([1] * 4, [1, x, -1, y], survivors=2)
+    before = Fraction(x) + Fraction(y)
+    # The first pair rounds to 1. The second sums exactly to -1 + y.
+    assert abs((x + y) - y) <= 1e-12 * (x + y)
+    if Fraction(x) * 10**12 > before:
+        _assert_atomic_rejection(state, process, device)
+        return
+    result = _advance(state, process, device)
+    assert abs(_exact_net(result) - before) * 10**12 <= before
+
+
+@pytest.mark.parametrize(
+    "device",
+    ["cpu", pytest.param("cuda:0", marks=pytest.mark.cuda)],
+    indirect=True,
+)
+def test_warp_long_mean_retains_unit_donors(device):
+    """Small terms following a large donor contribute to the survivor."""
+    size = 32768
+    tags = np.ones(size)
+    tags[0] = 2**54
+    state, process = _net_pulse(np.ones(size), tags)
+    result = _advance(state, process, device)
+    assert result.particles.population[0, 0] == size
+    assert result.fields["lab.net"][0, 0] == float(
+        Fraction(2**54 + size - 1, size)
+    )
+    np.testing.assert_array_equal(result.fields["lab.net"][0, 1:], 0)
 
 
 @pytest.mark.parametrize("dominant", [0, -1])
