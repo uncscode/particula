@@ -242,6 +242,15 @@ _Interpolator = Callable[
 ]
 
 
+def _positive_binned_control(value: float) -> bool:
+    """Check the positive float64 range before narrowing a scalar."""
+    limits = np.finfo(np.float64)
+    if isinstance(value, int):
+        # A NumPy comparison would first convert a large integer to float.
+        return 0 < value <= float(limits.max)
+    return bool(limits.smallest_subnormal <= value <= limits.max)
+
+
 def _binned_float64(values: NDArray[np.float64]) -> NDArray[np.float64]:
     """Convert lookup inputs without turning finite data into zero or inf."""
     array = np.asarray(values)
@@ -862,21 +871,25 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
         kernel_index_func is not None or kernel_func is None
     )
     if precompute_bounds:
-        # NumPy float32 scalars can round the trial bound down even though
-        # acceptance uses float64 arrays. Use the same precision throughout.
-        volume = float(volume)
-        time_step = float(time_step)
         if kernel_index_func is None:
-            if not math.isfinite(volume) or volume <= 0:
-                raise ValueError("volume must be finite and positive")
-            if not math.isfinite(time_step) or time_step < 0:
-                raise ValueError("time_step must be finite and nonnegative")
+            # Check before narrowing. A tiny nonzero longdouble can become
+            # signed zero and incorrectly bypass the work check.
+            if not _positive_binned_control(volume):
+                raise ValueError("volume must be positive and in float64 range")
+            if time_step != 0 and not _positive_binned_control(time_step):
+                raise ValueError(
+                    "time_step must be nonnegative and in float64 range"
+                )
             # Keep membership, bounds and sampling at the same precision.
             # With float32 tables SciPy can multiply tiny weights together
             # before applying the rate, losing a representable contribution.
             particle_radius = _binned_float64(particle_radius)
             kernel_radius = _binned_float64(kernel_radius)
             kernel = _binned_float64(kernel)
+        # NumPy float32 scalars can round the trial bound down even though
+        # acceptance uses float64 arrays. Use the same precision throughout.
+        volume = float(volume)
+        time_step = float(time_step)
     if mode == "optimized":
         return _particle_resolved_step_optimized(
             particle_radius=particle_radius,
