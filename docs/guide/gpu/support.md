@@ -384,9 +384,14 @@ segments. Use the same process configuration and device.
 For direct execution use `WarpStatisticalSource` in
 `particula.gpu.statistical_source` and `WarpStatisticalLoss` in
 `particula.gpu.statistical_loss`. A direct sink takes an explicit device
-float64 gas concentration matrix with shape (boxes, gas species). To switch
-between statistical source, growth, collision and loss owners, take a native
-snapshot and pass it to the next process. That handoff transfers fitted slots.
+float64 gas concentration matrix with shape (boxes, gas species). For a
+particle-only run, pass a contiguous matrix of shape `(boxes, 0)`. Dilution
+still acts on the particles and returns `gas_mass` with shape `(boxes, 0)`.
+Prepared runs require at least one gas species in `GasData`.
+
+To switch between statistical source, growth, collision and loss owners, take a
+native snapshot and pass it to the next process. That handoff transfers
+fitted slots.
 [Particle sources](../processes/nucleation.md#birth-and-emission-into-statistical-particles) · [Wall deposition](../processes/wall-loss.md#wall-deposition-of-statistical-particles) · [Dilution](../processes/dilution.md#dilution-of-a-statistical-parcel)
 
 ### Cite a statistical loss step
