@@ -452,6 +452,101 @@ def test_outlet_before_simultaneous_wrap_or_layer(device, dt, periodic):
     np.testing.assert_array_equal(run.budget()["escaped"], [4, -8, 4e-15])
 
 
+@pytest.mark.parametrize(
+    "speed, x, cell", [(1.0, 0.0, 0), (np.nextafter(1.0, 0), 2.0, 2)]
+)
+def test_wrap_and_settle_at_endpoint(tmp_path, device, speed, x, cell):
+    """Only a computed seam hit wraps, even when both positions round to 2."""
+
+    def make():
+        return _reversing_run(
+            device, PERIODIC, 2, 0.5, (1.5, 0.5, 1.5), (speed, 0, 0), 1.0
+        )
+
+    run = make()
+    run.advance()
+    path = tmp_path / "seam.npz"
+    run.checkpoint(path)
+    restored = make()
+    restored.restore(path)
+    for current in (run, restored):
+        snapshot = current.snapshot()
+        np.testing.assert_array_equal(snapshot["world"], [[x, 0.5, 1]])
+        np.testing.assert_array_equal(snapshot["cells"], [cell])
+        np.testing.assert_array_equal(snapshot["status"], [1])
+        np.testing.assert_array_equal(snapshot["event_time"], [-1])
+        current.advance()
+        # Reversing at the wrapped seam crosses back at zero elapsed time.
+        np.testing.assert_array_equal(current.snapshot()["cells"], [2])
+        np.testing.assert_array_equal(
+            current.snapshot()["world"], [[1.5, 0.5, 0.5]]
+        )
+        np.testing.assert_array_equal(
+            current.budget()["airborne"], [4, -8, 4e-15]
+        )
+
+
+@pytest.mark.parametrize(
+    "start, modes, world, cell, fate",
+    [
+        # East wrap, south wrap, layer crossing.
+        (
+            (1.75, 0.25, 1.25),
+            ("periodic", "periodic", "closed"),
+            (0, 2, 1),
+            2,
+            1,
+        ),
+        # Internal x, south wrap and closed floor.
+        ((0.75, 0.25, 0.25), ("closed", "periodic", "closed"), (1, 2, 0), 6, 1),
+        # Closed east wall, internal y and bottom wrap.
+        ((1.75, 1.25, 0.25), ("closed", "closed", "periodic"), (2, 1, 2), 5, 1),
+        # Either absorbing face stops all updates on the incident side.
+        ((1.75, 0.25, 1.25), ("open", "periodic", "closed"), (2, 0, 1), 5, 3),
+        (
+            (1.75, 1.25, 0.25),
+            ("periodic", "closed", "deposit"),
+            (2, 1, 0),
+            6,
+            2,
+        ),
+    ],
+)
+def test_three_face_endpoint(device, start, modes, world, cell, fate):
+    """Resolve a corner once, including an absorbing face on either axis."""
+    boundaries = tuple(mode for mode in modes for _ in range(2))
+    grid = FlowGrid((2, 2, 2), ((0, 2),) * 3, boundaries)
+    wind = UniformFlow((1, -1, 0), 290, 1e5, 0.005)
+    initial = np.ravel_multi_index(tuple(map(int, start)), grid.shape)
+    grain = Particle("p", str(initial), start, 1e-6, 1000, 4, (1e-15,), -2)
+    run = GridRun(
+        record(grid, wind, (0, 0.25, 0.5), device=device),
+        GAS,
+        np.zeros((8, 1)),
+        releases=[Release(grain, slip=1.0)],
+        device=device,
+    )
+    run.advance()
+    snapshot = run.snapshot()
+    np.testing.assert_array_equal(snapshot["world"], [world])
+    np.testing.assert_array_equal(snapshot["cells"], [cell])
+    np.testing.assert_array_equal(snapshot["status"], [fate])
+    np.testing.assert_array_equal(
+        snapshot["event_time"], [-1 if fate == 1 else 0.25]
+    )
+    if fate != 1:
+        run.advance()
+        for key in ("world", "cells", "status", "event_time"):
+            np.testing.assert_array_equal(run.snapshot()[key], snapshot[key])
+    budget = run.budget()
+    for code, name in enumerate(
+        ("pending", "airborne", "deposited", "escaped")
+    ):
+        np.testing.assert_array_equal(
+            budget[name], [4, -8, 4e-15] if code == fate else 0
+        )
+
+
 def test_earlier_bed_contact_precedes_outlet(device):
     """A grain that deposits after 0.25 s cannot reach the outlet at 0.5 s."""
     grid = FlowGrid(

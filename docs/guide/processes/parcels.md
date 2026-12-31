@@ -913,6 +913,12 @@ computed time, the snapshot records the cell it came from and the position
 before any wrap. A wind reversal leaves the grain's count, charge and
 material masses in the original `escaped` or `deposited` budget.
 
+If none of the faces absorbs the grain, it crosses every internal face
+and wraps at every periodic seam reached at the same computed time, even
+at the end of a substep. Contact with a closed wall keeps the grain
+inside without blocking those crossings. The resulting cell determines
+which face exchanges the next mixing calculation can sample.
+
 Within a substep, crossing another layer leaves the computed outlet time
 unchanged. Each new substep starts from the stored position, so changing
 the step schedule can affect borderline arrivals through rounding. A
