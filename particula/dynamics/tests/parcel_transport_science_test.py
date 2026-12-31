@@ -2898,3 +2898,108 @@ def test_slide_preserves_current_rounded_retain(trace, device, stop, wall):
     resumed = advance_motion(cluster, mid, duration=8, **opts)
     assert resumed.events == mid.events
     assert resumed.particles[-1].cell == "other"
+
+
+@pytest.mark.parametrize("stop", [-2e16, 16, 2e16])
+@pytest.mark.parametrize("late_axis", [0, 1])
+@pytest.mark.parametrize("patch", [False, True])
+def test_slide_companion_rounded_corner(trace, device, stop, late_axis, patch):
+    """Two retained axes keep the last physical contact through restart."""
+    lengths = [16.5, 16.5]
+    lengths[late_axis] = 17
+    boxes = {
+        "room": ((0, 0, 0), (8, 100, 1)),
+        "outlet": ((8, 4, 0), (20, 100, 1)),
+        "other": ((0, 0, 2), (*lengths, 100)),
+    }
+    p = Particle("p", "room", (8, 0, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="other", position=(0, 0, 2.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        q.radius, q.density, 288.15, 101325.0
+    )
+    wind = {
+        "room": (1, 1, slip),
+        "outlet": (0, 0, slip),
+        "other": (1, 1, 1 + slip),
+    }
+    if patch:
+        # The later wall has no opening at z = 19.5. Rewinding to the
+        # earlier impact at z = 19 would put q inside the patch.
+        lower = [15, 15, 18.75]
+        lower[late_axis] = 17
+        boxes["behind"] = (tuple(lower), (30, 30, 19.25))
+        wind["behind"] = (0, 0, slip)
+    cluster = _custom_cluster(trace, boxes)
+    opts = dict(air_velocity=wind, capacity=1, device=device)
+    start = MotionState(stop - 16, (p, q), retained=(("p", 0, 1),))
+    mid = advance_motion(cluster, start, duration=16, **opts)
+    resumed = advance_motion(cluster, mid, duration=8, **opts)
+    direct = advance_motion(cluster, start, duration=24, **opts)
+    assert resumed.events == direct.events
+    assert resumed.particles[-1].cell == direct.particles[-1].cell == "other"
+    assert direct.particles[-1].position == (*lengths, 26.5)
+    # At an ordinary clock, both contacts occur after the checkpoint.
+    # At the large clocks, both round to the endpoint in axis order.
+    axes = (1 - late_axis, late_axis) if stop == 16 else (0, 1)
+    assert [
+        (e.axis, e.kind, e.time, e.record.position[2])
+        for e in direct.events
+        if e.particle == "q"
+    ] == [
+        (a, "retain", start.time + lengths[a], 2.5 + lengths[a]) for a in axes
+    ]
+    if stop == 16:
+        assert mid.particles[-1].position == (16, 16, 18.5)
+        assert resumed == direct
+    else:
+        assert mid.events == direct.events
+        assert mid.particles[-1].position == (*lengths, 19.5)
+        assert mid.retained == (("q", 0, 1), ("q", 1, 1))
+        # The public checkpoint holds the 17 s contact at a rounded 16 s.
+        assert resumed.particles[-1].position == (*lengths, 27.5)
+
+
+@pytest.mark.parametrize("stop", [-2e16, 2e16])
+@pytest.mark.parametrize("end_x", [17, 100])
+def test_slide_companion_rounded_corner_transfer(trace, device, stop, end_x):
+    """A y transfer replaces the source contact even if its x wall continues."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "room": ((0, 0, 0), (8, 100, 1)),
+            "outlet": ((8, 4, 0), (20, 100, 1)),
+            "other": ((0, 0, 2), (17, 16.5, 100)),
+            "next": ((0, 16.5, 2), (end_x, 100, 1000)),
+        },
+    )
+    p = Particle("p", "room", (8, 0, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="other", position=(0, 0, 2.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        q.radius, q.density, 288.15, 101325.0
+    )
+    opts = dict(
+        air_velocity={
+            "room": (1, 1, slip),
+            "outlet": (0, 0, slip),
+            "other": (1, 1, 1 + slip),
+            "next": (1, 1, 2 + slip),
+        },
+        capacity=1,
+        device=device,
+    )
+    start = MotionState(stop - 16, (p, q), retained=(("p", 0, 1),))
+    mid = advance_motion(cluster, start, duration=16, **opts)
+    direct = advance_motion(cluster, start, duration=24, **opts)
+    resumed = advance_motion(cluster, mid, duration=8, **opts)
+    assert mid.events == resumed.events == direct.events
+    assert [
+        (e.axis, e.kind, e.time, e.record.position[2])
+        for e in mid.events
+        if e.particle == "q"
+    ] == [(0, "retain", stop, 19.5), (1, "cross", stop, 19)]
+    # The new wind starts at 16.5 s. Carrying the 17 s source hit into
+    # this flight would add half a second of motion at the checkpoint.
+    assert mid.particles[-1] == replace(q, cell="next", position=(17, 16.5, 19))
+    assert mid.retained == ((("q", 0, 1),) if end_x == 17 else ())
+    assert direct.particles[-1].position == (min(end_x, 24.5), 24, 34)
+    assert resumed.particles[-1].position == (min(end_x, 25), 24.5, 35)

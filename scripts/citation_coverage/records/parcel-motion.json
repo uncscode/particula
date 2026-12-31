@@ -361,6 +361,15 @@
         "np.array": {"status": "reviewed", "reason": "Keep exact ratios through patch selection."}
       }
     },
+    "_record_impact": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Retain the latest contact of the current flight across grouped axes and reset it at a transfer."}
+      ],
+      "calls": {
+        "max": {"status": "reviewed", "reason": "Compare impact times independently of processing order."},
+        "pending_impacts.pop": {"status": "reviewed", "reason": "Consume the prior tracked contact after capacity succeeds and discard it on transfer or exit."}
+      }
+    },
     "_cross_faces": {
       "decisions": [
         {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
@@ -370,6 +379,7 @@
         "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
         "_face_rule": {"status": "reviewed", "reason": "Delegate to _face_rule under the enclosing branch decision."},
         "_impact_position": {"status": "reviewed", "reason": "Resolve the point used by face rules and the event record."},
+        "_record_impact": {"status": "reviewed", "reason": "Update the tracked contact of each accepted flight."},
         "_relative_velocity": {"status": "reviewed", "reason": "Delegate to _relative_velocity under the enclosing branch decision."},
         "_face_time": {"status": "reviewed", "reason": "Preserve the individual time of a grouped transfer."},
         "_update_wall_contacts": {"status": "reviewed", "reason": "Delegate to _update_wall_contacts under the enclosing branch decision."},
