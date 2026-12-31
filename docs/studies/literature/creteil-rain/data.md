@@ -60,6 +60,10 @@ The source ZIP contains our transcriptions and digitizations from the [workbook]
 | Ratio from plotted concentrations | 69,509 | 10,991 |
 | Tabulated ratio | 69,618 | 11,119 |
 
+If you get a ceiling of 15.81%, you have divided the ratios read from the plot (10,991 / 69,509). To reproduce the reported 15.97%, open `r3.csv` in the source ZIP and divide the `W` value for `Na` by the one for `Cl` (11,119 / 69,618). Select by element because the file also includes calcium.
+
+Check the mass against `budget.json` in the figure ZIP. At `depth_mm` = 0.08, multiply `observed_cl_ug_m2` by the unrounded tabulated ratio. The result should match `allowed_cl_ug_m2`, about 14.87 µg/m². This step uses the assumed depth to convert a fraction into an amount per unit area.
+
 Moving the two rain points by two pixels in opposite directions gives a chlorine-to-sodium mass ratio of 1.79–2.31 around the central 2.03. That sensitivity describes reading the plot. The paper gives no corresponding uncertainty interval on the two tabulated ratios.
 
 ### The color scale alone overestimates the storm depth
