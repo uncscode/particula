@@ -712,6 +712,28 @@ def test_unpack_rejects_unrepresentable_particle_mass(tail):
         layout.unpack(grid, state, gas, particles)
 
 
+def test_unpack_gas_concentration_range():
+    """A positive gas mass must give a finite, positive concentration."""
+    grid, layout, gas, particles = _seed_column()
+    state = layout.pack(grid, gas, particles)
+    state[0, 0] = 1e-320  # kg in 15,625 m³ rounds to zero kg/m³.
+    with np.errstate(under="raise", over="raise"):
+        with pytest.raises(ValueError, match="gas concentration"):
+            layout.unpack(grid, state, gas, particles)
+
+        # The smallest positive float64 concentration is still usable.
+        smallest = np.finfo(float).smallest_subnormal
+        state[0, 0] = smallest * grid.volume[0]
+        restored, native = layout.unpack(grid, state, gas, particles)
+        assert restored.concentration[0, 0] == smallest
+        assert layout.pack(grid, restored, native)[0, 0] == state[0, 0]
+
+        small_cells = FlowGrid((1, 1, 40), ((0, 1), (0, 1), (0, 20)))
+        state[0, 0] = np.finfo(float).max
+        with pytest.raises(ValueError, match="gas concentration"):
+            layout.unpack(small_cells, state, gas, particles)
+
+
 def test_unpack_rejects_sample_count_underflow():
     """A tiny sample cannot always represent an occupied physical cell."""
     grid, layout, gas, particles = _seed_column()

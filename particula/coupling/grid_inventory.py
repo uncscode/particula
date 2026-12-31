@@ -113,8 +113,10 @@ class InventoryLayout:
             particles.population[:] = (
                 counts * (particles.volume / grid.volume)[:, None]
             )
-        if not np.isfinite(gas.concentration).all():
-            raise ValueError("grid gas mass overflows the target concentration")
+        if not np.isfinite(gas.concentration).all() or np.any(
+            (a[:, :g] > 0) & (gas.concentration == 0)
+        ):
+            raise ValueError("unrepresentable gas concentration")
         if not np.isfinite(particles.population).all() or np.any(
             (counts > 0) & (particles.population == 0)
         ):
