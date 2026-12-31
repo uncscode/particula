@@ -17,7 +17,7 @@ the CPU-only nucleation process.
 _ALGORITHM_MODES = ('optimized', 'reference')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L73-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L74-L74)
 
 ## particula.dynamics.particle_process._CONDENSATION_ALGORITHM_MODES
 
@@ -27,7 +27,7 @@ _ALGORITHM_MODES = ('optimized', 'reference')
 _CONDENSATION_ALGORITHM_MODES = ('optimized', 'reference', 'mixed_precision')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L85-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L86-L86)
 
 ## particula.dynamics.particle_process._CONDENSATION_METHODS
 
@@ -37,7 +37,7 @@ _CONDENSATION_ALGORITHM_MODES = ('optimized', 'reference', 'mixed_precision')
 _CONDENSATION_METHODS = growth._bindings((MassCondensation), 'execute', 'rate', '_use_fast_cpu_rates', '_execute_box', '_rate_box', '_advance_box', '_box_worker', '_prepare_commit')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L856-L866)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L863-L873)
 
 ## particula.dynamics.particle_process._MAX_NUCLEATION_SUB_STEPS
 
@@ -47,7 +47,7 @@ _CONDENSATION_METHODS = growth._bindings((MassCondensation), 'execute', 'rate', 
 _MAX_NUCLEATION_SUB_STEPS = 10000
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L72-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L73-L73)
 
 ## particula.dynamics.particle_process._NATIVE_COAGULATION_RATE_HOOKS
 
@@ -57,7 +57,7 @@ _MAX_NUCLEATION_SUB_STEPS = 10000
 _NATIVE_COAGULATION_RATE_HOOKS = {name: getattr(Coagulation, name) for name in ('rate', '_rate_box', '_box_worker', '_validate_batch', '_validate_gas_schema')}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1116-L1125)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1123-L1132)
 
 ## particula.dynamics.particle_process.Coagulation
 
@@ -100,7 +100,7 @@ updated_aerosol = coagulation.execute(aerosol, time_step=0.5)
 > - Seinfeld, J. H. and Pandis, S. N., "Atmospheric Chemistry and
 >   Physics: From Air Pollution to Climate Change," Wiley, 2016.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L869-L1104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L876-L1111)
 
 ### particula.dynamics.particle_process.Coagulation._namespace
 
@@ -110,7 +110,7 @@ updated_aerosol = coagulation.execute(aerosol, time_step=0.5)
 _namespace = 'coagulation'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L901-L901)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L908-L908)
 
 ### particula.dynamics.particle_process.Coagulation._strategy_attribute
 
@@ -120,7 +120,7 @@ _namespace = 'coagulation'
 _strategy_attribute = 'coagulation_strategy'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L900-L900)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L907-L907)
 
 ### particula.dynamics.particle_process.Coagulation.algorithm_mode
 
@@ -130,7 +130,7 @@ _strategy_attribute = 'coagulation_strategy'
 algorithm_mode = algorithm_mode
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L943-L943)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L950-L950)
 
 ### particula.dynamics.particle_process.Coagulation.coagulation_strategy
 
@@ -140,7 +140,7 @@ algorithm_mode = algorithm_mode
 coagulation_strategy = coagulation_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L942-L942)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L949-L949)
 
 ### particula.dynamics.particle_process.Coagulation.statistical_flank_intervals
 
@@ -150,7 +150,7 @@ coagulation_strategy = coagulation_strategy
 statistical_flank_intervals = statistical_flank_intervals
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L944-L944)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L951-L951)
 
 ### particula.dynamics.particle_process.Coagulation.statistical_max_events
 
@@ -160,7 +160,7 @@ statistical_flank_intervals = statistical_flank_intervals
 statistical_max_events = statistical_max_events
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L946-L946)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L953-L953)
 
 ### particula.dynamics.particle_process.Coagulation.statistical_max_pair_evaluations
 
@@ -170,7 +170,7 @@ statistical_max_events = statistical_max_events
 statistical_max_pair_evaluations = statistical_max_pair_evaluations
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L947-L947)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L954-L954)
 
 ### particula.dynamics.particle_process.Coagulation.statistical_sampler
 
@@ -180,7 +180,7 @@ statistical_max_pair_evaluations = statistical_max_pair_evaluations
 statistical_sampler = statistical_sampler
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L945-L945)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L952-L952)
 
 ### particula.dynamics.particle_process.Coagulation.__init__
 
@@ -201,7 +201,7 @@ Bind the physical kernel, algorithm mode, and statistical limits.
 - `statistical_max_events` (default: `DEFAULT_MAX_EVENTS`) — Maximum accepted collision events per box and substep, including daughter collisions.
 - `statistical_max_pair_evaluations` (default: `DEFAULT_MAX_PAIR_EVALUATIONS`) — Maximum number of unordered active cohort pairs in any full-pair calculation or exact rate diagnostic. For size_first execution, it bounds proposed collisions per box per substep, including rejections.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L903-L947)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L910-L954)
 
 ### particula.dynamics.particle_process.Coagulation._execute_box
 
@@ -232,7 +232,7 @@ updated_aerosol = coagulation.execute(
 # The aerosol now reflects changes from particle collisions
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L996-L1060)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1003-L1067)
 
 ### particula.dynamics.particle_process.Coagulation._rate_box
 
@@ -259,7 +259,7 @@ rates = coagulation.rate(aerosol)
 # rates might look like array([0.1, 0.05, ...])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1062-L1104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1069-L1111)
 
 ### particula.dynamics.particle_process.Coagulation.execute
 
@@ -283,7 +283,7 @@ Advance coagulation on native or weighted statistical particles.
 
 - The input aerosol with completed substeps committed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L949-L975)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L956-L982)
 
 ### particula.dynamics.particle_process.Coagulation.rate
 
@@ -305,7 +305,7 @@ Evaluate the native net rate or the statistical population loss rate.
 - (m⁻³ s⁻¹), without consuming random tickets. Other representations
 - use their existing per-particle or sectional rate conventions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L977-L994)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L984-L1001)
 
 ### particula.dynamics.particle_process.Coagulation._advance_box
 
@@ -319,7 +319,7 @@ Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
 Update field sinks using the exact native count change.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L214-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L215-L242)
 
 ### particula.dynamics.particle_process.Coagulation._box_worker
 
@@ -331,7 +331,7 @@ def _box_worker(box, boxes, transaction)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L296-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L303-L331)
 
 ### particula.dynamics.particle_process.Coagulation._is_stochastic
 
@@ -343,7 +343,7 @@ def _is_stochastic(aerosol)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L286-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L293-L301)
 
 ### particula.dynamics.particle_process.Coagulation._prepare_commit
 
@@ -355,7 +355,7 @@ def _prepare_commit(workers, uses_context)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L326-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L333-L376)
 
 ### particula.dynamics.particle_process.Coagulation._validate_batch
 
@@ -367,7 +367,7 @@ def _validate_batch(aerosol)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L237-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L244-L272)
 
 ### particula.dynamics.particle_process.Coagulation._validate_gas_schema
 
@@ -385,7 +385,7 @@ Only gas-coupled processes require these schemas. Condensation uses
 float64 throughout; nucleation allows real numeric molar-mass metadata
 but its writable gas inventory must remain float64.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L267-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L274-L291)
 
 ### particula.dynamics.particle_process.Coagulation._writer_fields
 
@@ -397,7 +397,7 @@ def _writer_fields(aerosol)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L186-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L187-L213)
 
 ### particula.dynamics.particle_process.Coagulation.__or__
 
@@ -528,7 +528,7 @@ validation and atomicity.
 
 - `dilution_strategy` (`DilutionStrategyProtocol`) — Public ``DilutionStrategy`` or a compatible custom strategy that reports particle-number rates and applies aerosol dilution steps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1275-L1416)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1282-L1446)
 
 ### particula.dynamics.particle_process.Dilution._namespace
 
@@ -538,7 +538,7 @@ validation and atomicity.
 _namespace = 'dilution'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1293-L1293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1300-L1300)
 
 ### particula.dynamics.particle_process.Dilution._strategy_attribute
 
@@ -548,7 +548,7 @@ _namespace = 'dilution'
 _strategy_attribute = 'dilution_strategy'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1292-L1292)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1299-L1299)
 
 ### particula.dynamics.particle_process.Dilution.algorithm_mode
 
@@ -558,7 +558,7 @@ _strategy_attribute = 'dilution_strategy'
 algorithm_mode = _validate_algorithm_mode(algorithm_mode)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1354-L1354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1384-L1384)
 
 ### particula.dynamics.particle_process.Dilution.dilution_strategy
 
@@ -568,7 +568,7 @@ algorithm_mode = _validate_algorithm_mode(algorithm_mode)
 dilution_strategy = dilution_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1353-L1353)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1383-L1383)
 
 ### particula.dynamics.particle_process.Dilution.last_statistical_sink
 
@@ -578,7 +578,7 @@ dilution_strategy = dilution_strategy
 last_statistical_sink = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1356-L1356)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1386-L1386)
 
 ### particula.dynamics.particle_process.Dilution.statistical_survival
 
@@ -588,7 +588,7 @@ last_statistical_sink = None
 statistical_survival = validate_survival(statistical_survival)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1355-L1355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1385-L1385)
 
 ### particula.dynamics.particle_process.Dilution.__init__
 
@@ -606,7 +606,19 @@ Initialize the dilution runnable.
 - `algorithm_mode` (`str`) (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default, fused expected survival and block-cooperative sink reduction) or ``"reference"`` (textbook implementation).
 - `statistical_survival` (default: `'expected'`) — "expected" for fractional survival or "binomial" for independent physical-member survival.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1333-L1356)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1363-L1386)
+
+### particula.dynamics.particle_process.Dilution._advance_box
+
+*method*
+
+```python
+def _advance_box(aerosol, time_step)
+```
+
+Account once for net loss, including overridden strategy steps.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1302-L1310)
 
 ### particula.dynamics.particle_process.Dilution._execute_box
 
@@ -643,7 +655,7 @@ supported concrete aerosol state is invalid.
 - `TypeError` — If ``time_step`` is not numeric or a required supported
 concrete aerosol value is not numeric.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1370-L1416)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1400-L1446)
 
 ### particula.dynamics.particle_process.Dilution._rate_box
 
@@ -664,7 +676,7 @@ Delegate particle-number dilution-rate evaluation to the strategy.
 - (`float | NDArray[np.float64]`) — Particle-number concentration rate [1/(m³ s)] with the scalar or
 - (`float | NDArray[np.float64]`) — array shape returned by the strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1358-L1368)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1388-L1398)
 
 ### particula.dynamics.particle_process.Dilution.execute
 
@@ -674,9 +686,12 @@ Delegate particle-number dilution-rate evaluation to the strategy.
 def execute(aerosol, time_step, sub_steps=1, *, context=None)
 ```
 
-Batch native dilution; retain legacy custom strategy delegation.
+Batch native dilution or delegate to a custom strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1295-L1314)
+A nested native runnable cannot take over an active box's additive
+removal ledger. Delegate to a strategy step inside an override.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1312-L1344)
 
 ### particula.dynamics.particle_process.Dilution.rate
 
@@ -688,21 +703,7 @@ def rate(aerosol)
 
 Return native batched rates or the custom strategy's own result.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1316-L1331)
-
-### particula.dynamics.particle_process.Dilution._advance_box
-
-*method*
-
-```python
-def _advance_box(aerosol, time_step)
-```
-
-Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
-
-Update field sinks using the exact native count change.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L214-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1346-L1361)
 
 ### particula.dynamics.particle_process.Dilution._box_worker
 
@@ -714,7 +715,7 @@ def _box_worker(box, boxes, transaction)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L296-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L303-L331)
 
 ### particula.dynamics.particle_process.Dilution._is_stochastic
 
@@ -726,7 +727,7 @@ def _is_stochastic(aerosol)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L286-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L293-L301)
 
 ### particula.dynamics.particle_process.Dilution._prepare_commit
 
@@ -738,7 +739,7 @@ def _prepare_commit(workers, uses_context)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L326-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L333-L376)
 
 ### particula.dynamics.particle_process.Dilution._validate_batch
 
@@ -750,7 +751,7 @@ def _validate_batch(aerosol)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L237-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L244-L272)
 
 ### particula.dynamics.particle_process.Dilution._validate_gas_schema
 
@@ -768,7 +769,7 @@ Only gas-coupled processes require these schemas. Condensation uses
 float64 throughout; nucleation allows real numeric molar-mass metadata
 but its writable gas inventory must remain float64.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L267-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L274-L291)
 
 ### particula.dynamics.particle_process.Dilution._writer_fields
 
@@ -780,7 +781,7 @@ def _writer_fields(aerosol)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L186-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L187-L213)
 
 ### particula.dynamics.particle_process.Dilution.__or__
 
@@ -899,7 +900,7 @@ Bases: `Protocol`
 
 Structural contract for strategies compatible with ``Dilution``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L140-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L141-L148)
 
 ### particula.dynamics.particle_process.DilutionStrategyProtocol.rate
 
@@ -911,7 +912,7 @@ def rate(aerosol: Aerosol) -> float | NDArray[np.float64]
 
 Return the particle-number concentration rate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L143-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L144-L145)
 
 ### particula.dynamics.particle_process.DilutionStrategyProtocol.step
 
@@ -923,7 +924,7 @@ def step(aerosol: Aerosol, time_step: float) -> Aerosol
 
 Apply one dilution step to an aerosol.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L146-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L147-L148)
 
 ## particula.dynamics.particle_process.MassCondensation
 
@@ -966,7 +967,7 @@ References:
 - Seinfeld, J. H. and Pandis, S. N., "Atmospheric Chemistry and Physics:
   From Air Pollution to Climate Change," Wiley, 2016.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L582-L853)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L589-L860)
 
 ### particula.dynamics.particle_process.MassCondensation._namespace
 
@@ -976,7 +977,7 @@ References:
 _namespace = 'condensation'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L615-L615)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L622-L622)
 
 ### particula.dynamics.particle_process.MassCondensation._strategy_attribute
 
@@ -986,7 +987,7 @@ _namespace = 'condensation'
 _strategy_attribute = 'condensation_strategy'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L614-L614)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L621-L621)
 
 ### particula.dynamics.particle_process.MassCondensation.algorithm_mode
 
@@ -996,7 +997,7 @@ _strategy_attribute = 'condensation_strategy'
 algorithm_mode = _validate_condensation_algorithm_mode(algorithm_mode)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L648-L650)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L655-L657)
 
 ### particula.dynamics.particle_process.MassCondensation.condensation_strategy
 
@@ -1006,7 +1007,7 @@ algorithm_mode = _validate_condensation_algorithm_mode(algorithm_mode)
 condensation_strategy = condensation_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L647-L647)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L654-L654)
 
 ### particula.dynamics.particle_process.MassCondensation.statistical_flank_intervals
 
@@ -1016,7 +1017,7 @@ condensation_strategy = condensation_strategy
 statistical_flank_intervals = statistical_flank_intervals
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L652-L652)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L659-L659)
 
 ### particula.dynamics.particle_process.MassCondensation.statistical_water_index
 
@@ -1026,7 +1027,7 @@ statistical_flank_intervals = statistical_flank_intervals
 statistical_water_index = statistical_water_index
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L651-L651)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L658-L658)
 
 ### particula.dynamics.particle_process.MassCondensation.__init__
 
@@ -1049,7 +1050,7 @@ Initialize the MassCondensation process.
 
 - `result` (`None`) — No return value.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L617-L652)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L624-L659)
 
 ### particula.dynamics.particle_process.MassCondensation._execute_box
 
@@ -1080,7 +1081,7 @@ updated_aerosol = condensation.execute(
 # The aerosol now has reduced/increased particle/gas mass
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L769-L827)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L776-L834)
 
 ### particula.dynamics.particle_process.MassCondensation._rate_box
 
@@ -1107,7 +1108,7 @@ rates = condensation.rate(aerosol)
 # rates may look like array([1.2e-12, 4.5e-12, ...])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L829-L853)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L836-L860)
 
 ### particula.dynamics.particle_process.MassCondensation._use_fast_cpu_rates
 
@@ -1119,7 +1120,7 @@ def _use_fast_cpu_rates(aerosol: Aerosol) -> bool
 
 Apply the same physics and precision checks to rate and execute.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L701-L733)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L708-L740)
 
 ### particula.dynamics.particle_process.MassCondensation.execute
 
@@ -1143,7 +1144,7 @@ Advance fixed-step condensation on ordinary or statistical storage.
 
 - The original aggregate after the successful substeps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L654-L699)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L661-L706)
 
 ### particula.dynamics.particle_process.MassCondensation.rate
 
@@ -1164,7 +1165,7 @@ Get material mass-rate contributions by box and particle row.
 - Condensation rates (kg m⁻³ s⁻¹). Statistical columns follow
 - the solver material order. Empty rows contribute zero.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L735-L767)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L742-L774)
 
 ### particula.dynamics.particle_process.MassCondensation._advance_box
 
@@ -1178,7 +1179,7 @@ Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
 Update field sinks using the exact native count change.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L214-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L215-L242)
 
 ### particula.dynamics.particle_process.MassCondensation._box_worker
 
@@ -1190,7 +1191,7 @@ def _box_worker(box, boxes, transaction)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L296-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L303-L331)
 
 ### particula.dynamics.particle_process.MassCondensation._is_stochastic
 
@@ -1202,7 +1203,7 @@ def _is_stochastic(aerosol)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L286-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L293-L301)
 
 ### particula.dynamics.particle_process.MassCondensation._prepare_commit
 
@@ -1214,7 +1215,7 @@ def _prepare_commit(workers, uses_context)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L326-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L333-L376)
 
 ### particula.dynamics.particle_process.MassCondensation._validate_batch
 
@@ -1226,7 +1227,7 @@ def _validate_batch(aerosol)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L237-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L244-L272)
 
 ### particula.dynamics.particle_process.MassCondensation._validate_gas_schema
 
@@ -1244,7 +1245,7 @@ Only gas-coupled processes require these schemas. Condensation uses
 float64 throughout; nucleation allows real numeric molar-mass metadata
 but its writable gas inventory must remain float64.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L267-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L274-L291)
 
 ### particula.dynamics.particle_process.MassCondensation._writer_fields
 
@@ -1256,7 +1257,7 @@ def _writer_fields(aerosol)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L186-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L187-L213)
 
 ### particula.dynamics.particle_process.MassCondensation.__or__
 
@@ -1385,7 +1386,7 @@ Gas and environment are read from the currently held aerosol every time.
 
 - `last_statistical_source` — Admitted physical number, dry species kg, liquid water kg and elementary charge by box, summed over the committed substeps of the latest statistical call. Zero-duration calls record a zero ledger. A first-substep failure retains the previous ledger; a later failure retains this call's committed sum.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L372-L579)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L379-L586)
 
 ### particula.dynamics.particle_process.Nucleation._maximum_sub_steps
 
@@ -1395,7 +1396,7 @@ Gas and environment are read from the currently held aerosol every time.
 _maximum_sub_steps = _MAX_NUCLEATION_SUB_STEPS
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L391-L391)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L398-L398)
 
 ### particula.dynamics.particle_process.Nucleation._namespace
 
@@ -1405,7 +1406,7 @@ _maximum_sub_steps = _MAX_NUCLEATION_SUB_STEPS
 _namespace = 'nucleation'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L390-L390)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L397-L397)
 
 ### particula.dynamics.particle_process.Nucleation._strategy_attribute
 
@@ -1415,7 +1416,7 @@ _namespace = 'nucleation'
 _strategy_attribute = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L389-L389)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L396-L396)
 
 ### particula.dynamics.particle_process.Nucleation.algorithm_mode
 
@@ -1425,7 +1426,7 @@ _strategy_attribute = None
 algorithm_mode = _validate_algorithm_mode(algorithm_mode)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L409-L409)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L416-L416)
 
 ### particula.dynamics.particle_process.Nucleation.commit_config
 
@@ -1435,7 +1436,7 @@ algorithm_mode = _validate_algorithm_mode(algorithm_mode)
 commit_config = commit_config
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L408-L408)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L415-L415)
 
 ### particula.dynamics.particle_process.Nucleation.last_statistical_source
 
@@ -1445,7 +1446,7 @@ commit_config = commit_config
 last_statistical_source = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L410-L410)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L417-L417)
 
 ### particula.dynamics.particle_process.Nucleation.source_config
 
@@ -1455,7 +1456,7 @@ last_statistical_source = None
 source_config = source_config
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L407-L407)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L414-L414)
 
 ### particula.dynamics.particle_process.Nucleation.__init__
 
@@ -1467,7 +1468,7 @@ def __init__(source_config: NucleationSourceConfig, commit_config: NucleationCom
 
 Bind immutable source selection, mode, and commit controls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L393-L410)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L400-L417)
 
 ### particula.dynamics.particle_process.Nucleation._execute_box
 
@@ -1479,7 +1480,7 @@ def _execute_box(aerosol: Aerosol, time_step: float | np.number, sub_steps: int 
 
 Commit equal sequential source substeps and retain all identities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L532-L579)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L539-L586)
 
 ### particula.dynamics.particle_process.Nucleation._rate
 
@@ -1491,7 +1492,7 @@ def _rate(gas: GasData, environment: EnvironmentData) -> float
 
 Evaluate the current precursor and optional saturation gate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L509-L525)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L516-L532)
 
 ### particula.dynamics.particle_process.Nucleation._rate_box
 
@@ -1503,7 +1504,7 @@ def _rate_box(aerosol: Aerosol) -> float
 
 Return the current potential event density rate [m^-3 s^-1].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L527-L530)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L534-L537)
 
 ### particula.dynamics.particle_process.Nucleation._state
 
@@ -1515,7 +1516,7 @@ def _state(aerosol: Aerosol) -> tuple[ParticleData, GasData, EnvironmentData]
 
 Validate current topology and configured injection alignment.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L468-L507)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L475-L514)
 
 ### particula.dynamics.particle_process.Nucleation.execute
 
@@ -1539,7 +1540,7 @@ Advance gas-backed birth on resolved or statistical particles.
 
 - The aerosol after the committed substeps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L412-L443)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L419-L450)
 
 ### particula.dynamics.particle_process.Nucleation.rate
 
@@ -1559,7 +1560,7 @@ Return potential formation rate per box (particles m⁻³ s⁻¹).
 
 - The potential rate before gas scarcity or slot admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L445-L466)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L452-L473)
 
 ### particula.dynamics.particle_process.Nucleation._advance_box
 
@@ -1573,7 +1574,7 @@ Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
 Update field sinks using the exact native count change.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L214-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L215-L242)
 
 ### particula.dynamics.particle_process.Nucleation._box_worker
 
@@ -1585,7 +1586,7 @@ def _box_worker(box, boxes, transaction)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L296-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L303-L331)
 
 ### particula.dynamics.particle_process.Nucleation._is_stochastic
 
@@ -1597,7 +1598,7 @@ def _is_stochastic(aerosol)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L286-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L293-L301)
 
 ### particula.dynamics.particle_process.Nucleation._prepare_commit
 
@@ -1609,7 +1610,7 @@ def _prepare_commit(workers, uses_context)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L326-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L333-L376)
 
 ### particula.dynamics.particle_process.Nucleation._validate_batch
 
@@ -1621,7 +1622,7 @@ def _validate_batch(aerosol)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L237-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L244-L272)
 
 ### particula.dynamics.particle_process.Nucleation._validate_gas_schema
 
@@ -1639,7 +1640,7 @@ Only gas-coupled processes require these schemas. Condensation uses
 float64 throughout; nucleation allows real numeric molar-mass metadata
 but its writable gas inventory must remain float64.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L267-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L274-L291)
 
 ### particula.dynamics.particle_process.Nucleation._writer_fields
 
@@ -1651,7 +1652,7 @@ def _writer_fields(aerosol)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L186-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L187-L213)
 
 ### particula.dynamics.particle_process.Nucleation.__or__
 
@@ -1794,7 +1795,7 @@ sidecar type is invalid.
 - `ValueError` — If a scalar or tolerance is outside its allowed domain, or
 a sidecar is not rank one.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L150-L177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L151-L178)
 
 ### particula.dynamics.particle_process.NucleationCommitConfig.diversity_absolute_error
 
@@ -1970,7 +1971,7 @@ the runnable clamps concentrations after successful strategy delegation.
 > ... )
 > >>> _ = wall_loss.execute(aerosol, time_step=1.0, sub_steps=2)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1128-L1272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1135-L1279)
 
 ### particula.dynamics.particle_process.WallLoss._namespace
 
@@ -1980,7 +1981,7 @@ the runnable clamps concentrations after successful strategy delegation.
 _namespace = 'wall_loss'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1150-L1150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1157-L1157)
 
 ### particula.dynamics.particle_process.WallLoss._strategy_attribute
 
@@ -1990,7 +1991,7 @@ _namespace = 'wall_loss'
 _strategy_attribute = 'wall_loss_strategy'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1149-L1149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1156-L1156)
 
 ### particula.dynamics.particle_process.WallLoss.algorithm_mode
 
@@ -2000,7 +2001,7 @@ _strategy_attribute = 'wall_loss_strategy'
 algorithm_mode = _validate_algorithm_mode(algorithm_mode)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1173-L1173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1180-L1180)
 
 ### particula.dynamics.particle_process.WallLoss.last_statistical_sink
 
@@ -2010,7 +2011,7 @@ algorithm_mode = _validate_algorithm_mode(algorithm_mode)
 last_statistical_sink = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1175-L1175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1182-L1182)
 
 ### particula.dynamics.particle_process.WallLoss.statistical_survival
 
@@ -2020,7 +2021,7 @@ last_statistical_sink = None
 statistical_survival = validate_survival(statistical_survival)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1174-L1174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1181-L1181)
 
 ### particula.dynamics.particle_process.WallLoss.wall_loss_strategy
 
@@ -2030,7 +2031,7 @@ statistical_survival = validate_survival(statistical_survival)
 wall_loss_strategy = wall_loss_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1172-L1172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1179-L1179)
 
 ### particula.dynamics.particle_process.WallLoss.__init__
 
@@ -2048,7 +2049,7 @@ Bind the chamber strategy, algorithm mode, and survival law.
 - `algorithm_mode` (`str`) (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default, per-box gas transport reuse, fused expected survival, and block-cooperative sink reduction) or ``"reference"`` (textbook per-slot implementation for auditing and A/B benchmarking).
 - `statistical_survival` (default: `'expected'`) — "expected" for continuous physical weights or "binomial" for independent survival of integral flank counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1152-L1175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1159-L1182)
 
 ### particula.dynamics.particle_process.WallLoss._clamp_non_negative
 
@@ -2064,7 +2065,7 @@ Clamp particle concentrations to non-negative values.
 
 - `particle` (`ParticleData`) — Particle object whose concentration is clipped in place.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1213-L1219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1220-L1226)
 
 ### particula.dynamics.particle_process.WallLoss._execute_box
 
@@ -2089,7 +2090,7 @@ sub-step.
 
 - (`Aerosol`) — Aerosol with updated particle concentrations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1221-L1254)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1228-L1261)
 
 ### particula.dynamics.particle_process.WallLoss._rate_box
 
@@ -2109,7 +2110,7 @@ Return the wall loss rate for the aerosol particles.
 
 - (`Any`) — Array of wall loss rates matching the particle representation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1256-L1272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1263-L1279)
 
 ### particula.dynamics.particle_process.WallLoss.execute
 
@@ -2121,7 +2122,7 @@ def execute(aerosol, time_step, sub_steps=1, *, context=None, time=0.0)
 
 Advance chamber survival and publish statistical sink totals.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1177-L1196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1184-L1203)
 
 ### particula.dynamics.particle_process.WallLoss.rate
 
@@ -2133,7 +2134,7 @@ def rate(aerosol)
 
 Return native slot rates or statistical number loss per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1198-L1211)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1205-L1218)
 
 ### particula.dynamics.particle_process.WallLoss._advance_box
 
@@ -2147,7 +2148,7 @@ Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
 Update field sinks using the exact native count change.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L214-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L215-L242)
 
 ### particula.dynamics.particle_process.WallLoss._box_worker
 
@@ -2159,7 +2160,7 @@ def _box_worker(box, boxes, transaction)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L296-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L303-L331)
 
 ### particula.dynamics.particle_process.WallLoss._is_stochastic
 
@@ -2171,7 +2172,7 @@ def _is_stochastic(aerosol)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L286-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L293-L301)
 
 ### particula.dynamics.particle_process.WallLoss._prepare_commit
 
@@ -2183,7 +2184,7 @@ def _prepare_commit(workers, uses_context)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L326-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L333-L376)
 
 ### particula.dynamics.particle_process.WallLoss._validate_batch
 
@@ -2195,7 +2196,7 @@ def _validate_batch(aerosol)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L237-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L244-L272)
 
 ### particula.dynamics.particle_process.WallLoss._validate_gas_schema
 
@@ -2213,7 +2214,7 @@ Only gas-coupled processes require these schemas. Condensation uses
 float64 throughout; nucleation allows real numeric molar-mass metadata
 but its writable gas inventory must remain float64.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L267-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L274-L291)
 
 ### particula.dynamics.particle_process.WallLoss._writer_fields
 
@@ -2225,7 +2226,7 @@ def _writer_fields(aerosol)
 
 Inherited from: `particula.dynamics.particle_process._NativeBatchRunnable`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L186-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L187-L213)
 
 ### particula.dynamics.particle_process.WallLoss.__or__
 
@@ -2344,7 +2345,7 @@ Bases: `particula.runnable.RunnableABC`
 
 Bind native single-box strategies to the shared batch transaction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L180-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L181-L376)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable._namespace
 
@@ -2354,7 +2355,7 @@ Bind native single-box strategies to the shared batch transaction.
 _namespace = ''
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L184-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L185-L185)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable._strategy_attribute
 
@@ -2364,7 +2365,7 @@ _namespace = ''
 _strategy_attribute: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L183-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L184-L184)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable._advance_box
 
@@ -2376,7 +2377,7 @@ def _advance_box(aerosol, time_step)
 
 Update field sinks using the exact native count change.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L214-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L215-L242)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable._box_worker
 
@@ -2386,7 +2387,7 @@ Update field sinks using the exact native count change.
 def _box_worker(box, boxes, transaction)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L296-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L303-L331)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable._is_stochastic
 
@@ -2396,7 +2397,7 @@ def _box_worker(box, boxes, transaction)
 def _is_stochastic(aerosol)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L286-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L293-L301)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable._prepare_commit
 
@@ -2406,7 +2407,7 @@ def _is_stochastic(aerosol)
 def _prepare_commit(workers, uses_context)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L326-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L333-L376)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable._validate_batch
 
@@ -2416,7 +2417,7 @@ def _prepare_commit(workers, uses_context)
 def _validate_batch(aerosol)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L237-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L244-L272)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable._validate_gas_schema
 
@@ -2432,7 +2433,7 @@ Only gas-coupled processes require these schemas. Condensation uses
 float64 throughout; nucleation allows real numeric molar-mass metadata
 but its writable gas inventory must remain float64.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L267-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L274-L291)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable._writer_fields
 
@@ -2442,7 +2443,7 @@ but its writable gas inventory must remain float64.
 def _writer_fields(aerosol)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L186-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L187-L213)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable.__or__
 
@@ -2619,7 +2620,7 @@ def _is_statistical_coagulation(aerosol)
 
 Mask particle-property access during population-type dispatch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1107-L1112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1114-L1119)
 
 ## particula.dynamics.particle_process._native_duration
 
@@ -2631,7 +2632,7 @@ def _native_duration(time_step: object, sub_steps: object) -> float
 
 Validate equal-substep controls before any native process mutation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L129-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L130-L138)
 
 ## particula.dynamics.particle_process._native_process_state
 
@@ -2646,7 +2647,7 @@ Read and validate the currently held single-box native process state.
 This boundary never creates a facade or caches aggregate references.
 Scientific strategies additionally validate their own physical inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L101-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L102-L127)
 
 ## particula.dynamics.particle_process._validate_algorithm_mode
 
@@ -2658,7 +2659,7 @@ def _validate_algorithm_mode(algorithm_mode: object) -> str
 
 Validate an implementation mode selector for CPU/GPU execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L76-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L77-L83)
 
 ## particula.dynamics.particle_process._validate_condensation_algorithm_mode
 
@@ -2670,4 +2671,4 @@ def _validate_condensation_algorithm_mode(algorithm_mode: object) -> str
 
 Validate an implementation mode selector for fixed-step condensation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L88-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L89-L99)

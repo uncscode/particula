@@ -44,7 +44,7 @@ strategy is exported from :mod:`particula.dynamics`.
 
 - `coefficient` (`float | np.number`) — Scalar chamber dilution coefficient [s⁻¹], finite and nonnegative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L473-L553)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L496-L581)
 
 ### particula.dynamics.dilution.DilutionStrategy.coefficient
 
@@ -54,7 +54,7 @@ strategy is exported from :mod:`particula.dynamics`.
 coefficient = _validate_nonnegative_scalar(coefficient, 'coefficient')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L494-L496)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L517-L519)
 
 ### particula.dynamics.dilution.DilutionStrategy.__init__
 
@@ -70,7 +70,7 @@ Initialize the strategy with a validated dilution coefficient.
 
 - `coefficient` (`float | np.number`) — Scalar chamber dilution coefficient [s⁻¹], finite and nonnegative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L487-L496)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L510-L519)
 
 ### particula.dynamics.dilution.DilutionStrategy._preflight
 
@@ -93,7 +93,7 @@ Validate supported aerosol state before runnable substeps.
 numeric.
 - `ValueError` — If supported aerosol state cannot be safely diluted.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L516-L528)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L539-L551)
 
 ### particula.dynamics.dilution.DilutionStrategy.rate
 
@@ -114,7 +114,7 @@ Calculate the particle-number dilution rate.
 - (`float | NDArray[np.float64]`) — Per-slot number-density rate [m⁻³ s⁻¹], or the rate of change
 - (`float | NDArray[np.float64]`) — of the radius PDF [m⁻⁴ s⁻¹] at its nodes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L498-L514)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L521-L537)
 
 ### particula.dynamics.dilution.DilutionStrategy.step
 
@@ -126,9 +126,14 @@ def step(aerosol: Aerosol, time_step: float | np.number) -> Aerosol
 
 Apply one validated, atomic in-place aerosol dilution step.
 
-Validates the concrete aerosol state and every candidate before its
-first write. A preflight failure leaves the aerosol unchanged; a later
-write failure restores previously written concentration backing state.
+Direct calls record additive removal from each slot's lost count.
+In a strategy override called by a runnable, the box remains
+provisional until the driver records removal and clears retired
+slots. For a snapshot of the result, copy the caller's aerosol
+after the outer ``Dilution.execute`` succeeds.
+Surviving particles retain their field values. A preflight failure
+leaves the aerosol unchanged. A later write failure restores attempted
+changes to counts, gas concentrations, fields and inventories.
 
 **Parameters**
 
@@ -145,19 +150,19 @@ write failure restores previously written concentration backing state.
 - `ValueError` — If ``time_step`` is nonfinite, negative, or nonscalar,
 or supported aerosol state cannot be safely committed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L530-L553)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L553-L581)
 
 ## particula.dynamics.dilution._commit_native_dilution
 
 *function*
 
 ```python
-def _commit_native_dilution(preflight: dict[str, Any]) -> None
+def _commit_native_dilution(aerosol: Aerosol, updates: dict[str, np.ndarray]) -> None
 ```
 
-Publish concentrations, restoring writes on an unexpected error.
+Publish concentrations and fields together, restoring failed writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L121-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L141-L161)
 
 ## particula.dynamics.dilution._preflight_concentration
 
@@ -184,14 +189,14 @@ Validate a concentration candidate before an in-place commit.
 - `ValueError` — If the candidate is nonfinite, negative, or has a shape
 different from ``source``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L388-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L407-L440)
 
 ## particula.dynamics.dilution._preflight_native_dilution
 
 *function*
 
 ```python
-def _preflight_native_dilution(aerosol: Aerosol, coefficient: np.float64, time_step: np.float64, *, writable: bool = True) -> dict[str, Any]
+def _preflight_native_dilution(aerosol: Aerosol, coefficient: np.float64, time_step: np.float64, *, writable: bool = True) -> dict[str, np.ndarray]
 ```
 
 Stage single-box dilution for represented particle counts or PDF density
@@ -206,8 +211,7 @@ and gas concentrations.
 
 **Returns**
 
-- (`dict[str, Any]`) — Targets, staged concentrations and copies of the original arrays for
-- (`dict[str, Any]`) — rollback.
+- (`dict[str, np.ndarray]`) — Staged concentrations keyed by destination name.
 
 **Raises**
 
@@ -216,7 +220,7 @@ and gas concentrations.
 is invalid.
 - `NotImplementedError` — Dilution on statistical storage is unsupported.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L36-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L38-L102)
 
 ## particula.dynamics.dilution._require_finite_result
 
@@ -241,7 +245,7 @@ Raise when a computed dilution quantity is nonfinite.
 
 - `ValueError` — If any computed value is nonfinite.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L164-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L183-L201)
 
 ## particula.dynamics.dilution._return_scalar_if_appropriate
 
@@ -263,7 +267,19 @@ Return a scalar result only when every operand is scalar.
 - (`float | NDArray[np.float64]`) — The scalar value in ``result`` if all operands are scalars; otherwise,
 - (`float | NDArray[np.float64]`) — ``result`` unchanged.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L145-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L164-L180)
+
+## particula.dynamics.dilution._stage_field_removal
+
+*function*
+
+```python
+def _stage_field_removal(aerosol: Aerosol, after_counts: np.ndarray) -> dict[str, np.ndarray]
+```
+
+Stage per-box removal and slot retirement from represented counts.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L105-L138)
 
 ## particula.dynamics.dilution._validate_nonnegative_scalar
 
@@ -292,7 +308,7 @@ shapes are rejected so container dilution always has one shared decay.
 - `TypeError` — If ``value`` is ``None`` or is not numeric.
 - `ValueError` — If ``value`` is nonscalar, nonfinite, or negative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L342-L385)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L361-L404)
 
 ## particula.dynamics.dilution.dilute_aerosol
 
@@ -306,12 +322,12 @@ Dilute an aerosol's particle and gas concentrations in place.
 
 Applies ``c_new = c * exp(-coefficient * time_step)`` to physical
 particle concentration storage and every gas lane, including inert species.
-Before writing, it validates every supported
-source, particle-storage representation, volume, and candidate. Thus,
-preflight failures are atomic; an unexpected later write failure restores
-concentrations already written from snapshots before reraising the
-original exception. This low-level helper is deliberately concrete-module
-only; construct :class:`DilutionStrategy` for the public API.
+Direct calls stage particle fields and additive removal inventories
+alongside these updates. On a runnable's staged box, the driver handles
+removal after the strategy returns. Validation precedes writes. A
+write failure restores attempted writes from snapshots before reraising
+the original exception. Construct :class:`DilutionStrategy` for the
+public API.
 
 **Parameters**
 
@@ -331,7 +347,7 @@ storage value is not numeric.
 supported aerosol state or a concentration candidate cannot be
 safely committed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L424-L470)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L443-L493)
 
 ## particula.dynamics.dilution.get_dilution_rate
 
@@ -363,7 +379,7 @@ any array input returns an array with the broadcast shape.
 - `ValueError` — If an operand is outside its finite physical domain or the
 operand shapes cannot be broadcast.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L230-L272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L249-L291)
 
 ## particula.dynamics.dilution.get_dilution_step
 
@@ -399,7 +415,7 @@ module-only and is not exported from ``particula.dynamics``.
 - `ValueError` — If an operand is outside its finite physical domain or the
 operand shapes cannot be broadcast.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L275-L339)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L294-L358)
 
 ## particula.dynamics.dilution.get_volume_dilution_coefficient
 
@@ -431,4 +447,4 @@ array input returns an array with the broadcast shape.
 - `ValueError` — If an operand is outside its finite physical domain or the
 operand shapes cannot be broadcast.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L185-L227)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/dilution.py#L204-L246)
