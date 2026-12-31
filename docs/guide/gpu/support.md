@@ -282,9 +282,14 @@ check the physical count on each flank after exchange. A shared row can
 change its storage weight to preserve those counts. Moving half of a
 two-member flank leaves one member in each box. Splitting either one
 in half again gives fractional counts that require expected survival.
-At the limits of float64, exchange can reject a transfer before changing
+
+At the limits of float64, the dry species and water inventories can depend
+on rounding when several traces share a row. Exchange checks subnormal
+contributions individually and after summing them by material on that row.
+It tries a bounded set of weights and can reject a transfer before changing
 the boxes. For example, splitting the smallest positive mass in kg equally
-would leave each box with a mass that rounds to zero.
+would leave each box with a mass that rounds to zero. Changing the weight
+cannot recover precision already lost when forming the transferred masses.
 
 Each subgroup has an integer origin within the closed network. Surviving
 groups keep that identity through condensation, chemistry, particle loss,

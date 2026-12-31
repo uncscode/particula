@@ -79,7 +79,9 @@ def test_shared_flank_sum_preserves_one_member():
 
 def _range_parcels(masses, counts, *, water_index=None):
     """Fit one point in each box for the float64 storage limits."""
-    species = ("dry", "trace")[: len(masses[0]) - int(water_index is not None)]
+    species = ("dry", "trace", "other")[
+        : len(masses[0]) - int(water_index is not None)
+    ]
     density = np.full(len(masses[0]), 1500.0)
     if water_index is not None:
         density[water_index] = 1000.0
@@ -189,6 +191,67 @@ def test_shared_row_incoming_trace_moment(water_index, local, units):
         else particles.water_mass_inventory
     )
     assert_array_equal(trace / unit, [units, units])
+
+
+@pytest.mark.parametrize("water_index", [None, 1])
+@pytest.mark.parametrize(
+    "counts,units",
+    [
+        ([2.5, 1.0, 1.0], [0, 3, 2]),
+        ([49.3, 49.0, 49.0], [0, 1, 1]),
+        ([49.4, 1.0, 49.0], [0, 51, 38]),
+    ],
+)
+def test_shared_row_trace_sum_before_weight(water_index, counts, units):
+    """Scaling the row sum can lose a unit even when each flank is exact."""
+    unit = np.finfo(float).smallest_subnormal
+    particles = _range_parcels(
+        [
+            [mass, n * unit]
+            for mass, n in zip([1e-18, 2e-18, 3e-18], units, strict=True)
+        ],
+        counts,
+        water_index=water_index,
+    )
+    expected = np.array(counts) * units
+    StatisticalExchange(((1, 0, 1.0), (2, 0, 1.0))).apply(particles, 1.0)
+    box = particles.boxes[0]
+    nodes = box.packet["node_count"]
+    assert_array_equal(nodes.sum(1) * box.weight[0], counts)
+    assert_array_equal(particles.population[:, 0], [sum(counts), 0, 0])
+    stored = (box.packet["node_mass"][:, :, 1] * nodes).sum(1)
+    assert_array_equal(stored * box.weight[0] / unit, expected)
+    trace = (
+        particles.species_mass_inventory[:, 1]
+        if water_index is None
+        else particles.water_mass_inventory
+    )
+    assert_array_equal(trace / unit, [expected.sum(), 0, 0])
+
+
+def test_shared_row_two_trace_materials():
+    """One and two stored units can jointly recover 65 and 129 units."""
+    unit = np.finfo(float).smallest_subnormal
+    mass = 6.630141492790389e231
+    particles = _range_parcels(
+        [
+            [mass, 0.0, 0.0],
+            [0.9 * mass, 65 * unit, 0.0],
+            [0.8 * mass, 0.0, 129 * unit],
+        ],
+        [49.0, 2.0, 2.0],
+    )
+    with np.errstate(over="raise", invalid="raise"):
+        StatisticalExchange(((1, 0, 0.5), (2, 0, 0.5))).apply(particles, 1.0)
+    box = particles.boxes[0]
+    assert np.isfinite(box.packet["target"]).all()
+    assert_array_equal(
+        box.packet["node_count"].sum(1) * box.weight[0], [49, 1, 1]
+    )
+    assert_array_equal(
+        particles.species_mass_inventory[:, 1:] / unit,
+        [[65, 129], [65, 0], [0, 129]],
+    )
 
 
 @pytest.mark.parametrize("water_index", [None, 1])
