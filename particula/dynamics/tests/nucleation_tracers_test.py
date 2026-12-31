@@ -520,15 +520,50 @@ def test_charge_final_rounding_overflow(device, sign, residual):
     gap = sign * 2.0**969
     tail = sign * residual
     charges = [-high, 0, 0, 0, high, gap, -tail, gap, -gap, -gap, tail, 0]
-    state, process = _boundary_pulse([1] * 12, [0] * 12, 3)
-    state.particles.masses[0] *= np.arange(1, 13)[:, None]
+    _check_unit_charge_means(device, charges)
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+def test_charge_fold_midpoint(device, sign):
+    """Folding the two smaller parts can reach the overflow midpoint."""
+    high = sign * np.finfo(float).max
+    d = sign * 2.0**916
+    b = sign * 2.0**970 - 2 * d
+    s = d / 2
+    charges = (
+        [-high]
+        + [0] * 7
+        + [high, b, s, s, s, 0, 0, -sign]
+        + [-b, -s, -s, -s, sign, 0, 0, 0]
+    )
+    _check_unit_charge_means(device, charges)
+
+
+@pytest.mark.parametrize("units", [3, 9, -3, -9])
+@pytest.mark.parametrize("position", [0, 2, 4])
+def test_charge_overflow_residual(device, units, position):
+    """Three or nine subnormal charge units divided by six round to even."""
+    high = 1e308
+    small = units * np.finfo(float).smallest_subnormal
+    middle = [high, high, -high, -high, 0]
+    middle.insert(position, small)
+    charges = [-high, 0, 0, 0, 0, 0] + middle + [high, -small, 0, 0, 0, 0]
+    _check_unit_charge_means(device, charges)
+
+
+def _check_unit_charge_means(device, charges):
+    """Compare all three survivor means with exact sums of unit donors."""
+    size = len(charges)
+    width = size // 3
+    state, process = _boundary_pulse([1] * size, [0] * size, 3)
+    state.particles.masses[0] *= np.arange(1, size + 1)[:, None]
     state.particles.charge[0] = charges
     result = _advance(state, process, device)
     expected = [
-        float(sum(map(Fraction, charges[i : i + 4])) / 4)
-        for i in range(0, 12, 4)
+        float(sum(map(Fraction, charges[i : i + width])) / width)
+        for i in range(0, size, width)
     ]
-    np.testing.assert_array_equal(result.particles.population[0, :3], 4)
+    np.testing.assert_array_equal(result.particles.population[0, :3], width)
     np.testing.assert_array_equal(result.particles.charge[0, :3], expected)
 
 
