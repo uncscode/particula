@@ -297,13 +297,26 @@ class StatisticalCoagulationLayout:
         # A new daughter can overflow the row sum even when each relative
         # count fits. Avoid magnifying counts and masses on receiving rows.
         weights[daughter_rows] = np.maximum(1.0, weights[daughter_rows])
-        # Keep a working scale. Lowering even a spectator's weight can
-        # overflow its relative count or cached mass inventory.
+        # A split just below twice the physical minimum cannot move to
+        # unity. For an unchanged split, try its original weight above
+        # half first. Lowering it can overflow other counts or cached mass.
+        near_minimum = parent_count < 2 * MIN_POSITIVE_COUNT
+        edges = source[near_minimum]
+        dest = parent_row[near_minimum]
+        split = packet["node_count"][edges].all(axis=1)
+        constrained = split & (initial_weight[edges] < 1)
+        keep = (
+            constrained
+            & (initial_weight[edges] > 0.5)
+            & (parent_count[near_minimum] == initial_count[edges])
+        )
+        weights[dest[keep]] = initial_weight[edges[keep]]
+        # Every cohort on a retained row, including daughters, must still
+        # round-trip exactly. Packet validation checks the rebuilt caches.
         with np.errstate(over="ignore", under="ignore"):
             relative = count / weights[rows]
             rescale = rows[relative * weights[rows] != count]
-        near_minimum = parent_count < 2 * MIN_POSITIVE_COUNT
-        if rescale.size or near_minimum.any():
+        if rescale.size or constrained.any():
             # Move toward unity to the adjacent power of two. This makes
             # the round trip exact without amplifying large relative counts
             # at small weights or shrinking tiny ones at large weights.
@@ -313,11 +326,7 @@ class StatisticalCoagulationLayout:
             # Two endpoints can each round to the physical minimum while
             # their total rounds just below twice that minimum. A half-unit
             # scale preserves this split when a row would move to unity.
-            edges = source[near_minimum]
-            dest = parent_row[near_minimum]
-            split = packet["node_count"][edges].all(axis=1)
-            promoted = (initial_weight[edges] < 1) & (weights[dest] == 1)
-            weights[dest[split & promoted]] = 0.5
+            weights[dest[constrained & (weights[dest] == 1)]] = 0.5
             relative = count / weights[rows]
         relative_count = np.zeros((len(count), 2))
         draws = np.ones(len(count), dtype=int)

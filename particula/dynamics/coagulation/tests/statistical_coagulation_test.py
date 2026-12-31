@@ -338,6 +338,14 @@ def test_collision_preserves_unchanged_flank_at_endpoint_floor():
     np.testing.assert_array_equal(data.population, [[sum(counts), 1.0]])
 
 
+class _SelfKernel(_UnitKernel):
+    """Trigger only the five-kilogram cohort on a shared row."""
+
+    def kernel(self, particle, temperature, pressure):
+        active = particle.masses[0, :, 0] == 5
+        return 10.0 * np.outer(active, active)
+
+
 @pytest.mark.parametrize(
     "reverse, steps",
     [(False, 0), (True, 0), (False, 1), (True, 1), (False, None)],
@@ -355,12 +363,6 @@ def test_rescaled_spectator_at_physical_floor(
     reverse, steps, buffer, members, duration, scale, draws
 ):
     """A collision in the same row changes storage but debits no spectator."""
-
-    class SelfKernel(_UnitKernel):
-        def kernel(self, particle, temperature, pressure):
-            active = particle.masses[0, :, 0] == 5
-            return 10.0 * np.outer(active, active)
-
     if steps is None:
         # Both endpoints decode to tiny, but their total is one float
         # below twice tiny. Promotion to unit weight would lose a member share.
@@ -390,7 +392,7 @@ def test_rescaled_spectator_at_physical_floor(
         (box,), ("organic",), np.array([1.0]), 1, buffer
     )
     before = _inventory(data)
-    Coagulation(SelfKernel("particle_resolved")).execute(
+    Coagulation(_SelfKernel("particle_resolved")).execute(
         _build_test_aerosol(data), time_step=duration
     )
 
@@ -403,6 +405,55 @@ def test_rescaled_spectator_at_physical_floor(
     assert endpoints[int(reverse)] * result.weight[0] == left * weight
     np.testing.assert_array_equal(result.rng, [0, draws])
     np.testing.assert_array_equal(_inventory(data), before)
+
+
+@pytest.mark.parametrize(
+    "weight, members, count, mass",
+    [
+        (0.55, 2, float.fromhex("0x1.fp+1023"), 0.1),  # Count overflow.
+        (0.55, 2, float.fromhex("0x1.fp+1022"), 2.0),  # Dry mass overflow.
+        (0.559, 3, 8.0, 2.0),  # One member cannot round-trip at this scale.
+    ],
+)
+def test_shared_row_preserves_both_count_extremes(weight, members, count, mass):
+    """A tiny split and a large point must coexist with the new dimer."""
+    tiny = np.finfo(float).tiny
+    total = np.nextafter(2 * tiny, 0.0)
+    endpoint = total / weight / 2
+    packet = _get_shape_packet(
+        np.array([7]),
+        np.array([1500.0]),
+        np.zeros(3, dtype=int),
+        np.array([2, 3, 0]),
+        np.arange(3),
+        np.array([[[1, 0], [3, 0]], [[0, 0], [5, 0]], [[0, 0], [mass, 0]]]),
+        np.array([[endpoint, endpoint], [0, members / weight], [0, count]]),
+        np.ones(3, dtype=int),
+    )
+    box = StatisticalParticleBox.from_packet(packet, weight=[weight])
+    data = StatisticalParticleData((box,), ("organic",), np.array([1.0]), 1, 0)
+    before = _inventory(data)
+    Coagulation(_SelfKernel("particle_resolved")).execute(
+        _build_test_aerosol(data), time_step=2.5
+    )
+    result = data.boxes[0]
+    data.validate_representation()
+    _, counts, charges, _ = StatisticalCoagulationLayout.from_particles(
+        data
+    ).box_arrays(0)
+    if members == 3:
+        assert result.weight[0] == 0.5
+        np.testing.assert_array_equal(counts, [total, 1, count * weight, 1])
+        np.testing.assert_array_equal(charges, [2, 3, 0, 6])
+    else:
+        assert result.weight[0] == weight
+        np.testing.assert_array_equal(counts, [total, count * weight, 1])
+        np.testing.assert_array_equal(charges, [2, 0, 6])
+    np.testing.assert_array_equal(
+        result.packet["node_count"][0] * result.weight[0], [tiny, tiny]
+    )
+    np.testing.assert_array_equal(result.rng, [0, 2])
+    np.testing.assert_allclose(_inventory(data), before, atol=0, rtol=1e-15)
 
 
 def test_changed_flank_respects_endpoint_floor():
