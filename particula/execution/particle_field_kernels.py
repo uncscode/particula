@@ -132,6 +132,61 @@ def _signed_removal(
 
 @no_type_check
 @wp.func
+def _uniform_removal(
+    values: wp.array3d(dtype=Any),
+    before: wp.array2d(dtype=wp.float64),
+    after: wp.array2d(dtype=wp.float64),
+    prior: wp.float64,
+    box: int,
+    channel: int,
+):
+    """Combine equal and opposite losses before weighting their balance."""
+    if after.shape[1] == 0:
+        return prior, False
+    start = before[box, 0]
+    end = after[box, 0]
+    magnitude = wp.abs(wp.float64(values[box, 0, channel]))
+    weight = start - end
+    if weight <= wp.float64(0) or not wp.isfinite(weight * magnitude):
+        return prior, False
+    balance = int(0)
+    for slot in range(after.shape[1]):
+        tag = wp.float64(values[box, slot, channel])
+        if (
+            before[box, slot] != start
+            or after[box, slot] != end
+            or wp.abs(tag) != magnitude
+        ):
+            return prior, False
+        balance += wp.where(tag < wp.float64(0), -1, 1)
+    if balance == 0 or magnitude == wp.float64(0):
+        return prior, True
+
+    # Group the counts first, so fractional losses smaller than the
+    # least subnormal per slot can still have a representable total.
+    factor = wp.float64(balance)
+    count = _fma(weight, factor, wp.float64(0))
+    change = _fma(count, magnitude, wp.float64(0))
+    if not wp.isfinite(change) or change == wp.float64(0):
+        return prior, False
+    if wp.abs(change) < _TINY:
+        if (
+            (start - weight) != end
+            or _fma(weight, factor, -count) != wp.float64(0)
+            or _lost_product_bits(count, magnitude, change, wp.float64(0))
+        ):
+            return prior, False
+    # Same-sign accumulation costs at most four roundings. Use the
+    # general sum when the prior ledger could expose those errors.
+    if (change > wp.float64(0) and prior < wp.float64(0)) or (
+        change < wp.float64(0) and prior > wp.float64(0)
+    ):
+        return prior, False
+    return prior + change, True
+
+
+@no_type_check
+@wp.func
 def _plan_retirement(
     values: wp.array3d(dtype=Any),
     before: wp.array2d(dtype=wp.float64),
@@ -146,6 +201,11 @@ def _plan_retirement(
     prior = wp.float64(0)
     if additive != 0:
         prior = removed[box, channel]
+        net, uniform = _uniform_removal(
+            values, before, after, prior, box, channel
+        )
+        if uniform and wp.isfinite(net):
+            return net, after[box, 0] == wp.float64(0), int(0)
     positive = prior > wp.float64(0)
     negative = prior < wp.float64(0)
     retired = bool(False)
@@ -165,7 +225,7 @@ def _plan_retirement(
             inventory += product
             gross += wp.abs(product)
             block += product
-            if slot % 32 == 31:
+            if slot % 8 == 7:
                 subtotal, error = _sum_with_error(subtotal, block)
                 correction += error
                 errors += wp.abs(error)
@@ -181,11 +241,13 @@ def _plan_retirement(
     underflow = total == wp.float64(0) and (positive or negative)
     if (positive and negative) or underflow:
         total = prior + (subtotal + block) + correction
-        # At most 32 adds per block, plus subtraction, product and
-        # final additions. Account separately for summing residuals.
+        # Seven adds per block, subtraction, product and three final
+        # additions cost at most 12 rounds per path. Allow 32 unit
+        # roundoffs including slack for gross and higher orders.
+        # The residual sum has at most slots / 8 terms.
         slots = wp.float64(after.shape[1])
         margin = _EPS * (
-            wp.float64(64) * (gross + slots * _TINY) + slots * errors
+            wp.float64(16) * (gross + slots * _TINY) + slots * errors
         )
         if (
             not wp.isfinite(total)
