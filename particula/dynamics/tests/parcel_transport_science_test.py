@@ -1027,3 +1027,125 @@ def test_slide_rechecks_opening_after_own_corner_crossing(trace, device):
     ]
     assert end.particles[0].position == (1.25, 1.25, 0)
     assert end.retained == (("p", 2, -1),)
+
+
+@pytest.mark.parametrize("intervene", [False, True])
+@pytest.mark.parametrize("offset", [0.0, -1e-15, 1e-15])
+def test_slide_capacity_uses_physical_arrival_order(
+    trace, device, intervene, offset
+):
+    """A rounded subtraction must not separate a slide from a matching exit."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((-1, -1, 0), (1, -0.2, 1)),
+            "outlet": ((0.2, -0.2, 0), (1, 0.2, 1)),
+            "extra": ((0, 2, 0), (0.09, 3, 1)),
+        },
+    )
+    p = Particle("p", "source", (-0.1, -0.2, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="outlet", position=(0.5, -0.1 + offset, 0.5))
+    extra = replace(p, id="a", cell="extra", position=(0, 2.5, 0.5))
+    start = MotionState(0.0, (p, q, extra) if intervene else (p, q))
+    opts = dict(
+        duration=0.15,
+        air_velocity={
+            "source": (3, 1, 0),
+            "outlet": (0, 3, 0),
+            "extra": (1, 0, 0),
+        },
+        boundaries={("outlet", 1, 1): "open", ("extra", 0, 1): "open"},
+        device=device,
+    )
+    # Both distances are exactly 3 * 0.1 at zero offset, even for the
+    # binary inputs. The other cases differ by less than the grouping window.
+    free = advance_motion(cluster, start, capacity=2, **opts)
+    times = {e.particle: e.time for e in free.events if e.kind != "retain"}
+    assert times["p"] == 0.1
+    if offset < 0:
+        assert times["q"] > times["p"]
+        with pytest.raises(ValueError, match="destination capacity"):
+            advance_motion(cluster, start, capacity=1, **opts)
+        assert start.particles == ((p, q, extra) if intervene else (p, q))
+        assert not start.events and not start.retained
+    else:
+        full = advance_motion(cluster, start, capacity=1, **opts)
+        assert full == free
+        assert [(p.id, p.cell) for p in full.particles] == [("p", "outlet")]
+        if offset == 0:
+            assert times["q"] == times["p"]
+            assert [e.particle for e in full.events[-2:]] == ["p", "q"]
+        else:
+            assert times["q"] < times["p"]
+
+
+def test_slide_capacity_rechecks_exit_after_velocity_change(trace, device):
+    """Start the occupant's flight at its own crossing into the outlet."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((-1, -1, 0), (1, -0.2, 1)),
+            "outlet": ((0.2, -0.2, 0), (1, 0.2, 1)),
+            "inlet": ((1, -0.2, 0), (2, 0.2, 1)),
+        },
+    )
+    p = Particle("p", "source", (-0.1, -0.2, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="inlet", position=(1.25, -0.2, 0.5))
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (p, q)),
+        duration=0.1,
+        air_velocity={
+            "source": (3, 1, 0),
+            "inlet": (-5, 0, 0),
+            "outlet": (0, 8, 0),
+        },
+        boundaries={("outlet", 1, 1): "open"},
+        capacity=1,
+        device=device,
+    )
+    # Travel 0.25 m to the left, then 0.4 m up to the exit.
+    assert [(e.time, e.particle, e.kind) for e in end.events] == [
+        (0, "p", "retain"),
+        (0.05, "q", "cross"),
+        (0.1, "p", "cross"),
+        (0.1, "q", "open"),
+    ]
+
+
+@pytest.mark.parametrize("moment", [0.08, 0.09])
+def test_slide_capacity_at_large_coordinates(trace, device, moment):
+    """Rounding at an intermediate event can shift the exit either way."""
+    y = 10000.0
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((-1, y - 1, 0), (1, y - 0.5, 1)),
+            "outlet": ((0.5, y - 0.5, 0), (1, y + 0.5, 1)),
+            "extra": ((0, 2, 0), (moment, 3, 1)),
+        },
+    )
+    p = Particle(
+        "p", "source", (0.25, y - 0.5, 0.5), 1e-6, 1000, 1, (4e-15,), 0
+    )
+    q = replace(p, id="q", cell="outlet", position=(0.8, y, 0.5))
+    extra = replace(p, id="a", cell="extra", position=(0, 2.5, 0.5))
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (p, q, extra)),
+        duration=0.15,
+        air_velocity={
+            "source": (2, 1, 0),
+            "outlet": (0, 4, 0),
+            "extra": (1, 0, 0),
+        },
+        boundaries={("outlet", 1, 1): "open", ("extra", 0, 1): "open"},
+        capacity=1,
+        device=device,
+    )
+    # Both 0.25 / 2 and 0.5 / 4 are exactly 0.125 s.
+    assert [(e.time, e.particle, e.kind) for e in end.events[1:]] == [
+        (moment, "a", "open"),
+        (0.125, "p", "cross"),
+        (0.125, "q", "open"),
+    ]
