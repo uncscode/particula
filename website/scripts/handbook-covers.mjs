@@ -1,4 +1,4 @@
-import { coverDirectory } from '../src/components/handbook-downloads.mjs';
+import { partCoverDirectory } from '../src/components/handbook-downloads.mjs';
 
 // Part routes predate the seven-volume edition. Match the existing links
 // instead of inferring the volume number from the slug or heading order.
@@ -29,7 +29,7 @@ function image(directory, { scene, file }, outline) {
 }
 
 export function addHandbookCovers(tree, source) {
-  const directory = coverDirectory();
+  const directory = partCoverDirectory();
   if (!directory) return;
   if (source === 'theory/index.md') {
     for (const [i, heading] of tree.children.entries()) {

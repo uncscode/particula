@@ -12,7 +12,9 @@ For individual parts, follow the [standalone build instructions](volumes.md).
 
 ## Edition policy
 
-The [v0.2.0 regular edition](https://github.com/uncscode/particula/releases/tag/handbook-v0.2.0)
+The [v0.2.1 edition](https://github.com/uncscode/particula/releases/tag/handbook-v0.2.1)
+uses the outline numbers in section headings and references throughout
+the complete Handbook and Parts I–VII. The earlier [v0.2.0 edition](https://github.com/uncscode/particula/releases/tag/handbook-v0.2.0)
 includes the complete Handbook and Parts I–VII in PDF and EPUB.
 The [v0.1.1 preview](https://github.com/uncscode/particula/releases/tag/handbook-v0.1.1)
 remains available in both formats. Increases to [VERSION](VERSION)
@@ -30,7 +32,7 @@ with the printer before preparing a physical jacket.
 ## Verify without publishing
 
 In Actions, run **Handbook editions** at the desired revision. Leave the
-edition blank to use VERSION or enter a candidate such as `v0.2.0`. Manual
+edition blank to use VERSION or enter a candidate such as `v0.2.1`. Manual
 runs only verify. Download and extract the workflow artifact and run
 `sha256sum --check SHA256SUMS` inside it. This path has read-only repository
 access. There is no scheduled publication or Pages deployment.
@@ -60,7 +62,7 @@ export CHROMIUM_EXECUTABLE="$(command -v chromium || command -v google-chrome)"
 node --test website/scripts/handbook.test.mjs
 python -m unittest discover -s website/handbook
 npm --prefix website run build
-export EDITION=v0.2.0
+export EDITION=v0.2.1
 python website/handbook/build.py "$EDITION" --output combined
 python website/handbook/verify.py combined
 python website/handbook/volumes.py "$EDITION" --output volumes
