@@ -245,6 +245,8 @@ def test_resident_inventory_reduction_and_in_place_buffer_activation(device):
     # and matches on-device reduce_inventory() exactly.
     downloaded = from_warp_statistical_particles(carrier)
     downloaded.validate_representation()
+    # Keep the original flank budget and round only the new slot's count.
+    np.testing.assert_array_equal(downloaded.boxes[1].packet["draws"], [10, 2])
     np.testing.assert_allclose(
         downloaded.population.sum(1), updated["number"], rtol=1e-14, atol=0
     )
@@ -371,6 +373,52 @@ def test_buffer_activation_preserves_cloud_controller_per_box(device):
         )
         added[index] = 1
         check(added)
+
+
+@pytest.mark.parametrize("device", DEVICES)
+def test_mutated_box_sums_existing_flank_budgets(device):
+    """The point rebuilt for each subgroup inherits its exact draw budget."""
+    _skip_if_no_cuda(device)
+    packet = _get_shape_packet(
+        np.array([7]),
+        np.array([1500.0]),
+        np.array([0]),
+        np.array([1]),
+        np.array([0, 0]),
+        np.array([[[1, 0], [2, 0]], [[2, 0], [3, 0]]]) * 1e-21,
+        np.array([[1.0, 2.0], [2.0, 1.0]]),
+        np.array([2**62, 2**62 + 1], dtype=np.int64),
+    )
+    box = StatisticalParticleBox.from_packet(packet, weight=[1.0])
+    data = StatisticalParticleData((box,), ("org",), np.array([1.0]), 1, 2)
+    carrier = to_warp_statistical_particles(data, device=device)
+    for slot, count in enumerate((1.0, float(2**63)), start=1):
+        carrier.activate_buffer_slot(
+            0,
+            row_slot=slot,
+            subgroup_slot=slot,
+            row_id=slot + 10,
+            role=1,
+            weight=1.0,
+            count=count,
+            charge=0,
+            diameter=1e-8,
+            water=0.0,
+            dry_species=np.array([1e-21 * count]),
+        )
+        if slot == 1:
+            restored = from_warp_statistical_particles(carrier).boxes[0]
+            np.testing.assert_array_equal(
+                restored.packet["draws"],
+                np.array([2**63 + 1, 1], dtype=np.uint64),
+            )
+        else:
+            # The unsigned sum must not hide an invalid signed cast for
+            # an activated slot with no existing budget.
+            with pytest.raises(
+                ValueError, match="inferred diagnostic draw budget"
+            ):
+                from_warp_statistical_particles(carrier)
 
 
 @pytest.mark.parametrize("device", DEVICES)

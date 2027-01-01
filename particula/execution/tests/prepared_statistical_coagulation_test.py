@@ -131,6 +131,40 @@ def test_daughters_match_wet_mass_in_full_core(device, count):
         snapshot.charge_inventory, fit.charge_inventory
     )
 
+    # In the tiny case each one-member daughter has a relative count far
+    # above int64. Live reconstruction must retain its diagnostic budget.
+    restored = _activate_and_restore(box, device)
+    np.testing.assert_array_equal(
+        restored.packet["draws"][:-1], packet["draws"]
+    )
+    np.testing.assert_array_equal(
+        restored.packet["count"][:-1], packet["count"]
+    )
+
+
+def _activate_and_restore(box, device):
+    """Force a download from live buffers instead of the archived packet."""
+    groups = len(box.packet["count"])
+    # Give the reconstructed population one free buffer for a live update.
+    output = StatisticalParticleData((box,), ("org",), np.array([1.0]), 2, 1)
+    carrier = to_warp_statistical_particles(
+        output, device=device, subgroup_capacity=groups + 1
+    )
+    carrier.activate_buffer_slot(
+        0,
+        row_slot=2,
+        subgroup_slot=groups,
+        row_id=int(max(box.row_ids)) + 1,
+        role=1,
+        weight=1.0,
+        count=1.0,
+        charge=0,
+        diameter=10e-9,
+        water=0.0,
+        dry_species=np.array([np.pi / 6 * 1500 * (10e-9) ** 3]),
+    )
+    return from_warp_statistical_particles(carrier).boxes[0]
+
 
 @pytest.mark.parametrize(
     "dry, water, count", [(0.0, 1e-20, 1e-305), (1e-10, 1e-35, 1e-290)]
@@ -163,25 +197,10 @@ def test_trace_water_survives_daughter_and_resident_restore(
         elapsed=1.0,
     )
     np.testing.assert_array_equal(result.packet["row"], [0, 0, 1])
-    # Give the reconstructed population one free buffer for a live update.
-    output = StatisticalParticleData((result,), ("org",), np.array([1.0]), 2, 1)
-    carrier = to_warp_statistical_particles(
-        output, device=device, subgroup_capacity=4
+    restored = _activate_and_restore(result, device)
+    np.testing.assert_array_equal(
+        restored.packet["draws"][:-1], result.packet["draws"]
     )
-    carrier.activate_buffer_slot(
-        0,
-        row_slot=2,
-        subgroup_slot=3,
-        row_id=20,
-        role=1,
-        weight=1.0,
-        count=1.0,
-        charge=0,
-        diameter=10e-9,
-        water=0.0,
-        dry_species=np.array([np.pi / 6 * 1500 * (10e-9) ** 3]),
-    )
-    restored = from_warp_statistical_particles(carrier).boxes[0]
     np.testing.assert_allclose(
         restored.packet["node_mass"][0, 1], [dry, water], rtol=2e-15, atol=0
     )

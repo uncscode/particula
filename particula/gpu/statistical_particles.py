@@ -15,6 +15,7 @@ from particula.gpu.conversion import _validate_device
 from particula.particles._statistical import packet_ops
 from particula.particles._statistical.condensation_shape import (
     _get_shape_packet,
+    _sum_draw_budgets,
 )
 from particula.particles.statistical_archive import (
     _pack_statistical_state,
@@ -590,7 +591,23 @@ def _restore_mutated_box(
         per_member = np.column_stack((sg_dry, sg_water)) / sg_count[:, None]
         node_mass[:, 1, :] = per_member
         node_count[:, 1] = sg_count
-    draws = np.maximum(1, np.rint(sg_count)).astype(np.int64)
+    # Shape packets carry a diagnostic sample budget independent of the
+    # row weight. A single daughter can have a relative count above int64.
+    # Project its existing flanks onto the rebuilt point by original slot.
+    source = template_box.packet
+    budgets = np.empty(0, dtype=np.int64)
+    if packet_ops.is_shape_packet(source):
+        budgets = _sum_draw_budgets(
+            source["draws"], source["edge_group"], len(source["count"])
+        )
+    existing = sg_slots < len(budgets)
+    draws = np.empty(n_groups, dtype=budgets.dtype)
+    draws[existing] = budgets[sg_slots[existing]]
+    # Newly activated slots and fitted packets have no flank budgets.
+    inferred = np.maximum(1, np.rint(sg_count[~existing]))
+    if np.any(inferred >= 2**63):
+        raise ValueError("inferred diagnostic draw budget exceeds int64")
+    draws[~existing] = inferred.astype(np.int64)
     packet = _get_shape_packet(
         registry,
         density,
@@ -622,6 +639,8 @@ def from_warp_statistical_particles(data: WarpStatisticalParticleData):
     Unmutated boxes are restored bit-for-bit from detached archive fields; any
     box mutated on device (for example via ``activate_buffer_slot``) is
     reconstructed directly from the live fixed-capacity resident buffers.
+    Existing shape subgroups retain their diagnostic draw budgets summed
+    across flanks, even when a row weight changes the stored count.
 
     Args:
         data: Warp statistical population with resident buffers and metadata.
