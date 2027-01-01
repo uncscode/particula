@@ -584,6 +584,7 @@
         "np.stack": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.sum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "process._validate_batch": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "process._record_latent_heat": {"status": "reviewed", "reason": "Record the accepted energy without selecting or changing its heat law."},
         "process._writer_fields": {"status": "reviewed", "reason": "Delegate to process._writer_fields within the enclosing branch. No additional independent selection."},
         "range": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
         "record_fast": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."},

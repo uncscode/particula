@@ -659,14 +659,18 @@ def _stage_latent_heat(process):
     # Keep both diagnostics private until reconstruction succeeds. A pickle
     # reduction can discard the running gas carry or return a live owner.
     # Custom execution hooks retain their usual copy protocol.
-    clone = (
-        _condensation_snapshot if _uses_condensation_carry(process) else copy
-    )
+    native = _uses_condensation_carry(process)
+    clone = _condensation_snapshot if native else copy
     runner = clone(process)
     runner.condensation_strategy = clone(strategy)
+    if native:
+        runner._staged_latent_heat = None
 
     def publish_energy():
-        process.last_latent_heat_energy = runner.last_latent_heat_energy
+        if native:
+            process._record_latent_heat(runner._staged_latent_heat)
+        else:
+            process.last_latent_heat_energy = runner.last_latent_heat_energy
         strategy.last_latent_heat_energy = (
             runner.condensation_strategy.last_latent_heat_energy
         )

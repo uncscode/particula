@@ -1826,7 +1826,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
                         if plan.update_gases:
                             np.copyto(aerosol.gas.concentration, next_gas)
                         if plan.is_latent_strategy:
-                            process.last_latent_heat_energy = energies.copy()
+                            process._record_latent_heat(energies.copy())
                             strat_obj = process.condensation_strategy
                             strat_obj.last_latent_heat_energy = (
                                 float(energies[0]) if n_boxes == 1 else None
@@ -2056,7 +2056,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
             np.copyto(aerosol.particles.population, next_pop)
             np.copyto(aerosol.particles.charge, next_charge)
         if plan.is_latent_strategy:
-            process.last_latent_heat_energy = energies.copy()
+            process._record_latent_heat(energies.copy())
             process.condensation_strategy.last_latent_heat_energy = (
                 float(energies[0]) if n_boxes == 1 else None
             )
