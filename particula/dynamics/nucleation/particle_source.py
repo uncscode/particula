@@ -14,6 +14,7 @@ Neither demand planning nor source transaction is exported through public
 package namespaces.
 """
 
+from copy import copy
 from dataclasses import dataclass
 from numbers import Real
 from typing import cast
@@ -526,6 +527,28 @@ class ParticleSourceCommitConfig(_SourceCommitControls):
     """
 
     species_map: NucleationSpeciesMap | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class _SubstepCommitConfig(ParticleSourceCommitConfig):
+    """Bind the resolved runner's private gas rounding errors [kg/m³]."""
+
+    gas_roundoff: NDArray[np.float64] | None
+
+    def available_gas(self, gas: GasData) -> GasData:
+        """Bound admission by the inventory rounded toward zero."""
+        if self.gas_roundoff is None or not np.any(self.gas_roundoff < 0):
+            return gas
+        # Rates use the published concentration. Where that rounded up,
+        # the largest safe float64 debit is its predecessor.
+        available = copy(gas)
+        available.concentration = np.nextafter(
+            gas.concentration,
+            0.0,
+            out=gas.concentration.copy(),
+            where=self.gas_roundoff < 0,
+        )
+        return available
 
 
 @dataclass(frozen=True)
@@ -1140,6 +1163,21 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
     gas_mass_removed = density_events[:, None] * demand.per_event_mass[None, :]
     gas_scale = np.ones_like(resolved_scale) if native else resolved_scale
     staged_gas = gas_scale[:, None] * gas_pre - gas_mass_removed
+    roundoff = (
+        config.gas_roundoff
+        if native and isinstance(config, _SubstepCommitConfig)
+        else None
+    )
+    if roundoff is not None:
+        # Admission ensures gas >= debit, so FastTwoSum recovers the part
+        # lost to subtraction. Both terms are densities even after scaling.
+        error = (gas_pre - staged_gas) - gas_mass_removed
+        correction = roundoff + error
+        corrected = np.where(
+            gas_mass_removed > 0, staged_gas + correction, staged_gas
+        )
+        next_roundoff = (staged_gas - corrected) + correction
+        staged_gas = corrected
     if (
         not np.all(np.isfinite(staged_gas))
         or np.any(staged_gas < 0.0)
@@ -1188,20 +1226,23 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
         conservation_residual=residual,
         event_count_units="count" if native else "m^-3",
     )
-    targets = (
+    targets: tuple[NDArray[np.generic], ...] = (
         particles.masses,
         particles.population,
         particles.charge,
         particles.volume,
         gas.concentration,
     )
-    candidates = (
+    candidates: tuple[NDArray[np.generic], ...] = (
         staged_particles.masses,
         staged_particles.population,
         staged_particles.charge,
         staged_particles.volume,
         staged_gas,
     )
+    if roundoff is not None:
+        targets += (roundoff,)
+        candidates += (next_roundoff,)
     if staged_fields is not None and extension_fields is not None:
         targets += tuple(array for _, array in extension_fields.items())
         targets += tuple(

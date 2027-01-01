@@ -287,6 +287,15 @@ removed; and conservation residual. Particle inventory is
 concentration-weighted. Per-box/per-species particle-plus-gas conservation uses
 `rtol=1e-12, atol=1e-30`.
 
+For small transfers, compare each mapped gas decrease with the gain in
+particle mass per air volume (kg/m³). A large initial gas reservoir can
+hide a missed debit in the combined mass check. Within one resolved CPU
+`Nucleation.execute()` call, each box carries the rounding error for each
+gas species into the next substep. Rates read the stored concentration.
+If it rounded up, admission uses the next lower float64 value as the
+available inventory. A new call starts from the stored gas alone, so a
+transfer below half a spacing can still leave that concentration unchanged.
+
 For resolved particles, the CPU multiplies admitted event density by the
 current volume. `maximum_slot_weight` limits the count per new slot. If a box
 needs more slots than it has free, the source selects resampling when enabled

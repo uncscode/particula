@@ -29,13 +29,11 @@ from particula.dynamics.nucleation.nucleation_strategies import (
     KineticNucleationStrategy,
 )
 from particula.dynamics.nucleation.particle_source import (
-    ParticleSourceCommitConfig as _ParticleSourceCommitConfig,
-)
-from particula.dynamics.nucleation.particle_source import (
     PotentialEventData as _PotentialEventData,
 )
 from particula.dynamics.nucleation.particle_source import (
     _SourceCommitControls,
+    _SubstepCommitConfig,
 )
 from particula.dynamics.nucleation.particle_source import (
     commit_particle_source as _commit_particle_source,
@@ -399,6 +397,7 @@ class Nucleation(_NativeBatchRunnable):
     _strategy_attribute = None
     _namespace = "nucleation"
     _maximum_sub_steps = _MAX_NUCLEATION_SUB_STEPS
+    _gas_roundoff: NDArray[np.float64] | None = None
 
     def __init__(
         self,
@@ -438,6 +437,9 @@ class Nucleation(_NativeBatchRunnable):
     ):
         """Advance gas-backed birth on resolved or statistical particles.
 
+        Resolved substeps carry gas rounding errors within this call.
+        Each new call starts from the supplied gas concentrations.
+
         Args:
             aerosol: Native particle, gas and environment state.
             time_step: Full interval in seconds.
@@ -462,9 +464,24 @@ class Nucleation(_NativeBatchRunnable):
             return execute_statistical_nucleation(
                 self, aerosol, time_step, sub_steps, context, time
             )
-        return super().execute(
+        runner = self
+        if (
+            isinstance(sub_steps, Integral)
+            and 1 < sub_steps <= self._maximum_sub_steps
+            and isinstance(aerosol, Aerosol)
+        ):
+            runner = copy(self)
+            runner._gas_roundoff = np.zeros_like(aerosol.gas.concentration)
+        return super(Nucleation, runner).execute(
             aerosol, time_step, sub_steps, context=context, time=time
         )
+
+    def _box_worker(self, box, boxes, transaction):
+        """Reuse only this box's rounding errors across detached substeps."""
+        worker = super()._box_worker(box, boxes, transaction)
+        if self._gas_roundoff is not None:
+            worker._gas_roundoff = self._gas_roundoff[box : box + 1]
+        return worker
 
     def rate(self, aerosol):
         """Return potential formation rate per box (particles m⁻³ s⁻¹).
@@ -568,12 +585,13 @@ class Nucleation(_NativeBatchRunnable):
         self._state(aerosol)
         if duration == 0:
             return aerosol
-        config = _ParticleSourceCommitConfig(
+        config = _SubstepCommitConfig(
             **{
                 field.name: getattr(self.commit_config, field.name)
                 for field in fields(self.commit_config)
             },
             species_map=self.source_config.species_map,
+            gas_roundoff=self._gas_roundoff,
         )
         for _ in range(sub_steps):
             particles, gas, environment = self._state(aerosol)
@@ -588,7 +606,7 @@ class Nucleation(_NativeBatchRunnable):
                     ActivationNucleationStrategy | KineticNucleationStrategy,
                     self.source_config.strategy,
                 ).injection_composition,
-                gas,
+                config.available_gas(gas),
             )
             if np.all(diagnostics.gas_admitted_event_count == 0):
                 break
