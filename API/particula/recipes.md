@@ -450,7 +450,7 @@ Validate a simulation and its single named input offline.
 - `ValueError` — For invalid JSON, unsupported settings or invalid state.
 - `OSError` — If the input file cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L262-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L269-L290)
 
 ## particula.recipes.run_analysis
 
@@ -512,7 +512,7 @@ Execute a fixed-step native CPU simulation and reopen its analysis.
 or a populated water bin depleted before the final substep.
 - `OSError` — If an input or output file cannot be accessed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L286-L364)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L293-L371)
 
 ## particula.recipes.save_aerosol
 
