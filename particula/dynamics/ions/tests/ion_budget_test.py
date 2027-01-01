@@ -303,7 +303,10 @@ def test_race_restarts_after_recombination(monkeypatch):
     Selection draw 0.4 exceeds the birth share 1/3. With negatives
     exhausted only production remains, so t2 = t1 + ln(2) s for draw
     1/2. A control draw of 0.25 selects production instead. Bracket
-    to a nanosecond, far above binary64 roundoff.
+    to a nanosecond, far above binary64 roundoff. Continue distinct
+    per-box streams. A rejected wait consumes only the time draw.
+    Particula contributors (2026), NumPy ticket convention.
+    https://github.com/uncscode/particula/blob/dd716886a5af29c05295dcf64c7d8ea5759506f2/particula/dynamics/ions/statistical.py#L330-L372
     """
     first = np.log(4.0) / 3
     second = first + np.log(2.0)
@@ -316,12 +319,14 @@ def test_race_restarts_after_recombination(monkeypatch):
     ):
         stage = _stage(empty=True)
         stage.pools[:] = [[2, 1, 4], [0, 0, 0]]
-        stage.counters[:] = 0
+        stage.counters[:] = [7, 19]
 
         def ticket(key, counter, other=stage.keys[1], draw=selection):
             if key == other:
+                assert counter == 19
                 return 1 - 2.0**-10  # ln(1024)/4 s exceeds both events.
-            return (0.75, draw, 0.5, 0.8, 0.5)[counter]
+            assert 7 <= counter < 12
+            return (0.75, draw, 0.5, 0.8, 0.5)[counter - 7]
 
         monkeypatch.setattr(statistical, "get_statistical_ticket", ticket)
         statistical._advance_numpy(
@@ -329,7 +334,7 @@ def test_race_restarts_after_recombination(monkeypatch):
         )
         assert_array_equal(stage.ledger[:, :2], [ledger, [0, 0]])
         assert_array_equal(stage.pools, [pools, [0, 0, 0]])
-        assert_array_equal(stage.counters, [draws, 1])
+        assert_array_equal(stage.counters, [7 + draws, 20])
 
 
 def test_air_limits_in_every_parcel():
@@ -360,10 +365,14 @@ def test_neutral_exports_are_local_and_include_prior_products(monkeypatch):
     1 s (ln(2)/2.5 and ln(2)/0.75 s). Each pair consumes one of each
     sign. Export initial plus newly formed neutrals only after positive
     time, retaining all products when cleanup is off. Counts are dyadic.
+    Each accepted pair uses two draws, then no hazards remain.
+    https://github.com/uncscode/particula/blob/dd716886a5af29c05295dcf64c7d8ea5759506f2/particula/dynamics/ions/statistical.py#L528-L550
     """
     monkeypatch.setattr(statistical, "get_statistical_ticket", lambda *_: 0.5)
     for duration, cleanup in ((0, True), (1, False), (1, True)):
         state, ions = _parcels(empty=True)
+        for box, start in zip(state.particles.boxes, (5, 13), strict=True):
+            box.rng[1] = start
         result = statistical.advance_statistical_ions(
             state,
             ions,
@@ -371,6 +380,10 @@ def test_neutral_exports_are_local_and_include_prior_products(monkeypatch):
             recombination=2e-12,
             cleanup=cleanup,
             max_events=1,
+        )
+        assert_array_equal(
+            [box.rng[1] for box in state.particles.boxes],
+            [5 + 2 * duration, 13 + 2 * duration],
         )
         reacted = duration * np.array([0.125, 0.375])
         products = np.array([4, 7]) + reacted
