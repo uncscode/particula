@@ -380,7 +380,7 @@
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Accumulate ordinary flight durations and subtract endpoint-limited instants for tracked motion."},
         "_flight_batch": {"status": "reviewed", "reason": "Select the next batch by absolute arrival time."},
-        "_finite_flight_times": {"status": "reviewed", "reason": "Check original flight times in the upper float64 exponent range."},
+        "_finite_flight_times": {"status": "reviewed", "reason": "Check original flights at either sign of the largest float64 exponent."},
         "_ordinary_batch": {"status": "reviewed", "reason": "Group ordinary hits after excluding unrepresentable arrivals."},
         "np.finfo": {"status": "reviewed", "reason": "Identify the largest float64 exponent range."},
         "_merge_arrivals": {"status": "reviewed", "reason": "Reconcile scheduled sliding and device outer face arrivals."},
@@ -467,7 +467,8 @@
         "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
         "_check_event_time": {"status": "reviewed", "reason": "Validate each crossing before reserving a slot or publishing its batch."},
         "_face_rule": {"status": "reviewed", "reason": "Delegate to _face_rule under the enclosing branch decision."},
-        "np.finfo": {"status": "reviewed", "reason": "Route upper-range hits at their actual point of impact."},
+        "abs": {"status": "reviewed", "reason": "Check both signs of the clock at the largest float64 exponent."},
+        "np.finfo": {"status": "reviewed", "reason": "Route hits near either clock limit at their actual point of impact."},
         "_impact_position": {"status": "reviewed", "reason": "Resolve the point used by face rules and the event record."},
         "_record_impact": {"status": "reviewed", "reason": "Update the tracked contact of each accepted flight."},
         "_relative_velocity": {"status": "reviewed", "reason": "Delegate to _relative_velocity under the enclosing branch decision."},
