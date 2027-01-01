@@ -309,7 +309,9 @@ flank is valid. In that case `prepare()` raises `ValueError` before
 upload. Fewer `statistical_flank_intervals` can help if the coarser
 resolution is suitable for your calculation.
 
-The two endpoint counts of each flank must also have a finite sum.
+Each flank and each subgroup must also have a finite total count.
+Flanks with the same exchange origin belong to one subgroup even
+when different growth histories give them different masses.
 Exchange checks these limits after combining matching flanks. New
 point products and survivors must meet the same limits. Losses split
 the rounded surviving flank total between its endpoints. At the
@@ -327,7 +329,7 @@ float64 step below `2 * m` and the shares are equal, both round to
 A violation during a step faults the cycle at synchronization,
 including when `checkpoint()` synchronizes the device. Resume from
 an earlier valid checkpoint. Restart also rejects saved subnormal
-endpoint counts and overflowing flank totals.
+endpoint counts and overflowing flank or subgroup totals.
 
 When small and large populations share a row, `snapshot()` limits
 the row weight so that dividing by it keeps every positive endpoint

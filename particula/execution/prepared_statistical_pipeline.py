@@ -291,7 +291,7 @@ def _validate_labels(particles, nodes, labels, slots, next_origin):
     for index, box in enumerate(particles.boxes):
         counts = nodes.population[index].reshape(-1, 2)
         occupied = counts > 0
-        _validate_endpoint_counts(counts, occupied)
+        _validate_endpoint_counts(counts, occupied, labels[index, :, 4])
         live = occupied.any(1)
         charge = nodes.charge[index].reshape(-1, 2)
         if (
