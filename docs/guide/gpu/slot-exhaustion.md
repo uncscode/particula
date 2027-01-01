@@ -191,10 +191,15 @@ a dominant donor. A large mass in another survivor can hide local error
 in the box total.
 
 Individual products and the stored mean still round to binary64. Near
-the largest finite inventory, rounding the mean upward can make its
-product with the count overflow. In that case the planner uses the
-next lower representable mean. A nonfinite inventory still fails
-planning before commit.
+the largest finite inventory, rounding can overflow either a survivor's
+weighted mass or the sum across survivors. For that species the planner
+first lowers the largest proposed mean by one binary64 step. If needed,
+it tries up to three more steps on survivors carrying at least half the
+largest finite box mass divided by the number of survivors. It checks
+the total after each step. These adjustments precede the size and
+diversity checks. A nonfinite source or a proposal that still overflows
+fails before commit. Applying a detached CPU plan checks both totals
+again without adjusting the plan.
 
 Opposite charges or tracer values can cancel the leading terms of a
 weighted sum. Resampling multiplies each signed overlap correction by

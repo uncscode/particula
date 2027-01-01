@@ -836,6 +836,37 @@ def _resampling_count(counts: NDArray[np.float64]) -> np.float64:
         raise ValueError("resampling count total must be finite") from error
 
 
+def _fit_survivor_mass_range(
+    means: NDArray[np.float64], count: np.float64
+) -> None:
+    """Round staged means downward only if their species ledger overflows."""
+    # At least one target must carry half the average at the binary64
+    # ceiling. Skip the extra reductions for ordinary masses.
+    threshold = (np.finfo(float).max / 2) / len(means)
+    maximum = float(np.max(means))
+    if not isfinite(maximum):
+        raise ValueError("resampling mass must be finite")
+    if maximum * float(count) < threshold:
+        return
+    for column in means.T:
+        # Try the largest contributor first. If its product barely moves,
+        # share the correction across substantial contributors. Limit the
+        # change to four spacings, then let the normal ledger decide.
+        for attempt in range(4):
+            # Only the trial reduction may overflow. The source and final
+            # ledgers below independently reject nonfinite totals.
+            with np.errstate(over="ignore"):
+                total = np.sum(column * count)
+            if np.isfinite(total):
+                break
+            if attempt == 0:
+                largest = np.argmax(column)
+                column[largest] = nextafter(column[largest], 0.0)
+            else:
+                mask = column >= threshold / count
+                column[mask] = np.nextafter(column[mask], 0.0)
+
+
 def _validate_remap_diagnostics(
     source: _CachedBoxState,
     replacement_masses: NDArray[np.float64],
@@ -845,11 +876,20 @@ def _validate_remap_diagnostics(
 ) -> None:
     """Check exact inventories and bounded scalar resampling diagnostics."""
     source_number = _resampling_count(source.concentrations)
-    source_mass = _weighted_species_mass(source.concentrations, source.masses)
     number = _resampling_count(replacement_concentrations)
-    mass = _weighted_species_mass(
-        replacement_concentrations, replacement_masses
-    )
+    try:
+        with np.errstate(over="raise"):
+            source_mass = _weighted_species_mass(
+                source.concentrations, source.masses
+            )
+            mass = _weighted_species_mass(
+                replacement_concentrations, replacement_masses
+            )
+    except FloatingPointError as error:
+        raise ValueError("resampling mass must be finite") from error
+    # allclose accepts matching infinities, including in a detached plan.
+    if not (np.isfinite(source_mass).all() and np.isfinite(mass).all()):
+        raise ValueError("resampling mass must be finite")
     if not (
         np.allclose(number, source_number, rtol=1e-12, atol=1e-30)
         and np.allclose(mass, source_mass, rtol=1e-12, atol=1e-30)
@@ -1018,17 +1058,7 @@ def _build_box_remap(  # noqa: C901
         retained_count, equal_concentration, dtype=np.float64
     )
     replacement_masses /= equal_concentration
-    # At the top of binary64, rounding a finite inventory / count upward
-    # can overflow when the ledger multiplies back. Only the largest mean
-    # can cross that boundary because every survivor has the same count.
-    if equal_concentration > 1.0:
-        largest = float(np.max(replacement_masses))
-        if isfinite(largest) and not isfinite(
-            largest * float(equal_concentration)
-        ):
-            replacement_masses[replacement_masses == largest] = nextafter(
-                largest, 0.0
-            )
+    _fit_survivor_mass_range(replacement_masses, equal_concentration)
     # Subnormal count rounding can exhaust donors early. Even with donors,
     # all count-mass products can underflow inside the absolute tolerance.
     material_volume = np.sum(
