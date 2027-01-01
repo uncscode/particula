@@ -659,6 +659,97 @@ def test_narrow_tangent_release(dtype, east, north, coefficient):
                 schedule(1)
 
 
+def test_narrow_retry_retains_excess_below_float64_resolution():
+    """Drag times east² equals the threshold². North² gives 1 kg/s."""
+
+    class SmallWind(SpatialFlow):
+        def sample(self, xyz, time, *, device="cpu"):
+            row = np.array(
+                [2.0**-70, 2.0**-100, 0, 290, 1e5, 0.005],
+                dtype=np.float32 if time <= 1 else np.longdouble,
+            )
+            return np.tile(row, (len(xyz), 1))
+
+    flow = SmallWind()
+    dust = replace(CLASSES[0], threshold=2.0**-20, coefficient=2.0**60)
+
+    def schedule(times, capacity):
+        return SurfaceEmission(
+            GridReplay.record(GRID, flow, times, provenance="small"),
+            flow,
+            [BedPatch("bed", 0, 1.0, (4.0,))],
+            [dust],
+            LAYOUT.materials,
+            reference_height=1.0,
+            ejection_height=0.25,
+            drag_coefficient=2.0**100,
+            representation="resolved",
+            capacity=capacity,
+        )
+
+    times = [0.0, 1.0, np.longdouble(2)]
+    for policy in ("ignore", "raise"):
+        with np.errstate(under=policy):
+            np.testing.assert_array_equal(schedule(times[:2], 1).emitted, 1)
+            if np.finfo(np.longdouble).nmant >= 60:
+                surf = schedule(times, 2)
+                np.testing.assert_array_equal(surf.emitted, 1)
+                np.testing.assert_array_equal(
+                    surf.remaining[:, 0, 0], [4, 3, 2]
+                )
+                np.testing.assert_array_equal(surf.records[:, 0], [0, 1])
+                with pytest.raises(ValueError, match="capacity"):
+                    schedule(times, 1)
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+def test_float16_perpendicular_change_keeps_checkpoint_rounding(mode, tmp_path):
+    """The change is 3 * (1537, -1025) / 4096 before subtraction rounds."""
+
+    class TurningWind(SpatialFlow):
+        def sample(self, xyz, time, *, device="cpu"):
+            u, v = (1025, 1537) if time == 0 else (5636, -1538)
+            row = np.array(
+                [u / 4096, v / 4096, 0, 290, 5e4, 0.005], dtype=np.float16
+            )
+            return np.tile(row, (len(xyz), 1))
+
+    flow = TurningWind()
+    forcing = GridReplay.record(GRID, flow, [0.0, 1.0, 2.0], provenance="turn")
+    dust = replace(CLASSES[0], threshold=0.5, coefficient=1 / 16)
+
+    def fresh():
+        surf = SurfaceEmission(
+            forcing,
+            flow,
+            [BedPatch("bed", 0, 1.0, (4.0,))],
+            [dust],
+            LAYOUT.materials,
+            reference_height=1.0,
+            ejection_height=0.25,
+            drag_coefficient=4.0,
+            representation=mode,
+        )
+        # Preserve the legacy float16 release history bound to checkpoints.
+        np.testing.assert_array_equal(
+            surf.emitted[:, 0, 0], [0.751953125, 1.97265625]
+        )
+        return GridRun(
+            forcing, LAYOUT, np.zeros((1, LAYOUT.width)), surface=surf
+        )
+
+    run = fresh()
+    run.advance()
+    path = tmp_path / "turn.npz"
+    run.checkpoint(path)
+    clone = fresh()
+    clone.restore(path)
+    run.advance()
+    clone.advance()
+    for key, value in run.snapshot().items():
+        np.testing.assert_array_equal(value, clone.snapshot()[key])
+
+
 def test_reused_wind_buffer_does_not_overwrite_a_completed_frame():
     """A provider can reuse one array across all calls, including a new start."""
 

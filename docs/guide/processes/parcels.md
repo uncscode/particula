@@ -1085,8 +1085,18 @@ earlier bed withdrawals unchanged.
 The `friction_velocity` diagnostic shows the ending frame's sample at a
 shared time. Each positive release per interval, patch and class needs
 one resolved slot, even if only a trace of dust remains.
-If a corrected schedule or a wide wind diagnostic no longer matches a checkpoint,
-rebuild the source and rerun from the original forcing.
+
+If a custom wind provider returns float16 or float32 samples, the
+memoryless flux calculation can lose range while computing shear.
+It retries affected intervals in float64 and checks threshold contact
+using the original binary inputs if the retry lands on the threshold.
+Small drag coefficients and gradual changes in float16 winds can trigger
+this often. The rounding can depend on wind direction and can change
+the release history even when the total mass changes very little.
+
+When replaying older runs, rebuild the source from the original forcing
+and check the required slot count. If the release history or wind
+diagnostic no longer matches the checkpoint, rerun from the beginning.
 
 When hopping sand drives [dust emission](../../theory/dynamics/surface-emission.md#theory-dust-from-sand),
 set `BedPatch.start_threshold` to the sand's starting friction velocity

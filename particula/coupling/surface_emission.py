@@ -150,6 +150,16 @@ def _excess_integral(u0, u1, threshold, cd):
         except FloatingPointError:
             # Retry from the original components, including normalization.
             u0, u1 = u0.astype(np.float64), u1.astype(np.float64)
+            # Even float64 can lose the smaller squared component at
+            # contact. Equal start and stop thresholds give the same
+            # memoryless law with exact binary contact decisions.
+            if cd * (u0 @ u0) == threshold**2 or cd * (u1 @ u1) == threshold**2:
+                left = tuple(map(_binary_fraction, u0))
+                right = tuple(map(_binary_fraction, u1))
+                level = Fraction(float(threshold)) ** 2
+                drag = Fraction(float(cd))
+                moving = drag * sum(v * v for v in left) > level
+                return _motion_step(left, right, level, level, drag, moving)[0]
     return (
         _integrate_shear(_shear_quadratic(u0, u1, threshold, cd)) / threshold**2
     )
@@ -169,7 +179,7 @@ def _shear_quadratic(u0, u1, threshold, cd, *, tiny=None):
             abs(ud) < tiny
             and dd
             and uu
-            and u0.astype(np.float64) @ d.astype(np.float64) != 0
+            and u0.astype(np.float64) @ (u1.astype(np.float64) - u0) != 0
         )
     ):
         raise FloatingPointError("wind dot product outside normal range")
@@ -354,6 +364,13 @@ class SurfaceEmission:
     starting at a different precision samples its own wind there. If the
     squared speed overflows or underflows in float16 or float32, the
     diagnostic uses float64 for that patch.
+
+    For custom float16 or float32 winds, the memoryless flux calculation
+    retries in float64 when a shear factor or intermediate loses range.
+    If a retry places an endpoint at threshold, it checks contact using
+    the original binary values. Small drag coefficients and changing
+    float16 winds can trigger frequent retries. Changed releases can
+    require more resolved slots and invalidate older checkpoints.
 
     Construct the schedule inside `citations.collect()` to record the
     emission law, even for a gust that releases zero mass. A later grid
