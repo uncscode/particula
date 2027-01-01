@@ -655,6 +655,34 @@ def test_shared_row_water_just_above_rounding_midpoint():
 
 
 @loss_backends
+@pytest.mark.parametrize("shift,trace", [(51, 2e-16), (20, 4e-7)])
+def test_shared_row_water_refit_preserves_diameter(shift, trace, backend, mode):
+    """The unit weight recovers water but loses dry diameter precision."""
+    unit = np.finfo(float).smallest_subnormal
+    survivors = np.array(
+        [[0.0, np.ldexp(np.nextafter(0.5, 1.0), -shift)], [0.0, trace]]
+    )
+    masses = np.zeros((2, 2, 2))
+    masses[:, 1, 0] = [1e-12, 3e-230]
+    masses[0, 1, 1] = np.ldexp(unit, shift)
+    aerosol = _shared_flanks(2 * survivors, masses, 2.0**-55)
+    process = Dilution(DilutionStrategy(np.log(2)), algorithm_mode=mode)
+    aerosol, sink = _run_loss_step(aerosol, process, backend)
+    box = aerosol.particles.boxes[0]
+    np.testing.assert_array_equal(
+        box.packet["node_count"] * box.weight[0], survivors
+    )
+    assert aerosol.particles.water_mass_inventory[0] == unit
+    assert sink["water_mass"][0] == unit
+    np.testing.assert_allclose(
+        box.packet["target"],
+        np.cbrt(6 * masses[:, 1, 0] / (np.pi * 1500.0)),
+        rtol=1e-14,
+        atol=0,
+    )
+
+
+@loss_backends
 def test_shared_row_diameter_with_just_over_half_unit_of_water(backend, mode):
     """Keep the trace diameter and four water contributions just above half."""
     unit = np.nextafter(0.0, 1.0)
@@ -877,12 +905,13 @@ def test_shared_row_mixed_diameter_moments(depth, backend, mode):
     _assert_budget(before, _inventories(aerosol), sink)
 
 
-def test_shared_row_overflow_rejects_physical_inventory():
+@pytest.mark.parametrize("water", [0.0, np.finfo(float).smallest_subnormal])
+def test_shared_row_overflow_rejects_physical_inventory(water):
     """A finite stored mass can still overflow in physical kilograms."""
     masses = np.zeros((2, 2, 2))
     # Keep the removed mass finite to isolate the survivor conversion.
     masses[:, 1, 0] = [1e109, 1e-12]
-    masses[1, 1, 1] = np.nextafter(0.0, 1.0)
+    masses[1, 1, 1] = water
     counts = np.array([[0.0, 2e200], [0.0, 1.0]])
     aerosol = _shared_flanks(counts, masses, 2.0**665)
     boxes = aerosol.particles.boxes

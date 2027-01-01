@@ -228,6 +228,7 @@
         "np.bincount": {"status": "reviewed", "reason": "Identify dry groups with surviving flanks."},
         "np.finfo": {"status": "reviewed", "reason": "Bound the normal float64 weight range."},
         "np.frexp": {"status": "reviewed", "reason": "Extract binary exponents without overflowing count ratios."},
+        "np.ldexp": {"status": "reviewed", "reason": "Return an exact binary weight after checking both material and diameter resolution."},
         "np.searchsorted": {"status": "reviewed", "reason": "Remap surviving groups to row-local indices."},
         "np.zeros_like": {"status": "reviewed", "reason": "Associate each local group with the same row."},
         "physical[physical > 0].min": {"status": "reviewed", "reason": "Find the limiting occupied endpoint."}
@@ -300,7 +301,7 @@
         "np.bincount": {"status": "reviewed", "reason": "Sum stored dry mass by subgroup before checking the diameter moment."},
         "np.errstate": {"status": "reviewed", "reason": "Inspect candidate moment overflow and trace underflow before accepting a scale."},
         "np.flatnonzero": {"status": "reviewed", "reason": "Select the affected entries for local reconstruction."},
-        "np.isfinite": {"status": "reviewed", "reason": "Detect nonfinite diameter moments."},
+        "np.isfinite": {"status": "reviewed", "reason": "Detect nonfinite moments and row inventories after conversion to physical kilograms."},
         "np.minimum": {"status": "reviewed", "reason": "Bound possible physical and stored trace products."},
         "products[:, :, :-1].sum": {"status": "reviewed", "reason": "Sum the endpoint dry products on each flank."}
       }
