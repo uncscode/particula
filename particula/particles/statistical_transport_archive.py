@@ -9,6 +9,7 @@ from particula.particles.statistical_archive import (
     _unpack_statistical_state,
     _write_statistical_archive,
 )
+from particula.particles.statistical_exchange import _next_exchange_origin
 from particula.particles.statistical_particle_data import (
     StatisticalParticleData,
 )
@@ -19,6 +20,9 @@ from particula.particles.statistical_transport import (
 
 def save_statistical_transport(path, transport):
     """Save fitted source calibrations and the current direct transport state.
+
+    Pairs from one network use version 2 so a reader cannot silently
+    discard shared origins. Independent sources retain version 1.
 
     Args:
         path: Destination NPZ checkpoint.
@@ -47,16 +51,18 @@ def save_statistical_transport(path, transport):
         mapped=np.array(transport._mapped),
         relabeled=np.array(transport._relabeled),
     )
-    _write_statistical_archive(
-        path,
-        dict(
-            version=1,
-            sources=headers,
-            diameter_ratio=transport._ratio,
-            subgroups_per_row=transport._limit,
-        ),
-        arrays,
+    header = dict(
+        version=1,
+        sources=headers,
+        diameter_ratio=transport._ratio,
+        subgroups_per_row=transport._limit,
     )
+    if transport._shared_origin_start is not None:
+        # Older readers must not silently resume a shared pair as unrelated.
+        header.update(
+            version=2, shared_origin_start=transport._shared_origin_start
+        )
+    _write_statistical_archive(path, header, arrays)
 
 
 def load_statistical_transport(path):
@@ -75,7 +81,8 @@ def load_statistical_transport(path):
     """
     with np.load(path, allow_pickle=False) as archive:
         header = json.loads(archive["header"].item())
-        if header.get("version") != 1 or len(header["sources"]) not in (1, 2):
+        version = header.get("version")
+        if version not in (1, 2) or len(header["sources"]) not in (1, 2):
             raise ValueError("invalid transport checkpoint schema")
         sources = []
         for index, source_header in enumerate(header["sources"]):
@@ -91,6 +98,8 @@ def load_statistical_transport(path):
             diameter_ratio=header["diameter_ratio"],
             subgroups_per_row=header["subgroups_per_row"],
         )
+        if version == 2:
+            _restore_shared_origins(transport, header["shared_origin_start"])
         relabeled = archive["relabeled"]
         weights, starts, applied, mapped = (
             archive[key] for key in ("weights", "starts", "applied", "mapped")
@@ -137,6 +146,22 @@ def load_statistical_transport(path):
     transport._relabeled = relabeled.tolist()
     _validate_restored_rows(transport)
     return transport
+
+
+def _restore_shared_origins(transport, start):
+    """Restore the ID space shared by two selected boxes of one network.
+
+    Version one stored only separate source boxes. Equal local IDs alone
+    cannot establish that those sources shared a population.
+    """
+    minimum = _next_exchange_origin(box.packet for box in transport._sources)
+    if (
+        type(start) is not int
+        or len(set(transport._box_ids)) != 2
+        or not minimum <= start <= 2**63
+    ):
+        raise ValueError("invalid shared transport origins")
+    transport._shared_origin_start = start
 
 
 def _validate_restored_rows(transport):

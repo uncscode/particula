@@ -14,6 +14,7 @@ from particula.particles._statistical.transport_layout import (
     _get_rows,
     _move_boundary,
 )
+from particula.particles.statistical_exchange import _next_exchange_origin
 from particula.particles.statistical_particle_data import (
     StatisticalParticleData,
 )
@@ -208,6 +209,30 @@ def _inspect_source_subgroups(sources):
     return max_source_subgroups, mixed_charge_rows
 
 
+def _reunite_origins(row, charge, origins, edge_group, role):
+    """Keep all flanks of a finite parent in one detached subgroup.
+
+    Transport sorts and weights source fragments separately. In a mapped
+    receiver they can occupy different rows, but native coagulation applies
+    its finite-member correction once per subgroup. Keep first-encounter
+    order and compact only rows emptied by reunion.
+    """
+    _, first, inverse = np.unique(
+        origins, return_index=True, return_inverse=True
+    )
+    if len(first) == len(origins):
+        return row, charge, origins, edge_group, role
+    if not np.array_equal(charge, charge[first][inverse]):
+        raise ValueError(
+            "inconsistent charges for a statistical exchange subgroup"
+        )
+    order = np.argsort(first)
+    keep = first[order]
+    live, row = np.unique(row[keep], return_inverse=True)
+    group = np.argsort(order)[inverse[edge_group]]
+    return row, charge[keep], origins[keep], group, role[live]
+
+
 class StatisticalParticleTransport:
     """Direct CPU transport over one or two owned statistical populations.
 
@@ -228,7 +253,11 @@ class StatisticalParticleTransport:
         diameter_ratio=1.10,
         subgroups_per_row=None,
     ):
-        """Start a transport session from one or two independent CPU fits.
+        """Start transport from one or two boxes of fitted CPU particles.
+
+        Pass the same population twice with distinct box indices to retain
+        shared finite-population origins. Separate populations have independent
+        origins even when their local identifiers coincide.
 
         Args:
             first: Native statistical population supplying parcel zero.
@@ -322,6 +351,13 @@ class StatisticalParticleTransport:
         session._box_ids = tuple(
             population.box_ids[index]
             for population, index in zip(populations, boxes, strict=True)
+        )
+        # Only boxes selected from one population share an ID space.
+        # Reserve IDs in unselected boxes too, in case they rejoin later.
+        session._shared_origin_start = (
+            _next_exchange_origin(box.packet for box in first.boxes)
+            if first is second
+            else None
         )
         session._initialize_catalog()
         session._applied = np.array(
@@ -520,6 +556,29 @@ class StatisticalParticleTransport:
             )
         ]
 
+    def _get_transport_origins(self):
+        """Return finite-parent IDs in concatenated source subgroup order."""
+        if len(self._sources) == 1:
+            return self._sources[0].packet.get("exchange_origin")
+        start = self._shared_origin_start or 0
+        origins = [None, None]
+        for index in sorted(range(2), key=self._box_ids.__getitem__):
+            packet = self._sources[index].packet
+            if (
+                self._shared_origin_start is not None
+                and "exchange_origin" in packet
+            ):
+                origins[index] = packet["exchange_origin"]
+            else:
+                end = start + len(packet["row"])
+                if end > start and end > np.iinfo(np.int64).max:
+                    raise OverflowError(
+                        "statistical exchange subgroup IDs exhausted"
+                    )
+                origins[index] = np.arange(start, end, dtype=np.int64)
+                start = end
+        return np.concatenate(origins)
+
     def to_statistical_particles(self, parcel):
         """Detach one live parcel for native condensation and future transport.
 
@@ -528,8 +587,9 @@ class StatisticalParticleTransport:
 
         Returns:
             Independently owned single-box StatisticalParticleData with the
-            live rows, multiplicities and current allocation. Each subgroup
-            retains its distinct fitted chemistry ranks. Material columns
+            physical multiplicities and current allocation. Fragments of
+            one parent share a subgroup in its first live row, retaining
+            their separate flanks. Empty rows are omitted. Material columns
             use the common stable registry order.
         """
         from particula.particles._statistical.condensation_shape import (
@@ -575,12 +635,22 @@ class StatisticalParticleTransport:
             )
             draws.append(packet["draws"][keep])
             resolutions.append(packet["resolution"][keep])
+        edge_group = np.concatenate(groups)
+        charge = self._charge[member]
+        role = self.get_row_inventories(parcel)["role"]
+        origins = self._get_transport_origins()
+        if origins is not None:
+            origins = origins[self._order[member]]
+        if self._shared_origin_start is not None and self._mapped[parcel]:
+            row, charge, origins, edge_group, role = _reunite_origins(
+                row, charge, origins, edge_group, role
+            )
         packet = _get_shape_packet(
             registry,
             density,
             row,
-            self._charge[member].copy(),
-            np.concatenate(groups),
+            charge,
+            edge_group,
             np.concatenate(masses),
             np.concatenate(counts),
             # Even an empty uint64 selection promotes signed draws to float.
@@ -589,9 +659,10 @@ class StatisticalParticleTransport:
             else _pack_draw_budgets([int(n) for part in draws for n in part]),
             resolution=np.concatenate(resolutions),
             controller=True,
+            exchange_origin=origins,
         )
         box = StatisticalParticleBox.from_packet(packet)
-        box.role = self.get_row_inventories(parcel)["role"]
+        box.role = role
         source_box = self._sources[parcel]
         if not self._relabeled[parcel] and len(member):
             offset = sum(
