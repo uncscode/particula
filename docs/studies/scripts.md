@@ -115,6 +115,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Fit a growth trajectory from light alone](validation/condensation/optical-trajectory/infer_optical_trajectory.py)
 - [Five direct CUDA process boundaries](tutorials/working-with-gpu/direct-kernels/gpu_complete_process_sequence.py)
 - [Fluid and particle properties in the DNS comparison](validation/cloud-droplet-collisions/dns-fluid-and-particle-properties-comparison.py)
+- [Follow 20 ppb of NO₂ through a synthetic mountain day](examples/custom-processes/no2_day.py)
 - [Follow a source marker through collisions and removal](examples/custom-processes/particle_tracers.py)
 - [Follow bipolar coagulation through a CUDA restart](validation/coagulation/dispersion/gpu_van_der_waals.py)
 - [Follow collisions through individual particles](tutorials/coagulation-populations/coagulation_3_particle_resolved_pattern.py)

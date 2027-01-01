@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 72.11445509712212,
+  "package_source_sha256": "0b6ccee818d2e637d2683d66db3c2ce6762e009ff6cafd55127b7588d6947ac0",
+  "scientific_source_sha256": "c662b506cacd8d39e287de247795f1ac0a38f5f1f5cfa48d315f2199e012bce9",
+  "input_sha256": {},
+  "example": "no2-day",
+  "fingerprint": "bf0a925f806e05e24f0e1ca5d3d9fb740e28fce7d8f918339c859696d4e01beb",
+  "source": "docs/studies/examples/custom-processes/no2_day.py",
+  "revision": "e9c5f129e4aac3fef14e3bf9c8b563ca401837ee",
+  "package_dirty": false,
+  "executed_at": "2027-01-01T14:07:26.609740+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.6.0",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "image": "figure-6-1.png"
+      },
+      {
+        "image": "figure-6-2.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "f4330f23ec70e2e9c2cd3ddb058aeb1e4e2bcf8a7d24e5b61cb3ff64e72c78ea",
+    "data.json": "904434ec0782de21ae67da048eaec79992a1877172c655aa515aa5ce193618ac",
+    "executed_source.py": "ba3eb9b2eab4eecb65ce18fdc5194f0e31d7e15ce2c9911d5416004c14879867",
+    "figure-6-1.png": "a79b004a65795b02811aab2fc88a2ccbe08c77ff8c11fbe50c39cd0a05f469eb",
+    "figure-6-2.png": "d6b7c36787da1570d4811070438bf7c764171d507ff2828d1d5e799ecae5683a"
+  },
+  "simulation_fingerprint": "9cc0f5ad2c8171a657ef14dd9cee0f7a54cf1615d4893faa17b80861d2c0934c",
+  "render_versions": {
+    "particula": "0.6.0",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "render_device": "CPU",
+  "execution_input_sha256": {},
+  "rendered_at": "2027-01-01T14:07:46.955508+00:00",
+  "render_revision": "e9c5f129e4aac3fef14e3bf9c8b563ca401837ee",
+  "render_elapsed_seconds": 3.1168492909055203
+}

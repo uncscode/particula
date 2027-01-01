@@ -1451,6 +1451,22 @@
     ],
     "plot_inputs": []
   },
+  "no2-day": {
+    "title": "Follow 20 ppb of NO₂ through a synthetic mountain day",
+    "source": "docs/studies/examples/custom-processes/no2_day.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 480,
+    "inputs": [],
+    "invoke": "report = simulate()\nplot_results(report)\nplt.show()",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nplot_results(report)\nplt.show()",
+    "render_functions": [
+      "plot_results"
+    ],
+    "plot_inputs": [],
+    "full_canvas": true
+  },
   "native-gas-chemistry": {
     "title": "Track a gas reaction through a chamber pulse",
     "source": "docs/studies/examples/custom-processes/native_gas_chemistry.py",
