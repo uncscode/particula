@@ -209,8 +209,11 @@ Native CPU checks the mean with exact products. Warp makes one more pass
 over that survivor's donors, including signed overlap corrections. It
 scales the products by $2^{-64}$ and subtracts the scaled binary64
 overflow midpoint times the assigned count. Warp keeps each product and
-its signed rounding error in a sum of up to 64 nonoverlapping parts. The
-largest remaining part gives the sign even when larger terms cancel.
+its signed rounding error in a sum of up to 64 nonoverlapping parts.
+When fewer than two spaces remain, Warp combines fragments in place
+using [Shewchuk’s two-pass compression algorithm (section 6.3.7)](https://www.cs.cmu.edu/~quake-papers/delaunay-refinement.pdf).
+Both passes retain the signed rounding errors, so the sum stays unchanged.
+The largest remaining part gives the sign even when larger terms cancel.
 Any product bits lost to underflow count against the available margin.
 A tie, an excess or an unresolved comparison fails before commit.
 A finite quotient that passes this check keeps its value. For a spurious

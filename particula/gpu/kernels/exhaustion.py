@@ -49,6 +49,7 @@ except ImportError as exc:  # pragma: no cover - guarded by Warp tests
 
 from particula.execution.particle_field_kernels import (
     _FULL_PRODUCT,
+    _MAX_PARTIALS,
     _accumulate,
     _add_weighted,
     _fma,
@@ -600,6 +601,34 @@ def _scaled_mass_product(weight: wp.float64, mass: wp.float64):
 
 
 @wp.func
+def _compact_mass_parts(parts: _Partials, size: int):
+    """Pack the expansion in place without dropping any signed bits."""
+    # Nonoverlapping terms can still be fragments of the same significand.
+    # Fold from largest to smallest, carrying each residual down and
+    # storing the rounded high parts at the back of the same buffer.
+    start = size
+    carry = parts[size - 1]
+    for offset in range(1, size):
+        high, low = _sum_with_error(carry, parts[size - 1 - offset])
+        carry = high
+        if low != wp.float64(0.0):
+            start -= 1
+            parts[start] = high
+            carry = low
+    # Fold back up so the small parts fill gaps left by rounding above.
+    used = int(0)
+    for index in range(start, size):
+        carry, low = _sum_with_error(carry, parts[index])
+        if low != wp.float64(0.0):
+            parts[used] = low
+            used += 1
+    if carry != wp.float64(0.0):
+        parts[used] = carry
+        used += 1
+    return parts, used
+
+
+@wp.func
 def _last_mass_fits(
     masses: wp.array3d(dtype=wp.float64),
     concentration: wp.array2d(dtype=wp.float64),
@@ -640,12 +669,13 @@ def _last_mass_fits(
             product, error, lost = _scaled_mass_product(weight, mass)
             uncertainty += lost
             parts, size = _accumulate(parts, size, product)
+            if size >= 0 and error != wp.float64(0.0):
+                parts, size = _accumulate(parts, size, error)
             if size < 0:
                 return False
-            if error != wp.float64(0.0):
-                parts, size = _accumulate(parts, size, error)
-                if size < 0:
-                    return False
+            # Leave room for both parts of the next product.
+            if size >= _MAX_PARTIALS - 1:
+                parts, size = _compact_mass_parts(parts, size)
     parts, size = _accumulate(parts, size, uncertainty)
     # The largest partial determines the sign. Reject ties and exhaustion.
     if size <= 0:
