@@ -76,29 +76,33 @@ def test_repulsive_cutoff_is_local_to_each_fit():
     """Only radii strictly below a same-sign row minimum get bounds.
 
     Particula contributors (2026), S1/S2 convention and omission policy.
-    https://github.com/uncscode/particula/blob/dd716886a5af29c05295dcf64c7d8ea5759506f2/docs/guide/getting-started/recording-restart.md#L1028-L1046
+    https://github.com/uncscode/particula/blob/dd716886a5af29c05295dcf64c7d8ea5759506f2/docs/guide/getting-started/recording-restart.md#L1028-L1044
     Synthetic conductive spheres at 298.15 K and 101325 Pa. Compare the
     first valid radius (m) and its attractive counterpart directly with
     the bundled decimal polynomial in log10(m), returning m³/s. The fit
     provenance is unverified. Allow for fp64 log and exponent rounding
     near the steep endpoint, with no absolute floor on small rates.
+    A second omitted radius at 0.2 nm would overflow if extrapolated.
     """
     for sign, charge in ((-1, -100), (1, 73)):
         edge = float(_row(sign, charge)[-2])
         below = np.nextafter(edge, 0.0)
-        radii = [below, edge, below, 1e-5]
-        charges = [charge, charge, -charge, charge]
+        radii = [2e-10, below, edge, below, 1e-5]
+        charges = [charge, charge, charge, -charge, charge]
         expected = [
             _flux(sign, q, r)
-            for q, r in zip(charges[1:], radii[1:], strict=True)
+            for q, r in zip(charges[2:], radii[2:], strict=True)
         ]
         with pytest.raises(ValueError, match="omitted"):
             attachment._evaluate(radii, charges, sign, "reject")
         for policy, bound in (("lower", 0.0), ("upper", 1e-15)):
-            rates, omitted = attachment._evaluate(radii, charges, sign, policy)
-            assert_array_equal(omitted, [True, False, False, False])
-            assert rates[0] == bound
-            assert_allclose(rates[1:], expected, rtol=2e-12, atol=0)
+            with np.errstate(over="raise"):
+                rates, omitted = attachment._evaluate(
+                    radii, charges, sign, policy
+                )
+            assert_array_equal(omitted, [True, True, False, False, False])
+            assert_array_equal(rates[:2], [bound, bound])
+            assert_allclose(rates[2:], expected, rtol=2e-12, atol=0)
 
 
 def _parcels(*, empty=False):
@@ -243,14 +247,15 @@ def test_wet_attachment_competes_with_pair_processes():
             stage, box, 5e11, 2e-12, "reject", None
         )
         assert_allclose(rates[:4], row, rtol=2e-12, atol=0)
-        assert_array_equal(rates[4:], 0)
+        assert_array_equal(rates[4:], np.zeros(2 * (stage.count.shape[1] - 1)))
 
 
 def test_depletion_scales_with_transferred_count():
     """Distinguish roundoff from one more spacing of physical ions.
 
     Particula contributors (2026), depletion convention and count update.
-    https://github.com/uncscode/particula/blob/dd716886a5af29c05295dcf64c7d8ea5759506f2/particula/dynamics/ions/statistical.py#L29-L34
+    https://github.com/uncscode/particula/blob/dd716886a5af29c05295dcf64c7d8ea5759506f2/particula/dynamics/ions/statistical.py#L30-L33
+    https://github.com/uncscode/particula/blob/dd716886a5af29c05295dcf64c7d8ea5759506f2/particula/dynamics/ions/statistical.py#L247-L259
     For a synthetic power-of-two debit the allowance is exactly eight
     spacings above that debit. Nine survive, even at fractional scale.
     A credit has no depletion allowance.
@@ -274,6 +279,8 @@ def test_fractional_daughters_keep_full_monomers():
     in the other box. Each daughter inherits core and water and gains
     one elementary charge of the selected sign and one monomer in kg.
     Counts are dyadic. Inherited masses are copied without arithmetic.
+    Even when the parent slot is reused, the new charge and material
+    must replace the original cohort on restoration.
     """
     stage = _stage()
     # Previously attached ions must survive the new attachment.
@@ -292,6 +299,19 @@ def test_fractional_daughters_keep_full_monomers():
     daughter[0, 0] += 90 * atomic_mass
     daughter[1, 2] += 150 * atomic_mass
     assert_array_equal(stage.mass[:, 1], daughter)
+    assert_array_equal(stage.origin[:, :2], [[0, -1], [0, -1]])
+
+    # Now the positive pool can charge the entire remaining parent.
+    statistical._apply_event(stage, 0, 2, (2, 0))
+    assert stage.origin[0, 0] == -1
+    assert stage.count[0, 0] == 0.375
+    assert stage.charge[0, 0] == 3
+    replaced = parent[0].copy()
+    replaced[2] = 150 * atomic_mass
+    assert_array_equal(stage.mass[0, 0], replaced)
+    assert_array_equal(stage.mass[0, 1], daughter[0])
+    assert_array_equal(stage.pools[0], [2.125, 0, 4])
+    assert_array_equal(stage.ledger[0], [0, 0, 0.375, 0.125])
 
 
 def test_race_restarts_after_recombination(monkeypatch):
