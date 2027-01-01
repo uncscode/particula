@@ -102,9 +102,10 @@ def test_validated_interval_rejects_nonreciprocal_turbulent_exchange():
 def test_prepare_inlet_preserves_cell_specific_mixing_ratios():
     """An inlet can prescribe distinct kg of tracer per kg of dry air by cell."""
     ratios = np.array([[[2, 5]], [[7, 11]]]) * 1e-6
-    measure, table = GridRun._prepare_inlet(None, ratios, GASES, 2)
+    measure, table, legacy = GridRun._prepare_inlet(None, ratios, GASES, 2)
 
     assert measure == "mass"
+    assert legacy
     np.testing.assert_array_equal(
         table, np.array([[[2, 5]] * 6, [[7, 11]] * 6]) * 1e-6
     )

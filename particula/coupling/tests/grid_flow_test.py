@@ -1227,6 +1227,79 @@ def test_replay_clock_history_collision(tmp_path):
         GridRun(wrong, GAS, [[1]]).restore(checkpoint)
 
 
+@pytest.mark.parametrize("key", ["inlet", "inlet_mixing_ratio"])
+def test_inlet_checkpoint_precision(device, tmp_path, key):
+    """Old raw inlet bytes must not match newly converted trace forcing."""
+    grid = FlowGrid((1, 1, 1), ((0, 1),) * 3, OPEN)
+    wind = UniformFlow((0.5, 0, 0), 290, 101325, 0)
+    frames = [wind.interval(grid, t, t + 1, None) for t in (0, 1)]
+    if key == "inlet_mixing_ratio":
+        frames = [replace(f, dry_air_mass=np.ones(1)) for f in frames]
+    replay = GridReplay(grid, frames, key)
+    path = tmp_path / "inlet.npz"
+
+    def make(inlet):
+        return GridRun(replay, GAS, [[0.0]], device=device, **{key: inlet})
+
+    def legacy(values):
+        # Schema 1 recorded raw bytes without their dtype. Keep the actual
+        # state but reproduce that signature using the same bytes as float64.
+        run = make(values)
+        run.advance()
+        run.checkpoint(path)
+        with np.load(path, allow_pickle=False) as archive:
+            data = dict(archive)
+        meta = json.loads(str(data.pop("metadata")))
+        meta.pop("inlet_dtype", None)
+        meta.update(schema=1, signature=make(values.view(np.float64)).signature)
+        np.savez(path, metadata=json.dumps(meta), **data)
+
+    legacy(np.array([1], dtype=np.int64))
+    tiny = np.finfo(float).smallest_subnormal
+    for dtype in (object, np.dtype("f8").newbyteorder("S"), np.longdouble):
+        if np.dtype(dtype) == np.float64:
+            continue
+        run = make(np.array([tiny], dtype=dtype))
+        with pytest.raises(ValueError, match="checkpoint"):
+            run.restore(path)
+        assert run.index == 0
+        np.testing.assert_array_equal(run.snapshot()["state"], 0)
+        run.advance()
+        run.advance()
+        np.testing.assert_array_equal(run.snapshot()["state"], 0)
+
+    native = np.array([0.25])
+    swapped = native.astype(native.dtype.newbyteorder("S"))
+    legacy(swapped)
+    with pytest.raises(ValueError, match="checkpoint"):
+        make(swapped).restore(path)
+    legacy(native)
+    resumed = make(native)
+    resumed.restore(path)
+    assert resumed.snapshot()["state"][0, 0] == 0.125
+    resumed.advance()
+    assert resumed.snapshot()["state"][0, 0] == 0.1875
+
+    current = make(swapped)
+    current.advance()
+    current.checkpoint(path)
+    with np.load(path, allow_pickle=False) as archive:
+        data = dict(archive)
+    meta = json.loads(str(data.pop("metadata")))
+    assert meta["schema"] == 2
+    assert meta["inlet_dtype"] == native.dtype.str
+    restored = make(np.array([0.25], dtype=object))
+    restored.restore(path)
+    restored.advance()
+    np.testing.assert_array_equal(restored.snapshot()["state"], [[0.1875]])
+    with pytest.raises(ValueError, match="checkpoint"):
+        make(np.array([0.5])).restore(path)
+    meta["inlet_dtype"] = swapped.dtype.str
+    np.savez(path, metadata=json.dumps(meta), **data)
+    with pytest.raises(ValueError, match="checkpoint"):
+        make(native).restore(path)
+
+
 @pytest.mark.parametrize("schema", [1, 2])
 def test_replay_clock_legacy(tmp_path, schema):
     """Keep the original float64 time vector and checkpoint keys."""
@@ -1884,6 +1957,61 @@ def test_unpack_requires_representable_gas_mass(policy):
         inventory[0, 0] = step
         restored, _ = layout.unpack(grid, inventory, gas, particles)
     assert restored.concentration[0, 0] == 4 * step
+
+
+@pytest.mark.skipif(
+    bool(np.finfo(np.longdouble).minexp >= np.finfo(float).minexp),
+    reason="requires a wider exponent range",
+)
+@pytest.mark.parametrize("policy", ["ignore", "warn", "raise"])
+def test_unpack_requires_representable_particle_lanes(policy):
+    """Do not erase an entire occupied bin or one material before scaling."""
+    grid, layout, gas, particles = _trace_box(0.25)
+    particles.volume[:] = 1
+    step = np.longdouble(np.finfo(float).smallest_subnormal)
+    with np.errstate(under=policy):
+        for amount in (step / 4, step):
+            for row in ([0, amount, amount, 0], [0, 0.25, 0.25, amount]):
+                inventory = np.array([row], dtype=np.longdouble)
+                if amount < step:
+                    with pytest.raises(ValueError, match="inventory"):
+                        layout.unpack(grid, inventory, gas, particles)
+                    continue
+                _, native = layout.unpack(grid, inventory, gas, particles)
+                assert native.population[0, 0] == 4 * row[1]
+                assert native.masses[0, 0, 0] == 1
+                assert native.masses[0, 0, 1] == 4 * row[3]
+
+
+@pytest.mark.parametrize("policy", ["raise", "warn"])
+@pytest.mark.parametrize("dtype", [np.float64, np.longdouble])
+def test_single_step_trace_inlet(device, policy, dtype):
+    """A 1.5 m³ transfer rounds 1.5 stored units to two units."""
+    grid = FlowGrid((1, 1, 1), ((0, 3), (0, 1), (0, 1)), OPEN)
+    replay = record(grid, UniformFlow((1.5, 0, 0), 290, 101325, 0))
+    step = np.finfo(float).smallest_subnormal
+    with np.errstate(under="ignore"):
+        inlet = np.array([np.longdouble(step) * 2 / 3], dtype=dtype)
+    with np.errstate(under=policy):
+        settings = np.geterr()
+        run = GridRun(replay, GAS, [[0.0]], inlet=inlet, device=device)
+        run.advance()
+        assert np.geterr() == settings
+    result = run.snapshot()
+    np.testing.assert_array_equal(result["imports"], [[2 * step]])
+    np.testing.assert_array_equal(result["state"], [[2 * step]])
+
+
+def test_single_step_inlet_preserves_overflow_signal():
+    """Only underflow is expected when multiplying a finite inlet."""
+    grid = FlowGrid((1, 1, 1), ((0, 3), (0, 1), (0, 1)), OPEN)
+    replay = record(grid, UniformFlow((1.5, 0, 0), 290, 101325, 0))
+    run = GridRun(replay, GAS, [[0.0]], inlet=np.finfo(float).max)
+    with (
+        np.errstate(all="raise"),
+        pytest.raises(FloatingPointError, match="overflow"),
+    ):
+        run.advance()
 
 
 def test_unpack_gas_concentration_range():
