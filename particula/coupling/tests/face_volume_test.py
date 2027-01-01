@@ -250,6 +250,26 @@ def test_integer_wind_wide_clock(sign):
     np.testing.assert_array_equal(frame.transfer[0, :2], [-expected, expected])
 
 
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("dtype", [np.float64, np.longdouble])
+def test_floating_wind_wide_clock(sign, dtype):
+    """A wide intermediate can round to a float64 tie just above tiny."""
+    if dtype is np.float64:
+        wind_delta, time_delta = 2.0**-51, 2.0**-53
+    else:
+        wind_delta = np.ldexp(np.longdouble(1), 1 - np.finfo(dtype).nmant)
+        time_delta = np.longdouble(2.0**-53) - wind_delta
+    speed = dtype(sign * (1 + wind_delta))
+    dt = np.ldexp(np.longdouble(1) + time_delta, -502)
+    frame = _sampled_wind_frame(speed, dt)
+    expected = float(
+        Fraction(*speed.as_integer_ratio())
+        * Fraction(*dt.as_integer_ratio())
+        / 2**520
+    )
+    np.testing.assert_array_equal(frame.transfer[0, :2], [-expected, expected])
+
+
 @pytest.mark.parametrize("shape", [(), (1,), (1, 1), (1, 1, 1)])
 @pytest.mark.parametrize(
     "area, dt, volume",
