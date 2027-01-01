@@ -219,6 +219,21 @@ mol/m³ of that particle's **initial volume in the current process interval**.
 That fixed numerical scale preserves meaning near a zero product inventory.
 Physical volume and reaction rates are recomputed at every stage.
 
+With reactive uptake, a single internal step can consume less than half
+the spacing between adjacent float64 gas concentrations. Rounding away
+that loss at every step would let particles gain mass without depleting
+the gas. NumPy and Warp keep the signed rounding error of each gas and
+particle addition and include it in the next RK23 update (compensated
+summation, Knuth, *The Art of Computer Programming*, vol. 2, §4.2.2).
+Rejected trials leave these errors unchanged.
+
+This correction lasts for one process interval. The published gas and
+particle masses still round to their storage precision. If the entire
+interval transfers less than one spacing, compare the phases over a
+longer interval while keeping `max_step` small enough to resolve the
+kinetics. For uptake alone, compare gas loss in kg/m³ with the sum of
+per-particle product gains weighted by counts and divided by box volume.
+
 When gas conversion competes with uptake, check the gas species and
 deposited mass separately. NumPy and Warp use the same
 [RK23 midpoint check](gas-chemistry.md#integration-failure-and-restart)
@@ -257,10 +272,13 @@ CUDA capture is optional. Each replay can take a different number of adaptive
 trials inside the fixed launches. The checkpoint records accepted and rejected
 trial counts under `work_counts`, per box by default or per slot with
 independent controllers. The 256 MiB scratch limit covers stage vectors,
-geometry, rate arrays and any per-slot forcing and inert gas workspace. A budget
-error during preparation reports the required bytes. A failed interval
-signals device code 110, and an invalid initial geometry or rate signals
-111. Concentrations and masses publish together only after all boxes finish.
+geometry, rate arrays and any per-slot forcing and inert gas workspace.
+Mechanisms with uptake use two additional float64 vectors for accepted
+and trial rounding errors, each spanning all gas and particle components.
+If preparation exceeds the budget, the error reports the required bytes.
+A failed interval signals device code 110, and an invalid initial geometry
+or rate signals 111. Concentrations and masses publish together only after
+all boxes finish.
 [Qualification, costs and limitations](../../studies/validation/condensation/resolved-chemistry.md)
 
 ## Differentiate a candidate mechanism through a seeded chamber

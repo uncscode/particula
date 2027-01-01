@@ -28,6 +28,8 @@ from particula.dynamics.chemistry.resolved_device import (
     Network,
     R,
     Stages,
+    _accept,
+    _candidate,
     _uptake_velocity,
 )
 from particula.gpu.kernels._tiled_status import block_status
@@ -217,9 +219,10 @@ def stage_independent_optimized(  # noqa: C901
         if valid:
             # Candidate & Stage 4 -> k4 in row 5
             for i in range(width):
-                w.v[b, 1, i] = w.v[b, 0, i] + h * (
+                increment = h * (
                     _C2 * w.v[b, 2, i] + _C3 * w.v[b, 3, i] + _C4 * w.v[b, 4, i]
                 )
+                w.v[b, 1, i] = _candidate(w, b, i, increment)
             valid = _evaluate_fast_serial(m, w, b, 5)
         norm = zero
         if valid:
@@ -240,7 +243,7 @@ def stage_independent_optimized(  # noqa: C901
                 )
         else:
             for i in range(width):
-                w.v[b, 0, i] = w.v[b, 1, i]
+                _accept(w, b, i)
                 w.v[b, 2, i] = w.v[b, 5, i]  # FSAL!
             w.counts[b, 0] += wp.int64(1)
             if h == remaining:
@@ -297,11 +300,12 @@ def _stage_and_evaluate_tiled(  # noqa: C901
             elif stg == 2:
                 gv = w.v[b, 0, gi] + (h * wp.float64(0.75)) * w.v[b, 3, gi]
             else:
-                gv = w.v[b, 0, gi] + h * (
+                increment = h * (
                     _C2 * w.v[b, 2, gi]
                     + _C3 * w.v[b, 3, gi]
                     + _C4 * w.v[b, 4, gi]
                 )
+                gv = _candidate(w, b, gi, increment)
             w.v[b, 1, gi] = gv
             w.v[b, target, gi] = zero
             if not wp.isfinite(gv) or gv < zero:
@@ -343,11 +347,12 @@ def _stage_and_evaluate_tiled(  # noqa: C901
             elif stg == 2:
                 xv = w.v[b, 0, idx] + h75 * w.v[b, 3, idx]
             else:
-                xv = w.v[b, 0, idx] + h * (
+                increment = h * (
                     _C2 * w.v[b, 2, idx]
                     + _C3 * w.v[b, 3, idx]
                     + _C4 * w.v[b, 4, idx]
                 )
+                xv = _candidate(w, b, idx, increment)
             w.v[b, 1, idx] = xv
             w.v[b, target, idx] = zero
             if not wp.isfinite(xv) or xv < zero:
@@ -556,7 +561,7 @@ def stage_optimized_tiled(  # noqa: C901
             else:
                 i = tid
                 while i < width:
-                    w.v[b, 0, i] = w.v[b, 1, i]
+                    _accept(w, b, i)
                     w.v[b, 2, i] = w.v[b, 5, i]
                     i += bdim
                 _ = wp.tile_sum(wp.tile(wp.int32(0)))[0]
@@ -827,9 +832,10 @@ def chem_mb_gas_stage(  # noqa: C901
         elif stg == 2:
             gv = w.v[b, 0, gi] + (h * wp.float64(0.75)) * w.v[b, 3, gi]
         else:
-            gv = w.v[b, 0, gi] + h * (
+            increment = h * (
                 _C2 * w.v[b, 2, gi] + _C3 * w.v[b, 3, gi] + _C4 * w.v[b, 4, gi]
             )
+            gv = _candidate(w, b, gi, increment)
         w.v[b, 1, gi] = gv
         w.v[b, target, gi] = zero
         if not wp.isfinite(gv) or gv < zero:
@@ -898,11 +904,12 @@ def chem_mb_slots_stage_tiled(  # noqa: C901
             elif stg == 2:
                 xv = w.v[b, 0, idx] + (h * wp.float64(0.75)) * w.v[b, 3, idx]
             else:
-                xv = w.v[b, 0, idx] + h * (
+                increment = h * (
                     _C2 * w.v[b, 2, idx]
                     + _C3 * w.v[b, 3, idx]
                     + _C4 * w.v[b, 4, idx]
                 )
+                xv = _candidate(w, b, idx, increment)
             w.v[b, 1, idx] = xv
             w.v[b, target, idx] = zero
             if not wp.isfinite(xv) or xv < zero:
@@ -1119,5 +1126,5 @@ def chem_mb_commit_fsal(
     """Commit accepted candidate state and carry FSAL k1 <- k4 across boxes."""
     b, i = wp.tid()
     if accepted_arr[b] != 0:
-        w.v[b, 0, i] = w.v[b, 1, i]
+        _accept(w, b, i)
         w.v[b, 2, i] = w.v[b, 5, i]

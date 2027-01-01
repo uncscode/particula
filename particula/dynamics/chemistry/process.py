@@ -114,9 +114,12 @@ def _solver(solver_type, problem, state, settings):
 
 # Internal accepted steps can still be discarded by the enclosing box.
 @unqualified
-def _integrate_problem(problem, state, duration, settings, label):
+def _integrate_problem(
+    problem, state, duration, settings, label, *, compensate=False
+):
     """Apply one trial budget across the full interval."""
-    ode = _solver(AdaptiveSolver, problem, state, settings)
+    solver_type = _GasBoxSolver if compensate else AdaptiveSolver
+    ode = _solver(solver_type, problem, state, settings)
     ode._guard_midpoint = True
     _advance(ode, duration, settings, label)
     return ode.state, ode.statistics
@@ -137,7 +140,7 @@ def _advance(ode, duration, settings, label):
 
 
 class _GasBoxSolver(AdaptiveSolver):
-    """Keep sub-ulp changes in both gas inventories and reaction extents."""
+    """Keep sub-ulp changes in coupled RK23 inventories and extents."""
 
     _carry: float | np.ndarray = 0.0
 

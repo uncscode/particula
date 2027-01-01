@@ -7,6 +7,7 @@ from typing import no_type_check
 import warp as wp
 
 from particula.dynamics.chemistry.device import _rk23_error
+from particula.execution.particle_field_kernels import _sum_with_error
 from particula.util.constants import GAS_CONSTANT
 
 R = wp.constant(wp.float64(GAS_CONSTANT))
@@ -42,7 +43,7 @@ class Network:
 
 @wp.struct
 class Stages:
-    """Work vectors hold accepted state, trial state and four derivatives."""
+    """State, trial, four rates and optional accepted and trial roundoff."""
 
     v: wp.array3d(dtype=wp.float64)
     reference: wp.array2d(dtype=wp.float64)
@@ -131,6 +132,27 @@ def _evaluate(m: Network, w: Stages, b: int, target: int):  # noqa: C901
     return True
 
 
+@no_type_check
+@wp.func
+def _candidate(w: Stages, b: int, i: int, increment: wp.float64):
+    """Keep signed roundoff separate until the whole box accepts the trial."""
+    y = w.v[b, 0, i]
+    if w.v.shape[1] > 6:
+        value, error = _sum_with_error(y, increment + w.v[b, 6, i])
+        w.v[b, 7, i] = error
+        return value
+    return y + increment
+
+
+@no_type_check
+@wp.func
+def _accept(w: Stages, b: int, i: int):
+    """Commit a component and its roundoff together."""
+    w.v[b, 0, i] = w.v[b, 1, i]
+    if w.v.shape[1] > 6:
+        w.v[b, 6, i] = w.v[b, 7, i]
+
+
 @wp.func
 def _trial(m: Network, w: Stages, b: int, h: wp.float64):
     """Bogacki–Shampine stages with a common step for both reservoirs."""
@@ -147,11 +169,12 @@ def _trial(m: Network, w: Stages, b: int, h: wp.float64):
     if not _evaluate(m, w, b, 4):
         return False
     for i in range(w.v.shape[2]):
-        w.v[b, 1, i] = w.v[b, 0, i] + h * (
+        increment = h * (
             wp.float64(2) * w.v[b, 2, i] / wp.float64(9)
             + w.v[b, 3, i] / wp.float64(3)
             + wp.float64(4) * w.v[b, 4, i] / wp.float64(9)
         )
+        w.v[b, 1, i] = _candidate(w, b, i, increment)
     return _evaluate(m, w, b, 5)
 
 
@@ -186,7 +209,7 @@ def _integrate(m: Network, w: Stages, b: int, dt: wp.float64):  # noqa: C901
                 )
         else:
             for i in range(w.v.shape[2]):
-                w.v[b, 0, i] = w.v[b, 1, i]
+                _accept(w, b, i)
             w.counts[b, 0] += wp.int64(1)
             if h == remaining:
                 return True
@@ -268,6 +291,9 @@ def publish(
     b, i = wp.tid()
     if failure[0] != 0:
         return
+    # Carry is zero on allocation and belongs only to this interval.
+    if w.v.shape[1] > 6:
+        w.v[b, 6, i] = wp.float64(0.0)
     ng = m.gm.shape[0]
     if i < ng:
         if gas[b, i] / m.gm[i] != w.v[b, 0, i]:

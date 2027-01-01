@@ -853,8 +853,16 @@ def test_optimized_chemistry_subnormal_volume_and_workspace_cap(device):
     ref_bytes = (
         8
         * boxes
-        * (6 * (ng + slots * ns) + 2 * slots + len(proc_up.bound.kinds))
+        * (8 * (ng + slots * ns) + 2 * slots + len(proc_up.bound.kinds))
     )
+    reference = ResolvedChemistry(proc_up.bound, algorithm_mode="reference")
+    ResolvedChemistryAdapter(workspace_bytes=ref_bytes).plan(
+        reference, state_up
+    )
+    with pytest.raises(ValueError, match="scratch bytes"):
+        ResolvedChemistryAdapter(workspace_bytes=ref_bytes - 1).plan(
+            reference, state_up
+        )
     with pytest.raises(ValueError, match="scratch bytes"):
         ResolvedChemistryAdapter(workspace_bytes=ref_bytes).plan(
             proc_up, state_up
