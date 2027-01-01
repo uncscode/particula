@@ -2,7 +2,8 @@
 
 from dataclasses import replace
 from decimal import Decimal, localcontext
-from math import fsum
+from fractions import Fraction
+from math import ceil, fsum, inf, nextafter
 
 import numpy as np
 import pytest
@@ -13,7 +14,7 @@ from particula.particles.exhaustion import ExhaustionControls
 from particula.util.constants import AVOGADRO_NUMBER
 
 
-def _case(coefficient, capacity, volumes=(0.25,)):
+def _case(coefficient, capacity, volumes=(0.25,), *, minimum_precursor=1.0):
     """Map B, inert, A into A, B with one molecule of each per event."""
     boxes = len(volumes)
     names = ("B", "inert", "A")
@@ -39,7 +40,7 @@ def _case(coefficient, capacity, volumes=(0.25,)):
     strategy = dynamics.ActivationNucleationStrategy(
         coefficient,
         dynamics.NucleationValidityDomain(
-            dynamics.ClosedInterval(1.0, 1e30),
+            dynamics.ClosedInterval(minimum_precursor, 1e30),
             dynamics.ClosedInterval(200.0, 400.0),
         ),
         dynamics.InjectionComposition((1, 0, 1)),
@@ -68,6 +69,104 @@ def _check_transfer(state, before):
             debit = before[box, lane] - state.gas.concentration[box, lane]
             assert abs(gain - debit) <= np.spacing(before[box, lane])
     np.testing.assert_array_equal(state.gas.concentration[:, 1], before[:, 1])
+
+
+_SLOT_LIMIT = 133200000000.00002
+
+
+def _slot_limit_case(capacity, cap, volume=3.7, scale=1.0):
+    """A limits the first birth and can leave a tiny positive balance."""
+    state, process = _case(2.0, capacity, (volume,), minimum_precursor=0.0)
+    state.gas.concentration[0] = [
+        8.966910962738771e-15,
+        1e-7,
+        2.9889703209129243e-14,
+    ]
+    process.commit_config = replace(
+        process.commit_config,
+        maximum_slot_weight=cap,
+        source_charge=-2.0,
+        exhaustion_controls=ExhaustionControls(False, scale < 1.0),
+        requested_scale=np.array([scale]),
+        minimum_scale=np.array([scale]),
+    )
+    return state, process
+
+
+@pytest.mark.parametrize(
+    "cap",
+    [nextafter(_SLOT_LIMIT, 0.0), _SLOT_LIMIT, nextafter(_SLOT_LIMIT, inf)],
+)
+@pytest.mark.parametrize("steps", [1, 2])
+def test_slot_limit_at_rounded_integer(cap, steps):
+    """A sixth slot preserves enough gas to attempt another substep."""
+    state, process = _slot_limit_case(6, cap)
+    before = state.gas.concentration.copy()
+    volume = 3.7
+    mass = (1 / AVOGADRO_NUMBER) * 0.1
+    count = (before[0, 2] / mass) * volume
+    slots = ceil(Fraction(count) / Fraction(cap))
+    budget = Fraction(before[0, 2]) * Fraction(volume) / Fraction(mass)
+    assert slots == ceil(budget / Fraction(cap))
+    weight = count / slots
+    left = Fraction(before[0, 2]) - (
+        Fraction(weight) * slots * Fraction(mass) / Fraction(volume)
+    )
+    if steps == 2 and left > 0:
+        with pytest.raises(ValueError, match="exhaustion policy"):
+            process.execute(state, 2.0, sub_steps=2)
+    else:
+        process.execute(state, float(steps), sub_steps=steps)
+
+    p = state.particles
+    assert np.all(p.population <= cap)
+    np.testing.assert_array_equal(p.population[0, :slots], weight)
+    np.testing.assert_array_equal(p.charge[0, :slots], -2.0)
+    np.testing.assert_array_equal(p.masses[0, :slots, 0], mass)
+    np.testing.assert_array_equal(
+        p.masses[0, :slots, 1], (1 / AVOGADRO_NUMBER) * 0.02
+    )
+    for array in (p.population, p.masses, p.charge):
+        np.testing.assert_array_equal(array[0, slots:], 0.0)
+    assert p.volume[0] == volume
+    assert state.gas.concentration[0, 2] == max(float(left), 0.0)
+    _check_transfer(state, before)
+
+
+@pytest.mark.parametrize(
+    "capacity, cap, volume, scale, error",
+    [
+        (5, _SLOT_LIMIT, 3.7, 1.0, "exhaustion policy"),
+        (5, _SLOT_LIMIT, 7.4, 0.5, "requested slot count"),
+        # Dividing by six rounds back to the cap, hiding the excess again.
+        (6, 111000000000.00002, 3.7, 1.0, "exhaustion policy"),
+    ],
+)
+def test_slot_limit_rejects_atomically(capacity, cap, volume, scale, error):
+    """Even the final represented count exceeds the available capacity."""
+    state, process = _slot_limit_case(capacity, cap, volume, scale)
+    before = state.gas.concentration.copy()
+    count = before[0, 2] / ((1 / AVOGADRO_NUMBER) * 0.1) * volume * scale
+    assert Fraction(count) > capacity * Fraction(cap)
+    with pytest.raises(ValueError, match=error):
+        process.execute(state, 1.0)
+    np.testing.assert_array_equal(state.gas.concentration, before)
+    p = state.particles
+    assert p.volume[0] == volume
+    for array in (p.population, p.masses, p.charge):
+        np.testing.assert_array_equal(array, 0.0)
+
+
+def test_slot_limit_triggers_volume_scaling():
+    """The provisional sixth slot triggers scaling before activation."""
+    state, process = _slot_limit_case(5, _SLOT_LIMIT, scale=0.5)
+    before = state.gas.concentration.copy()
+    process.execute(state, 1.0)
+    p = state.particles
+    assert p.volume[0] == 1.85
+    assert np.count_nonzero(p.population) == 3
+    assert np.all(p.population <= _SLOT_LIMIT)
+    _check_transfer(state, before)
 
 
 @pytest.mark.parametrize("coefficient", [5e-17, 8e-17])
