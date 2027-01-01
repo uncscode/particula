@@ -1577,14 +1577,17 @@ def test_pack_rejects_unrepresentable_cell_count(population, sample):
     assert particles.population[0, 0] == population
 
 
-def test_pack_rechecks_material_just_below_overflow():
+@pytest.mark.parametrize("scale", [1.0, 2.0**512])
+def test_pack_rechecks_material_just_below_overflow(scale):
     """Two rounded factors can hide overflow of the final material mass."""
     grid, layout, gas, particles = _seed_column()
     width = 1.2132430839780066
     grid = FlowGrid(grid.shape, ((0, width), (0, 1), (0, 40)))
     particles.volume[0] = 1.9986767590974097
-    particles.population[0, 0] = np.finfo(float).max
-    mass = 1.64738359978456
+    # Shift the exponent from count to mass so only the material is
+    # near overflow in the second case, with the same exact product.
+    particles.population[0, 0] = np.finfo(float).max / scale
+    mass = 1.64738359978456 * scale
     particles.masses[0, 0, 0] = mass
     with np.errstate(all="raise"):
         with pytest.raises(ValueError, match="material"):
@@ -1609,6 +1612,22 @@ def test_pack_rounds_material_from_unrounded_cell_count():
         particles.population[0, 0] = 4 * tiny
         with pytest.raises(ValueError, match="material"):
             layout.pack(grid, gas, particles)
+
+
+def test_pack_checks_trace_material_with_normal_cell_count():
+    """A rounded count of 0.1 lifts a half-unit tracer above the zero tie."""
+    grid, layout, gas, particles = _seed_column()
+    grid = FlowGrid(grid.shape, ((0, 1), (0, 1), (0, 40)))
+    tiny = np.finfo(float).smallest_subnormal
+    particles.volume[0] = 10
+    particles.population[0, 0] = 1
+    particles.masses[0, 0] = [1.0, 5 * tiny]
+    with np.errstate(all="raise"):
+        with pytest.raises(ValueError, match="material"):
+            layout.pack(grid, gas, particles)
+        particles.masses[0, 0, 1] = 6 * tiny
+        inventory = layout.pack(grid, gas, particles)
+    np.testing.assert_array_equal(inventory[0, 1:], [0.1, 0.1, tiny])
 
 
 def test_pack_requires_reconstructible_particle_mass():
