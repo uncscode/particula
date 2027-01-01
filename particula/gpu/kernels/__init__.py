@@ -29,6 +29,7 @@ __all__ = [
     "dilution_step_gpu",
     "nucleation_step_gpu",
     "resampling_step_gpu",
+    "super_droplet_step_gpu",
     "wall_loss_step_gpu",
 ]
 
@@ -40,6 +41,7 @@ _SYMBOL_TO_MODULE = {
     "dilution_step_gpu": "particula.gpu.kernels.dilution",
     "nucleation_step_gpu": "particula.gpu.kernels.nucleation",
     "resampling_step_gpu": "particula.gpu.kernels.exhaustion",
+    "super_droplet_step_gpu": "particula.gpu.kernels.super_droplet",
     "wall_loss_step_gpu": "particula.gpu.kernels.wall_loss",
 }
 
