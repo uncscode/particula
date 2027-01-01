@@ -17,7 +17,7 @@
     "from particula.box_process import validate_time",
     "from particula.dynamics.condensation._citations import record_fast",
     "from particula.dynamics.condensation._native_step import retire_evaporated_slots",
-    "from particula.dynamics.condensation._native_step import debit_gas, gas_limit, move_empty_pdf_pivots, validate_native_step_storage, validate_native_time_step",
+    "from particula.dynamics.condensation._native_step import debit_gas, gas_limit, move_empty_pdf_pivots, validate_bin_mass, validate_native_step_storage, validate_native_time_step",
     "from particula.dynamics.condensation.condensation_strategies import MIN_PARTICLE_RADIUS_M, CondensationIsothermal, CondensationIsothermalStaggered, CondensationLatentHeat, _native_gas_pressures, _native_neutral_activities, _native_pure_pressures, _pure_vapor_pressure_from_strategy, _vapor_path",
     "from particula.dynamics.condensation.mass_transfer import _independent_heat_rate",
     "from particula.dynamics.condensation.species_mapping import condensation_population_weights",
@@ -140,6 +140,7 @@
         "strategy._get_theta_values": {"status": "reviewed", "reason": "Delegate to strategy._get_theta_values within the enclosing branch. No additional independent selection."},
         "strategy._make_batches": {"status": "reviewed", "reason": "Delegate to strategy._make_batches within the enclosing branch. No additional independent selection."},
         "strategy._validate_native_staggered_controls": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "validate_bin_mass": {"status": "reviewed", "reason": "Reject complete depletion of occupied bins before publication."},
         "validate_native_step_storage": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
         "validate_native_time_step": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}
       }
@@ -233,6 +234,7 @@
         "strategy._resolve_strategies": {"status": "reviewed", "reason": "Delegate to strategy._resolve_strategies within the enclosing branch. No additional independent selection."},
         "surface.get_density": {"status": "reviewed", "reason": "Delegate to surface.get_density within the enclosing branch. No additional independent selection."},
         "targets.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "validate_bin_mass": {"status": "reviewed", "reason": "Reject occupied bins without material before rate evaluation."},
         "targets0.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "temp_cache.get": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "tuple": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
@@ -566,6 +568,7 @@
         "range": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
         "record_fast": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."},
         "slice": {"status": "reviewed", "reason": "Select the full batch of independent gas balances."},
+        "validate_bin_mass": {"status": "reviewed", "reason": "Reject complete depletion of occupied bins before publication."},
         "validate_native_step_storage": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
         "validate_native_time_step": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
         "validate_time": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}

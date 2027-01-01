@@ -386,6 +386,9 @@ def _run_steps(config, output_bytes, state, evidence):
     water_index = process["parameters"].get("water_gas_index")
     if water_index is not None:
         initial = inventory(state, water_index)
+        # This private reference run records a terminal dry observation.
+        # advance_water rejects any further substep before another rate.
+        runnable.condensation_strategy._allow_terminal_depletion = True
     recorder = Recorder(
         obs["fields"],
         max_records=len(obs["times_s"]),

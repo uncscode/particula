@@ -28,6 +28,7 @@ from particula.dynamics.condensation._native_step import (
     debit_gas,
     gas_limit,
     move_empty_pdf_pivots,
+    validate_bin_mass,
     validate_native_step_storage,
     validate_native_time_step,
 )
@@ -341,6 +342,8 @@ def execute_staggered_box_cpu(  # noqa: C901
                         gas_c, transferred, residual, s_idx
                     )
             working_masses[indices] = m_batch
+            if batch_evap and not is_resolved:
+                validate_bin_mass(m_batch, w_batch)
             if is_resolved and batch_evap:
                 empty = np.all(m_batch == 0.0, axis=1)
                 if np.any(empty):
@@ -568,6 +571,9 @@ def build_fast_cpu_plan(  # noqa: C901
         ):
             raise ValueError("gas concentration must be finite and nonnegative")
         view0 = _cpu_batch.box_view(aerosol, 0)
+        # Only box zero goes through the full strategy admission below.
+        if particles.distribution_type == "discrete":
+            validate_bin_mass(particles.masses[1:], particles.population[1:])
         sources0, targets0, molar0, diff0, acc0 = strategy._native_parameters(
             view0.particles,
             view0.gas,
@@ -1939,6 +1945,8 @@ def execute_mass_condensation_cpu(  # noqa: C901
                         next_charge[box, empty] = 0.0
                         all_pos_by_box[box] = False
 
+        if not plan.is_resolved:
+            validate_bin_mass(next_masses, next_pop)
         if aerosol.particles.distribution_type == "continuous_pdf":
             for box in range(n_boxes):
                 move_empty_pdf_pivots(aerosol.particles, next_masses[box], box)

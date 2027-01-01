@@ -9,7 +9,7 @@
     "from numpy.typing import NDArray",
     "from particula._citation_guard import unqualified",
     "from particula.dynamics.condensation import _citations",
-    "from particula.dynamics.condensation._native_step import finalize_native_transfer, move_empty_pdf_pivots, retire_evaporated_slots, validate_native_step_storage, validate_native_time_step",
+    "from particula.dynamics.condensation._native_step import finalize_native_transfer, move_empty_pdf_pivots, retire_evaporated_slots, validate_bin_mass, validate_native_step_storage, validate_native_time_step",
     "from particula.dynamics.condensation.mass_transfer import _transition_factor, _ventilation_factor, get_first_order_mass_transport_k, get_mass_transfer_rate, get_mass_transfer_rate_latent_heat",
     "from particula.dynamics.condensation.species_mapping import CondensationSpeciesMap, condensation_population_weights, validate_condensation_state",
     "from particula.gas import get_molecule_mean_free_path",
@@ -178,6 +178,7 @@
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "parameters.append": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "tuple": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "validate_bin_mass": {"status": "reviewed", "reason": "Reject occupied bins without material before rate evaluation."},
         "validate_condensation_state": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
         "validate_layout": {"status": "unindexed", "reason": "Provider-defined activity or validation callback. Dynamic implementations are outside the native method audit."}
       }
@@ -312,6 +313,7 @@
         "self._native_latent_heat_values": {"status": "reviewed", "reason": "Delegate to self._native_latent_heat_values within the enclosing branch. No additional independent selection."},
         "self._native_parameters": {"status": "reviewed", "reason": "Delegate to self._native_parameters within the enclosing branch. No additional independent selection."},
         "self.mass_transfer_rate": {"status": "reviewed", "reason": "Delegate to self.mass_transfer_rate within the enclosing branch. No additional independent selection."},
+        "validate_bin_mass": {"status": "reviewed", "reason": "Reject complete depletion of occupied bins before publication."},
         "validate_native_step_storage": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
         "validate_native_time_step": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
         "zip": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
@@ -516,6 +518,7 @@
         "self._native_parameters": {"status": "reviewed", "reason": "Delegate to self._native_parameters within the enclosing branch. No additional independent selection."},
         "self._native_rate_from_parameters": {"status": "reviewed", "reason": "Delegate to self._native_rate_from_parameters within the enclosing branch. No additional independent selection."},
         "self._validate_native_staggered_controls": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "validate_bin_mass": {"status": "reviewed", "reason": "Reject complete depletion of occupied bins before publication."},
         "validate_native_step_storage": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
         "validate_native_time_step": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}
       }

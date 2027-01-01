@@ -44,6 +44,16 @@
         "writers.extend": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."}
       }
     },
+    "validate_bin_mass": {
+      "decisions": [
+        {"branch": "prescribed population", "reason": "Reject an occupied bin without material. This admission check selects no transfer law.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported input or staged state."},
+        "np.all": {"status": "reviewed", "reason": "Check for complete loss across all materials."},
+        "np.any": {"status": "reviewed", "reason": "Detect any depleted occupied bin."}
+      }
+    },
     "move_empty_pdf_pivots": {
       "decisions": [
         {"branch": "interior PDF gaps", "reason": "Interpolate the single-material volume map between moving occupied endpoints. Zero weight keeps the pivot out of both inventories.", "scope": "condensation.pdf_pivots", "status": "pending"}

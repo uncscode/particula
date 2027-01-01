@@ -79,6 +79,21 @@ def validate_native_step_storage(
             )
 
 
+def validate_bin_mass(
+    masses: NDArray[np.float64], population: NDArray[np.float64]
+) -> None:
+    """Require material in every occupied bin before evaluating or committing.
+
+    Prescribed counts and PDF ordinates cannot retire with the last material.
+    Check all materials together so even a small unmapped core survives.
+    """
+    if np.any((population > 0) & np.all(masses == 0, axis=-1)):
+        raise ValueError(
+            "condensation requires positive mass in every occupied bin, "
+            "including after evaporation"
+        )
+
+
 def move_empty_pdf_pivots(
     particle: ParticleData, staged: NDArray[np.float64], box: int = 0
 ) -> None:

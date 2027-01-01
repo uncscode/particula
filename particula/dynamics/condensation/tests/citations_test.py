@@ -398,13 +398,17 @@ def test_activity_needs_material(mode, kind, expected):
     state.particles.distribution_type = "discrete"
     state.particles.masses[:] = 0
     process = dynamics.MassCondensation(law, algorithm_mode=mode)
-    with citations.collect() as empty:
+    with (
+        citations.collect() as empty,
+        pytest.raises(ValueError, match="occupied bin"),
+    ):
         process.rate(state)
-    assert "condensation.flux" in _observed(empty)
-    assert not any(k.startswith("activity.") for k in _observed(empty))
+    assert not empty.cite().snapshots()
+    state.particles.population[0, [0, 2]] = 0
     state.particles.masses[0, 1, 1] = 1e-18
     with citations.collect() as dry:
         process.rate(state)
+    assert "condensation.flux" in _observed(dry)
     assert {k for k in _observed(dry) if k.startswith("activity.")} == expected
 
 

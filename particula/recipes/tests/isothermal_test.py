@@ -355,6 +355,7 @@ _DEPLETION_STEP = 134
     ("steps", "sub_steps", "stride"),
     [
         (135, 1, 1),
+        (135, 1, 135),
         (200, 1, 100),
         (68, 2, 68),
         (45, 3, 45),  # Depletion within the final outer step.
@@ -387,42 +388,66 @@ def test_depletion_stops_before_next_native_update(
     assert output.read_bytes() == b"previous"
 
 
-def test_terminal_depletion_preserves_native_result(tmp_path):
-    """A terminal zero retains the native liquid, gas and fixed counts."""
+@pytest.mark.parametrize("sub_steps", [1, 2])
+def test_terminal_depletion_preserves_native_result(tmp_path, sub_steps):
+    """Check the terminal observation against the last wet native rates."""
     binding = tmp_path / "box"
     state = water_box(ratio=0.98)
     save_aerosol(state, binding)
     config = json.loads(WATER)
-    config["integration"].update(time_step_s=1e-4, steps=_DEPLETION_STEP)
-    config["observations"]["every_steps"] = _DEPLETION_STEP
+    steps = _DEPLETION_STEP // sub_steps
+    config["integration"].update(time_step_s=1e-4 * sub_steps, steps=steps)
+    config["processes"][0]["sub_steps"] = sub_steps
+    config["observations"]["every_steps"] = steps
     result = run_simulation(
         json.dumps(config), aerosol=binding, output=tmp_path / "history"
     )
     native = _direct_runnable()
     # The recipe checks depletion between independent calls. A single
     # subdivided call carries gas roundoff across those boundaries.
-    for _ in range(_DEPLETION_STEP):
+    for _ in range(_DEPLETION_STEP - 1):
         native.execute(state, time_step=1e-4)
-    assert state.particles.masses[0, 0, 0] == 0
+    p = state.particles
+    rate = native.condensation_strategy.mass_transfer_rate(
+        p, state.gas, 298.15, 101325.0
+    )
+    assert np.all(rate < 0)
+    masses = np.maximum(p.masses + 1e-4 * rate, 0)
+    assert masses[0, 0, 0] == 0
+    gas = state.gas.concentration.copy()
+    gas[0, 1] += (
+        np.sum((p.masses - masses)[..., 0] * p.population) / p.volume[0]
+    )
     for key, expected in (
-        ("particle_population", state.particles.population),
-        ("particle_masses", state.particles.masses),
-        ("gas_concentration", state.gas.concentration),
+        ("particle_population", p.population),
+        ("particle_masses", masses),
+        ("gas_concentration", gas),
     ):
         np.testing.assert_array_equal(result.arrays[key][-1], expected)
 
 
-def test_terminal_depletion_in_one_native_call():
-    """The same bin empties and the realized liquid loss enters the gas."""
+def test_native_call_stops_at_last_wet_substep():
+    """Only the first 133 substeps transfer water to the gas."""
     state = water_box(ratio=0.98)
     particles = state.particles
     before = particles.masses.copy()
     counts = particles.population.copy()
     gas = state.gas.concentration.copy()
+    with pytest.raises(ValueError, match="occupied bin"):
+        _direct_runnable().execute(
+            state, time_step=_DEPLETION_STEP * 1e-4, sub_steps=_DEPLETION_STEP
+        )
+    assert particles.masses[0, 0, 0] > 0
+    control = water_box(ratio=0.98)
     _direct_runnable().execute(
-        state, time_step=_DEPLETION_STEP * 1e-4, sub_steps=_DEPLETION_STEP
+        control,
+        time_step=(_DEPLETION_STEP - 1) * 1e-4,
+        sub_steps=_DEPLETION_STEP - 1,
     )
-    assert particles.masses[0, 0, 0] == 0
+    np.testing.assert_array_equal(particles.masses, control.particles.masses)
+    np.testing.assert_array_equal(
+        state.gas.concentration, control.gas.concentration
+    )
     np.testing.assert_array_equal(particles.population, counts)
     loss = np.sum((before - particles.masses)[0, :, 0] * counts[0])
     assert loss > 0

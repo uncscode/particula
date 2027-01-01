@@ -2,6 +2,7 @@
 
 import numpy as np
 import particula as par
+import pytest
 from particula.dynamics.condensation.species_mapping import (
     CondensationSpeciesMap,
 )
@@ -62,11 +63,12 @@ def test_quick_start_runs():
     assert np.all(aerosol.particles.masses >= 0)
 
 
-def test_documentation_quick_start_runs():
-    """The published PMF example preserves number and material inventory."""
+@pytest.mark.parametrize("minimum_nm", [1, 10])
+def test_binned_quick_start(minimum_nm):
+    """Preserve number and material or reject loss of an occupied tail."""
     particles = par.particles.create_lognormal_binned_particle_data(
         distribution_type="discrete",
-        radius_bins=np.logspace(-9, -4, 250),
+        radius_bins=np.logspace(np.log10(minimum_nm * 1e-9), -4, 250),
         mode=[100e-9],
         geometric_standard_deviation=[1.2],
         number_concentration=[1e8],
@@ -98,6 +100,18 @@ def test_documentation_quick_start_runs():
         species_map=CondensationSpeciesMap(("organic",), ((0, 0),)),
     )
     process = par.dynamics.MassCondensation(strategy)
+    if minimum_nm == 1:
+        # Kelvin enhancement reverses the flux in the original 1 nm tail.
+        masses = particles.masses.copy()
+        rate = strategy.mass_transfer_rate(particles, gas, 298.15, 101325.0)
+        assert particles.population[0, 0] > 0
+        assert masses[0, 0, 0] + 10 * rate[0, 0] < 0
+        with pytest.raises(ValueError, match="occupied bin"):
+            process.execute(aerosol, time_step=10.0)
+        np.testing.assert_array_equal(particles.masses, masses)
+        np.testing.assert_array_equal(gas.concentration, [[100.0]])
+        np.testing.assert_allclose(particles.number_density, [1e8], rtol=1e-12)
+        return
     result = process.execute(aerosol, time_step=10.0)
     assert result is aerosol
     particles = aerosol.particles
