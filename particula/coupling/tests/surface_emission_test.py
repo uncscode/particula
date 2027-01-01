@@ -979,11 +979,8 @@ def test_bed_material_rounds_once_across_patches(mode, side, tmp_path):
         run.restore(path)
         # The exact offset from the maximum is (side - 48) / 32 spacings.
         if side == 64:
-            with (
-                np.errstate(over="raise"),
-                pytest.raises(
-                    FloatingPointError, match="bed material exceeds float64"
-                ),
+            with pytest.raises(
+                FloatingPointError, match="bed material exceeds float64"
             ):
                 run.budget()
             continue
@@ -1132,6 +1129,93 @@ def test_exact_bed_threshold_independent_of_order(mode):
             assert run.budget()["bed_mass"][0] == half
 
 
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+@pytest.mark.parametrize(
+    ("mass", "count"),
+    [(2.0**1023, 1), (float(np.finfo(float).max), 1), (2.0**1021, 4)],
+)
+def test_equivalent_manual_beds_cross_restore(mode, mass, count, tmp_path):
+    """A declared bed exactly funding pending records has no free kg."""
+    forcing, layout, surf = _ceiling_schedule(
+        mode, [0.0, 1.0], calm=True, stock=0.0
+    )
+    particle = Particle(
+        "manual",
+        "0",
+        (0.5, 0.5, 0.5),
+        0.5,
+        6 / np.pi,
+        1.0,
+        (mass / count,),
+        0.0,
+    )
+    releases = [
+        Release(replace(particle, id=str(i)), 0.0, 0) for i in range(count)
+    ]
+    implicit, explicit = (
+        GridRun(
+            forcing,
+            layout,
+            np.zeros((1, layout.width)),
+            surface=surf,
+            releases=releases,
+            bed=bed,
+        )
+        for bed in (None, [mass])
+    )
+    path = tmp_path / "same-bed.npz"
+    for writer, reader in ((implicit, explicit), (explicit, implicit)):
+        writer.checkpoint(path)
+        reader.restore(path)
+        assert reader.budget()["bed_mass"][0] == mass
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+def test_material_scale_can_cross_exact_bed_threshold(mode):
+    """Each term is below the unscaled cutoff, but this material exceeds it."""
+    half = 2.0**1023
+    # Stay below the cutoff even if it is rounded down one extra step.
+    high = half / 11 - 4 * ulp(half / 11)
+    share = 1.0 + 1e-14
+    stocks = [high - i * ulp(high) for i in (0, 1, 2, 3, 5, 7, 11, 13, 17, 19)]
+    with localcontext() as ctx:
+        ctx.prec = 500
+        exact = Decimal.from_float
+        expected = float(sum(map(exact, stocks)) * exact(share) + exact(high))
+    assert expected > half
+    for i in range(len(stocks)):
+        order = stocks[i:] + stocks[:i]
+        patches = [
+            BedPatch(str(j), 0, 1.0, (kg,)) for j, kg in enumerate(order)
+        ]
+        forcing, layout, surf = _ceiling_schedule(
+            mode, [0.0, 1.0], calm=True, fractions=(share,), patches=patches
+        )
+        run = GridRun(
+            forcing,
+            layout,
+            np.zeros((1, layout.width)),
+            surface=surf,
+            bed=[high],
+        )
+        assert run.budget()["bed_mass"][0] == expected
+
+
+def test_finite_bed_with_unrepresentable_pending_checkpoint(tmp_path):
+    """Converted payloads can reach the overflow midpoint before launch."""
+    maximum = float(np.finfo(float).max)
+    patches = [BedPatch(name, 0, 1.0, (maximum / 2,)) for name in ("a", "b")]
+    forcing, layout, surf = _ceiling_schedule(
+        "resolved", [0.0, 1.0], density=18 / np.pi, patches=patches
+    )
+    run = GridRun(forcing, layout, np.zeros((1, layout.width)), surface=surf)
+    assert run.budget()["bed_mass"][0] == maximum
+    with pytest.raises(
+        FloatingPointError, match="reserved material exceeds float64"
+    ):
+        run.checkpoint(tmp_path / "pending.npz")
+
+
 def test_manual_bed_identity_and_overflow(tmp_path):
     """Equal rounded free kg can hide different funding after restore."""
     maximum = float(np.finfo(float).max)
@@ -1212,7 +1296,9 @@ def test_genuine_bed_overflow_is_visible():
         surface=surf,
         bed=[np.finfo(float).max],
     )
-    with np.errstate(over="raise"), pytest.raises(FloatingPointError):
+    with pytest.raises(
+        FloatingPointError, match="bed material exceeds float64"
+    ):
         run.budget()
 
 
