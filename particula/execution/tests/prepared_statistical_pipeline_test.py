@@ -932,6 +932,88 @@ def _point_pair(first_count, second_count, volume):
     )
 
 
+def _exchange_small_count(device, fraction):
+    """Isolate exchange of four minimum normal counts into an empty box."""
+    from particula.particles.statistical_exchange import StatisticalExchange
+
+    state = _point_pair(4 * np.finfo(float).tiny, 0.0, 1.0)
+    exchange = StatisticalExchange(((5, 9, fraction),))
+    return Dilution(DilutionStrategy(0.0)).prepare(
+        state,
+        device=device,
+        time_step=1.0,
+        statistical_coupling=StatisticalCoupling(exchange=exchange),
+    )
+
+
+@pytest.mark.parametrize("fraction", [0.10, 0.90], ids=["incoming", "retained"])
+@pytest.mark.parametrize("boundary", ["synchronize", "checkpoint"])
+def test_exchange_subnormal_fault(device, fraction, boundary):
+    """Reject a subnormal endpoint before publishing any receiver."""
+    with _exchange_small_count(device, fraction) as owner:
+        _capture(owner)
+        population = owner._session.particles.population
+        before = population.numpy().copy()
+        owner.step()
+        with pytest.raises(
+            ValueError, match="exchange capacity or numeric range"
+        ):
+            getattr(owner, boundary)()
+        np.testing.assert_array_equal(population.numpy(), before)
+        with pytest.raises(RuntimeError, match="fault"):
+            owner.checkpoint()
+        with pytest.raises(RuntimeError, match="fault"):
+            owner.step()
+
+
+@pytest.mark.parametrize("fraction", [0.25, 0.50, 0.75, 1.0])
+def test_exchange_minimum_count(device, fraction):
+    """Keep exact minima on either side and allow a fully emptied donor."""
+    from particula.execution.prepared_statistical_pipeline import (
+        validate_pipeline,
+    )
+
+    tiny = np.finfo(float).tiny
+    with _exchange_small_count(device, fraction) as owner:
+        _capture(owner)
+        owner.step()
+        validate_pipeline(owner.checkpoint())
+        np.testing.assert_array_equal(
+            owner.snapshot().particles.population[:, 0],
+            4 * tiny * np.array([1 - fraction, fraction]),
+        )
+        if fraction == 0.25:
+            # The next 0.75*tiny joins the same origin at the receiver.
+            owner.step()
+            np.testing.assert_array_equal(
+                owner.snapshot().particles.population[:, 0],
+                tiny * np.array([2.25, 1.75]),
+            )
+
+
+def test_exchange_subnormal_checkpoint():
+    """Reject old canonical endpoint bytes even with valid metadata."""
+    from particula.execution.prepared_statistical_pipeline import (
+        validate_pipeline,
+    )
+
+    with _exchange_small_count("cpu", 0.25) as owner:
+        owner.step()
+        saved = owner.checkpoint()
+    resident = saved.inner.resident
+    payloads = list(resident.payloads)
+    for index, item in enumerate(payloads):
+        if item.role == "population":
+            counts = np.frombuffer(item.data, dtype=item.dtype).copy()
+            counts[counts > 0] *= 0.5
+            payloads[index] = replace(item, data=counts.tobytes())
+    damaged = replace(resident, payloads=tuple(payloads))
+    with pytest.raises(ValueError, match="statistical endpoint count"):
+        validate_pipeline(
+            replace(saved, inner=replace(saved.inner, resident=damaged))
+        )
+
+
 def test_independent_collision_products_after_exchange(device):
     """Identical daughters of separate collisions contribute one cross pair."""
     from particula.dynamics.coagulation.tests.statistical_coagulation_test import (

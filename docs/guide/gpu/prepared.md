@@ -302,6 +302,13 @@ fitted population or `diagnostics()` for bulk concentrations. In this
 shared layout, `active_slots` counts occupied solver endpoints. Several
 endpoints can belong to one statistical row.
 
+After exchange combines matching flanks, each positive endpoint count
+must be at least the smallest normal float64 value (about 2.23 × 10⁻³⁰⁸
+particles). This applies to both retained and incoming particles. A
+smaller positive count faults the cycle at synchronization, including
+when `checkpoint()` synchronizes the device. Resume from an earlier
+valid checkpoint. Restart also rejects saved subnormal endpoint counts.
+
 ### Choose the fixed workspace
 
 Each occupied slot represents a fitted flank or a point. A flank has two
