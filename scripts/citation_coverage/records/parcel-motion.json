@@ -564,12 +564,11 @@
         "_float64_instant": {"status": "reviewed", "reason": "Keep only corrected arrivals that still lie beyond the checkpoint."},
         "_pending_face": {"status": "reviewed", "reason": "Locate the receiving patch on the new trajectory before releasing dependent entries."},
         "_release_routes": {"status": "reviewed", "reason": "Remove expired dependencies before choosing which axes to defer."},
-        "_remaining_flight_time": {"status": "reviewed", "reason": "Check whether the relaunched flight reaches the pending face independently of other events."},
         "list": {"status": "reviewed", "reason": "Snapshot the pending routes before removing obsolete destinations."},
         "enumerate": {"status": "reviewed", "reason": "Locate each active particle in device order."},
         "residents.items": {"status": "reviewed", "reason": "Identify changed flights among the excluded faces."},
         "routes.items": {"status": "reviewed", "reason": "Locate each pending face in the current batch."},
-        "withheld.extend": {"status": "reviewed", "reason": "Allow a new flight to revisit the first face while other late faces wait."}
+        "withheld.extend": {"status": "reviewed", "reason": "Keep every axis of a still-blocked transfer pending after checking the projected impact."}
       }
     },
     "_ordinary_displacement": {
@@ -590,7 +589,7 @@
       "calls": {
         "_bound_hits": {"status": "reviewed", "reason": "Limit overshoot at accepted faces."},
         "_endpoint_entries": {"status": "reviewed", "reason": "Defer competing late transfers before publishing a batch."},
-        "_excluded_departures": {"status": "reviewed", "reason": "Remember occupied slots when the batch reaches the endpoint, including cells first targeted in later windows."},
+        "_excluded_departures": {"status": "reviewed", "reason": "Preserve occupied slots across a change of clock spacing even before a batch reaches the endpoint."},
         "_late_hits": {"status": "reviewed", "reason": "Check the actual impact time before deferring an ordinary entry."},
         "_ordinary_displacement": {"status": "reviewed", "reason": "Use the same device to displace each proposed batch."},
         "_withheld_axes": {"status": "reviewed", "reason": "Exclude deferred contacts while the blocking chain remains intact."},

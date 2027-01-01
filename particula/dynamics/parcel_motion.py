@@ -745,8 +745,7 @@ def _ordinary_step(
         }
     next_time = max(instant, next_time)
     h = float(next_time - (common[2] if common is not None else instant))
-    reaches_end = first is not None and first + tol >= remaining
-    return next_time, hits, h, excluded, reaches_end
+    return next_time, hits, h, excluded
 
 
 def _late_hits(hits, keys, origins, bounds, velocity, endpoint):
@@ -881,8 +880,6 @@ def _withheld_axes(
     policies,
     corrected,
     endpoint,
-    flights,
-    times,
 ):
     """Recheck receiving patches and keep only pending dependencies."""
     routes, residents = held
@@ -921,23 +918,17 @@ def _withheld_axes(
         if dst is None or dst == live[k].cell:
             del routes[k]
         else:
+            route.record = live[k]
             route.destination = dst
     _release_routes(live, routes, residents)
     withheld = []
     for k, route in routes.items():
-        # Reconsider a still-blocked face only if the new device flight
-        # itself reaches it by the endpoint (including starting on it).
-        # Grouping with an earlier peer could otherwise replace the
-        # pending transfer with a retain on a different patch.
-        i = indices[k]
-        revisit = live[k] is not route.record and times[
-            i, route.first_axis
-        ] <= _remaining_flight_time(flights[k][1][2], endpoint)
-        withheld.extend(
-            (i, axis)
-            for axis in route.waiting_axes
-            if axis != route.first_axis or not revisit
-        )
+        # A same-cell contact preserves travel along the pending axis.
+        # Its rounded device start can land on a different patch, or
+        # even on the wall. Only the projected impact above can reroute
+        # that transfer. Keep every axis of a still-blocked entry out
+        # of the ordinary batch.
+        withheld.extend((indices[k], axis) for axis in route.waiting_axes)
     return withheld
 
 
@@ -1049,13 +1040,11 @@ def _advance_to_face(
             policies,
             corrected,
             endpoint,
-            flights,
-            arrivals_host,
         )
         while True:
             for index in withheld:
                 arrivals_host[index] = np.inf
-            next_time, hits, h, excluded, reaches_end = _ordinary_step(
+            next_time, hits, h, excluded = _ordinary_step(
                 arrivals_host,
                 keys,
                 flights,
@@ -1098,10 +1087,10 @@ def _advance_to_face(
             trial = {} if late else positions
             trial.update(zip(keys, moved, strict=True))
             _bound_hits(outer_hits, trial, keys, bounds, v, ())
-            # A later window can shrink or target a previously unused
-            # patch. Remember excluded occupants once a batch reaches
-            # the endpoint, even if it has no late entrants yet.
-            if excluded and (late or reaches_end):
+            # An early exit can narrow the clock spacing before any
+            # batch reaches the endpoint. Keep the excluded occupants
+            # found with the wider spacing until their flights change.
+            if excluded:
                 _excluded_departures(
                     cluster,
                     keys,
@@ -1736,8 +1725,10 @@ def advance_motion(
     Retention and periodic wraps into the same cell keep the slot
     occupied even when they come first in axis order and rounding
     delays the next face estimate. The new flight can still reach
-    a different receiving patch. The solver rechecks that patch at
-    relaunch even if rounding delays the previously deferred face.
+    a different receiving patch. After relaunch the solver projects
+    the pending face from the unrounded flight origin. If the transfer
+    remains blocked, rounding the device position onto a wall or a
+    different patch cannot replace it with an earlier contact.
     A wrap back into the same cell does not count as a departure.
     If the ordinary batch accepts a retain whose impact would round
     past the endpoint, the slide starts at the accepted batch time
