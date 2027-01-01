@@ -2014,6 +2014,35 @@ def test_single_step_inlet_preserves_overflow_signal():
         run.advance()
 
 
+@pytest.mark.parametrize("dtype", [str, bytes, object])
+@pytest.mark.parametrize("zero", ["0", "-0.0", "0e-40"])
+def test_text_zero_survives_grid_conversion(dtype, zero):
+    """Numeric text for an absent product is a valid zero in both paths."""
+    grid, layout, gas, particles = _trace_box(0.25)
+    rows = np.array([["1", "1", "1", zero]], dtype=dtype)
+    expected = layout.validate(rows, 1)
+    with np.errstate(all="raise"):
+        restored, native = layout.unpack(grid, rows, gas, particles)
+        run = GridRun(record(grid), layout, expected, inlet=rows)
+    np.testing.assert_array_equal(restored.concentration, [[4.0]])
+    np.testing.assert_array_equal(native.masses, [[[1.0, 0.0]]])
+    np.testing.assert_array_equal(run.inlet[:, 0], expected)
+    assert np.signbit(native.masses[0, 0, 1]) == (zero == "-0.0")
+
+
+@pytest.mark.parametrize("dtype", [str, bytes, object])
+@pytest.mark.parametrize("trace", ["1e-325", "-1e-9000"])
+def test_text_trace_cannot_become_zero_in_grid_conversion(dtype, trace):
+    """A nonzero significand still counts below the longdouble range."""
+    grid, layout, gas, particles = _trace_box(0.25)
+    rows = np.array([["1", "1", "1", trace]], dtype=dtype)
+    with np.errstate(all="raise"):
+        with pytest.raises(ValueError, match="unrepresentable.*inventory"):
+            layout.unpack(grid, rows, gas, particles)
+        with pytest.raises(ValueError, match="unrepresentable inlet"):
+            GridRun(record(grid), layout, [[1, 1, 1, 0]], inlet=rows)
+
+
 def test_unpack_gas_concentration_range():
     """A positive gas mass must give a finite, positive concentration."""
     grid, layout, gas, particles = _seed_column()

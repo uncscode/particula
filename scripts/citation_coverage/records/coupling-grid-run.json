@@ -12,7 +12,7 @@
     "from particula.coupling.flow_replay import GridReplay",
     "from particula.coupling.flow_replay import LiveGrid, _clock_value, same_carrier, save_archive, validated_interval",
     "from particula.coupling.flows import _interval_duration",
-    "from particula.coupling.grid_inventory import _host_field",
+    "from particula.coupling.grid_inventory import _host_field, _lost_nonzero",
     "from particula.dynamics.parcel_motion import Particle",
     "import hashlib",
     "import json",
@@ -122,8 +122,8 @@
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "_host_field": {"status": "reviewed", "reason": "Use the same float64 values for transport and checkpoint identity."},
+        "_lost_nonzero": {"status": "reviewed", "reason": "Reject complete loss of an inlet value during conversion."},
         "layout.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."},
-        "np.any": {"status": "reviewed", "reason": "Reject complete loss of an inlet value during conversion."},
         "np.array": {"status": "reviewed", "reason": "Detach the inlet forcing before broadcasting."},
         "np.broadcast_to": {"status": "reviewed", "reason": "Align values on common array axes."},
         "table.reshape": {"status": "reviewed", "reason": "Copy, index or reshape array values."}
