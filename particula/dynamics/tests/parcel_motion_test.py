@@ -6,6 +6,7 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
+from particula.dynamics import parcel_motion
 from particula.dynamics.parcel_cluster import ParcelCluster
 from particula.dynamics.parcel_motion import (
     MotionState,
@@ -955,21 +956,22 @@ def test_clock_limit_slide_order(trace, device, rim, capacity):
 
 
 @pytest.mark.parametrize("with_slide", [False, True])
-@pytest.mark.parametrize("offset", [0, 32])
-def test_clock_limit_patch_after_slide(trace, device, with_slide, offset):
-    """Route by the transverse position at impact before clock rounding."""
+@pytest.mark.parametrize(
+    ("offset", "kind"), [(0, "cross"), (32, "cross"), (0, "retain")]
+)
+def test_clock_limit_patch_after_slide(trace, device, with_slide, offset, kind):
+    """Keep the impact position through routing and checkpoint recovery."""
     limit = sys.float_info.max
     tick = math.ulp(limit)
-    cluster = _motion_cluster(
-        trace,
-        {
-            "a": ((-3.25, 0.0, 0.0), (0.0, 5.0, 1.0)),
-            # Keep the far wall outside the ordinary grouping window.
-            "b": ((0.0, 3.125, 0.0), (32.0, 5.0, 1.0)),
-            "d": ((-1.0, 6.0, 0.0), (0.0, 8.0, 1.0)),
-            "e": ((0.0, 7.0, 0.0), (1.0, 8.0, 1.0)),
-        },
-    )
+    bounds = {
+        "a": ((-3.25, 0.0, 0.0), (0.0, 5.0, 1.0)),
+        "d": ((-1.0, 6.0, 0.0), (0.0, 8.0, 1.0)),
+        "e": ((0.0, 7.0, 0.0), (1.0, 8.0, 1.0)),
+    }
+    if kind == "cross":
+        # Keep the far wall outside the ordinary grouping window.
+        bounds["b"] = ((0.0, 3.125, 0.0), (32.0, 5.0, 1.0))
+    cluster = _motion_cluster(trace, bounds)
     p = tracer("p", "a", (-3.25, 0.0, 0.5))
     slider = tracer("r", "d", (0.0, 6.0, 0.5))
     slip = get_particle_settling_velocity_via_system_state(
@@ -992,10 +994,12 @@ def test_clock_limit_patch_after_slide(trace, device, with_slide, offset):
         boundaries={("e", 0, 1): "open"},
     )
     impacts = [e for e in end.events if e.particle == "p"]
+    dst = "b" if kind == "cross" else "a"
     assert [(e.kind, e.destination, e.record.position) for e in impacts] == [
-        ("cross", "b", (0.0, 3.25, 0.5))
+        (kind, dst, (0.0, 3.25, 0.5))
     ]
-    assert end.particles == (replace(p, cell="b", position=(0, 3.25, 0.5)),)
+    assert end.particles == (replace(p, cell=dst, position=(0, 3.25, 0.5)),)
+    assert end.retained == ((("p", 0, 1),) if kind == "retain" else ())
 
 
 @pytest.mark.parametrize(
@@ -1097,6 +1101,108 @@ def test_deferred_exit_at_clock_limit(trace, device):
         with pytest.raises(ValueError, match=reason):
             advance_motion(cluster, full, duration=duration, **opts)
         assert full == replace(start, particles=(p, late, slider))
+
+
+@pytest.mark.parametrize("mode", ["empty", "open", "slide"])
+def test_motion_endpoint_overflow(trace, device, mode):
+    """Reject a nonfinite clock before moving or returning a checkpoint."""
+    limit = sys.float_info.max
+    tick = math.ulp(limit)
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((-2.0, 0.0, 0.0), (0.0, 1.0, 1.0)),
+            "d": ((-1.0, 2.0, 0.0), (0.0, 4.0, 1.0)),
+            "e": ((0.0, 3.0, 0.0), (1.0, 4.0, 1.0)),
+        },
+    )
+    p = tracer("p", "a", (-1.0, 0.5, 0.5))
+    r = tracer("r", "d", (0.0, 2.5, 0.5))
+    particles = {"empty": (), "open": (p,), "slide": (p, r)}[mode]
+    retained = (("r", 0, 1),) if mode == "slide" else ()
+    start = MotionState(limit - tick, particles, retained=retained)
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        air_velocity={
+            "a": (1 / tick, 0.0, slip),
+            "d": (1.0, 1 / tick, slip),
+            "e": (0.0, 0.0, slip),
+        },
+        capacity=1,
+        boundaries={("a", 0, 1): "open"},
+        device=device,
+    )
+    with pytest.raises(ValueError, match="finite motion endpoint"):
+        advance_motion(cluster, start, duration=2 * tick, **opts)
+    assert start == MotionState(limit - tick, particles, retained=retained)
+    end = advance_motion(cluster, start, duration=tick, **opts)
+    assert end.time == limit
+    assert [e.particle for e in end.events if e.kind == "open"] == (
+        [] if mode == "empty" else ["p"]
+    )
+    if np.finfo(np.longdouble).maxexp > sys.float_info.max_exp:
+        wide = advance_motion(
+            cluster, start, duration=np.longdouble(2 * tick), **opts
+        )
+        assert np.isfinite(wide.time) and wide.time > limit
+        assert wide.events == end.events
+
+
+@pytest.mark.parametrize("with_slide", [False, True])
+def test_periodic_flights_at_clock_limit(
+    trace, device, monkeypatch, with_slide
+):
+    """Wrap five times without restarting a flight from a rounded time."""
+    limit = sys.float_info.max
+    tick = math.ulp(limit)
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((0.0, 0.0, 0.0), (0.25, 1.0, 1.0)),
+            "d": ((0.0, 2.0, 0.0), (0.125, 4.0, 1.0)),
+            "e": ((0.125, 3.0, 0.0), (0.25, 4.0, 1.0)),
+        },
+    )
+    p = tracer("p", "a", (0.0, 0.5, 0.5))
+    r = tracer("r", "d", (0.125, 2.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    cross = parcel_motion._cross_faces
+    batches = 0
+
+    def bounded_cross(*args, **kwargs):
+        nonlocal batches
+        batches += 1
+        # Limit the loop even if a wrap incorrectly resets its epoch.
+        assert batches <= 6
+        return cross(*args, **kwargs)
+
+    monkeypatch.setattr(parcel_motion, "_cross_faces", bounded_cross)
+    end = advance_motion(
+        cluster,
+        MotionState(
+            limit - tick,
+            (p, r) if with_slide else (p,),
+            retained=(("r", 0, 1),) if with_slide else (),
+        ),
+        air_velocity={
+            "a": (1 / tick, 0.0, slip),
+            "d": (1.0, 1 / tick, slip),
+            "e": (0.0, 0.0, slip),
+        },
+        capacity=1,
+        boundaries={("a", 0, 1): "periodic"},
+        duration=tick,
+        device=device,
+    )
+    # The fifth arrival rounds to the limit. The sixth would overflow.
+    wraps = [e for e in end.events if e.particle == "p"]
+    assert [e.kind for e in wraps] == ["periodic"] * 5
+    assert wraps[-1].time == end.time == limit
+    assert end.particles[0] == p
 
 
 def test_motion_exit_before_overflowing_interval(trace, device):

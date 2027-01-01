@@ -292,7 +292,7 @@
         "Fraction": {"status": "reviewed", "reason": "Compute the coordinate from the flight epoch without intermediate rounding."},
         "enumerate": {"status": "reviewed", "reason": "Match the device rows and axes."},
         "float": {"status": "reviewed", "reason": "Distinguish a contact rounded to the current instant from a later grouped wall hit."},
-        "max": {"status": "reviewed", "reason": "Prevent negative travel on each axis and check whether every flight has started."},
+        "max": {"status": "reviewed", "reason": "Keep the latest contact time during full recovery and prevent negative travel on each axis."},
         "pending_impacts.get": {"status": "reviewed", "reason": "Identify a tracked impact whose own contact point must survive clock rounding."},
         "x.as_integer_ratio": {"status": "reviewed", "reason": "Preserve the precision of the original coordinate through final displacement."}
       }
@@ -608,6 +608,7 @@
         "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.errstate": {"status": "reviewed", "reason": "Check the computed endpoint for overflow in its own precision."},
         "np.isfinite([state.time, duration, temperature, pressure]).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "positions.items": {"status": "reviewed", "reason": "Initialize each flight from its checkpoint position."},

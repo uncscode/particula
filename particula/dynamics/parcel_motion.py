@@ -404,10 +404,11 @@ def _recover_positions(
         pending_impacts = {}
     for i, k in enumerate(keys):
         epochs, initial = origins[k]
-        # Only an impact resolved at its own point can hold the particle
-        # past the rounded clock. A flight origin from a previous ordinary
-        # batch may round to this time without a new contact here.
-        impact = pending_impacts.get(k)
+        # Full recovery uses each hit's own time. Retention resets only
+        # the normal epoch, so keep the transverse motion up to that hit.
+        # During a slide, earlier untracked batches may have rounded
+        # origins. Only a recorded impact can advance those coordinates.
+        impact = max(epochs) if align_all else pending_impacts.get(k)
         at = when
         if (
             impact is not None
@@ -1064,8 +1065,9 @@ def advance_motion(
 
     Within a call, ordinary flight durations accumulate without rounding
     the absolute time at each crossing. The endpoint uses at least float64
-    precision and preserves a wider NumPy duration. Recorded event times
-    and individual displacements remain subject to float64 rounding.
+    precision and preserves a wider NumPy duration. A nonfinite endpoint
+    raises ValueError before motion begins. Recorded event times and
+    individual displacements remain subject to float64 rounding.
     At a wider endpoint, flights and slides use their own starting
     positions to decide when and where a crossing occurs. Only admitted
     ordinary arrivals can share a batch within 16 float64 spacings of the
@@ -1097,6 +1099,15 @@ def advance_motion(
         raise ValueError(
             "require geometry, positive duration, pressure and temperature"
         )
+    now = float(state.time)
+    # NumPy can otherwise narrow the absolute clock to the duration's
+    # dtype. item() keeps extended precision when a Python float cannot.
+    if isinstance(duration, (np.floating, np.ndarray)):
+        duration = duration.item()
+    with np.errstate(over="ignore"):
+        finish = now + duration
+    if not np.isfinite(finish):
+        raise ValueError("require a finite motion endpoint")
     mesh = _vector(mesh_velocity)
     boxes = {k: np.asarray(v) for k, v in cluster.bounds.items()}
     policies, digest = _boundary_rules(boxes, mesh, boundaries)
@@ -1108,12 +1119,6 @@ def advance_motion(
     )
     events = list(state.events)
     opts = dict(dtype=wp.float64, device=device)
-    now = float(state.time)
-    # NumPy can otherwise narrow the absolute clock to the duration's
-    # dtype. item() keeps extended precision when a Python float cannot.
-    if isinstance(duration, (np.floating, np.ndarray)):
-        duration = duration.item()
-    finish = now + duration
     blocked = _retained_contacts(state.retained, live, velocity, mesh, speed)
     patches = _wall_patches(cluster, boxes)
     openings = {}
