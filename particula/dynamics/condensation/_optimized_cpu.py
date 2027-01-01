@@ -404,9 +404,13 @@ def _batched_vapor_paths(molar, diffusion, temps, press, viscosity):
 
 def _validate_ambient_pressures(concentrations, molar_mass, temperatures):
     """Check ideal partial pressures (Pa) in full gas order for each box."""
+    # Use the solver's plain float64 inputs. A mask or extended precision
+    # can otherwise hide an overflowing pressure from the finiteness check.
     with np.errstate(over="ignore"):
         partial = get_partial_pressure(
-            concentrations, molar_mass, temperatures[:, None]
+            np.asarray(concentrations, dtype=np.float64),
+            np.asarray(molar_mass, dtype=np.float64),
+            np.asarray(temperatures, dtype=np.float64)[:, None],
         )
     if not np.all(np.isfinite(partial)):
         raise ValueError("partial gas pressure must be finite")
@@ -1721,14 +1725,10 @@ def execute_mass_condensation_cpu(  # noqa: C901
             if plan.update_gases:
                 np.copyto(next_gas, aerosol.gas.concentration)
                 # Evaporation can leave finite gas with overflowing pressure.
-                # Match the plan's plain float64 inputs so masks or extended
-                # precision cannot hide overflow before the next transfer.
                 _validate_ambient_pressures(
                     next_gas,
-                    np.asarray(aerosol.gas.molar_mass, dtype=np.float64),
-                    np.asarray(
-                        aerosol.environment.temperature, dtype=np.float64
-                    ),
+                    aerosol.gas.molar_mass,
+                    aerosol.environment.temperature,
                 )
             if plan.is_resolved:
                 np.copyto(next_pop, aerosol.particles.population)
