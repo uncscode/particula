@@ -39,7 +39,7 @@
     ]
   ],
   "files": {
-    "source.py": "f4330f23ec70e2e9c2cd3ddb058aeb1e4e2bcf8a7d24e5b61cb3ff64e72c78ea",
+    "source.py": "2087aeeb67c4ee9d228a1aaeb5b4c306d474b8aa94b27b12fd82e026cb375457",
     "data.json": "904434ec0782de21ae67da048eaec79992a1877172c655aa515aa5ce193618ac",
     "executed_source.py": "ba3eb9b2eab4eecb65ce18fdc5194f0e31d7e15ce2c9911d5416004c14879867",
     "figure-6-1.png": "a79b004a65795b02811aab2fc88a2ccbe08c77ff8c11fbe50c39cd0a05f469eb",
@@ -58,7 +58,7 @@
   },
   "render_device": "CPU",
   "execution_input_sha256": {},
-  "rendered_at": "2027-01-01T14:07:46.955508+00:00",
-  "render_revision": "e9c5f129e4aac3fef14e3bf9c8b563ca401837ee",
-  "render_elapsed_seconds": 3.1168492909055203
+  "rendered_at": "2027-01-01T14:12:24.330222+00:00",
+  "render_revision": "6e88645e175839de4e3580af30a5219343f6e0cc",
+  "render_elapsed_seconds": 3.07658314704895
 }

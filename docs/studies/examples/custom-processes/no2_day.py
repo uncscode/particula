@@ -64,6 +64,7 @@ def history(peak):
 # %% [markdown]
 # ## Close the cycle
 #
+# Start from the [ozone cycle](../../../theory/chemistry/ozone-chemistry.md#theory-2.3.2).
 # Assume every O atom from NO₂ immediately forms ozone in abundant
 # oxygen. The light reaction consumes O₂ for atom balance but its rate
 # is J times the NO₂ concentration. Titration runs in the opposite
@@ -121,9 +122,10 @@ def mechanism(temperature):
 # air. The particle is an inert placeholder in a closed 0.25 m³ box.
 #
 # At every output check NO + NO₂ and NO₂ + O₃ against their starting
-# values. Each forward event adds one NO and one O₃, so the difference
-# between gross forward and reverse counts must also equal the NO left.
-# Check the final counts against the final NO. The counts can far exceed the starting inventory as molecules cycle.
+# values. At midnight check the difference between the gross forward
+# and reverse counts against the NO left. Each forward event adds one
+# NO and each reverse event removes one. Repeated cycles can make
+# both counts much larger than the starting inventory.
 
 
 # %%
@@ -313,8 +315,8 @@ if __name__ == "__main__":
 # | Peak J of 0.001 instead of 0.01 s⁻¹ | 1.64 | Less NO₂ photolyzes while titration continues. |
 #
 # Without initial ozone, NO and O₃ remain equal. In darkness their
-# product shrinks as the square of NO. Removal slows from 3.83 ppb NO
-# at sunset to 0.165 ppb at midnight. With 40 ppb of background ozone,
+# product shrinks as the square of NO. Removal slows as NO falls from
+# 3.83 ppb at sunset to 0.165 ppb at midnight. With 40 ppb of background ozone,
 # even the last traces of NO have plenty of O₃ to react with.
 #
 # ## When would this explanation fail?
