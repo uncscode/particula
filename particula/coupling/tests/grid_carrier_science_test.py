@@ -557,6 +557,35 @@ def test_warp_uptake_moves_mass_only_to_occupied_bins(device):
     np.testing.assert_allclose(state.numpy(), expected, rtol=ROUNDOFF, atol=0)
 
 
+def test_warp_uptake_requires_material_in_the_receiving_bin(device):
+    """Deposit once only when the middle bin has both count and material."""
+    # Two gases, three counts, then (seed, product) kg for each bin.
+    # Gas 1 feeds the middle bin (count 3, seed 7, product 8).
+    initial = np.array(
+        [
+            [1, 8, 0, 2, 0, 0, 0, 0, 0, 0, 0],  # Count alone.
+            [1, 8, 1, 2, 1, 0, 3, 0, 0, 4, 0],  # Material only next door.
+            [1, 8, 0, 0, 0, 0, 0, 5, 0, 0, 0],  # Seed without count.
+            [1, 8, 0, 2, 0, 0, 0, 0, 5, 0, 0],  # Product alone.
+            [1, 8, 0, 2, 0, 0, 0, 5, 0, 0, 0],  # Seed alone.
+            [1, 8, 0, 2, 0, 0, 0, 5, 3, 0, 0],  # Both materials.
+        ],
+        dtype=float,
+    )
+    expected = initial.copy()
+    # One quarter of 8 kg moves from gas to product in the last three rows.
+    expected[3:, 1] = 6
+    expected[3:, 8] = [7, 2, 5]
+    state = _array(initial, device)
+    wp.launch(
+        grid_warp._uptake_occupied,
+        len(initial),
+        [state, 1, 3, 8, 0.25, 7, 9],
+        device=device,
+    )
+    np.testing.assert_array_equal(state.numpy(), expected)
+
+
 def test_warp_particle_totals_keep_signed_charge_and_mass_by_fate(device):
     """Deposited charges cancel partially while other fates stay separate."""
     fate = _array([2, 1, 0, 3, 2], device, dtype=wp.int32)
