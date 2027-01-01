@@ -822,17 +822,19 @@ class _DeferredEntry:
     waiting_axes: set[int]
 
 
+def _resident_cells(residents):
+    """Return cells with at least one excluded departure."""
+    return {row.cell for row, departs in residents.values() if departs}
+
+
 def _release_routes(live, routes, residents):
     """Release pending transfers starting at cells that lost a blocker."""
-    for k, cell in list(residents.items()):
-        if k not in live or live[k].cell != cell:
-            del residents[k]
     if not routes:
         return
     # A reroute can close a cycle of already deferred transfers. Each
     # still occupies its source. Propagate actual vacancies backwards
     # instead of assuming a cycle can release itself on the next batch.
-    occupied = Counter(residents.values())
+    occupied = Counter(_resident_cells(residents))
     entries = {}
     for k, route in list(routes.items()):
         if k not in live or live[k].cell != route.record.cell:
@@ -850,15 +852,61 @@ def _release_routes(live, routes, residents):
                 free.append(source)
 
 
-def _withheld_axes(keys, live, held, starts, v, cluster, boxes, policies):
+def _pending_face(
+    cluster, cell, axis, velocity, origin, boxes, policies, arrival=None
+):
+    """Locate a prospective face from the current flight, before grouping."""
+    speed = velocity[axis]
+    sign = 1 if speed > 0 else -1
+    source = boxes[cell]
+    if arrival is None:
+        arrival = _face_time(origin, axis, source[int(speed > 0), axis], speed)
+    point = _impact_position(
+        origin[1], axis, velocity, origin, arrival, source, True
+    )
+    # Validate periodic pairing only if the crossing actually commits.
+    return _face_rule(
+        cluster, cell, axis, sign, point, boxes, policies, validate=False
+    )
+
+
+def _withheld_axes(
+    keys,
+    live,
+    held,
+    origins,
+    v,
+    cluster,
+    boxes,
+    policies,
+    corrected,
+    endpoint,
+    flights,
+    times,
+):
     """Recheck receiving patches and keep only pending dependencies."""
     routes, residents = held
     if not routes and not residents:
         return []
-    indices = {k: i for i, k in enumerate(keys)} if routes else {}
-    # A same-cell contact can expose a different patch, even when the
-    # new flight estimate misses the window. Check its own launch point
-    # before withholding the other faces on account of the old patch.
+    indices = {k: i for i, k in enumerate(keys)}
+    # A wrap can expose or remove a receiving patch on either side of
+    # a pending exchange. Refresh both before propagating vacancies,
+    # even if the window has since shrunk past the excluded face.
+    refresh = {}
+    for (k, axis), (record, _) in list(residents.items()):
+        if k in live and live[k] is record:
+            continue
+        del residents[k, axis]
+        if k in live and live[k].cell == record.cell:
+            index = indices[k], axis
+            if (
+                index in corrected
+                and _float64_instant(corrected[index]) > endpoint
+            ):
+                refresh[index] = corrected[index]
+    _excluded_departures(
+        cluster, keys, live, boxes, policies, origins, v, refresh, residents
+    )
     for k, route in list(routes.items()):
         if (
             k not in live
@@ -867,16 +915,8 @@ def _withheld_axes(keys, live, held, starts, v, cluster, boxes, policies):
         ):
             continue
         i, axis = indices[k], route.first_axis
-        sign = 1 if v[i, axis] > 0 else -1
-        dst, _, _ = _face_rule(
-            cluster,
-            live[k].cell,
-            axis,
-            sign,
-            starts[i],
-            boxes,
-            policies,
-            validate=False,
+        dst, _, _ = _pending_face(
+            cluster, live[k].cell, axis, v[i], origins[k], boxes, policies
         )
         if dst is None or dst == live[k].cell:
             del routes[k]
@@ -885,13 +925,18 @@ def _withheld_axes(keys, live, held, starts, v, cluster, boxes, policies):
     _release_routes(live, routes, residents)
     withheld = []
     for k, route in routes.items():
-        # A retain or a wrap to the same cell replaces the record but
-        # keeps the slot. The new launch can reach a different patch
-        # on its first face. Later faces still wait for that transfer.
+        # Reconsider a still-blocked face only if the new device flight
+        # itself reaches it by the endpoint (including starting on it).
+        # Grouping with an earlier peer could otherwise replace the
+        # pending transfer with a retain on a different patch.
+        i = indices[k]
+        revisit = live[k] is not route.record and times[
+            i, route.first_axis
+        ] <= _remaining_flight_time(flights[k][1][2], endpoint)
         withheld.extend(
-            (indices[k], axis)
+            (i, axis)
             for axis in route.waiting_axes
-            if axis != route.first_axis or live[k] is route.record
+            if axis != route.first_axis or not revisit
         )
     return withheld
 
@@ -994,7 +1039,18 @@ def _advance_to_face(
         held = ({}, {}) if held is None else held
         routes, residents = held
         withheld = _withheld_axes(
-            keys, live, held, starts, v, cluster, boxes, policies
+            keys,
+            live,
+            held,
+            origins,
+            v,
+            cluster,
+            boxes,
+            policies,
+            corrected,
+            endpoint,
+            flights,
+            arrivals_host,
         )
         while True:
             for index in withheld:
@@ -1050,7 +1106,6 @@ def _advance_to_face(
                     cluster,
                     keys,
                     live,
-                    trial,
                     boxes,
                     policies,
                     origins,
@@ -1152,12 +1207,13 @@ def _endpoint_entries(
     held,
 ):
     """Record the dependencies of late entries on corrected departures."""
-    # The ordinary batch lists each row's hits in axis order. An in-step
-    # retain or self-wrap keeps its source occupied, so look past it for
-    # the first late face. A real departure ends the current route.
+    # A retain or self-wrap keeps its source occupied even if admitted
+    # by grouping. Look past it for a blocked transfer before committing
+    # other particles' entries on the same axis.
     routes, residents = held
     first = {}
     entries = {}
+    contacts = set()
     candidates = {i for i, _ in late}
     for i, axis in hits:
         key = keys[i]
@@ -1177,7 +1233,10 @@ def _endpoint_entries(
             policies,
             validate=False,
         )
-        if (i, axis) not in late and dst == cell:
+        if dst == cell and (
+            key not in routes or axis <= routes[key].first_axis
+        ):
+            contacts.add((i, axis))
             continue
         first[key] = axis
         if key in routes and routes[key].first_axis != axis:
@@ -1191,17 +1250,21 @@ def _endpoint_entries(
         for k, route in routes.items()
         if first.get(k) != route.first_axis
     }
-    waiting = set(residents.values())
+    waiting = _resident_cells(residents)
     waiting.update(live[k].cell for k in routes)
     blocked = _blocked_entries(entries, waiting, live)
     # A later window can expose another late face of a waiting particle.
-    # It depends on the original destination too. An in-step hit is
-    # never in late and can still release the slot on another axis.
+    # Earlier same-cell contacts can commit. Subsequent faces still
+    # depend on the first transfer, even if they would be contacts.
     blocked.update(prior)
-    pending = [(i, axis) for i, axis in late if keys[i] in blocked]
     for key, dst in blocked.items():
         if key not in prior:
             routes[key] = _DeferredEntry(live[key], dst, first[key], set())
+    pending = [
+        (i, axis)
+        for i, axis in late
+        if keys[i] in blocked and (i, axis) not in contacts
+    ]
     for i, axis in pending:
         routes[keys[i]].waiting_axes.add(axis)
     return pending
@@ -1211,7 +1274,6 @@ def _excluded_departures(
     cluster,
     keys,
     live,
-    positions,
     boxes,
     policies,
     origins,
@@ -1219,23 +1281,19 @@ def _excluded_departures(
     excluded,
     residents,
 ):
-    """Identify each corrected departure and the slot it still occupies."""
+    """Remember excluded faces and whether each could release its slot."""
     for (i, axis), arrival in excluded.items():
         key = keys[i]
-        if key in residents:
+        if (key, axis) in residents:
             continue
         cell = live[key].cell
-        sign = 1 if v[i, axis] > 0 else -1
-        point = _impact_position(
-            positions[key], axis, v[i], origins[key], arrival, boxes[cell], True
+        dst, _, kind = _pending_face(
+            cluster, cell, axis, v[i], origins[key], boxes, policies, arrival
         )
-        # A retained wall cannot release a slot. Leave validation of
-        # any future periodic wrap to the step that reaches it.
-        dst, _, kind = _face_rule(
-            cluster, cell, axis, sign, point, boxes, policies, validate=False
+        departs = kind in ("open", "deposit") or (
+            dst is not None and dst != cell
         )
-        if kind in ("open", "deposit") or (dst is not None and dst != cell):
-            residents[key] = cell
+        residents[key, axis] = live[key], departs
 
 
 def _bound_hits(outer_hits, positions, keys, bounds, v, exact_hits):
