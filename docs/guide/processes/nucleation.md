@@ -308,10 +308,15 @@ call uses the unrounded balance to limit subsequent births.
 Splitting admitted events among equal float64 counts can slightly
 overdraw the gas even when the requested event density is affordable.
 The source treats this rounding error as exhaustion only within the same
-relative tolerance of 1e-12 used at a rounded gas limit. At that limit,
-a remainder that rounds to zero within tolerance also counts as
-exhaustion. A positive remainder that rounds above zero is available for
-another substep. If a subnormal slot count or gas-limited event density
+relative tolerance of 1e-12 used at a rounded gas limit.
+
+The smallest event capacity across the reacting gases limits births
+when it is at or below the potential event count. For each gas sharing
+that exact minimum, a remainder that rounds to zero within tolerance
+counts as exhaustion. Other gases keep their positive balances for the
+next substep even if the stored concentration rounds to zero. A positive
+remainder that rounds above zero is always available for another
+substep. If a subnormal slot count or gas-limited event density
 cannot represent the transfer within that tolerance, the substep fails
 before publishing particles or gas.
 

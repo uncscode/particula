@@ -722,3 +722,84 @@ def test_normal_cancellation_bills_slots(
         assert state.gas.concentration[0, 0] == max(0.0, float(remaining))
     assert np.count_nonzero(p.population) == slots + (positive and steps == 2)
     assert state.gas.concentration[0, 1] == 0.15
+
+
+def _joint_limit_case(volume, small, large, molar_mass, reverse, capacity):
+    """Drive births from the inert lane so both reactants can be scarce."""
+    state, process = _case(1e-307, capacity, (volume,))
+    process.source_config = replace(process.source_config, precursor_index=1)
+    process.commit_config = replace(
+        process.commit_config,
+        exhaustion_controls=ExhaustionControls(False, False),
+    )
+    lanes = [2, 0] if reverse else [0, 2]
+    state.gas.concentration[0, lanes] = [small, large]
+    state.gas.molar_mass[lanes] = [0.02, molar_mass]
+    return state, process, lanes
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("steps", [1, 2])
+@pytest.mark.parametrize("case", ["scarce", "funded", "tie", "rounded_tie"])
+def test_joint_limit_keeps_nonlimiting_balance(case, steps, reverse):
+    """Only an exact limiter can discard a positive balance rounded to zero."""
+    q = np.finfo(float).smallest_subnormal
+    if case in ("tie", "rounded_tie"):
+        # A power-of-two ratio gives equal capacities. Moving the larger
+        # inventory down one ULP breaks the tie only in exact arithmetic.
+        volume = 1.5
+        small = 1_000_000_000_040 * q
+        large = small * 2**16
+        molar_mass = 0.02 * 2**16
+        if case == "rounded_tie":
+            large = np.nextafter(large, 0.0)
+    else:
+        small, molar_mass = 1e12 * q, 2000.0
+        if case == "funded":
+            volume, large = 0.13, 4.9406564584112354e-307
+        else:
+            volume, large = 1.5, 4.940656458411231e-307
+    state, process, lanes = _joint_limit_case(
+        volume, small, large, molar_mass, reverse, 2
+    )
+    potential = process.rate(state)[0]
+    process.execute(state, float(steps), sub_steps=steps)
+    weights = state.particles.population[0]
+    with localcontext() as context:
+        context.prec = 400
+        masses = [Decimal(m / AVOGADRO_NUMBER) for m in (0.02, molar_mass)]
+        limits = [Decimal(small) / masses[0], Decimal(large) / masses[1]]
+        assert limits[1] <= limits[0] < Decimal(potential)
+        assert (limits[0] == limits[1]) == (case == "tie")
+        if case == "rounded_tie":
+            assert float(limits[0]) == float(limits[1])
+        assert weights[0] == float(min(limits)) * volume
+        left = [
+            limit - Decimal(weights[0]) / Decimal(volume) for limit in limits
+        ]
+        assert 0 < left[0] * masses[0] < Decimal(q) / 2
+        assert left[1] * masses[1] > Decimal(q) / 2
+        expected = (
+            float(min(left)) * volume if steps == 2 and case != "tie" else 0.0
+        )
+        assert weights[1] == expected
+        for lane, events, mass in zip(lanes, left, masses, strict=True):
+            remaining = (events - Decimal(expected) / Decimal(volume)) * mass
+            if case == "funded":
+                assert remaining > 0
+            assert state.gas.concentration[0, lane] == max(
+                0.0, float(remaining)
+            )
+    assert state.gas.concentration[0, 1] == 0.15
+
+
+def test_joint_limit_rollback_keeps_only_first_birth():
+    """The carried co-reactant funds a second birth but no slot is free."""
+    q = np.finfo(float).smallest_subnormal
+    state, process, _ = _joint_limit_case(
+        0.13, 1e12 * q, 4.9406564584112354e-307, 2000.0, False, 1
+    )
+    with pytest.raises(ValueError, match="exhaustion policy"):
+        process.execute(state, 2.0, sub_steps=2)
+    assert state.particles.population[0, 0] > 0
+    np.testing.assert_array_equal(state.gas.concentration[0], [0.0, 0.15, q])
