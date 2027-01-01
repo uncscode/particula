@@ -295,17 +295,26 @@ gas species into the next substep. Rates read the stored concentration.
 When subtraction rounds up, admission normally uses the next lower
 float64 value as the available inventory.
 
-A small event density times the mass per event can fall below the normal
-float64 range, even rounding to zero. For these species, the source
-computes the debit from the stored counts of the new particles, their
+A small event density times the mass per event can round to zero.
+Subtracting a larger debit can also hide a tiny remaining inventory.
+When the float64 spacing of either quantity is subnormal, the source
+calculates the debit from the stored counts of the new particles, their
 mass per particle and the final volume without rounding intermediate
-products or quotients. A subdivided call uses the remaining balance to
-limit subsequent births. Event densities, slot counts and published
-concentrations still use float64. A new call starts from the
-stored gas alone, so a transfer below half a spacing can still leave that
-concentration unchanged. If a subnormal slot count or gas-limited event
-density cannot represent the transfer within the relative conservation
-tolerance, the substep fails before publishing particles or gas.
+products or quotients. It rounds the debit and the remaining gas
+independently. A subdivided call uses the unrounded balance to limit
+subsequent births.
+
+At a gas limit, converting admitted events to counts can leave a small
+remainder. A positive remainder that rounds above zero is available for
+another substep. The source treats a remainder that rounds to zero or a
+slight overdraw as exhaustion only within the relative conservation
+tolerance of 1e-12. If a subnormal slot count or gas-limited event density
+cannot represent the transfer within that tolerance, the substep fails
+before publishing particles or gas.
+
+Event densities, slot counts and published concentrations still use
+float64. A new call starts from the stored gas alone, so a transfer below
+half a spacing can still leave that concentration unchanged.
 
 For resolved particles, the CPU multiplies admitted event density by the
 current volume. `maximum_slot_weight` limits the count per new slot. If a box

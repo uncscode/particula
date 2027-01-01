@@ -1002,6 +1002,11 @@ def _validate_scaled_counts(
             raise ValueError("scaled particle count lost precision")
 
 
+# Below this scale, even the spacing of a normal debit is subnormal.
+# A float64 correction can then lose relative precision or vanish.
+_NORMAL_SPACING = np.finfo(float).tiny / np.finfo(float).eps
+
+
 def _stage_small_debits(
     carry: _GasCarry,
     gas: NDArray[np.float64],
@@ -1021,22 +1026,32 @@ def _stage_small_debits(
     target = potential
     balances = carry.balances.copy()
     for lane in lanes:
-        if lane not in balances:
-            balances[lane] = Fraction(gas[0, lane]) + Fraction(
+        available = balances.get(lane)
+        if available is None:
+            available = Fraction(gas[0, lane]) + Fraction(
                 carry.roundoff[0, lane]
             )
-        available = balances[lane]
         event_mass = Fraction(mass[lane])
-        # At the inventory limit, converting the common event density to
-        # counts and back can leave a rounding remnant. Do not open another
-        # slot for it. Otherwise debit the finalized density after scaling.
         debit = density * event_mass
         remaining = available - debit
+        # Resolve near-cancellation and ambiguous boundaries from the slots.
+        # Ordinary depletions retain their original compensated subtraction.
+        if (
+            lane not in balances
+            and admitted >= np.finfo(float).tiny
+            and debit >= _NORMAL_SPACING
+            and (not remaining or abs(remaining) >= _NORMAL_SPACING)
+        ):
+            continue
         limit = available / event_mass
         target = min(target, limit)
+        # At a true gas limit, tolerate negative packaging roundoff and
+        # avoid a phantom slot for noise that rounds to zero. A positive
+        # representable remainder still belongs to the next substep.
         if (
             limit <= potential
             and admitted == float(limit)
+            and float(remaining) <= 0
             and abs(remaining) <= available / 10**12
         ):
             remaining = Fraction(0)
@@ -1289,11 +1304,15 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
     )
     lanes: set[int] = set()
     if native and diagnostics.gas_admitted_event_count[0] > 0:
-        # Slot rounding can move a subnormal transfer across the normal
-        # boundary. Include the first normal interval with the same spacing.
-        # A subnormal event density still requires checking every gas limit.
+        # Screen both the debit and the balance. Allow twice the 1e-12
+        # slot tolerance for packaging and intermediate float64 rounding.
+        # A rounded zero balance can conceal a positive realized remainder.
+        debit = gas_mass_removed[0]
+        with np.errstate(under="ignore"):
+            bound = _NORMAL_SPACING + 2e-12 * debit
         small = (demand.per_event_mass > 0) & (
-            (gas_mass_removed[0] < 2 * np.finfo(float).tiny)
+            (debit <= bound)
+            | (staged_gas[0] <= bound)
             | (diagnostics.gas_admitted_event_count[0] < np.finfo(float).tiny)
         )
         lanes.update(np.flatnonzero(small))
