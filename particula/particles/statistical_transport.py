@@ -435,8 +435,14 @@ def _try_floor_scale(packet, stored, original, source, active, totals, value):
     # Avoid a multiply/divide round trip for flanks at their own scale.
     same = source == value
     trial[same] = stored[same]
-    _close_floor_counts(packet["edge_group"], trial, target, value)
-    recovered = trial * value
+    # A finite target can still have an overflowing sum of independently
+    # rounded endpoints or flanks. Discard only this trial in that case.
+    try:
+        with np.errstate(over="raise", invalid="raise"):
+            _close_floor_counts(packet["edge_group"], trial, target, value)
+            recovered = trial * value
+    except FloatingPointError:
+        return None
     if np.any(trial[active] < tiny) or np.any(recovered[active] < tiny):
         return None
     # A small scale can overflow even the diameter moment of a row

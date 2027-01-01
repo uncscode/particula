@@ -371,26 +371,45 @@ def test_detached_floor_can_reuse_the_other_flanks_scale():
     )
 
 
-def _multiflank_transport(left, right, targets):
-    """Exchange two parents into a single receiver row."""
+def _multiflank_transport(left, right, targets, *, peer=None):
+    """Exchange two floor parents and an optional large peer into one row."""
+    # Keep the large peer's physical mass finite so only a trial count can
+    # overflow. All parents use the same geometry for regrouping.
+    mass = (
+        [[0.001, 0.0001], [0.002, 0.0002]]
+        if peer is not None
+        else [[1.0, 0.1], [2.0, 0.2]]
+    )
 
-    def make_box(origin, scale, counts):
+    def make_box(origin, scale, counts, extra=None):
+        groups = np.zeros(len(counts), dtype=int)
+        weights = [scale]
+        if extra is not None:
+            groups = np.concatenate((groups, np.ones(len(extra), dtype=int)))
+            counts = np.vstack((counts, extra))
+            weights.append(1.0)
         n = len(counts)
+        rows = np.arange(len(weights))
         packet = _get_shape_packet(
             np.array([7]),
             np.array([1.0]),
-            np.array([0]),
-            np.array([1]),
-            np.zeros(n, dtype=int),
-            np.array([[[1.0, 0.1], [2.0, 0.2]]] * n),
+            rows,
+            np.ones_like(rows),
+            groups,
+            np.array([mass] * n),
             counts,
             np.ones(n, dtype=int),
-            exchange_origin=np.array([origin]),
+            exchange_origin=origin + rows,
         )
-        return StatisticalParticleBox.from_packet(packet, weight=[scale])
+        box = StatisticalParticleBox.from_packet(packet, weight=weights)
+        if extra is not None:
+            box.role[1] = 2
+        return box
 
-    boxes = (make_box(93, *left), make_box(94, *right))
-    source = StatisticalParticleData(boxes, ("organic",), np.ones(2), 1, 0)
+    boxes = (make_box(93, *left), make_box(94, *right, extra=peer))
+    source = StatisticalParticleData(
+        boxes, ("organic",), np.ones(2), 1, int(peer is not None)
+    )
     np.testing.assert_array_equal(source.population[:, 0], targets)
     pair = StatisticalParticleTransport.from_populations(
         source, source, boxes=(0, 1)
@@ -457,8 +476,8 @@ def test_detached_floor_closes_multiple_flanks_per_parent(
     )
 
 
-def test_detached_floor_finds_an_interior_scale():
-    """Neither source scale nor a near-unit weight can encode both parents."""
+def _interior_floor_parents():
+    """Return two parents whose live physical endpoints all round to tiny."""
     left = (
         float.fromhex("0x1.49efa7c522ae9p-3"),
         np.full((12, 2), float.fromhex("0x1.8d43c5efb87e3p-1020")),
@@ -467,18 +486,89 @@ def test_detached_floor_finds_an_interior_scale():
         float.fromhex("0x1.b98b4c9508aabp-1"),
         np.full((39, 2), float.fromhex("0x1.28d9619ed9ccfp-1022")),
     )
+    targets = [
+        float.fromhex("0x1.7fffffffffffep-1018"),
+        float.fromhex("0x1.37ffffffffffbp-1016"),
+    ]
+    return left, right, targets
+
+
+def test_detached_floor_finds_an_interior_scale():
+    """Neither source scale nor a near-unit weight can encode both parents."""
+    left, right, targets = _interior_floor_parents()
     tiny = np.finfo(float).tiny
     for weight, counts in (left, right):
         np.testing.assert_array_equal(counts * weight, tiny)
-    physical = _check_multiflank_detachment(
-        left,
-        right,
-        [
-            float.fromhex("0x1.7fffffffffffep-1018"),
-            float.fromhex("0x1.37ffffffffffbp-1016"),
-        ],
-    )
+    physical = _check_multiflank_detachment(left, right, targets)
     np.testing.assert_array_equal(physical, np.full((51, 2), tiny))
+
+
+def test_detached_floor_skips_overflowing_peer_prefix():
+    """A finite scaled parent can have an overflowing sum of stored flanks."""
+    peer = np.array(
+        [
+            [
+                float.fromhex("0x1.30cb7b72839cap+1016"),
+                float.fromhex("0x1.b73a167702dd0p+1015"),
+            ],
+            [
+                float.fromhex("0x1.58da5e64b0bb6p+1022"),
+                float.fromhex("0x1.8fa7ff012e60cp+1021"),
+            ],
+        ]
+    )
+    left, right, targets = _interior_floor_parents()
+    source, pair = _multiflank_transport(left, right, targets, peer=peer)
+    with np.errstate(over="raise"):
+        result = pair.to_statistical_particles(0)
+        result.validate_representation()
+    box = result.boxes[0]
+    packet = box.packet
+    order = np.argsort(packet["exchange_origin"])
+    np.testing.assert_array_equal(
+        packet["exchange_origin"][order], [93, 94, 95]
+    )
+    np.testing.assert_array_equal(
+        packet["count"][order] * box.weight[0], [*targets, peer.sum(1).sum()]
+    )
+    physical = packet["node_count"] * box.weight[0]
+    large = packet["edge_group"] == order[2]
+    np.testing.assert_array_equal(
+        physical[~large], np.full((51, 2), np.finfo(float).tiny)
+    )
+    np.testing.assert_allclose(physical[large], peer, rtol=1e-15, atol=0)
+    np.testing.assert_array_equal(
+        result.charge_inventory, [source.charge_inventory.sum()]
+    )
+    for field in ("species_mass_inventory", "water_mass_inventory"):
+        np.testing.assert_allclose(
+            getattr(result, field)[0],
+            getattr(source, field).sum(0),
+            rtol=1e-15,
+            atol=0,
+        )
+
+
+def test_detached_floor_rejects_overflowing_peer_sum_atomically():
+    """An overflowing pair sum must not escape the bounded scale search."""
+    peer = np.array(
+        [
+            [
+                float.fromhex("0x1.fd5c4fdf6e3f1p+1021"),
+                float.fromhex("0x1.6f99d81048e06p+1022"),
+            ]
+        ]
+    )
+    _, pair = _multiflank_transport(*_interior_floor_parents(), peer=peer)
+    before = pair.get_inventory(0)
+    with (
+        np.errstate(over="raise"),
+        pytest.raises(ValueError, match="cannot preserve detached row"),
+    ):
+        pair.to_statistical_particles(0)
+    after = pair.get_inventory(0)
+    for key, value in before.items():
+        np.testing.assert_array_equal(after[key], value)
 
 
 def test_incompatible_floor_counts_leave_transport_intact():
