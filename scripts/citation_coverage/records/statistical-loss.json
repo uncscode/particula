@@ -15,7 +15,7 @@
     "from particula.particles._statistical.condensation_shape import _get_initial_cloud_allocation, _get_shape_packet",
     "from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT",
     "from particula.particles.statistical_exchange import _get_rebuilt_origins",
-    "from particula.runnable import _bind_cycle_clocks, _clock_start",
+    "from particula.runnable import _bind_cycle_clocks, _clock_interval",
     "import numpy as np"
   ],
   "symbols": {
@@ -158,7 +158,7 @@
         {"branch": "restore loss box", "status": "no-independent-claim", "reason": "Restore unchanged or extinct cohorts directly. Otherwise rebuild surviving flanks with binary row weights, preserving profile proportions and row identity."}
       ],
       "calls": {
-        "_clock_start": {"status": "reviewed", "reason": "Read the box time used to account for a shared split interval."},
+        "_clock_interval": {"status": "reviewed", "reason": "Check whether a prior split process already committed this box's time interval."},
         "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
         "_get_initial_cloud_allocation": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."},
         "_get_rebuilt_origins": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."},

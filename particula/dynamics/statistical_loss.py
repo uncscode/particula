@@ -15,7 +15,7 @@ from particula.dynamics.dilution import DilutionStrategy
 from particula.dynamics.wall_loss.wall_loss_strategies import WallLossStrategy
 from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
 from particula.particles.statistical_exchange import _get_rebuilt_origins
-from particula.runnable import _bind_cycle_clocks, _clock_start
+from particula.runnable import _bind_cycle_clocks, _clock_interval
 
 MAX_BINOMIAL_GAPS = 65536
 
@@ -278,12 +278,13 @@ def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
         )
     packet = layout.packets[box_index]
     restored = deepcopy(initial)
-    start = _clock_start(layout, box_index, initial.clock)
-    # Preserve in-place scalar casting for zero-dimensional clock arrays.
-    updated = restored.clock if start is initial.clock else deepcopy(start)
-    updated += elapsed
-    restored.clock = updated
-    if not np.isfinite(restored.clock) or (elapsed and restored.clock == start):
+    start, endpoint = _clock_interval(layout, box_index, initial.clock)
+    # Only the first leaf advances the clock in place. Growth may have
+    # already replaced an integer array with a fractional scalar endpoint.
+    if endpoint is None:
+        restored.clock += elapsed
+        endpoint = restored.clock
+    if not np.isfinite(restored.clock) or (elapsed and endpoint == start):
         raise ValueError("statistical loss clock cannot advance")
     if not packet["controller"]:
         restored.allocation[0] = _get_initial_cloud_allocation(

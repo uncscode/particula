@@ -491,15 +491,15 @@ def _publication_rollback(particles, gas):
 class _CycleAerosol(Aerosol[StatisticalParticleData]):
     """Bind private interval starts without changing any physical storage."""
 
-    def __init__(self, state, start_for):
+    def __init__(self, state, interval_for):
         # The native leaf validates the caller's actual containers, including
         # all array aliases, and publishes through the caller's box setter.
         self._particles = state.particles
         self._gas = state.gas
         self._environment = state.environment
         self._fields = state.fields
-        self.start_for = start_for
-        self.starts = ()
+        self.interval_for = interval_for
+        self.intervals = ()
 
     def execute_leaf(self, execute, provider, process, interval, options):
         """Keep the current leaf's publication inside its rollback boundary."""
@@ -544,17 +544,22 @@ def _bind_cycle_clocks(aerosol, layout):
             layout.template = StatisticalParticleData.copy(template)
     # The native layout has now validated the population. Looking up IDs
     # earlier can mask its diagnostics for missing or mismatched box IDs.
-    aerosol.starts = tuple(
-        aerosol.start_for(key, box)
+    aerosol.intervals = tuple(
+        aerosol.interval_for(key, box)
         for key, box in zip(original.box_ids, original.boxes, strict=True)
     )
-    layout._cycle_starts = aerosol.starts
+    layout._cycle_intervals = aerosol.intervals
+
+
+def _clock_interval(layout, index, default):
+    """Return the start and any endpoint already committed this substep."""
+    intervals = getattr(layout, "_cycle_intervals", None)
+    return (default, None) if intervals is None else intervals[index]
 
 
 def _clock_start(layout, index, default):
     """Read the shared start for split arithmetic, or the native box time."""
-    starts = getattr(layout, "_cycle_starts", None)
-    return default if starts is None else starts[index]
+    return _clock_interval(layout, index, default)[0]
 
 
 def _stage_cycle_randomness(process, options):
@@ -601,11 +606,11 @@ def _statistical_cycle_executor(execute_leaf):
     native = (*NATIVE_PROCESSES, StatisticalChemistry)
     clocks = {}
 
-    def start_for(key, box):
+    def interval_for(key, box):
         previous = clocks.get(key)
         if previous is not None and _same_clock(box.clock, previous[1]):
-            return previous[0]
-        return _clock_snapshot(box.clock)
+            return previous
+        return _clock_snapshot(box.clock), None
 
     def execute(state, provider, process, interval, **options):
         particles = state.particles
@@ -616,14 +621,17 @@ def _statistical_cycle_executor(execute_leaf):
         ):
             return execute_leaf(state, provider, process, interval, **options)
 
-        candidate = _CycleAerosol(state, start_for)
+        candidate = _CycleAerosol(state, interval_for)
         result = candidate.execute_leaf(
             execute_leaf, provider, process, interval, options
         )
-        for key, start, after in zip(
-            particles.box_ids, candidate.starts, particles.boxes, strict=True
+        for key, (start, endpoint), after in zip(
+            particles.box_ids, candidate.intervals, particles.boxes, strict=True
         ):
-            clocks[key] = start, _clock_snapshot(after.clock)
+            # Compare the interval in its original precision even if a later
+            # leaf stores the same endpoint using a different scalar type.
+            if endpoint is None:
+                clocks[key] = start, _clock_snapshot(after.clock)
         return state if result is candidate else result
 
     return execute
