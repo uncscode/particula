@@ -1073,14 +1073,17 @@ For finite bed patches, specify a mass and threshold for each size class.
 Use the remaining bed inventory and the airborne, deposited and exported
 totals to check what each gust removed. [Two gusts over a dune](../../studies/examples/particle-processes/gust_dust_emission.py)
 
-`SurfaceEmission` integrates every wind segment at the precision of its
-accepted frame or higher. A later `longdouble` time leaves earlier bed
-withdrawals unchanged. If two frames share a time at different precisions,
-each samples wind on its own clock. The flux calculation combines wind
-samples at a common precision within each frame. The `friction_velocity`
-diagnostic uses each sample's own precision and shows the ending frame's
-sample at a shared time. Each positive release per interval,
-patch and class needs one resolved slot, even if only a trace of dust remains.
+`SurfaceEmission` samples each replay endpoint at its accepted precision.
+For example, a float64 start keeps its precision even if the frame ends
+at a `longdouble` time. The flux calculation combines wind samples within
+each frame and computes durations at the wider endpoint precision or higher.
+For sand motion, interpolation uses the original sounding times even when
+a replay endpoint coincides with a sounding. A later wide endpoint leaves
+earlier bed withdrawals unchanged.
+
+The `friction_velocity` diagnostic shows the ending frame's sample at a
+shared time. Each positive release per interval, patch and class needs
+one resolved slot, even if only a trace of dust remains.
 If a corrected schedule or a wide wind diagnostic no longer matches a checkpoint,
 rebuild the source and rerun from the original forcing.
 

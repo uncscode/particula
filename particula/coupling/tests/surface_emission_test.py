@@ -321,6 +321,65 @@ def test_shared_wind_uses_each_frames_clock(
     assert schedule(GridReplay.load(path), capacity=1).identity == surf.identity
 
 
+@pytest.mark.parametrize("wide_index", [0, 2])
+def test_motion_uses_original_sounding_clock(wide_index, tmp_path):
+    """A replay endpoint cannot replace a coincident bracketing sounding."""
+    if np.finfo(np.longdouble).nmant <= 52:
+        pytest.skip("requires extended precision")
+
+    class TypedSounding(ChangingSoundingFlow):
+        def reference_air(self, grid, coord, time, device):
+            air = super().reference_air(grid, coord, time, device)
+            return air.astype(
+                np.float64 if isinstance(time, np.longdouble) else np.float32
+            )
+
+    _, constant = setup([1.0 + 2.0**-26] * 2, [0.0, 1.0])
+    wind = TypedSounding(constant.sequence)
+    patches = [
+        BedPatch("sand", 0, 1.0, (4.0,), start_threshold=1.0),
+        BedPatch("dust", 0, 1.0, (4.0,)),
+    ]
+
+    def schedule(forcing, capacity=None):
+        return SurfaceEmission(
+            forcing,
+            wind,
+            patches,
+            [replace(CLASSES[0], coefficient=2.0**26)],
+            LAYOUT.materials,
+            reference_height=0.5,
+            ejection_height=0.25,
+            drag_coefficient=1.0,
+            representation="resolved",
+            capacity=capacity,
+        )
+
+    times = [0.0, 0.5, 1.0]
+    calm = UniformFlow((0.0, 0.0, 0.0), 290.0, 1e5, 0.005)
+    plain = GridReplay.record(GRID, calm, times, provenance="plain")
+    baseline = schedule(plain, capacity=0)
+    times[wide_index] = np.longdouble(times[wide_index])
+    mixed = GridReplay.record(GRID, calm, times, provenance="mixed")
+    surf = schedule(mixed)
+    # Both sounding records sample 1 m/s. Only the memoryless patch uses
+    # the above-threshold replay sample, on the adjacent half-second ramp.
+    np.testing.assert_array_equal(surf.moving, baseline.moving)
+    np.testing.assert_array_equal(surf.remaining[:, 0], 4.0)
+    np.testing.assert_array_equal(surf.emitted[:, 0], 0.0)
+    speeds = np.ones(3)
+    speeds[wide_index] += 2.0**-26
+    np.testing.assert_array_equal(surf.friction_velocity[:, 0], speeds)
+    active = wide_index // 2
+    np.testing.assert_array_equal(surf.records, [[active, 1, 0]])
+    np.testing.assert_allclose(
+        surf.emitted[active, 1, 0], 0.5 * (1 + 2.0**-26 / 3), rtol=1e-15, atol=0
+    )
+    path = tmp_path / "sounding.npz"
+    mixed.save(path)
+    assert schedule(GridReplay.load(path), capacity=1).identity == surf.identity
+
+
 class _ClockWind(SpatialFlow):
     """Return horizontal components at the sampling clock's precision."""
 
