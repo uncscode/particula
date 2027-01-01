@@ -318,6 +318,14 @@ def _get_shape_packet(
     )
     if exchange_origin is not None:
         packet["exchange_origin"] = exchange_origin.copy()
+    _populate_shape_caches(packet)
+    return packet
+
+
+def _populate_shape_caches(packet):
+    """Derive counts, inventories and dry diameters from endpoints."""
+    row, group = packet["row"], packet["edge_group"]
+    count, density = packet["node_count"], packet["rho"]
     physical = _get_node_inventory(packet)
     groups = len(row)
     rows = int(row[-1]) + 1 if groups else 0
@@ -355,7 +363,6 @@ def _get_shape_packet(
     packet["target"] = np.divide(
         moment, dry_total, out=np.zeros(groups), where=dry_total > 0
     )
-    return packet
 
 
 def _coarsen_ranks(centers, slopes, max_ranks):
