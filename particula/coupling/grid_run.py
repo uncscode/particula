@@ -65,9 +65,10 @@ def _face_amount(transfer, measure, inventory, steps):
     """Move a donor fraction of each lane, using m³ or kg of dry air."""
     with np.errstate(under="ignore"):
         fraction = transfer / measure / steps
-    small = (transfer > 0) & (fraction < np.finfo(float).tiny)
-    if not np.any(small):
-        return fraction[:, None] * inventory
+        small = (transfer > 0) & (fraction < np.finfo(float).tiny)
+        if not np.any(small):
+            # Even a normal fraction can move a subnormal inventory.
+            return fraction[:, None] * inventory
     # A subnormal fraction may have lost all its significant bits.
     # Scaling by 2**1080 puts even the smallest positive ratio of
     # two float64 values in the normal range. Split the scaling
@@ -75,10 +76,10 @@ def _face_amount(transfer, measure, inventory, steps):
     scale = 2.0**540
     scaled = (transfer[small] * scale) / (measure[small] / scale)
     fraction[small] = 0
-    amount = fraction[:, None] * inventory
     # A subnormal fraction of a tiny inventory can itself round to zero
     # (for instance, reverse mixing on the next substep).
     with np.errstate(under="ignore"):
+        amount = fraction[:, None] * inventory
         amount[small] = (
             scaled[:, None] * (inventory[small] / scale) / steps / scale
         )
@@ -674,7 +675,10 @@ class GridRun:
         previous = self._field_total(self.state)
         received = previous + imp.sum(axis=0)
         accounted = a.sum(axis=0) + exp.sum(axis=0)
-        if not np.allclose(received, accounted, rtol=1e-11, atol=0):
+        # The relative tolerance itself can round to zero for trace gas.
+        with np.errstate(under="ignore"):
+            balanced = np.allclose(received, accounted, rtol=1e-11, atol=0)
+        if not balanced:
             raise ValueError(
                 "host inventories disagree with boundary transfers"
             )
@@ -719,7 +723,7 @@ class GridRun:
             return
         with np.errstate(under="ignore"):
             retained = 1 - outgoing.sum(axis=1) / measure / steps
-        new = self.state * retained[:, None]
+            new = self.state * retained[:, None]
         for side in range(6):
             nb = self.neighbor[:, side]
             valid = (nb >= 0) & (incoming[:, side] > 0)
