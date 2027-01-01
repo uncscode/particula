@@ -741,7 +741,7 @@ def _build_box_remap(source: _CachedBoxState, required_release_count: int, densi
 
 Build a stable, linear-sweep equal-weight remap from cached state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L902-L1078)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L978-L1182)
 
 ## particula.particles.exhaustion._cache_particle_state
 
@@ -767,6 +767,30 @@ Allow rounding of neutral strata without losing a small signed net.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L781-L813)
 
+## particula.particles.exhaustion._exact_survivor_mass
+
+*function*
+
+```python
+def _exact_survivor_mass(terms: list[tuple[int, np.float64]], masses: NDArray[np.float64], species: int, count: float = 1.0) -> float
+```
+
+Resolve an inventory or mean near overflow with exact donor products.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L839-L853)
+
+## particula.particles.exhaustion._fit_survivor_mass_range
+
+*function*
+
+```python
+def _fit_survivor_mass_range(means: NDArray[np.float64], count: np.float64, last_terms: list[tuple[int, np.float64]], masses: NDArray[np.float64]) -> None
+```
+
+Handle rounding overflow in the staged means and their ledger.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L856-L903)
+
 ## particula.particles.exhaustion._relative_error
 
 *function*
@@ -789,7 +813,7 @@ def _resampled_charge(terms: list[tuple[np.float64, np.float64]], count: np.floa
 
 Compute a survivor's mean charge from its overlap and charge pairs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L887-L899)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L963-L975)
 
 ## particula.particles.exhaustion._resampling_count
 
@@ -825,7 +849,7 @@ def _sum_with_error(left: np.float64, right: np.float64) -> tuple[np.float64, np
 
 Return the rounded sum and its signed residual, as in Warp.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L877-L884)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L953-L960)
 
 ## particula.particles.exhaustion._validate_capacity_counts
 
@@ -887,7 +911,7 @@ def _validate_p4_non_aliasing(particles: ParticleData, sidecars: tuple[NDArray[A
 Reject volume scaling sidecar and writable particle-storage overlap
 before writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1351-L1368)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1455-L1472)
 
 ## particula.particles.exhaustion._validate_p4_sidecar
 
@@ -899,7 +923,7 @@ def _validate_p4_sidecar(name: str, values: object, dtype: np.dtype[np.generic],
 
 Validate one writable contiguous volume scaling per-box sidecar.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1329-L1348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1433-L1452)
 
 ## particula.particles.exhaustion._validate_particle_schema
 
@@ -923,7 +947,7 @@ def _validate_remap_diagnostics(source: _CachedBoxState, replacement_masses: NDA
 
 Check exact inventories and bounded scalar resampling diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L839-L874)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L906-L950)
 
 ## particula.particles.exhaustion._validate_resampling_bounds
 
@@ -948,7 +972,7 @@ def _validate_resampling_plan(plan: object, particles: ParticleData) -> _Resampl
 
 Validate detached remaps before the apply boundary writes anything.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1152-L1246)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1256-L1350)
 
 ## particula.particles.exhaustion._validate_sidecar_schema
 
@@ -1040,7 +1064,7 @@ dtype.
 - `ValueError` — If schemas, physical values, factor bounds, or selected
 scaled-volume bounds are invalid. Rejection is atomic.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1371-L1504)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1475-L1608)
 
 ## particula.particles.exhaustion.apply_resampling
 
@@ -1073,7 +1097,7 @@ type or dtype.
 - `ValueError` — If the target state or plan is invalid, or the plan no
 longer exactly covers the active slots in a resampling box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1249-L1326)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1353-L1430)
 
 ## particula.particles.exhaustion.get_weighted_inventory
 
@@ -1145,7 +1169,7 @@ an unsupported type or dtype.
 are invalid,
 resampling is infeasible, or a diagnostic exceeds its bound.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1081-L1149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1185-L1253)
 
 ## particula.particles.exhaustion.resolve_exhaustion
 
