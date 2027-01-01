@@ -209,6 +209,29 @@ def _inspect_source_subgroups(sources):
     return max_source_subgroups, mixed_charge_rows
 
 
+def _get_shared_origin_starts(population, boxes):
+    """Reserve fresh subgroup IDs as in a full closed exchange.
+
+    Disjoint sessions can select different boxes of the same frozen network.
+    Count all unlabelled groups in physical box order without decoding or
+    modifying the unselected packets.
+    """
+    start = _next_exchange_origin(box.packet for box in population.boxes)
+    starts = [0] * population.n_boxes
+    for index in sorted(
+        range(population.n_boxes), key=population.box_ids.__getitem__
+    ):
+        packet = population.boxes[index].packet
+        starts[index] = start
+        if "exchange_origin" not in packet:
+            start += len(packet["row"])
+            if start > np.iinfo(np.int64).max:
+                raise OverflowError(
+                    "statistical exchange subgroup IDs exhausted"
+                )
+    return tuple(starts[index] for index in boxes)
+
+
 def _reunite_origins(row, charge, origins, edge_group, role):
     """Keep all flanks of a finite parent in one detached subgroup.
 
@@ -275,6 +298,7 @@ class StatisticalParticleTransport:
         Raises:
             ValueError: Invalid source, material binding or layout control,
                 or a fitted endpoint count would underflow on detachment.
+            OverflowError: The shared network has exhausted subgroup IDs.
         """
         if (
             isinstance(diameter_ratio, (bool, np.bool_))
@@ -353,11 +377,8 @@ class StatisticalParticleTransport:
             for population, index in zip(populations, boxes, strict=True)
         )
         # Only boxes selected from one population share an ID space.
-        # Reserve IDs in unselected boxes too, in case they rejoin later.
-        session._shared_origin_start = (
-            _next_exchange_origin(box.packet for box in first.boxes)
-            if first is second
-            else None
+        session._shared_origin_starts = (
+            _get_shared_origin_starts(first, boxes) if first is second else None
         )
         session._initialize_catalog()
         session._applied = np.array(
@@ -560,23 +581,19 @@ class StatisticalParticleTransport:
         """Return finite-parent IDs in concatenated source subgroup order."""
         if len(self._sources) == 1:
             return self._sources[0].packet.get("exchange_origin")
-        start = self._shared_origin_start or 0
+        starts = self._shared_origin_starts
+        start = 0
         origins = [None, None]
         for index in sorted(range(2), key=self._box_ids.__getitem__):
             packet = self._sources[index].packet
-            if (
-                self._shared_origin_start is not None
-                and "exchange_origin" in packet
-            ):
-                origins[index] = packet["exchange_origin"]
-            else:
-                end = start + len(packet["row"])
-                if end > start and end > np.iinfo(np.int64).max:
-                    raise OverflowError(
-                        "statistical exchange subgroup IDs exhausted"
-                    )
-                origins[index] = np.arange(start, end, dtype=np.int64)
-                start = end
+            if starts is not None:
+                if "exchange_origin" in packet:
+                    origins[index] = packet["exchange_origin"]
+                    continue
+                start = starts[index]
+            end = start + len(packet["row"])
+            origins[index] = np.arange(start, end, dtype=np.int64)
+            start = end
         return np.concatenate(origins)
 
     def to_statistical_particles(self, parcel):
@@ -641,7 +658,7 @@ class StatisticalParticleTransport:
         origins = self._get_transport_origins()
         if origins is not None:
             origins = origins[self._order[member]]
-        if self._shared_origin_start is not None and self._mapped[parcel]:
+        if self._shared_origin_starts is not None and self._mapped[parcel]:
             row, charge, origins, edge_group, role = _reunite_origins(
                 row, charge, origins, edge_group, role
             )
