@@ -307,19 +307,20 @@
     },
     "_remaining_flight_time": {
       "decisions": [
-        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Compute the time available for an ordinary flight without selecting a physical method."}
+        {"branch": "event handling", "status": "unresolved", "reason": "Screen device flight times and resolve competing arrivals from exact origins for a wider endpoint."}
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Subtract the original axis epoch before rounding elapsed time."},
         "_face_time": {"status": "reviewed", "reason": "Check close arrivals from each flight origin."},
-        "abs": {"status": "reviewed", "reason": "Measure distance from the endpoint in seconds."},
+        "abs": {"status": "reviewed", "reason": "Scale the comparison by the time already flown."},
         "enumerate": {"status": "reviewed", "reason": "Match the device rows and axes."},
         "float": {"status": "reviewed", "reason": "Round the interval for comparison with device flight times."},
         "int": {"status": "reviewed", "reason": "Select the outbound face."},
         "isinstance": {"status": "reviewed", "reason": "Identify an exact transfer coordinate."},
         "max": {"status": "reviewed", "reason": "Scale the recheck window and preserve nonnegative durations."},
-        "np.finfo": {"status": "reviewed", "reason": "Use float64 precision to screen device values."},
-        "np.isfinite": {"status": "reviewed", "reason": "Skip axes without a finite flight."}
+        "min": {"status": "reviewed", "reason": "Preserve the earliest admitted instant and its relative time."},
+        "np.finfo": {"status": "reviewed", "reason": "Use float64 precision and range to screen device values."},
+        "np.isfinite": {"status": "reviewed", "reason": "Recheck overflow in a moving axis before discarding its arrival."}
       }
     },
     "_advance_to_face": {

@@ -372,6 +372,10 @@ def _flight_batch(
             # sides of the endpoint so a true tie still releases capacity.
             if speed and (
                 epochs[i, a] < 0
+                or (
+                    isinstance(finish, np.longdouble)
+                    and not np.isfinite(times[i, a])
+                )
                 or abs(arrivals[i, a] - finish) <= endpoint_tol
                 or (isinstance(x, Fraction) and x != float(x))
             ):
@@ -485,9 +489,9 @@ def _merge_arrivals(
 
 
 def _remaining_flight_time(
-    times, instant, endpoint, origins, keys, bounds, velocity
+    times, instant, endpoint, origins, keys, bounds, velocity, grouping
 ):
-    """Return seconds left and exclude hits beyond a wider endpoint in place."""
+    """Return seconds left and the first exact instant for a wider clock."""
     try:
         remaining = float(endpoint - instant)
     except OverflowError:
@@ -495,35 +499,40 @@ def _remaining_flight_time(
         # face time still falls within the remaining interval.
         remaining = np.inf
     if origins is None:
-        return remaining
-    # For a wider endpoint Warp timed each axis from its flight origin.
-    # Keep the ordinary batch in relative seconds, but resolve close hits
-    # before subtracting time spent travelling through unrelated events.
+        return remaining, None
+    # Warp timed each axis from its flight origin. Screen only flights
+    # safely beyond the earliest possible batch. A rounded transfer point
+    # or an overflowing distance can hide a finite arrival at any time.
     precision = 16 * np.finfo(float).eps
     elapsed = {}
+    first = remaining
+    earliest = endpoint
     for i, k in enumerate(keys):
         epochs, start = origins[k]
         for axis, x in enumerate(start):
-            flight = times[i, axis]
-            if not np.isfinite(flight):
+            speed = velocity[i, axis]
+            if not speed:
                 continue
-            epoch = epochs[axis]
-            if epoch not in elapsed:
-                elapsed[epoch] = float(instant - Fraction(epoch))
-            local = max(0.0, flight - elapsed[epoch])
-            tol = precision * max(flight, 1.0)
-            if isinstance(x, Fraction) or abs(local - remaining) <= tol:
-                speed = velocity[i, axis]
-                face = bounds[i, int(speed > 0), axis]
-                arrival = _face_time(origins[k], axis, face, speed)
-                local = (
-                    max(0.0, float(arrival - instant))
-                    if arrival <= endpoint
-                    else np.inf
-                )
-            times[i, axis] = local
-    times[times > remaining] = np.inf
-    return remaining
+            flight = times[i, axis]
+            times[i, axis] = np.inf
+            if np.isfinite(flight) and not isinstance(x, Fraction):
+                epoch = epochs[axis]
+                if epoch not in elapsed:
+                    elapsed[epoch] = float(instant - Fraction(epoch))
+                local = flight - elapsed[epoch]
+                error = precision * max(flight, abs(elapsed[epoch]), 1.0)
+                if local - first > grouping + error:
+                    continue
+            # Subtract the same clock from every competing arrival before
+            # rounding. Mixed flight origins must still release tied slots.
+            face = bounds[i, int(speed > 0), axis]
+            arrival = _face_time(origins[k], axis, face, speed)
+            if arrival <= endpoint and arrival - instant <= np.finfo(float).max:
+                local = max(0.0, float(arrival - instant))
+                times[i, axis] = local
+                first = min(first, local)
+                earliest = min(earliest, arrival)
+    return remaining, max(instant, earliest)
 
 
 def _advance_to_face(
@@ -583,11 +592,11 @@ def _advance_to_face(
     else:
         # Sum the float64 durations used by displace exactly. Rounding the
         # epoch after each unrelated exit would change the time left to fly.
-        remaining = _remaining_flight_time(
-            arrivals_host, instant, endpoint, origins, keys, bounds, v
+        tol = 16 * np.spacing(max(abs(now), abs(finish), 1.0))
+        remaining, exact = _remaining_flight_time(
+            arrivals_host, instant, endpoint, origins, keys, bounds, v, tol
         )
         first = float(arrivals_host.min())
-        tol = 16 * np.spacing(max(abs(now), abs(finish), 1.0))
         if first > remaining + tol or not np.isfinite(first):
             h = remaining
             hits = []
@@ -596,6 +605,7 @@ def _advance_to_face(
             hits = np.argwhere(arrivals_host <= first + tol).tolist()
         next_time = endpoint if h == remaining else instant + Fraction(h)
         next_time = instant if h == 0 else next_time
+        next_time = exact if exact is not None else next_time
     outer_hits = hits
     exact_hits: set[tuple[int, int]] = set()
     if contacts:
@@ -771,6 +781,7 @@ def _cross_faces(
     origins=None,
     deferred=None,
     pending_impacts=None,
+    exact_impact=False,
 ):
     # Process one axis at a time. Re-locate corner hits in the new cell.
     now = float(now)
@@ -797,7 +808,9 @@ def _cross_faces(
         instant = (
             _face_time(origins[k], a, x[a], v[i, a]) if v[i, a] else opening[0]
         )
-        tracked = pending_impacts is not None
+        # A rounded transverse displacement can select the wrong patch
+        # before the final checkpoint has a chance to correct it.
+        tracked = pending_impacts is not None or exact_impact
         impact = _impact_position(
             x, a, v[i], origins[k], instant, boxes[p.cell], tracked
         )
@@ -996,7 +1009,7 @@ def advance_motion(
     precision and preserves a wider NumPy duration. Recorded event times
     and individual displacements remain subject to float64 rounding.
     At a wider endpoint, flights and slides use their own starting
-    positions to decide whether a crossing occurs. Event times round
+    positions to decide when and where a crossing occurs. Event times round
     to the nearest float64 second within the interval.
 
     Boundary keys are (cell, axis, sign), with
@@ -1114,6 +1127,7 @@ def advance_motion(
             origins,
             deferred,
             pending_impacts,
+            exact_impact=isinstance(finish, np.longdouble),
         )
     result = MotionState(
         finish,
