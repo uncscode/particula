@@ -6499,6 +6499,38 @@
       }
     },
     {
+      "source": "docs/studies/examples/custom-processes/no2_day.py",
+      "title": "Follow 20 ppb of NO₂ through a synthetic mountain day",
+      "topic": "gas",
+      "also": [
+        "custom",
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "no2-day",
+        "runs": [
+          "no2-day"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/guide/processes/gas-chemistry.md",
+            "label": "Build the reaction network"
+          },
+          {
+            "target": "docs/theory/chemistry/actinic-flux.md",
+            "label": "From photons to frequency"
+          },
+          {
+            "target": "docs/theory/chemistry/ozone-chemistry.md",
+            "label": "Ozone chemistry"
+          }
+        ]
+      }
+    },
+    {
       "source": "docs/studies/examples/custom-processes/native_gas_chemistry.py",
       "title": "Track a gas reaction through a chamber pulse",
       "topic": "custom",

@@ -327,6 +327,14 @@ Keep all gases freely evolving, include each elemental composition and use
 a scalar absolute tolerance. The report saves the history in
 `report["photolysis"]`. Supply the same history and provenance on restart.
 
+For a full day, [follow 20 ppb of NO₂ through a synthetic mountain day](../../studies/examples/custom-processes/no2_day.py).
+The CPU example builds the state above with a different temperature,
+pressure and starting inventory. Compare noon NO with the amount left
+six hours after sunset. It changes the dry air pair independently of the
+light history, so the height labels isolate chemistry and density effects.
+For a light history derived from spectral data, see
+[how to calculate a branch frequency](#calculate-a-synthetic-branch-frequency).
+
 ## Import an NCAR mechanism
 
 Convert a single gas phase in NCAR Mechanism Configuration 1.3.0 to a

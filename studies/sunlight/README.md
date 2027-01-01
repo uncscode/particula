@@ -12,6 +12,11 @@ tests how repeated cycling affects the prompt approximation under
 imposed light. It has its own dry box, rate convention and input contract.
 The v1 admission and results below remain unchanged.
 
+The [worked CPU example](../../docs/studies/examples/custom-processes/no2_day.py)
+takes the prompt limit of that separate comparison. It uses five-minute
+linear segments for the imposed half-sine and the C19 temperature law.
+It does not use the v1 radiative fixture or its fixed titration coefficient.
+
 The [sky integration controls](high_altitude/sky.md) test angular weights,
 beam geometry and polarization on manufactured fields. They supply no light
 to either chemistry study.
