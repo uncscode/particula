@@ -296,13 +296,14 @@ When subtraction rounds up, admission normally uses the next lower
 float64 value as the available inventory.
 
 A small event density times the mass per event can round to zero.
-Subtracting a larger debit can also hide a tiny remaining inventory.
-When the float64 spacing of either quantity is subnormal, the source
-calculates the debit from the stored counts of the new particles, their
-mass per particle and the final volume without rounding intermediate
-products or quotients. It rounds the debit and the remaining gas
-independently. A subdivided call uses the unrounded balance to limit
-subsequent births.
+Near exhaustion, rounding the debit before subtraction can also hide
+remaining gas or leave gas that the new particles already consumed.
+This can happen even at ordinary concentrations. Near exhaustion or
+when float64 spacing becomes subnormal, the source calculates the debit
+from the stored counts of the new particles, their mass per particle and
+the final volume without rounding intermediate products or quotients.
+It rounds the debit and the remaining gas independently. A subdivided
+call uses the unrounded balance to limit subsequent births.
 
 At a gas limit, converting admitted events to counts can leave a small
 remainder. A positive remainder that rounds above zero is available for

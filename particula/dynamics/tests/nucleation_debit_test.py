@@ -90,15 +90,30 @@ def test_mapped_substep_debits(coefficient, steps):
 
 
 def test_scarce_second_reactant_limits_births_and_both_debits():
-    """B supplies two full substeps and half of the third."""
+    """B supplies two full steps, half a step and a representable remnant."""
     state, process = _case(5e-17, 4)
     state.gas.concentration[0, 0] = 2.5e-21
     before = state.gas.concentration.copy()
     process.execute(state, 4.0, sub_steps=4)
     count = 5e-17 * 1e-4 * AVOGADRO_NUMBER / 0.1 * 0.25
+    # The first two ordinary debits round to float64 before subtraction.
+    # The third is gas limited. Its stored count leaves some B available.
+    with localcontext() as context:
+        context.prec = 100
+        mass = Decimal(0.02 / AVOGADRO_NUMBER)
+        volume = Decimal(0.25)
+        full = Decimal(float(Decimal(count) * mass / volume))
+        available = Decimal(before[0, 0]) - 2 * full
+        third = float(available / mass) * float(volume)
+        left = available - Decimal(third) * mass / volume
+        assert left > 0
+        fourth = float(left / mass) * float(volume)
+    np.testing.assert_array_equal(
+        state.particles.population[0, 2:], [third, fourth]
+    )
     np.testing.assert_allclose(
         state.particles.population[0],
-        [count, count, count / 2, 0.0],
+        [count, count, count / 2, fourth],
         rtol=3e-15,
         atol=0,
     )
@@ -488,7 +503,7 @@ def _commit_slots(state, process, duration, slots):
         state.gas,
     )
     config = source.ParticleSourceCommitConfig(
-        float(rate[0] * duration * volume / (slots - 0.1)),
+        float(records[1].gas_admitted_event_count[0] * volume / (slots - 0.1)),
         0.0,
         ExhaustionControls(False, False),
         np.ones(1),
@@ -636,3 +651,69 @@ def test_exact_exhaustion_leaves_no_gas_for_a_fourth_slot(
         context.prec = 1100
         assert _birth_mass(state) == Decimal(inventory)
     np.testing.assert_array_equal(state.gas.concentration[0, :2], [0.0, 0.15])
+
+
+@pytest.mark.parametrize("steps", [1, 2])
+@pytest.mark.parametrize(
+    ("volume", "inventory", "coefficient", "duration", "slots", "positive"),
+    [
+        (0.13, 2.3e-21, 0.1, 0.01, 3, True),
+        (0.25, 5.7000000000000004e-21, 0.1, 0.01, 5, False),
+        (0.29, 4.9e-21, 0.1, 0.01, 5, False),
+        (0.29, 1.8807909613156604e-37, np.ldexp(1e-288, 900), 0.01, 3, True),
+        (
+            0.35,
+            np.ldexp(
+                2 * np.finfo(float).tiny
+                + 6 * np.finfo(float).smallest_subnormal,
+                900,
+            ),
+            np.ldexp(1e-288, 900),
+            0.0022250738585072017,
+            3,
+            True,
+        ),
+    ],
+)
+def test_normal_cancellation_bills_slots(
+    volume, inventory, coefficient, duration, slots, positive, steps
+):
+    """Near exhaustion the stored counts determine the sign of the balance."""
+    state, process = _case(coefficient, slots + int(positive), (volume,))
+    state.gas.concentration[0] = [inventory, 0.15, 1e-16]
+    if steps == 1:
+        result = _commit_slots(state, process, duration, slots)
+    else:
+        count = (
+            min(
+                process.rate(state)[0] * duration,
+                inventory / (0.02 / AVOGADRO_NUMBER),
+            )
+            * volume
+        )
+        process.commit_config = replace(
+            process.commit_config,
+            maximum_slot_weight=float(count / (slots - 0.1)),
+            exhaustion_controls=ExhaustionControls(False, False),
+        )
+        process.execute(state, steps * duration, sub_steps=steps)
+    p = state.particles
+    with localcontext() as context:
+        context.prec = 400
+        mass = Decimal(p.masses[0, 0, 1])
+        first = (
+            sum(Decimal(w) for w in p.population[0, :slots])
+            * mass
+            / Decimal(volume)
+        )
+        left = Decimal(inventory) - first
+        assert (left > 0) == positive
+        assert abs(left) < Decimal(inventory) / 10**12
+        if steps == 1:
+            assert result.gas_mass_removed[0, 0] == float(first)
+        elif positive:
+            assert p.population[0, slots] == float(left / mass) * volume
+        remaining = Decimal(inventory) - _birth_mass(state)
+        assert state.gas.concentration[0, 0] == max(0.0, float(remaining))
+    assert np.count_nonzero(p.population) == slots + (positive and steps == 2)
+    assert state.gas.concentration[0, 1] == 0.15
