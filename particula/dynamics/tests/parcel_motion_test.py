@@ -3,6 +3,7 @@
 import math
 import sys
 from dataclasses import replace
+from itertools import product
 
 import numpy as np
 import pytest
@@ -607,6 +608,45 @@ def test_ordinary_rim_after_peer_contact(
         assert end.particles[0] == replace(
             p, cell=destination, position=(2.0 - arrival, y, 0.5)
         )
+
+
+@pytest.mark.parametrize("offset", [-1, 0, 15, 16, 17])
+def test_ordinary_cutoff_after_peer_transfer(trace, device, offset):
+    """An open or retained peer leaves the 16-spacing cutoff unchanged."""
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((0, 0, 0), (4, 1, 1)),
+            "b": ((4, 0, 0), (6, 1, 1)),
+            "d": ((-1, 0, 2), (0, 1, 3)),
+            "e": ((0, 0, 2), (1, 1, 3)),
+        },
+    )
+    p = tracer("p", "a", (1, 0.5, 0.5))
+    # After the transfer, another 2^-54 s elapses before the wall.
+    # The sum lies between float64 clocks and needs its low part.
+    r = tracer("r", "d", (-0.5 - 2.0**-52, 0.5, 2.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {k: (1, 0, slip) for k in cluster.bounds}
+    wind["e"] = (2.0**54, 0, slip)
+    duration = 3.0 - offset * math.ulp(3.0)
+    expected = [("b", min(3.0, duration))] if offset <= 16 else []
+    for group, wall in (((p,), "open"), ((p, r), "open"), ((r, p), "retain")):
+        end = advance_motion(
+            cluster,
+            MotionState(0.0, group),
+            duration=duration,
+            air_velocity=wind,
+            capacity=1,
+            boundaries={("e", 0, 1): wall},
+            device=device,
+        )
+        assert [
+            (e.destination, e.time) for e in end.events if e.particle == "p"
+        ] == expected
+        assert end.particles[0].cell == ("b" if expected else "a")
 
 
 @pytest.mark.parametrize("restart", [False, True])
@@ -1928,6 +1968,25 @@ def test_wide_departure_must_reach_endpoint(trace, device, sign, slide, mode):
     )
     start = float(state.time)
     entry = start + span - 2.0**-50
+    if translated:
+        # Neither member of the exchange has arrived. An ordinary entry
+        # cannot claim the occupant's slot before its corrected departure.
+        for ticks, dtype in product(range(1, 18), (float, np.longdouble)):
+            dt = span - 2.0**-50 - ticks * math.ulp(start)
+            end = advance_motion(
+                cluster,
+                state,
+                duration=dtype(dt),
+                air_velocity=wind,
+                **opts,
+            )
+            assert [(e.particle, e.destination) for e in end.events] == (
+                [("q", "e")] if slide else []
+            )
+            assert {p.id: p.cell for p in end.particles if p.id != "q"} == {
+                "p": "a",
+                "r": "b",
+            }
     for dt in (span - 2.0**-51, span):
         for dtype in (float, np.longdouble):
             if dt < span and mode != "on_face":
@@ -1957,6 +2016,84 @@ def test_wide_departure_must_reach_endpoint(trace, device, sign, slide, mode):
             assert [e.time for e in end.events if e.particle == "q"] == (
                 [start + span / 4] if slide else []
             )
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_late_ordinary_entry_after_wide_exit(trace, device, sign):
+    """Defer an exchange past the endpoint, keeping other patches eligible."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    bounds = {
+        "a": ((0, 0, 0), (2, 2, 1)),
+        "b": ((2, 0, 0), (3, 1, 1)),
+        "c": ((2, 1, 0), (3, 2, 1)),
+    }
+    if sign < 0:
+        bounds = {
+            k: ((-hi[0], *lo[1:]), (-lo[0], *hi[1:]))
+            for k, (lo, hi) in bounds.items()
+        }
+    cluster = _motion_cluster(trace, bounds)
+    gap = 2.0**-62
+    x = sign * (np.longdouble(3) - gap)
+    r = tracer("r", "b", (x, 0.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        r.radius, r.density, 288.15, 101325.0
+    )
+    wind = {k: (sign, 0, slip) for k in bounds}
+    wind["b"] = (sign * gap / (1 + math.ulp(1.0)), 0, slip)
+    for ticks in range(2, 17):
+        # The corrected departure is earlier than either ordinary hit.
+        start = sign * (1 - ticks * math.ulp(1.0))
+        p = tracer("p", "a", (start, 0.5, 0.5))
+        q = tracer("q", "a", (start, 1.5, 0.5))
+        end = advance_motion(
+            cluster,
+            MotionState(0.0, (r, p, q)),
+            duration=1.0,
+            air_velocity=wind,
+            boundaries={("b", 0, sign): "open"},
+            capacity={"a": 2, "b": 1, "c": 1},
+            device=device,
+        )
+        assert [(e.particle, e.destination, e.time) for e in end.events] == [
+            ("q", "c", 1.0)
+        ]
+        assert [row.cell for row in end.particles] == ["a", "c", "b"]
+        assert end.particles[0].position[0] == start + sign
+
+
+def test_deferred_entry_keeps_source_slot(trace, device):
+    """A late chain of transfers waits for a departure, never a retention."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    cluster = column(trace, (3, 1, 1))
+    gap = 2.0**-62
+    p = tracer("p", "0", (0.25, 0.5, 0.5))
+    q = tracer("q", "1", (1.25, 0.5, 0.5))
+    r = tracer("r", "2", (np.longdouble(3) - gap, 0.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        r.radius, r.density, 288.15, 101325.0
+    )
+    state = MotionState(0.0, (p, q, r))
+    opts = dict(
+        duration=0.75 - math.ulp(1.0),
+        air_velocity={
+            "0": (1, 0, slip),
+            "1": (1, 0, slip),
+            "2": (gap / 0.75, 0, slip),
+        },
+        capacity=1,
+        device=device,
+    )
+    with pytest.raises(ValueError, match="capacity"):
+        advance_motion(cluster, state, **opts)
+    assert not state.events
+    result = advance_motion(
+        cluster, state, boundaries={("2", 0, 1): "open"}, **opts
+    )
+    assert not result.events
+    assert [row.cell for row in result.particles] == ["0", "1", "2"]
 
 
 @pytest.mark.parametrize("reverse", [False, True])
