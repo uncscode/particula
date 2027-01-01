@@ -216,6 +216,7 @@
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Calculate absolute time from the exact binary inputs."},
+        "_float64_instant": {"status": "reviewed", "reason": "Accept openings that round onto the last float64 instant."},
         "_patch_interval": {"status": "reviewed", "reason": "Intersect the two tangential time intervals for each shared patch."},
         "finish.as_integer_ratio": {"status": "reviewed", "reason": "Compare the opening time with the extended endpoint before rounding."},
         "float": {"status": "reviewed", "reason": "Return positions and time in the trajectory precision."},
@@ -223,7 +224,7 @@
         "map": {"status": "reviewed", "reason": "Convert binary inputs to exact fractions."},
         "max": {"status": "reviewed", "reason": "Start the slide at the particle's most recent contact."},
         "np.array": {"status": "reviewed", "reason": "Construct the crossing point."},
-        "np.finfo": {"status": "reviewed", "reason": "Reject arrivals beyond the finite time range before conversion."},
+        "math.isfinite": {"status": "reviewed", "reason": "Exclude openings that cannot be represented in float64."},
         "np.isfinite": {"status": "reviewed", "reason": "Check that the endpoint has a finite ratio."},
         "range": {"status": "reviewed", "reason": "Select spatial coordinates."},
         "tuple": {"status": "reviewed", "reason": "Group exact coordinates by axis."}
@@ -251,6 +252,15 @@
         "Fraction": {"status": "reviewed", "reason": "Use exact ratios for the current distance, velocity and start time."}
       }
     },
+    "_float64_instant": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Distinguish a hit rounded to the largest finite float from an out-of-range arrival."}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Round only arrivals beyond the float64 limit."},
+        "np.finfo": {"status": "reviewed", "reason": "Check the finite range of the clock."}
+      }
+    },
     "_flight_batch": {
       "decisions": [
         {"branch": "event handling", "status": "unresolved", "reason": "Select the ordinary arrival batch in absolute time for slide tracking or a wider endpoint."}
@@ -259,6 +269,7 @@
         "_extended_flight_batch": {"status": "reviewed", "reason": "Group admitted arrivals on a common clock for an extended endpoint."},
         "_face_time": {"status": "reviewed", "reason": "Check arrivals affected by cancellation, rounded coordinates or proximity to the endpoint."},
         "abs": {"status": "reviewed", "reason": "Size the comparison window and check proximity to the endpoint."},
+        "_float64_instant": {"status": "reviewed", "reason": "Check tracked hits against the last float64 instant."},
         "arrivals.min": {"status": "reviewed", "reason": "Select the first ordinary arrival."},
         "enumerate": {"status": "reviewed", "reason": "Match the device rows and axes."},
         "float": {"status": "reviewed", "reason": "Convert the clock and coordinates to device precision."},
@@ -270,9 +281,8 @@
         "np.argwhere(arrivals <= min(first + tol, finish)).tolist": {"status": "reviewed", "reason": "Select ordinary arrivals within the batch and checkpoint."},
         "np.array": {"status": "reviewed", "reason": "Collect the starts of the current flights."},
         "np.errstate": {"status": "reviewed", "reason": "Allow out-of-range arrival estimates to remain infinite."},
-        "np.finfo": {"status": "reviewed", "reason": "Check finite time range before conversion."},
-        "np.isfinite": {"status": "reviewed", "reason": "Exclude flights beyond the finite time range."},
-        "np.spacing": {"status": "reviewed", "reason": "Set the float64 comparison windows."}
+        "math.ulp": {"status": "reviewed", "reason": "Measure finite spacing at the float64 limit."},
+        "np.isfinite": {"status": "reviewed", "reason": "Recheck overflow and exclude flights beyond the finite time range."}
       }
     },
     "_recover_positions": {
@@ -336,6 +346,22 @@
         "np.finfo": {"status": "reviewed", "reason": "Limit the spacing scale to the float64 range."}
       }
     },
+    "_ordinary_hits": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Bound the ordinary grouping window by the float64 clock range."}
+      ],
+      "calls": {
+        "_face_time": {"status": "reviewed", "reason": "Recheck the candidate against its flight origin near the clock limit."},
+        "_float64_instant": {"status": "reviewed", "reason": "Accept arrivals that round onto a finite instant."},
+        "admitted.append": {"status": "reviewed", "reason": "Keep eligible face crossings in device order."},
+        "float": {"status": "reviewed", "reason": "Compare flight durations at device precision."},
+        "int": {"status": "reviewed", "reason": "Select the destination face by velocity sign."},
+        "min": {"status": "reviewed", "reason": "Exclude infinite flight durations."},
+        "np.argwhere": {"status": "reviewed", "reason": "Locate arrivals in the grouping window."},
+        "np.argwhere(times <= min(cutoff, limit)).tolist": {"status": "reviewed", "reason": "Collect candidate particle and axis pairs."},
+        "np.finfo": {"status": "reviewed", "reason": "Identify the last finite float64 time."}
+      }
+    },
     "_advance_to_face": {
       "decisions": [
         {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
@@ -343,6 +369,7 @@
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Accumulate ordinary flight durations and subtract endpoint-limited instants for tracked motion."},
         "_flight_batch": {"status": "reviewed", "reason": "Select the next batch by absolute arrival time."},
+        "_ordinary_hits": {"status": "reviewed", "reason": "Exclude unreached crossings outside the clock range."},
         "_merge_arrivals": {"status": "reviewed", "reason": "Reconcile scheduled sliding and device outer face arrivals."},
         "_recover_positions": {"status": "reviewed", "reason": "Recover positions affected by cancellation before recording hits or a checkpoint."},
         "_remaining_flight_time": {"status": "reviewed", "reason": "Compute the remaining duration before selecting an ordinary batch."},
@@ -355,11 +382,9 @@
         "set": {"status": "reviewed", "reason": "Index confirmed face hits independently of nearby arrivals."},
         "max": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
-        "np.argwhere": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
-        "np.argwhere(arrivals_host <= first + tol).tolist": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.array": {"status": "reviewed", "reason": "Convert the private coordinates to the device precision."},
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
-        "np.spacing": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "math.ulp": {"status": "reviewed", "reason": "Measure the grouping window at finite float64 spacing."},
         "np.stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "out.numpy": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
         "positions.update": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
@@ -430,6 +455,7 @@
         "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
         "_check_event_time": {"status": "reviewed", "reason": "Validate each crossing before reserving a slot or publishing its batch."},
         "_face_rule": {"status": "reviewed", "reason": "Delegate to _face_rule under the enclosing branch decision."},
+        "_float64_instant": {"status": "reviewed", "reason": "Preserve ordinary float64 rounding at the limit before validating each hit."},
         "_impact_position": {"status": "reviewed", "reason": "Resolve the point used by face rules and the event record."},
         "_record_impact": {"status": "reviewed", "reason": "Update the tracked contact of each accepted flight."},
         "_relative_velocity": {"status": "reviewed", "reason": "Delegate to _relative_velocity under the enclosing branch decision."},
