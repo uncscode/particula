@@ -264,6 +264,75 @@ def test_subnormal_event_limit_cannot_overdraw_gas(steps):
 
 
 @pytest.mark.parametrize("steps", [1, 2])
+@pytest.mark.parametrize(
+    ("volume", "slots", "units", "mass", "supported"),
+    [
+        (0.79, 1, 180_000_000_001, 0.3, False),
+        (1.0, 3, 360_000_000_004, 0.3, False),
+        (1.0, 3, 360_000_000_005, 0.3, False),
+        # Consecutive inventories with the same rounding directions
+        # straddle the tolerance for both shortfall and overdraw.
+        (1.0, 3, 400_014_803_515, 0.3, False),
+        (1.0, 3, 400_014_803_524, 0.3, True),
+        (1.0, 3, 399_985_197_566, 0.3, False),
+        (1.0, 3, 399_985_197_575, 0.3, True),
+        (1.0, 3, 10**12, 1.0, True),
+        # Adjacent volumes produce subnormal counts from a normal density.
+        (2.7754055165224394e-5, 1, 5_404_319_552_844_605, 0.3, False),
+        (2.7754055165224398e-5, 1, 5_404_319_552_844_605, 0.3, True),
+    ],
+)
+def test_combined_subnormal_rounding(
+    volume, slots, units, mass, supported, steps
+):
+    """Admission and slot rounding can each pass but miss the joint target."""
+    q = np.finfo(float).smallest_subnormal
+    state, process = _case(1e-307, 6, (volume,))
+    process.source_config = replace(process.source_config, precursor_index=1)
+    state.gas.molar_mass[0] = mass * AVOGADRO_NUMBER
+    if mass == 1.0:
+        # The source converts one molecule to moles before multiplication.
+        state.gas.molar_mass[0] = np.nextafter(AVOGADRO_NUMBER, np.inf)
+    assert (1 / AVOGADRO_NUMBER) * state.gas.molar_mass[0] == mass
+    state.gas.concentration[0] = [units * q, 0.15, 1e-16]
+    before = state.gas.concentration.copy()
+    with localcontext() as context:
+        context.prec = 1100
+        budget = Decimal(before[0, 0])
+        target = budget / Decimal(mass)
+        admitted = Decimal(float(target))
+        weight = float(admitted) * volume / slots
+        realized = Decimal(weight) * slots / Decimal(volume)
+        assert abs(admitted - target) <= target / 10**12
+        assert abs(realized - admitted) <= admitted / 10**12
+        error = abs(realized * Decimal(mass) - budget)
+        assert (error <= budget / 10**12) == supported
+        if mass == 1.0:
+            assert error == budget / 10**12
+    process.commit_config = replace(
+        process.commit_config,
+        maximum_slot_weight=float(target) / 2.5 if slots == 3 else 1.0,
+        exhaustion_controls=ExhaustionControls(False, False),
+    )
+    p = state.particles
+    if not supported:
+        with pytest.raises(ValueError, match="remaining gas"):
+            process.execute(state, float(steps), sub_steps=steps)
+        np.testing.assert_array_equal(state.gas.concentration, before)
+        np.testing.assert_array_equal(p.population, 0.0)
+        np.testing.assert_array_equal(p.masses, 0.0)
+        return
+    process.execute(state, float(steps), sub_steps=steps)
+    np.testing.assert_array_equal(p.population[0, :slots], weight)
+    # Exactly at tolerance, a full q remains available for step two.
+    assert p.population[0, slots] == (q if mass == 1.0 and steps == 2 else 0.0)
+    assert state.gas.concentration[0, 0] == (
+        q if mass == 1.0 and steps == 1 else 0.0
+    )
+    np.testing.assert_array_equal(state.gas.concentration[0, 1:], before[0, 1:])
+
+
+@pytest.mark.parametrize("steps", [1, 2])
 @pytest.mark.parametrize("volume", [1.25, 1.5, 1.75, 2.5])
 def test_subnormal_count_round_trip_cannot_hide_volume_error(volume, steps):
     """A rounded count divided by volume can round back to q events/m³."""

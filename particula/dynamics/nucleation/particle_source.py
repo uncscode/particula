@@ -1071,11 +1071,10 @@ def _stage_small_debits(
         gas_mass_removed[0, lane] = float(debit)
         staged[0, lane] = float(remaining)
         next_roundoff[0, lane] = 0
-    # A subnormal density can round to the same value as a larger gas
-    # limit. Compare against the actual minimum, including the potential.
-    if admitted < np.finfo(float).tiny and (
-        abs(Fraction(admitted) - target) > target / 10**12
-    ):
+    # Even a normal admission can produce subnormal slot weights. Bound
+    # both errors against the same unrounded minimum, including potential.
+    error = max(abs(Fraction(admitted) - target), abs(density - target))
+    if error > target / 10**12:
         raise ValueError("source cannot represent remaining gas")
     return balances
 

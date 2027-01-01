@@ -316,9 +316,13 @@ that exact minimum, a remainder that rounds to zero within tolerance
 counts as exhaustion. Other gases keep their positive balances for the
 next substep even if the stored concentration rounds to zero. A positive
 remainder that rounds above zero is always available for another
-substep. If a subnormal slot count or gas-limited event density
-cannot represent the transfer within that tolerance, the substep fails
-before publishing particles or gas.
+substep.
+
+The same tolerance applies to the combined error from rounding the
+admitted event density and splitting it among slots. Even a normal event
+density can produce subnormal counts in a small volume. If the admitted
+density or the stored counts cannot represent the transfer within
+tolerance, the substep fails before publishing particles or gas.
 
 Event densities, slot counts and published concentrations still use
 float64. A new call starts from the stored gas alone, so a transfer below
