@@ -98,12 +98,12 @@
       ],
       "calls": {
         "FloatingPointError": {"status": "reviewed", "reason": "Select the float64 retry before a scalar conversion silently loses range."},
-        "Fraction": {"status": "reviewed", "reason": "Keep drag and squared threshold exact for a narrow retry at contact."},
+        "_binary_fraction": {"status": "reviewed", "reason": "Preserve integer and floating drag and threshold values before exact contact calculations."},
         "_integrate_shear": {"status": "reviewed", "reason": "Evaluate the existing linear-wind shear integral at the selected precision."},
         "_motion_step": {"status": "reviewed", "reason": "Use equal start and stop thresholds to integrate memoryless excess at a rounded contact."},
         "_shear_quadratic": {"status": "reviewed", "reason": "Form the polynomial at the same precision as the integration."},
         "abs": {"status": "reviewed", "reason": "Check the distance to the squared threshold from either side."},
-        "float": {"status": "reviewed", "reason": "Compare scalar factors with the wind dtype limits and recover the supplied binary drag and threshold."},
+        "float": {"status": "reviewed", "reason": "Compare scalar factors with the wind dtype limits."},
         "map": {"status": "reviewed", "reason": "Convert each wind component to its exact binary fraction."},
         "np.errstate": {"status": "reviewed", "reason": "Detect range loss in narrow arithmetic and isolate endpoint comparisons from the caller's error policy during the float64 retry."},
         "np.finfo": {"status": "reviewed", "reason": "Read the normal range for shear factors and integrated excess."},
@@ -122,9 +122,10 @@
         "FloatingPointError": {"status": "reviewed", "reason": "Retry a nonzero wind product below the normal range before applying drag."},
         "abs": {"status": "reviewed", "reason": "Check the magnitude of the signed linear term."},
         "d.any": {"status": "reviewed", "reason": "Identify a genuine zero wind change."},
+        "map": {"status": "reviewed", "reason": "Convert the original wind components to exact binary fractions before subtraction."},
+        "sum": {"status": "reviewed", "reason": "Check whether the wind change is exactly perpendicular when the narrow dot product loses range."},
         "u0.any": {"status": "reviewed", "reason": "Identify a genuine calm starting wind."},
-        "u0.astype": {"status": "reviewed", "reason": "Check orthogonality using the wider starting components."},
-        "u1.astype": {"status": "reviewed", "reason": "Widen the ending components before subtracting the starting wind."}
+        "zip": {"status": "reviewed", "reason": "Pair corresponding components of the starting and ending winds."}
       }
     },
     "_integrate_shear": {

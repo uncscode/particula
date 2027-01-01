@@ -167,8 +167,8 @@ def _excess_integral(u0, u1, threshold, cd):
                 # start and stop thresholds give the memoryless law.
                 left = tuple(map(_binary_fraction, u0))
                 right = tuple(map(_binary_fraction, u1))
-                level = Fraction(float(threshold)) ** 2
-                drag = Fraction(float(cd))
+                level = _binary_fraction(threshold) ** 2
+                drag = _binary_fraction(cd)
                 moving = drag * sum(v * v for v in left) > level
                 return _motion_step(left, right, level, level, drag, moving)[0]
     return (
@@ -190,7 +190,15 @@ def _shear_quadratic(u0, u1, threshold, cd, *, tiny=None):
             abs(ud) < tiny
             and dd
             and uu
-            and u0.astype(np.float64) @ (u1.astype(np.float64) - u0) != 0
+            # Even float64 subtraction can change whether the dot is zero.
+            and sum(
+                x * (y - x)
+                for x, y in zip(
+                    map(_binary_fraction, u0),
+                    map(_binary_fraction, u1),
+                    strict=True,
+                )
+            )
         )
     ):
         raise FloatingPointError("wind dot product outside normal range")
@@ -221,7 +229,7 @@ def _integrate_shear(terms):
 
 
 def _binary_fraction(value):
-    """Keep the full binary time or wind when locating a threshold crossing."""
+    """Preserve the supplied scalar exactly when locating a crossing."""
     if isinstance(value, np.integer):
         return Fraction(int(value))
     return Fraction(*value.as_integer_ratio())
