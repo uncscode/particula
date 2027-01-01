@@ -492,3 +492,46 @@ def test_no_step_transfers(device, monkeypatch):
         plan.step()
         super_droplet_step_gpu(plan, 0.1)
     plan.check()
+
+
+def test_competition_keeps_original_trial_count(device):
+    """After one success the last cross pair still represents two pairs."""
+    radius = np.array([[0.5, 0.8, 2.5, 4.5, 4.75]])
+    count = np.array([[8.0, 8.0, 1.0, 1.0, 1.0]])
+    grid = np.arange(1.0, 6.0)
+    table = np.zeros((5, 5))
+    table[0, 1:] = table[1:, 0] = 1.0
+    plan = _wet(
+        device, radius, count, grid, table, [8.0], multiple_collection=True
+    )
+    # Identity permutation for all occupied bin pairs and both matchings.
+    _fixed(plan, [0.99] * 20)
+    plan.step()
+    out = plan.snapshot()
+
+    class Identity:
+        def shuffle(self, pairs):
+            assert pairs == [(0, 0), (0, 1), (0, 3), (1, 1), (1, 3), (3, 3)]
+
+        def choice(self, n, size, replace):
+            assert not replace
+            return np.arange(size)
+
+        def uniform(self, low, high, size):
+            return np.full(size, 0.99)
+
+    expected_radii, expected_counts = get_super_droplet_coagulation_step(
+        radius[0],
+        count[0],
+        table,
+        grid,
+        8.0,
+        1.0,
+        Identity(),
+        multiple_collection=True,
+    )
+    np.testing.assert_array_equal(expected_counts, [6, 6, 1, 1, 1])
+    np.testing.assert_array_equal(out.multiplicity[0], expected_counts)
+    np.testing.assert_allclose(
+        out.water[0] * 2 / (4 * np.pi / 3), expected_radii**3, rtol=2e-15
+    )
