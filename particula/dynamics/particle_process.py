@@ -674,13 +674,11 @@ def _condensation_stage(owner):
 
 
 def _condensation_worker_copy(owner):
-    """Reconstruct from the caller's bindings and isolate the returned owner."""
-    # copy() can restore state onto a cached instance before it returns.
-    # Never give it a runner's gas buffers, heat slot or staged strategy.
-    source = vars(owner).get("_condensation_source")
-    if source is not None:
-        owner = _condensation_snapshot(source)
-    return _condensation_snapshot(copy(owner))
+    """Run the copy protocol on the original owner and isolate its result."""
+    # Serialization may look up the source by identity or restore state
+    # onto a cached instance. Neither side should see private runner state.
+    source = vars(owner).get("_condensation_source", owner)
+    return _condensation_snapshot(copy(source))
 
 
 def _inherits_condensation_hooks(owner, base, *hooks):

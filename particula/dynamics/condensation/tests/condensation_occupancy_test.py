@@ -1113,6 +1113,8 @@ def test_reconstruction_into_live_process_keeps_fresh_calls_independent(
 
 def test_native_reconstruction_sees_only_the_original_configuration():
     """Keep custom reconstruction and recheck instance hooks on later calls."""
+    from particula.dynamics.particle_process import _uses_condensation_carry
+
     observed = []
 
     class Configured(MassCondensation):
@@ -1123,8 +1125,10 @@ def test_native_reconstruction_sees_only_the_original_configuration():
     base, state, _ = _split_case(CondensationIsothermal, "reference", 1)
     process = Configured(base.condensation_strategy, algorithm_mode="reference")
     keys = set(vars(process))
+    assert _uses_condensation_carry(process)
     process.execute(state, 1.0, sub_steps=2)
-    assert observed == [(False, keys)] * 2
+    assert observed == [(True, keys)] * 2
+    assert set(vars(process)) == keys
     calls = []
     validate = process._validate_batch
 
@@ -1133,6 +1137,7 @@ def test_native_reconstruction_sees_only_the_original_configuration():
         validate(aerosol)
 
     process._validate_batch = custom_validate
+    assert not _uses_condensation_carry(process)
     process.execute(state, 1.0, sub_steps=2)
     assert calls == [None]
     assert observed[-2:] == [(True, set(vars(process)))] * 2
