@@ -7,6 +7,7 @@ This bounded single-file format suits selected histories; it is not a streaming
 store for unlimited particle snapshots, nor an exact-restart format.
 """
 
+import hashlib
 from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,6 +17,13 @@ import numpy as np
 from particula import __version__
 from particula.execution.archive import _json_bytes, read_archive, write_archive
 from particula.execution.recording import OBSERVABLES, Recorder
+
+# Process diagnostics cannot be sampled from an arbitrary Aerosol.
+_WALL_OBSERVABLES = {
+    "deposited_number_density": ("m^-3", ("box",)),
+    "deposited_mass_density": ("kg m^-3", ("box", "material")),
+    "mass_closure_residual": ("kg m^-3", ("box", "material")),
+}
 
 
 @dataclass(frozen=True)
@@ -234,6 +242,62 @@ def _validate(metadata, arrays):
         not np.all(np.isfinite(array)) for array in arrays.values()
     ) or np.any(arrays["volume"] <= 0):
         raise ValueError("analysis values must be finite with positive volume")
+    config = metadata["configuration"]
+    if _WALL_OBSERVABLES.keys() & arrays.keys() or (
+        config.get("kind") == "simulation"
+        and config.get("schema_version") == "2"
+        and "simulation_sha256" in metadata["source_identity"]
+    ):
+        _validate_wall_history(metadata, arrays)
+
+
+def _validate_wall_history(metadata, arrays):
+    """Require a complete cumulative budget from a discrete chamber run."""
+    science = metadata["science"]
+    config = metadata["configuration"]
+    if (
+        metadata["version"] != 2
+        or science["distribution_type"] != "discrete"
+        or science["dimensions"]["box"] != 1
+        or science["dimensions"]["material"] != 1
+        or config.get("schema_version") != "2"
+        or config.get("kind") != "simulation"
+        or not {*_WALL_OBSERVABLES, "particle_mass_density", "number_density"}
+        <= arrays.keys()
+        or any(a.dtype != np.float64 for a in arrays.values())
+        or arrays["time"][0] != 0
+        or np.any(arrays["volume"] != arrays["volume"][0])
+    ):
+        raise ValueError("invalid chamber history")
+    source = metadata["source_identity"]
+    settings = metadata["numerical_settings"]
+    observations = config["observations"]
+    if (
+        source["simulation_sha256"]
+        != hashlib.sha256(_json_bytes(config)).hexdigest()
+        or source["aerosol_sha256"] != config["inputs"]["aerosol"]["sha256"]
+        or _json_bytes(settings)
+        != _json_bytes(
+            {
+                **config["integration"],
+                "processes": config["processes"],
+                "wall_integration": "forward_euler",
+                "backend": "cpu_native",
+                "device": "cpu",
+            }
+        )
+        or set(arrays) != {"time", *observations["fields"]}
+        or not np.array_equal(arrays["time"], observations["times_s"])
+    ):
+        raise ValueError("inconsistent chamber provenance")
+    for name in ("deposited_number_density", "deposited_mass_density"):
+        data = arrays[name]
+        if np.any(data[0] != 0) or np.any(data[1:] < data[:-1]):
+            raise ValueError("invalid cumulative wall deposition")
+    mass = arrays["particle_mass_density"]
+    residual = mass + arrays["deposited_mass_density"] - mass[0]
+    if not np.array_equal(residual, arrays["mass_closure_residual"]):
+        raise ValueError("inconsistent mass closure residual")
 
 
 def _validate_population_observations(version, science, arrays):
@@ -253,9 +317,12 @@ def _validate_observables(version, arrays, science, dimensions, measure_units):
             "analysis array set does not match selected observables"
         )
     for name, specification in observables.items():
-        if name not in OBSERVABLES:
+        if name in OBSERVABLES:
+            _, unit, axes = OBSERVABLES[name]
+        elif name in _WALL_OBSERVABLES:
+            unit, axes = _WALL_OBSERVABLES[name]
+        else:
             raise ValueError("unknown analysis observable")
-        _, unit, axes = OBSERVABLES[name]
         if name == "particle_population":
             if version == 1:
                 raise ValueError("unknown legacy analysis observable")

@@ -12,7 +12,7 @@ For the relative paths below, follow the
 and use a checkout matching your intended version. With a wheel, find the
 same tutorial under the directory printed by `python -m particula_docs`.
 
-Choose [Brownian coagulation](#run-the-example-offline) or
+For version 1 choose [Brownian coagulation](#run-the-example-offline) or
 [isothermal water transfer](#check-closed-water-transfer). Each runs
 independently offline. You can [expand a sweep](#expand-a-sweep-before-running-cases)
 or [rebin a saved history](#rebin-an-existing-history).
@@ -21,6 +21,10 @@ Foreground [Local Compute](local-compute.md) accepts only the Brownian recipe. I
 uses `resolve_simulation(..., required_operation="coagulation.brownian")`
 to reject an unsupported operation before interpreting the aerosol,
 even if the supplied aerosol would also be incompatible.
+
+The development checkout also runs [an ordered chamber recipe](#measure-wall-deposition)
+offline with the native CPU solver. The catalog, Compute targets, sweeps,
+histogram recipes and observed recipe citations still support v1 only.
 
 ## Run the example offline
 
@@ -91,7 +95,7 @@ available resources before calling `run_simulation`.
 
 ## Choose the supported operation
 
-Inspect the installed schema and catalog offline. The catalog describes
+Inspect the installed v1 schema and catalog offline. The catalog describes
 the input axes and units, parameter bounds, defaults and observation fields.
 The Python validator always checks the scientific input. JSON Schema tools
 can additionally check the structure of the recipe.
@@ -252,6 +256,87 @@ Its full inputs were not recorded in this guide, so the second check is
 a separate calculation. Rerun recipes that used forward spacings for
 discrete gain, including any local references for remote comparisons.
 See the [bin convention and grid limits](../processes/coagulation.md).
+
+## Measure wall deposition
+
+Simulation schema `"2"` accepts exactly two version `"1"` operations in
+order. Each outer step runs `coagulation.brownian` with the v1 solver
+controls, then `wall_loss.spherical` with one forward Euler step. Use
+a neutral, discrete, single-material aerosol in one box. The wall parameters
+use the same strings as `WallLossFactory`, including `"distribution_type":
+"discrete"`, `"chamber_radius": "0.5 m"` and
+`"wall_eddy_diffusivity": "0.001 1/s"`. If the wall step would produce
+negative counts, the run fails before publishing. Reduce the step and
+check convergence again.
+
+From the checkout root, bind the supplied recipe to your own neutral
+`initial.aerosol` and inspect the work before running. Keep both input
+files for replay. Resolved JSON contains native setter arguments and
+provenance and cannot replace the original recipe.
+
+```python
+from pathlib import Path
+from particula.recipes import resolve_simulation, run_simulation
+
+source = Path("particula/recipes/fixtures/chamber.json").read_bytes()
+plan = resolve_simulation(source, aerosol="initial.aerosol")
+print(plan.slot_pair_steps, plan.wall_slot_steps, plan.output_bytes)
+```
+
+For 150 bins the plan has 48,600,000 Brownian pair steps, 324,000
+wall bin updates and 886,616 numeric output bytes. The 4,320 total
+substeps include both processes. Reducing observation frequency changes
+storage only. To run the reviewed inputs and inspect the last record, use
+the resolved digest and a separate output path.
+
+```python
+history = run_simulation(
+    source, aerosol="initial.aerosol", output="chamber.analysis",
+    expected_sha256=plan.sha256,
+)
+a = history.arrays
+print(a["time"][-1], a["deposited_number_density"][-1, 0])
+print(a["deposited_mass_density"][-1, 0, 0], a["mass_closure_residual"][-1, 0, 0])
+```
+
+Select fields as for Brownian v1. The history always includes sampled volume,
+airborne number and mass densities and three additional fields starting at zero.
+Each wall update contributes the per-bin count decrease and its corresponding
+mass divided by sampled air volume. Number uses time × box in m⁻³. Mass and
+the signed residual (airborne plus deposited minus initial mass density)
+use time × box × material in kg m⁻³. For whole-chamber totals multiply the
+densities by the sphere volume (0.524 m³ here), even when the sample is 0.25 m³.
+
+### Six-hour numerical check
+
+The illustrative dry ammonium sulfate case uses neutral spheres of density
+1,770 kg/m³, 10,000 particles/cm³, number median diameter 100 nm (radius
+50 nm) and geometric standard deviation 1.5. It samples 0.25 m³ on 150
+log-spaced radii from 5 nm to 5 µm at 298.15 K and 101325 Pa in inert air
+at 0% RH, with no sources, dilution or water uptake. The initial mass agrees
+with the analytic lognormal third moment (19.42 µg/m³). Both recipes read
+the same archive and take 2,160 steps of 10 s, retaining 361 minute records
+including both endpoints.
+
+Airborne number fell **15.4%** with coagulation alone and **22.8%** with
+both processes. The wall removed **8.7%** of initial number and **12.3%**
+of initial mass (about 2.39 µg/m³). The number difference of 7.4% also
+reflects the change in coagulation as the chamber empties.
+
+The final mass residual was −0.0121% of initial mass in the control and
+−0.0108% with deposition. Halving the log spacing (299 radii) reduced both
+by a factor of four. At matched minutes, changing to 5 s steps, refining
+the grid, extending both tails by ten nodes or reversing the native split
+changed the airborne differences and deposited fractions by less than
+0.003 percentage points. These are numerical checks for this case. Repeat
+them for other populations or chambers.
+
+Run the comparison and the independent [wall-only](../processes/wall-loss.md)
+rate and decay checks from the source checkout with pytest installed.
+
+```bash
+python -m pytest -q -s particula/recipes/tests/chamber{,_convergence}_test.py
+```
 
 ## Check closed water transfer
 
