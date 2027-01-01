@@ -16,7 +16,11 @@ import warp as wp
 from particula._citation_guard import unqualified
 from particula.dynamics.parcel import RD
 from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
-from particula.gpu.kernels.parcel_motion import arrivals, displace
+from particula.gpu.kernels.parcel_motion import (
+    _displace_flights,
+    arrivals,
+    displace,
+)
 from particula.particles.properties import settling_velocity
 from particula.particles.properties.settling_velocity import (
     get_particle_settling_velocity_via_system_state,
@@ -627,8 +631,6 @@ def _ordinary_starts(keys, live, positions, flights, instant):
     starts = []
     for k in keys:
         if k not in flights or flights[k][0] is not live[k]:
-            # Use device precision for mixed-launch replay too. Adding
-            # in longdouble then narrowing can round onto a patch rim.
             # The separate flight origins retain genuinely wider starts.
             flights[k] = live[k], epoch, positions[k].astype(float)
         starts.append(flights[k][2])
@@ -730,18 +732,24 @@ def _ordinary_step(
     return next_time, hits, h
 
 
+def _mixed_steps(keys, positions, hits, flights, when, h, opts):
+    """Replay completed flights on the same device as a shared launch."""
+    # Only contacts and checkpoint survivors need the full flight.
+    # Keep the remaining rows on their current step until they finish.
+    points = np.stack([positions[k] for k in keys])
+    durations = np.full(len(keys), h)
+    rows = {i for i, _ in hits} if hits else range(len(keys))
+    for i in rows:
+        _, launch, point = flights[keys[i]]
+        points[i] = point
+        durations[i] = float(when - launch[2])
+    return wp.array(points, **opts), wp.array(durations, **opts)
+
+
 def _ordinary_positions(
-    moved, keys, hits, flights, epoch, velocity, when, common, bounds, wide_rows
+    moved, keys, hits, flights, velocity, when, bounds, wide_rows
 ):
-    """Recover mixed launches and overflowing displacements."""
-    if common is None:
-        rows = {i for i, _ in hits} if hits else range(len(keys))
-        with np.errstate(over="ignore"):
-            for i in rows:
-                _, launch, point = flights[keys[i]]
-                if launch is not epoch:
-                    elapsed = float(when - launch[2])
-                    moved[i] = point + velocity[i] * elapsed
+    """Recover wider coordinates and overflowing displacements."""
     # Recover overflowing displacements and round wider survivors only
     # at the checkpoint. _impact_position handles their earlier contacts.
     recover = ~np.isfinite(moved)
@@ -801,11 +809,7 @@ def _advance_to_face(
             keys, live, positions, flights, instant
         )
         start = wp.array(starts, **opts)
-        pos = (
-            start
-            if common is not None
-            else wp.array(np.stack([positions[k] for k in keys]), **opts)
-        )
+        pos = start
     vel = wp.array(v, **opts)
     bounds = np.stack([boxes[live[k].cell] for k in keys])
     times = wp.empty(v.shape, **opts)
@@ -870,6 +874,7 @@ def _advance_to_face(
             exact_hits = {(i, axis) for i, axis in hits}
             next_time = max(instant, when)
     align_all = not hits and (near_limit or wide)
+    kernel = displace
     if tracked:
         # A hit can round down to the endpoint. Keep its exact time for
         # ordering, but never advance other particles past the checkpoint.
@@ -879,21 +884,19 @@ def _advance_to_face(
         # that case recover every axis from its origin after the launch.
         align_all = align_all or not np.isfinite(h)
         h = h if np.isfinite(h) else 0.0
+    elif common is None:
+        # Host multiplication and addition can round differently from
+        # a fused device operation and select another patch at a rim.
+        kernel = _displace_flights
+        pos, h = _mixed_steps(
+            keys, positions, hits, flights, next_time, h, opts
+        )
     out = wp.empty(v.shape, **opts)
-    wp.launch(displace, v.shape, [pos, vel, h], [out], device=device)
+    wp.launch(kernel, v.shape, [pos, vel, h], [out], device=device)
     moved = out.numpy()
     if not tracked:
         _ordinary_positions(
-            moved,
-            keys,
-            hits,
-            flights,
-            epoch,
-            v,
-            next_time,
-            common,
-            bounds,
-            wide_rows,
+            moved, keys, hits, flights, v, next_time, bounds, wide_rows
         )
     # Round tracked survivors once from the origins used for timing.
     if pending_impacts is not None or align_all:
@@ -1299,10 +1302,14 @@ def advance_motion(
     Within a call, ordinary flight durations accumulate without rounding
     the absolute time at each crossing. Unrelated departures do not reset
     a flight. Ordinary arrivals and reported positions use the total
-    travel since the particle's own last batch. A face distance or a
-    displacement can exceed float64 range even when the arrival time
-    and final position are finite. During recovery the host bounds
-    overshoot on candidate face axes before rounding the coordinate,
+    travel since the particle's own last batch. Ordinary displacement
+    uses the selected device even when flights started at different
+    times. Fused multiply-add can round differently across devices at
+    a shared patch rim.
+
+    A face distance or displacement can exceed float64 range even when
+    the arrival time and final position are finite. The host bounds any
+    overshoot on candidate face axes before rounding a recovered coordinate,
     including when a slide is active. A grouped hit still inside the
     cell keeps its interior coordinate.
 

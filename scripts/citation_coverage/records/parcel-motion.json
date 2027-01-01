@@ -15,7 +15,7 @@
     "from particula.gas.properties.dynamic_viscosity import _DEFAULT_USES as VISCOSITY",
     "from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity",
     "from particula.gas.properties.mean_free_path import _DEFAULT_USES as PATH",
-    "from particula.gpu.kernels.parcel_motion import arrivals, displace",
+    "from particula.gpu.kernels.parcel_motion import _displace_flights, arrivals, displace",
     "from particula.particles.properties import settling_velocity",
     "from particula.particles.properties.settling_velocity import get_particle_settling_velocity_via_system_state",
     "from pathlib import Path",
@@ -388,7 +388,7 @@
         "all": {"status": "reviewed", "reason": "Detect particles that share a launch clock."},
         "float": {"status": "reviewed", "reason": "Round the two parts of the private epoch for bulk arithmetic."},
         "np.stack": {"status": "reviewed", "reason": "Assemble initial coordinates for the device."},
-        "positions[k].astype": {"status": "reviewed", "reason": "Copy the device start in float64 to avoid double rounding during host replay."},
+        "positions[k].astype": {"status": "reviewed", "reason": "Copy the device start in float64 for shared and individual flight durations."},
         "starts.append": {"status": "reviewed", "reason": "Match launch coordinates to the current particle order."}
       }
     },
@@ -465,9 +465,22 @@
         "times.copy": {"status": "reviewed", "reason": "Keep the original durations while grouping remaining flight times."}
       }
     },
+    "_mixed_steps": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Use the selected device for displacements when particles started at different times."}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Round each completed flight duration once for the device."},
+        "len": {"status": "reviewed", "reason": "Count the active particles."},
+        "np.full": {"status": "reviewed", "reason": "Initialize incomplete flights with the current step duration."},
+        "np.stack": {"status": "reviewed", "reason": "Gather current positions in device row order."},
+        "range": {"status": "reviewed", "reason": "Recover all surviving flights at the checkpoint."},
+        "wp.array": {"status": "reviewed", "reason": "Pass the selected starts and per-particle durations to the Warp kernel."}
+      }
+    },
     "_ordinary_positions": {
       "decisions": [
-        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Recover positions for mixed launches or an overflowing displacement."}
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Recover positions for wider checkpoints or an overflowing displacement."}
       ],
       "calls": {
         "_recovered_coordinate": {"status": "reviewed", "reason": "Recover nonfinite device results and wider restart positions before final rounding."},
@@ -476,11 +489,7 @@
         "max": {"status": "reviewed", "reason": "Prevent negative travel after a grouped arrival."},
         "recover.any": {"status": "reviewed", "reason": "Skip recovery when no displacement needs correction."},
         "np.argwhere": {"status": "reviewed", "reason": "Locate the coordinates to recover."},
-        "np.errstate": {"status": "reviewed", "reason": "Allow an intermediate product to overflow before checking the resulting coordinate."},
-        "np.isfinite": {"status": "reviewed", "reason": "Identify positions requiring recovery."},
-        "float": {"status": "reviewed", "reason": "Convert elapsed seconds to device precision."},
-        "len": {"status": "reviewed", "reason": "Count the active particles at the checkpoint."},
-        "range": {"status": "reviewed", "reason": "Select all surviving rows."}
+        "np.isfinite": {"status": "reviewed", "reason": "Identify positions requiring recovery."}
       }
     },
     "_advance_to_face": {
@@ -489,6 +498,7 @@
       ],
       "calls": {
         "_bound_hits": {"status": "reviewed", "reason": "Limit overshoot at accepted faces."},
+        "_mixed_steps": {"status": "reviewed", "reason": "Prepare full durations for flights with distinct start times before device displacement."},
         "_ordinary_positions": {"status": "reviewed", "reason": "Recover published coordinates across unrelated batches."},
         "_ordinary_starts": {"status": "reviewed", "reason": "Load current flight origins for device timing."},
         "_ordinary_step": {"status": "reviewed", "reason": "Time the ordinary batch from its original flight durations."},
