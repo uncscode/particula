@@ -12,7 +12,7 @@ from particula.dynamics import (
     MassCondensation,
 )
 from particula.dynamics.condensation._native_step import (
-    check_underflow_transfer,
+    UnderflowTransfer,
 )
 from particula.dynamics.condensation.species_mapping import (
     CondensationSpeciesMap,
@@ -345,12 +345,235 @@ def test_latent_heat_survives_product_underflow_and_cancellation(
     )
     staged = masses.copy()
     staged[:, 1] += delta
-    actual = check_underflow_transfer(
+    transfer = UnderflowTransfer(
         particles,
         0,
         particles.slot_concentration_density[0],
-        staged,
         np.array([1]),
-        np.array([2.4e6]),
+        np.zeros(1),
     )
+    actual = transfer.check(staged, np.zeros(1), np.array([2.4e6]))
     assert actual == expected
+
+
+def _opposite_heat_case(mode, exponent, boxes=1):
+    """Equal concentrations at two scales with one unresolvable density."""
+    particles = ParticleData(
+        masses=np.tile([1.0, 0.0, 16.0], (boxes, 2, 1)),
+        population=np.tile([2.0**exponent, 2.0**-100], (boxes, 1)),
+        charge=np.zeros((boxes, 2)),
+        density=np.full(3, 1000.0),
+        volume=np.full(boxes, 2.0 ** (exponent + 14)),
+        distribution_type="particle_resolved",
+    )
+    molar = np.full(2, 0.018)
+    strategy = CondensationLatentHeat(
+        molar_mass=molar.copy(),
+        diffusion_coefficient=np.full(2, 2.4e-5),
+        accommodation_coefficient=np.ones(2),
+        activity_strategy=ActivityIdealMolar(np.array([0.15, *molar])),
+        surface_strategy=SurfaceStrategyVolume(
+            surface_tension=0.072, density=1000.0
+        ),
+        vapor_pressure_strategy=ConstantVaporPressureStrategy(2330.0),
+        species_map=CondensationSpeciesMap(("a", "b"), ((0, 1), (1, 2))),
+        latent_heat=2.4e6,
+        update_gases=True,
+    )
+    return MassCondensation(strategy, algorithm_mode=mode), Aerosol(
+        particles=particles,
+        gas=GasData(
+            name=["a", "b"],
+            molar_mass=molar,
+            concentration=np.tile([2.0**-10, 0.0], (boxes, 1)),
+            partitioning=np.ones(2, dtype=bool),
+        ),
+        environment=EnvironmentData(
+            temperature=np.full(boxes, 295.0),
+            pressure=np.full(boxes, 101325.0),
+            saturation_ratio=np.ones((boxes, 2)),
+        ),
+    )
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize("exponent", [975, 1000])
+def test_finite_heat_survives_opposite_overflowing_lanes(mode, exponent):
+    """Only the final signed energy has to fit in a float64."""
+    process, state = _opposite_heat_case(mode, exponent)
+    particles = state.particles
+    assert particles.slot_concentration_density[0, 1] == 0
+    initial = particles.masses[0].copy()
+    process.execute(state, 1e20)
+    change = particles.masses[0] - initial
+    assert np.all(change[:, 1] > 0)
+    assert np.all(change[:, 2] == -16)
+    expected = sum(
+        Fraction(dm) * Fraction(count) * 2400000
+        for row, count in zip(change, particles.population[0], strict=True)
+        for dm in row[1:]
+    )
+    assert float(expected) < 0
+    assert process.last_latent_heat_energy[0] == float(expected)
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize("boxes", [1, 4])
+def test_out_of_range_heat_rejects_before_publication(mode, boxes):
+    """An unbalanced last box cannot publish a partial substep."""
+    process, state = _opposite_heat_case(mode, 1000, boxes)
+    state.gas.concentration[-1, 0] /= 2
+    particles = state.particles
+    before = particles.masses.copy()
+    counts = particles.population.copy()
+    gas = state.gas.concentration.copy()
+    with pytest.raises(
+        ValueError, match="latent heat energy must remain finite"
+    ):
+        process.execute(state, 1e20)
+    np.testing.assert_array_equal(particles.masses, before)
+    np.testing.assert_array_equal(particles.population, counts)
+    np.testing.assert_array_equal(state.gas.concentration, gas)
+    assert not hasattr(process, "last_latent_heat_energy")
+    assert process.condensation_strategy.last_latent_heat_energy == 0
+    state.gas.concentration[-1, 0] *= 2
+    process.execute(state, 1e20)
+    assert np.all(process.last_latent_heat_energy < 0)
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize(
+    "kind",
+    [
+        CondensationIsothermal,
+        CondensationIsothermalStaggered,
+        CondensationLatentHeat,
+    ],
+)
+@pytest.mark.parametrize(
+    "water,gas_units",
+    [
+        ([1.75], 1),
+        ([1.75], 2),
+        ([1.75], 3),
+        ([np.nextafter(1.75, 0.0)], 1),
+        ([np.nextafter(1.75, 2.0)], 1),
+        ([0.75, 0.375], 0),
+        ([0.25, 0.375], 0),
+        ([0.0, 0.375], 0),
+    ],
+)
+def test_exact_release_checks_absolute_gas_and_ordinary_members(
+    mode, kind, water, gas_units
+):
+    """Omitted fractions can change the final rounding of the gas store."""
+    q = np.spacing(0.0)
+    size = len(water)
+    volume, counts = (7.0, [2 * q]) if size == 1 else (2.0, [q, 2 * q])
+    initial = gas_units * q
+    particles = ParticleData(
+        masses=np.column_stack((np.ones(size), water))[None],
+        population=np.array([counts]),
+        charge=np.zeros((1, size)),
+        density=np.array([1500.0, 1000.0]),
+        volume=np.array([volume]),
+        distribution_type="particle_resolved",
+    )
+    process, state = _case(particles, kind, mode)
+    state.gas.concentration.fill(initial)
+    before = particles.masses.copy()
+    released = sum(
+        Fraction(m) * Fraction(n) for m, n in zip(water, counts, strict=True)
+    ) / Fraction(volume)
+    if float(Fraction(initial) + released) != initial:
+        with pytest.raises(ValueError, match="number density.*zero"):
+            process.execute(state, 1e20)
+        np.testing.assert_array_equal(particles.masses, before)
+    else:
+        process.execute(state, 1e20)
+        np.testing.assert_array_equal(particles.masses[..., 1], 0.0)
+    np.testing.assert_array_equal(state.gas.concentration, initial)
+    np.testing.assert_array_equal(particles.population, [counts])
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+def test_positive_heat_overflow_rejects_before_publication(mode):
+    """A single extreme uptake cannot publish infinite heat."""
+    particles = ParticleData(
+        masses=np.tile([1.0, 0.0], (1, 2, 1)),
+        population=np.array([[2.0**1000, 2.0**-100]]),
+        charge=np.zeros((1, 2)),
+        density=np.array([1500.0, 1000.0]),
+        volume=np.array([2.0**1014]),
+        distribution_type="particle_resolved",
+    )
+    process, state = _case(particles, CondensationLatentHeat, mode)
+    state.gas.concentration.fill(2.0**-10)
+    before = particles.masses.copy()
+    with pytest.raises(
+        ValueError, match="latent heat energy must remain finite"
+    ):
+        process.execute(state, 1e20)
+    np.testing.assert_array_equal(particles.masses, before)
+    np.testing.assert_array_equal(state.gas.concentration, 2.0**-10)
+
+
+@pytest.mark.parametrize("gas_units", [1, 2, 3, 4])
+@pytest.mark.parametrize(
+    "uptake", [np.nextafter(1.75, 0.0), 1.75, np.nextafter(1.75, 2.0)]
+)
+def test_staged_uptake_at_half_quantum(gas_units, uptake):
+    """A gas debit can round differently from a standalone mass transfer."""
+    q = np.spacing(0.0)
+    particles = ParticleData(
+        masses=np.array([[[1.0, 0.0]]]),
+        population=np.array([[2 * q]]),
+        charge=np.zeros((1, 1)),
+        density=np.array([1500.0, 1000.0]),
+        volume=np.array([7.0]),
+        distribution_type="particle_resolved",
+    )
+    gas = np.array([gas_units * q])
+    transfer = UnderflowTransfer(
+        particles,
+        0,
+        particles.slot_concentration_density[0],
+        np.array([1]),
+        gas,
+    )
+    staged = np.array([[1.0, uptake]])
+    debit = Fraction(uptake) * Fraction(2 * q) / 7
+    if float(debit) > 0 or float(Fraction(gas[0]) - debit) != gas[0]:
+        with pytest.raises(ValueError, match="number density.*zero"):
+            transfer.check(staged, gas)
+    else:
+        assert transfer.check(staged, gas) == 0.0
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize("dilute_first", [True, False])
+def test_staggered_tie_uses_the_current_batch_store(mode, dilute_first):
+    """The half-quantum release changes an odd store only in the first order."""
+    q = np.spacing(0.0)
+    order = [0, 1] if dilute_first else [1, 0]
+    particles = ParticleData(
+        masses=np.array([[[1.0, 1.75], [1.0, 1.0]]])[:, order],
+        population=np.array([[2 * q, 7 * q]])[:, order],
+        charge=np.zeros((1, 2)),
+        density=np.array([1500.0, 1000.0]),
+        volume=np.array([7.0]),
+        distribution_type="particle_resolved",
+    )
+    process, state = _case(particles, CondensationIsothermalStaggered, mode)
+    process.condensation_strategy.shuffle_each_step = False
+    state.gas.concentration.fill(q)
+    before = particles.masses.copy()
+    if dilute_first:
+        with pytest.raises(ValueError, match="number density.*zero"):
+            process.execute(state, 1e20)
+        np.testing.assert_array_equal(particles.masses, before)
+        np.testing.assert_array_equal(state.gas.concentration, q)
+    else:
+        process.execute(state, 1e20)
+        np.testing.assert_array_equal(particles.masses[..., 1], 0.0)
+        np.testing.assert_array_equal(state.gas.concentration, 2 * q)

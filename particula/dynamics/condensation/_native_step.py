@@ -218,66 +218,95 @@ def debit_gas(gas, transferred, residual, index):
     return corrected
 
 
-def check_underflow_transfer(
-    particle: ParticleData,
-    box: int,
-    weights: NDArray[np.float64],
-    staged: NDArray[np.float64],
-    targets: NDArray[np.intp],
-    heat: NDArray[np.float64] | None = None,
-    *,
-    energy: float = 0.0,
-    midpoint: NDArray[np.float64] | None = None,
-) -> float:
-    """Check omitted gas transfers and recover the affected box's heat in J.
+class UnderflowTransfer:
+    """Check staged transfers when a positive population has zero density.
 
-    Staggered sweeps visit each node once per sweep. The first sweep's
-    masses at zero-density nodes preserve reversals across the two visits.
-    Count gains and losses separately, including members about to retire.
-    For latent heat, use all occupied counts in an affected box because
-    even a positive density can vanish when multiplied by the mass change.
+    Keep exact kg totals only for affected boxes. Staggered batches share
+    these totals so a later reversal cannot hide a missed gas update.
+    Gas arrays and heat values follow the mapped target order.
     """
-    population = particle.population[box]
-    missing = (population > 0) & (weights == 0)
-    if not np.any(missing):
-        return energy
-    # A rounded mass difference or product can land on a false tie.
-    # Only affected boxes need exact arithmetic. At precisely
-    # half the smallest float64 increment, ties-to-even selects zero.
-    volume = Fraction(float(particle.volume[box]))
-    limit = volume * Fraction(float(np.spacing(0.0))) / 2
-    indices = np.flatnonzero(missing if heat is None else population > 0)
-    counts = [Fraction(float(population[i])) for i in indices]
-    if particle.radius_grid is not None:
-        widths = radius_node_widths(particle.radius_grid)
-        for k, i in enumerate(indices):
-            counts[k] *= Fraction(float(widths[i]))
-    zero = Fraction()
-    box_energy = zero
-    for lane, target in enumerate(targets):
-        gain = loss = zero
-        for k, i in enumerate(indices):
-            old = Fraction(float(particle.masses[box, i, target]))
-            new = Fraction(float(staged[i, target]))
-            if heat is not None:
-                box_energy += (
-                    (new - old) * counts[k] * Fraction(float(heat[lane]))
-                )
-            if missing[i]:
-                middle = (
-                    old
-                    if midpoint is None
-                    else Fraction(float(midpoint[k, target]))
-                )
-                first, second = middle - old, new - middle
-                gain += (max(first, zero) + max(second, zero)) * counts[k]
-                loss += (max(-first, zero) + max(-second, zero)) * counts[k]
-        if gain > limit or loss > limit:
+
+    def __init__(
+        self,
+        particle: ParticleData,
+        box: int,
+        weights: NDArray[np.float64],
+        targets: NDArray[np.intp],
+        gas: NDArray[np.float64] | None,
+    ) -> None:
+        """Capture pre-step counts, including members about to retire."""
+        self.volume = Fraction(float(particle.volume[box]))
+        self.limit = self.volume * Fraction(float(np.spacing(0.0))) / 2
+        self.targets = targets
+        self.gas = gas
+        self.previous = particle.masses[box].copy()
+        self.missing = weights == 0
+        self.occupied = np.flatnonzero(particle.population[box] > 0)
+        self.counts = [Fraction(float(n)) for n in particle.population[box]]
+        if particle.radius_grid is not None:
+            widths = radius_node_widths(particle.radius_grid)
+            for i in self.occupied:
+                self.counts[i] *= Fraction(float(widths[i]))
+        self.gains = [Fraction()] * len(targets)
+        self.losses = [Fraction()] * len(targets)
+        self.ordinary = [Fraction()] * len(targets)
+
+    def _check_gas(self, lane: int, staged: float) -> Fraction:
+        """Reject resolvable omissions and return signed total uptake in kg."""
+        gain, loss = self.gains[lane], self.losses[lane]
+        ordinary = self.ordinary[lane]
+        total = ordinary + gain - loss
+        reject = gain > self.limit or loss > self.limit
+        if not reject and self.gas is not None and gain != loss:
+            # Even half a quantum can change an odd gas store. Include the
+            # other nodes before rounding and leave ordinary roundoff alone.
+            initial = Fraction(float(self.gas[lane]))
+            try:
+                full = float(initial - total / self.volume)
+                baseline = float(initial - ordinary / self.volume)
+            except OverflowError as error:
+                raise ValueError("native gas must remain finite") from error
+            reject = full != baseline and full != staged
+        if reject:
             raise ValueError(
                 "number density rounded to zero for a representable "
                 "condensation transfer"
             )
-    return float(box_energy)
+        return total
+
+    def check(
+        self,
+        staged: NDArray[np.float64],
+        gas: NDArray[np.float64],
+        heat: NDArray[np.float64] | None = None,
+        *,
+        batch: NDArray[np.intp] | None = None,
+    ) -> float:
+        """Check each staged batch and round only the final signed heat in J."""
+        indices = self.occupied if batch is None else batch
+        energy = Fraction()
+        for lane, target in enumerate(self.targets):
+            for i in indices:
+                old = Fraction(float(self.previous[i, target]))
+                new = Fraction(float(staged[i, target]))
+                change = (new - old) * self.counts[i]
+                if not self.missing[i]:
+                    self.ordinary[lane] += change
+                elif change > 0:
+                    self.gains[lane] += change
+                else:
+                    self.losses[lane] -= change
+            total = self._check_gas(lane, float(gas[lane]))
+            if heat is not None:
+                energy += total * Fraction(float(heat[lane]))
+        if batch is not None:
+            self.previous[batch] = staged[batch]
+        try:
+            return float(energy)
+        except OverflowError as error:
+            raise ValueError(
+                "native latent heat energy must remain finite"
+            ) from error
 
 
 def _finalize_species(
