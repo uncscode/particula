@@ -206,6 +206,76 @@ def test_one_tick_reversal(clock, near_end, sign):
         np.testing.assert_allclose(out, expected, rtol=1e-14, atol=0)
 
 
+@pytest.mark.parametrize("sign", [1, -1])
+@pytest.mark.parametrize("mirror", [True, False])
+@pytest.mark.parametrize(
+    ("clock", "odd", "width"),
+    [(np.float64, False, 3), (np.float64, True, 2), (np.longdouble, False, 1)],
+)
+def test_half_tick_reversal(clock, odd, width, mirror, sign):
+    """Round either side of the half-tick threshold, including even ties."""
+    spacing = np.spacing(2.0**30)
+    a = clock(2**30 + odd * spacing)
+    b = a + width * spacing
+    tick = np.nextafter(a, b) - a
+    if b - a == tick:
+        pytest.skip("longdouble has no additional clock precision")
+    # With weak speed 1, the exact crossing lies half a tick from a
+    # when 1 + strong = 2 * duration / tick. Knots and winds are float64.
+    tie = float(2 * (b - a) / tick - 1)
+    if tie + 1 == tie:
+        pytest.skip("float64 wind cannot express this clock's half-tick tie")
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1),) * 3,
+        ("open", "open", *("closed",) * 4),
+    )
+    start, end = (-b, -a) if mirror else (a, b)
+    cases = [
+        (1.0, np.nextafter(tie, 0), True),
+        (1.0, tie, odd),
+        (1.0, np.nextafter(tie, np.inf), False),
+    ]
+    if odd:
+        # The exact offset is below half a tick. An intermediate tie
+        # would round away from the odd knot and admit an invalid frame.
+        weak = float.fromhex("0x1.ffffffffffff9p-1")
+        strong = float.fromhex("0x1.7fffffffffffbp+1")
+        cases.append((weak, strong, False))
+    if clock is np.longdouble and np.finfo(clock).nmant == 63:
+        # On x87 these binary winds place the root just inside the interval,
+        # 1/36893488147435872254 ticks beyond the half-tick threshold.
+        weak = float.fromhex("0x1.00000000007ffp+0")
+        strong = float.fromhex("0x1.ffe0000000ffdp+11")
+        cases.append((weak, strong, True))
+    for weak, strong, resolved in cases:
+        winds = (-sign * weak, sign * strong)
+        if mirror:
+            winds = winds[::-1]
+        flow = changing((start, end), tuple(profile(u=u) for u in winds))
+        if not resolved:
+            with pytest.raises(ValueError, match="reversal"):
+                flow.interval(grid, start, end)
+        else:
+            record = GridReplay.record(
+                grid, flow, [start, end], provenance="half tick"
+            )
+            turn = -(a + tick) if mirror else a + tick
+            np.testing.assert_array_equal(record.times, [start, turn, end])
+
+
+def test_reversal_at_clock_spacing_change():
+    """One tick below the upper knot can be two ticks above the lower."""
+    a, b = 1 - 2.0**-52, 1 + 2.0**-52
+    flow = changing((a, b), (profile(u=-1), profile(u=1)))
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1),) * 3,
+        ("open", "open", *("closed",) * 4),
+    )
+    assert flow.interval(grid, a, b).end == 1
+
+
 @pytest.mark.parametrize("winds", [(-1, 3), (3, -1)])
 def test_unresolved_reversal(winds):
     """Reject a reversal rounded onto either sounding knot."""
