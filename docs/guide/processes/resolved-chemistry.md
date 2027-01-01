@@ -221,9 +221,15 @@ Physical volume and reaction rates are recomputed at every stage.
 
 When a mechanism combines homogeneous gas reactions and reactive uptake,
 NumPy uses `math.fsum` to sum the signed rates for each gas at every stage.
-This preserves a weak uptake loss when much larger gas production and
-consumption rates cancel. Warp and the particle rate sums use their
-existing accumulation order.
+This can preserve a weak uptake loss when much larger gas production and
+consumption rates cancel. If an intermediate sum overflows, NumPy sums
+that gas's finite float64 contributions exactly as fractions and rounds
+once. A final overflow rejects the trial.
+
+Warp sums the homogeneous gas reactions before subtracting uptake. It
+does not use the NumPy summation method. In NumPy, gas reactions without
+uptake and all particle reactions accumulate in mechanism order. In these
+sums, a small rate can round away before larger terms cancel.
 
 For mechanisms with reactive uptake, NumPy and Warp retain the signed
 rounding error from adding each accepted RK23 increment to its gas or

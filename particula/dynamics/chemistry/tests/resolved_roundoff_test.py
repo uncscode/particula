@@ -123,7 +123,7 @@ def test_conversion_and_uptake_order(order, scale, k):
 
 
 def test_mixed_gas_intermediate_overflow():
-    """Late cancellation and paired conversions both leave only uptake."""
+    """Preserve uptake even when it precedes cancellation of an overflow."""
     initial = 0.006
     # Each smaller flux is a quarter of the spacing at the float64 limit.
     # Together three cross the overflow threshold before cancellation.
@@ -137,8 +137,11 @@ def test_mixed_gas_intermediate_overflow():
     kinetics = _BoxKinetics(uptake, reference)
     expected = kinetics.rate(0, kinetics.initial)
     ResolvedChemistry(uptake, solver).execute(reference, 125.0)
+    assert reference.gas.concentration[0, 2] < initial
 
-    for rates in (paired, delayed):
+    # With uptake after the positive terms, a sequential retry would
+    # lose the entire debit before the opposing conversions cancel.
+    for rates, position in ((paired, 8), (delayed, 8), (delayed, 4)):
         state, bound = _conversion_case((0, 1, 2), initial, 1.0)
         record = bound.mechanism.to_dict()
         forward, deposit, reverse = record["reactions"]
@@ -148,7 +151,8 @@ def test_mixed_gas_intermediate_overflow():
             row["id"] = f"conversion{i}"
             row["rate"]["k"] = abs(rate)
             rows.append(row)
-        record["reactions"] = [*rows, deposit]
+        rows.insert(position, deposit)
+        record["reactions"] = rows
         bound = ReactionMechanism(record).bind_resolved(
             state, {"particle:B": 1}, gas_overrides={"gas:A": "vapor"}
         )
