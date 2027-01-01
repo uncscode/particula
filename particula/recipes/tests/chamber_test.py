@@ -347,8 +347,14 @@ def test_native_parity_and_verified_budget(chamber, tmp_path):
 @pytest.fixture
 def short_history(chamber, tmp_path):
     """Record one full stride and one shorter final interval."""
+    return _record_short(chamber, tmp_path)
+
+
+def _record_short(chamber, tmp_path, fields=None):
     recipe = json.loads(SOURCE)
     recipe["integration"]["steps"] = 7
+    if fields is not None:
+        recipe["observations"]["fields"] = fields
     output = tmp_path / "history"
     run_simulation(json.dumps(recipe), aerosol=chamber, output=output)
     return output
@@ -485,3 +491,98 @@ def test_sample_volume_invariance(short_history, chamber, tmp_path):
     for name, values in original.arrays.items():
         factor = 2 if name in {"particle_population", "volume"} else 1
         assert_array_equal(doubled.arrays[name], values * factor)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        ["volume"],
+        ["particle_population"],
+        ["particle_masses"],
+        ["particle_population", "particle_masses"],
+    ],
+)
+def test_airborne_field_subsets(chamber, tmp_path, fields):
+    """Allow signed mass residuals and validate only available bin data."""
+    path = _record_short(chamber, tmp_path, fields)
+    metadata, arrays, _ = read_archive(path, kind="analysis")
+    assert arrays["mass_closure_residual"][-1, 0, 0] < 0
+    assert set(arrays) == set(fields) | {
+        "time",
+        "volume",
+        "number_density",
+        "particle_mass_density",
+        "deposited_number_density",
+        "deposited_mass_density",
+        "mass_closure_residual",
+    }
+    for name in ("number_density", "particle_mass_density"):
+        original = arrays[name][-1].copy()
+        arrays[name][-1] = -original
+        _rewrite_airborne(path, metadata, arrays)
+        with pytest.raises(ValueError, match="nonnegative"):
+            load_analysis(path)
+        arrays[name][-1] = original
+
+
+def _rewrite_airborne(path, metadata, arrays):
+    """Keep the signed closure identity true even after changing mass."""
+    mass = arrays["particle_mass_density"]
+    arrays["mass_closure_residual"] = (
+        mass + arrays["deposited_mass_density"] - mass[0]
+    )
+    write_archive(path, kind="analysis", metadata=metadata, arrays=arrays)
+
+
+@pytest.mark.parametrize(
+    "field,fields",
+    [
+        ("particle_population", ["particle_population"]),
+        ("number_density", ["particle_population"]),
+        ("particle_population", None),
+        ("particle_mass_density", None),
+        ("number_density", None),
+    ],
+)
+def test_airborne_totals_must_match_bins(chamber, tmp_path, field, fields):
+    """Reject a positive but inconsistent intermediate row."""
+    path = _record_short(chamber, tmp_path, fields)
+    metadata, arrays, _ = read_archive(path, kind="analysis")
+    arrays[field][1] *= 0.9
+    _rewrite_airborne(path, metadata, arrays)
+    with pytest.raises(ValueError, match="disagree"):
+        load_analysis(path)
+
+
+@pytest.mark.parametrize("factor", [-1, 0, 1.01, 2])
+def test_fixed_mass_grid_without_counts(chamber, tmp_path, factor):
+    """Require positive, increasing and time-invariant bin masses."""
+    path = _record_short(chamber, tmp_path, ["particle_masses"])
+    metadata, arrays, _ = read_archive(path, kind="analysis")
+    masses = arrays["particle_masses"]
+    if factor == 1.01:
+        masses[-1] *= factor
+    else:
+        masses[:, 0, 0, 0] *= factor
+    _rewrite_airborne(path, metadata, arrays)
+    with pytest.raises(ValueError, match="mass grid"):
+        load_analysis(path)
+
+
+@pytest.mark.parametrize("index", [0, 1])
+def test_distribution_error_path(index, tmp_path):
+    """Qualify the offending process for v2 while preserving v1 errors."""
+    case = json.loads(SOURCE)
+    case["processes"][index]["parameters"]["distribution_type"] = (
+        "continuous_pdf"
+    )
+    with pytest.raises(ValueError) as error:
+        resolve_simulation(json.dumps(case), aerosol=tmp_path / "missing")
+    message = "parameters.distribution_type must be discrete"
+    assert str(error.value) == f"processes[{index}].{message}"
+    if index == 0:
+        case["schema_version"] = "1"
+        case["processes"].pop()
+        with pytest.raises(ValueError) as error:
+            resolve_simulation(json.dumps(case), aerosol=tmp_path / "missing")
+        assert str(error.value) == message

@@ -48,6 +48,16 @@ def chamber_source(config):
 def bind_chamber(processes):
     """Check process order and bind wall setters without building a strategy."""
     wall = _wall(processes)
+    for index, process in enumerate(processes):
+        params = process.get("parameters")
+        if (
+            isinstance(params, dict)
+            and params.get("distribution_type", "discrete") != "discrete"
+        ):
+            raise ValueError(
+                f"processes[{index}].parameters.distribution_type "
+                "must be discrete"
+            )
     _keys(
         wall,
         "processes[1]",
