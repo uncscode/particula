@@ -55,7 +55,7 @@ In [the rain study](precipitation-attribution.md#theory-14.2.2-p11), we needed t
 In a mixed-phase cloud, ice crystals share the air with liquid droplets. The droplets can stay liquid below 0 °C. When these *supercooled* droplets strike ice and freeze onto it, the ice grows by *riming*. Graupel is heavily rimed ice. A small crystal can [strike the growing pellet and bounce away](../clouds/cloud-modification-electrification.md#theory-6.6.2-p14). [[2]](#saunders "Saunders (2008) · §4.1, Figs. 4–5 · droplet capture and crystal rebound")
 
 <a id="theory-14.3.1-p2"></a>
-Suppose the departing crystal gains positive charge and the pellet gains an equal amount of negative charge. The [charge on one particle](../properties/electrical-mobility.md#theory-3.6.1-p1) can change while the pair’s total stays fixed. Temperature and liquid water content, the mass of liquid per volume of air, affect which particle gains positive charge. Reverse the exchange and the same motions can put the opposite sign on top. [[3]](#clouds "Lohmann and Mahrt (2026) · §11.4.4, Fig. 11.19 · polarity and differential motion")
+Suppose the departing crystal gains positive charge and the pellet gains an equal amount of negative charge. The [charge on one particle](../properties/electrical-mobility.md#theory-3.6.1-p1) can change while the pair’s total stays fixed. Temperature and liquid water content, the mass of liquid per volume of air, affect which particle gains positive charge. The sign also depends on how fast the two ice surfaces grow relative to each other [[7]](#wh "Wallace & Hobbs (2006) · pp. 253–254 · The relative growth rates of the ice crystal and the riming particle affect the sign of charge transfer."). Reverse the exchange and the same motions can put the opposite sign on top. [[3]](#clouds "Lohmann and Mahrt (2026) · §11.4.4, Fig. 11.19 · polarity and differential motion")
 
 ### What enters the updraft?
 
@@ -346,3 +346,6 @@ In [§14.4 we follow salt over sea ice](arctic-haze.md#theory-14.4-p1). Did it c
 
 <a id="takahashi"></a>
 [6] T. Takahashi (2010). [The Videosonde System and Its Use in the Study of East Asian Monsoon Rain](https://doi.org/10.1175/2010BAMS2777.1). *Bulletin of the American Meteorological Society* 91, 1231–1246. [Videosonde, p. 1232](https://headlines.ametsoc.org/wp-content/uploads/2025/08/Sept2010BAMS.pdf#page=74) and [Hector squall line, pp. 1241–1243](https://headlines.ametsoc.org/wp-content/uploads/2025/08/Sept2010BAMS.pdf#page=83) (whole issue PDF 74 and 83–85), Figs. 11 and 12d. Return to [the particle sample](#theory-14.3.2-p17).
+
+<a id="wh"></a>
+[7] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 253–254. Return to [ice growth and charge transfer](#theory-14.3.1-p2).

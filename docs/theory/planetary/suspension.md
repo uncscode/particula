@@ -52,7 +52,7 @@ Now turn to gravity. It speeds the fall and shrinks $H$. Each rectangle is as ta
 ## 21.1.1 Gas properties, gravity and scale height
 
 <a id="theory-21.1.1-p1"></a>
-Take a column at rest with uniform temperature $T$ in K, molar mass $M$ in kg mol⁻¹ and gravity $g$ in m s⁻². Combine [hydrostatic balance](../thermodynamics/hydrostatic-balance.md#theory-1.4.1-eq1) with the ideal gas law, where $R=8.314$ J mol⁻¹ K⁻¹ is the molar gas constant. The gas density $\rho$ in kg m⁻³ then falls exponentially, by a factor $e$ over each scale height $H$ in m, as height $z$ increases in m above a chosen base, where its value is $\rho_0$. We reset $z=0$ at the base of each layer we study. Here $e$ is the base of natural logarithms.
+Take a column at rest with uniform temperature $T$ in K, molar mass $M$ in kg mol⁻¹ and gravity $g$ in m s⁻². Combine [hydrostatic balance](../thermodynamics/hydrostatic-balance.md#theory-1.4.1-eq1) with the ideal gas law, where $R=8.314$ J mol⁻¹ K⁻¹ is the molar gas constant. The gas density $\rho$ in kg m⁻³ then falls exponentially, by a factor $e$ over each scale height $H$ in m, as height $z$ increases in m above a chosen base, where its value is $\rho_0$. This scale height describes the gas [[8]](#wh "Wallace & Hobbs (2006) · pp. 69–70 · For a gas at uniform temperature, scale height depends on temperature, molar mass and gravity."). To find how quickly the dust thins with height, we also need the settling speed and the strength of mixing. We reset $z=0$ at the base of each layer we study. Here $e$ is the base of natural logarithms.
 
 <a id="theory-21.1.1-eq1"></a>
 [Equation 21.1.1.1](#theory-21.1.1-eq1) · Scale height of an isothermal gas
@@ -390,3 +390,6 @@ Return to [local gravity](#theory-21.1.2-p11) or [its formula](#theory-21.1.2-p3
 <a id="chassefiere"></a>
 [7] E. Chassefière, J. E. Blamont, V. A. Krasnopolsky, O. I. Korablev and others (1992). Vertical structure and size distributions of Martian aerosols from solar occultation measurements. *Icarus* 97, 46–69. [doi:10.1016/0019-1035(92)90056-D](https://doi.org/10.1016/0019-1035%2892%2990056-D). [Author copy](https://public.websites.umich.edu/~atreya/Articles/1992_Vertical_Structure_Size.pdf), pp. 55–56, Eqs. 2–6.
 [Return to the inferred diffusivity](#theory-21.1.2-p29).
+
+<a id="wh"></a>
+[8] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 69–70. Return to [the gas scale height](#theory-21.1.1-p1).

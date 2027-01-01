@@ -36,7 +36,7 @@ The rows of dots show the parcels about 1.39 days after the release. Both follow
 ## 1.3.1 Sulfur and carbon inventories
 
 <a id="theory-1.3.1-p1"></a>
-In [§1.2](residence-times.md#theory-1.2.3-p23) the tracer stayed the same molecule, so its own mass was a safe thing to count. Here sulfur changes chemical form. With rounded molar masses of 32 g mol⁻¹ for sulfur and 16 g mol⁻¹ for oxygen, the same 16 µg S weighs 32 µg as SO₂ or 48 µg as the sulfate ion (SO₄²⁻), before adding whatever the ion is paired with. The difference is oxygen. Convert every amount to the mass of the element before adding.
+In [§1.2](residence-times.md#theory-1.2.3-p23) the tracer stayed the same molecule, so its own mass was a safe thing to count. Here sulfur changes chemical form. With rounded molar masses of 32 g mol⁻¹ for sulfur and 16 g mol⁻¹ for oxygen, the same 16 µg S weighs 32 µg as SO₂ or 48 µg as the sulfate ion (SO₄²⁻), before adding whatever the ion is paired with. The difference is oxygen. Convert every amount to the mass of the element before adding. The same rule lets us follow sulfur from gas to particles in a global budget. We can report stores in teragrams of sulfur and flows in teragrams of sulfur per year [[5]](#wh "Wallace & Hobbs (2006) · pp. 183–184, Figs. 5.14–5.15 · Stocks and annual transfers of nitrogen and sulfur use the mass of each element.").
 
 <a id="theory-1.3.1-p2"></a>
 Carbon needs the same care. When a leaf turns carbon dioxide into sugar, the carbon changes both its molecule and its place. With carbon at 12 g mol⁻¹, 44 g of CO₂ holds 12 g of carbon. The same budget therefore prints numbers 3.67 times as large in tonnes of CO₂ as in tonnes of carbon.
@@ -424,3 +424,6 @@ Water raises one more question. A moist parcel cools as it climbs. If it reaches
 
 <a id="gcb"></a>
 [4] Pierre Friedlingstein and colleagues (2026). “Global Carbon Budget 2025.” *Earth System Science Data* 18, 3211–3288. [doi:10.5194/essd-18-3211-2026](https://doi.org/10.5194/essd-18-3211-2026). Eq. 1, p. 3217, and Table 7, p. 3249. A [corrigendum](https://doi.org/10.5194/essd-18-3211-2026-corrigendum) changes a different table and leaves these values as printed. Return to [the decade’s budget](#theory-1.3.3-p1) or [the imbalance](#theory-1.3.3-p11).
+
+<a id="wh"></a>
+[5] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 183–184, Figs. 5.14–5.15. Return to [elemental units](#theory-1.3.1-p1).

@@ -72,7 +72,7 @@ $$
 $$
 
 <a id="theory-6.4.1-p2"></a>
-Drops forming on particles do not appear here. That *uptake* moves tracer from particles to cloud drops. *Capture* by falling rain and *return* by evaporation also move it from one store to another. One store loses what the next gains, so each transfer [cancels in the sum](../thermodynamics/elemental-budgets.md#theory-1.3.3-p3). Uptake and capture together are scavenging, and scavenging alone removes nothing. Wet deposition is what crosses the ground in rain or snow. Uptake counts as removal only when the water it entered reaches the ground [[1]](#lm "Lohmann & Mahrt (2026) · p. 194 · Uptake by activation counts as removal only when the drop or crystal finally reaches the ground as precipitation."). Rain that evaporates first makes new particles [[2]](#sp "Seinfeld & Pandis (2016) · p. 856, and p. 857, Fig. 20.1 · Raindrops that evaporate produce new aerosols. Only the arrows from rain and from intercepted cloud water to the surface are wet deposition."). Snow obeys the same budget, but we calculate only rain.
+Drops forming on particles do not appear here. That *uptake* moves tracer from particles to cloud drops. *Capture* by falling rain and *return* by evaporation also move it from one store to another. One store loses what the next gains, so each transfer [cancels in the sum](../thermodynamics/elemental-budgets.md#theory-1.3.3-p3). Uptake and capture together are scavenging, and scavenging alone removes nothing. Wet deposition is what crosses the ground in rain or snow. Uptake counts as removal only when the water it entered reaches the ground [[1]](#lm "Lohmann & Mahrt (2026) · p. 194 · Uptake by activation counts as removal only when the drop or crystal finally reaches the ground as precipitation."). Rain that evaporates first makes new particles [[2]](#sp "Seinfeld & Pandis (2016) · p. 856, and p. 857, Fig. 20.1 · Raindrops that evaporate produce new aerosols. Only the arrows from rain and from intercepted cloud water to the surface are wet deposition."). If a cloud drop evaporates after reactions in the water, it can leave a larger, more soluble particle than the one it formed on [[16]](#wh "Wallace & Hobbs (2006) · pp. 260–262 · Cloud processing can change the particles left after evaporation."). Snow obeys the same budget, but we calculate only rain.
 
 ### Why keep the inflow?
 
@@ -823,3 +823,6 @@ The table keeps what the studies in this section measured apart from what we or 
 
 <a id="breg"></a>
 [15] L. Brégonzio-Rozier, C. Giorio, F. Siekmann, E. Pangui and others (2016). “Secondary organic aerosol formation from isoprene photooxidation during cloud condensation–evaporation cycles.” *Atmospheric Chemistry and Physics* 16, 1747–1760. [doi:10.5194/acp-16-1747-2016](https://doi.org/10.5194/acp-16-1747-2016). pp. 1751–1753, Fig. 1 and Table 3, and p. 1756. [Return to the chamber](#theory-6.4.4-p6).
+
+<a id="wh"></a>
+[16] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 260–262. Return to [processed particles](#theory-6.4.1-p2).

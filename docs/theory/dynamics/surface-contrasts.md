@@ -99,7 +99,7 @@ At the start all of it is found aloft, as higher pressure over land. If enough a
 The distance that air has travelled over the surface now below it is its *fetch*. At the monitor the fetch over hay is 4 km, which takes the air 13 minutes.
 
 <a id="theory-7.5.1-p23"></a>
-The cool sea air is warmed from below, and a new stirred layer grows upward from the ground. This is [the morning of §7.2](boundary-layer.md#theory-7.2.3-eq1) again, with the time replaced by the distance $x$ from the shore over the wind $U$. Here we count only the heat from the ground. The warm air drawn down from above, which §7.2 did count, would make the layer [18% deeper](#theory-7.5.1-p16).
+The cool sea air is warmed from below, and a new stirred layer grows upward from the ground. This layer can deepen inland even when a strong onshore wind prevents a separate sea-breeze circulation [[13]](#wh "Wallace & Hobbs (2006) · pp. 409–410, Fig. 9.35 · Heating over land produces a growing internal layer even without a distinct sea breeze."). This is [the morning of §7.2](boundary-layer.md#theory-7.2.3-eq1) again, with the time replaced by the distance $x$ from the shore over the wind $U$. Here we count only the heat from the ground. The warm air drawn down from above, which §7.2 did count, would make the layer [18% deeper](#theory-7.5.1-p16).
 
 <a id="theory-7.5.1-p28"></a>
 Let $h$ again be the depth of the stirred layer. To compare air at different heights we use its [potential temperature](boundary-layer.md#theory-7.2.2-p2), the temperature it would have if brought to one standard pressure with no heat added or lost. Let $\gamma$ be the rise of potential temperature with height in the sea air, here 5 K per kilometre. Let $F$ be the heat flux from the ground divided by the air’s density and heat capacity, here 0.166 K m s⁻¹. Then [[1]](#stull "Stull (2017) · §17.3.4, p. 655, Eq. 17.10 · Depth of the heated layer that grows inland from the shore, for a steady wind and heat flux.")
@@ -457,3 +457,6 @@ All of it began with sunlight that reached the ground. We never asked what the p
 
 <a id="serafin"></a>
 [12] S. Serafin et al. (2018). Exchange processes in the atmospheric boundary layer over mountainous terrain. *Atmosphere* 9, 102. [doi:10.3390/atmos9030102](https://doi.org/10.3390/atmos9030102). §2.3.3, p. 9. Return to [the valley by day](#theory-7.5.2-p11).
+
+<a id="wh"></a>
+[13] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 409–410, Fig. 9.35. Return to [the heated layer inland](#theory-7.5.1-p23).

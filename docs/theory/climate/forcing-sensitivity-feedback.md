@@ -70,7 +70,7 @@ $$
 The equation already separates forcing from feedback. $F$ is the part that remains at $T=0$. The feedback term is the part that scales with $T$.
 
 <a id="theory-9.2.1-p21"></a>
-Check the sign and the definition whenever you meet $\lambda$ elsewhere. The IPCC assessment uses the same budget with the opposite sign for the coefficient. It writes $\Delta N=\Delta F+\alpha\,\Delta T$, so its $\alpha=-\lambda$ is negative [[1]](#ar6 "Forster et al. (2021) · Box 7.1, Eq. 7.1, pp. 931–932 · Linear energy budget at the top of the atmosphere and the sign of the feedback parameter."). Seinfeld and Pandis use the same letter for the reciprocal, a warming per W m⁻² [[2]](#sp "Seinfeld & Pandis (2016) · §23.7.1, pp. 952–953, Eqs. 23.20–23.21 · A sensitivity in K per W m⁻², written with the same letter.").
+Check the sign and the definition whenever you meet $\lambda$ elsewhere. The IPCC assessment uses the same budget with the opposite sign for the coefficient. It writes $\Delta N=\Delta F+\alpha\,\Delta T$, so its $\alpha=-\lambda$ is negative [[1]](#ar6 "Forster et al. (2021) · Box 7.1, Eq. 7.1, pp. 931–932 · Linear energy budget at the top of the atmosphere and the sign of the feedback parameter."). Seinfeld and Pandis use the same letter for the reciprocal, a warming per W m⁻² [[2]](#sp "Seinfeld & Pandis (2016) · §23.7.1, pp. 952–953, Eqs. 23.20–23.21 · A sensitivity in K per W m⁻², written with the same letter."). Wallace and Hobbs use that sensitivity too [[5]](#wh "Wallace & Hobbs (2006) · p. 446, Eqs. 10.11–10.12 · A single layer responds to a step in forcing with a time constant equal to heat capacity per area times sensitivity."). To get the response time of a single layer, multiply its heat capacity per unit area by their sensitivity or divide it by our restoring strength.
 
 <a id="theory-9.2.1-p19"></a>
 The sign carries over from §9.1, but the letters do not. There, $F$ was a flux, $N$ a number of droplets and $T$ a transmitted fraction. That section also counted only sunlight, over one column. Here $N$ counts sunlight and infrared radiation over the globe. We still need a value for $\lambda$, and the simplest one comes from the starting balance.
@@ -885,3 +885,6 @@ We took the forcing as given. For aerosols it depends on where the particles are
 
 <a id="lm"></a>
 [4] Ulrike Lohmann and Fabian Mahrt (2026). *An Introduction to Clouds*, 2nd ed. Cambridge University Press. [doi:10.1017/9781009485654](https://doi.org/10.1017/9781009485654). §12.3, p. 421, Eq. 12.7. Return to [the Planck response](#theory-9.2.1-p7).
+
+<a id="wh"></a>
+[5] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). P. 446, Eqs. 10.11–10.12. Return to [the one-layer response time](#theory-9.2.1-p21).

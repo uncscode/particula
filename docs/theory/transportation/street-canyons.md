@@ -42,7 +42,7 @@ What if more product vapor blows in from outside? We need a sample of the air co
 ### Where does a particle go after it crosses the street?
 
 <a id="theory-20.3.1-p1"></a>
-Between two rows of buildings, the road and walls form a **street canyon**. Start with a particle from [exhaust](exhaust-particles.md#theory-20.1.1) or a grain [lifted off the road](road-dust.md#theory-20.2.1). Picture the air carrying it up one wall, across the street below the roofs and down the opposite wall. This return flow is **recirculation**. The particle has passed two sidewalks and stayed in the canyon.
+Between two rows of buildings, the road and walls form a **street canyon**. Start with a particle from [exhaust](exhaust-particles.md#theory-20.1.1) or a grain [lifted off the road](road-dust.md#theory-20.2.1). Picture the air carrying it up one wall, across the street below the roofs and down the opposite wall. This return flow is **recirculation**. At street level the air can even move against the wind above the roofs [[6]](#wh "Wallace & Hobbs (2006) · p. 411, §9.5.4 · Flow behind a building can reverse near street level."). The particle has passed two sidewalks and stayed in the canyon.
 
 <a id="theory-20.3.1-p2"></a>
 Now draw an imaginary lid between the roofs. Air crossing the lid carries particles out in some places and brings others in elsewhere. Even when equal volumes cross each way, the street loses particles if the outgoing air carries more particles per cubic meter than the incoming air. A counter at one corner of the lid measures neither the volume crossing it nor the average count in all the air coming in.
@@ -265,3 +265,6 @@ At the coast, the background matters even when we know a ship passed. [For how m
 <a id="products"></a>
 [5] Coggon et al. (2021). [Volatile chemical product emissions enhance ozone and modulate urban chemistry](https://doi.org/10.1073/pnas.2026653118). *PNAS* 118, e2026653118.
 [Return to the two gases](#theory-20.3.2-p20) and [the city comparison](#theory-20.3.2-p22).
+
+<a id="wh"></a>
+[6] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). P. 411, §9.5.4. Return to [street-level flow](#theory-20.3.1-p1).

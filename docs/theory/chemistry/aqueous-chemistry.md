@@ -73,7 +73,7 @@ $$
 Here $[\text{X}]$ is the concentration of gas X in the water, in moles per liter of water. Its [partial pressure](../thermodynamics/air-composition.md#theory-1.1.3-p1) in the air is $p_\text{X}$, in atm. At a total pressure of 1 atm, 1 ppb is 10⁻⁹ atm. The *Henry’s law constant* $H$ is in mol L⁻¹ atm⁻¹, and a larger $H$ means a more soluble gas. Some books use the inverse, so check the units before you borrow a value.
 
 <a id="theory-2.5.1-p4"></a>
-What share of all the X is in the water? Compare the two amounts in the same volume of air. One mole of gas at 1 atm fills 24.47 L, because $RT=24.47$ L atm mol⁻¹ at our temperature $T=298.15$ K, where $R$ is the gas constant. Each liter of air therefore holds $p_\text{X}/RT$ moles as gas and $\varphi Hp_\text{X}$ moles in its water. The ratio of water to gas is $HRT\varphi$, and the pressure cancels. The *dissolved share* $\xi$ follows [[1]](#sp "Seinfeld & Pandis (2016) · p. 270, Eqs. 7.6–7.9 · Ratio of dissolved to gaseous amount and the dissolved fraction.").
+What share of all the X is in the water? Compare the two amounts in the same volume of air [[9]](#wh "Wallace & Hobbs (2006) · pp. 260–262, Eqs. 6.42–6.44 · Liquid water content converts a dissolved concentration to an amount per volume of air."). One mole of gas at 1 atm fills 24.47 L, because $RT=24.47$ L atm mol⁻¹ at our temperature $T=298.15$ K, where $R$ is the gas constant. Each liter of air therefore holds $p_\text{X}/RT$ moles as gas and $\varphi Hp_\text{X}$ moles in its water. The ratio of water to gas is $HRT\varphi$, and the pressure cancels. The *dissolved share* $\xi$ follows [[1]](#sp "Seinfeld & Pandis (2016) · p. 270, Eqs. 7.6–7.9 · Ratio of dissolved to gaseous amount and the dissolved fraction.").
 
 <a id="theory-2.5.1-eq2"></a>
 [Equation 2.5.1.2](#theory-2.5.1-eq2) · Share of a gas that is in the water
@@ -98,7 +98,7 @@ Our parcel is *closed*, so nothing enters or leaves it. Its 2.0 ppb of SO₂, 1.
 ## 2.5.2 Acid–base speciation
 
 <a id="theory-2.5.2-p1"></a>
-In water, SO₂ does not stay whole. It joins a water molecule and gives up a hydrogen ion, H⁺. Then it can give up a second one [[1]](#sp "Seinfeld & Pandis (2016) · p. 272, Table 7.4, and pp. 275–276, Eqs. 7.40–7.42 · The two ionization steps of dissolved SO₂, their constants and the effective Henry’s law constant.").
+In water, SO₂ does not stay whole. It joins a water molecule and gives up a hydrogen ion, H⁺. Then it can give up a second one [[9]](#wh "Wallace & Hobbs (2006) · p. 261, Eq. 6.45 · Dissolved sulfur dioxide forms bisulfite and sulfite in water.") [[1]](#sp "Seinfeld & Pandis (2016) · p. 272, Table 7.4, and pp. 275–276, Eqs. 7.40–7.42 · The two ionization steps of dissolved SO₂, their constants and the effective Henry’s law constant.").
 
 <a id="theory-2.5.2-eq1"></a>
 [Equation 2.5.2.1](#theory-2.5.2-eq1) · Dissolved SO₂ splits twice
@@ -642,3 +642,6 @@ At fixed pH and liquid water content, changing the radius alone changed how much
 
 <a id="deal"></a>
 [8] A. M. Deal et al. (2025). “The role of the droplet interface in controlling the multiphase oxidation of thiosulfate by ozone.” *Chemical Science* 16, 7270–7283. [doi:10.1039/d5sc00379b](https://doi.org/10.1039/d5sc00379b). Abstract, §3.1.1, §3.2 with Fig. 4, and §3.3. Return to [thiosulfate at the surface](#theory-2.5.4-p30).
+
+<a id="wh"></a>
+[9] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 260–262, Eqs. 6.42–6.44. P. 261, Eq. 6.45. Return to [the dissolved share](#theory-2.5.1-p4) or [the two ionization steps](#theory-2.5.2-p1).

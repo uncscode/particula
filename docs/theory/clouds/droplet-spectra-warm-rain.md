@@ -176,7 +176,7 @@ So the missing water is clear and the kind of mixing is not. A pair of $N$ and $
 Equal drops fall at the same speed, so in still air they never collect one another. A drop of radius $R$ falls faster than a smaller drop of radius $r$ and gains on it. If the air played no part, they would touch whenever their centers passed within $R+r$. But air flows around the large drop and carries small ones aside. [Section 5.2](../dynamics/coagulation-statistics.md#theory-5.2.5-p6) left this correction for later. (We now use radii, and $R$ is no longer the gas constant.)
 
 <a id="theory-6.2.3-p2"></a>
-Let $y_\text{c}$ be the largest sideways offset, measured far ahead of the large drop, that still ends in a hit. The *collision efficiency* $E_\text{c}$ compares the area that is really hit with the full area. The *coalescence efficiency* $E_\text{coal}$ is the fraction of hits that merge. Their product is the *collection efficiency* $E$ [[1]](#lm "Lohmann & Mahrt (2026) · §6.4.1, p. 190, Eq. 6.19, and §8.2.1, p. 257, Eq. 8.35 · Collision efficiency as a ratio of areas, and collection as collision times coalescence.").
+Let $y_\text{c}$ be the largest sideways offset, measured far ahead of the large drop, that still ends in a hit. The *collision efficiency* $E_\text{c}$ compares the area that is really hit with the full area. The *coalescence efficiency* $E_\text{coal}$ is the fraction of hits that merge. Their product is the *collection efficiency* $E$ [[1]](#lm "Lohmann & Mahrt (2026) · §6.4.1, p. 190, Eq. 6.19, and §8.2.1, p. 257, Eq. 8.35 · Collision efficiency as a ratio of areas, and collection as collision times coalescence."). Wallace and Hobbs use $E_\text{c}$ for the product [[8]](#wh "Wallace & Hobbs (2006) · pp. 225–226, Eq. 6.25 and Fig. 6.20 · Collision efficiency is an area ratio. Multiplying by the fraction of hits that merge gives collection efficiency."). Here $E_\text{c}$ refers to collision alone.
 
 <a id="theory-6.2.3-eq1"></a>
 [Equation 6.2.3.1](#theory-6.2.3-eq1) · Three efficiencies
@@ -790,3 +790,6 @@ All our drops were liquid. What happens to the vapor they share when ice crystal
 
 <a id="braga"></a>
 [7] Ramon Campos Braga, Daniel Rosenfeld, Ralf Weigel and others (2017). “Further evidence for CCN aerosol concentrations determining the height of warm rain and ice initiation in convective clouds over the Amazon basin.” *Atmospheric Chemistry and Physics* 17, 14433–14456. [doi:10.5194/acp-17-14433-2017](https://doi.org/10.5194/acp-17-14433-2017). Table 3, pp. 14439–14440, and pp. 14448–14449. [Return to the depth of the first warm rain](#theory-6.2.4-p21).
+
+<a id="wh"></a>
+[8] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 225–226, Eq. 6.25 and Fig. 6.20. Return to [the efficiency notation](#theory-6.2.3-p2).
