@@ -395,8 +395,21 @@ Use `update_environment()` and `update_gas()` between run segments.
 A checkpoint saves gas, forcing, clocks, active and idle slots, the
 transfer map, ion pools and the random counter for each physical box.
 Resume the same ordered sequence on the same device. Capture again after
-resume. Capacity exhaustion, invalid event rates or an exceeded work
-budget fault the device owner. Synchronize before relying on a step.
+resume.
+
+After a completed cycle, the gas left by nucleation can fall below
+the precursor interval for the next birth. If an earlier process can
+change that gas, `resume()` and `update_environment()` leave the interval
+check to the next nucleation stage. For example, evaporation can return
+vapor before nucleation runs. A process that only refreshes saturation
+cannot defer the concentration check. Fresh `prepare()` and explicit
+`update_gas()` calls check the supplied gas immediately, even when you
+pass the values from a snapshot.
+
+If the source rejects the gas at evaluation, it adds no particles and
+removes no gas. Earlier stages keep their changes. Invalid event rates,
+capacity exhaustion and exceeded work budgets fault the device owner.
+Synchronize before relying on a step.
 Resume an earlier successful checkpoint for exact continuation.
 Changing capacity requires fresh preparation from a fitted state. This
 resets each box's random counter to zero. Reusing the same `root_seed`

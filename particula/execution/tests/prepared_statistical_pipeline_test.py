@@ -1768,6 +1768,178 @@ def test_prepared_birth_debits_each_gas_lane(device):
     )
 
 
+def _assert_continuation(owner, expected):
+    """Compare canonical endpoints, forcing, labels and random streams."""
+    actual = owner.checkpoint()
+    resident = expected.inner.resident
+    assert actual.inner.resident.payloads == resident.payloads
+    assert owner.completed_steps == resident.completed_steps
+    assert owner.current_time == expected.inner.initial_time + float(
+        resident.simulated_time
+    )
+    for restored, original in zip(actual.side, expected.side, strict=True):
+        np.testing.assert_array_equal(restored, original)
+
+
+def test_prepared_evaporation_restart(device, tmp_path):
+    """A depleted boundary can precede a valid growth and birth cycle."""
+    from particula.execution.tests.nucleation_saturation_test import (
+        _evaporation_case,
+        _molecules,
+    )
+    from particula.util.constants import AVOGADRO_NUMBER
+
+    state, source, growth, volume = _evaporation_case()
+    sequence = growth | source
+    with sequence.prepare(state, device=device, time_step=1, time=10) as owner:
+        owner.step()
+        saved = owner.checkpoint()
+        boundary = owner.snapshot()
+        assert owner.current_time == 11
+        # All initial A evaporates. Each birth takes one A and two B.
+        births = 0.8 * (5e16 + 1.5e17)
+        np.testing.assert_allclose(
+            _molecules(boundary),
+            [9e17 - 2 * births, 2e17 - births],
+            rtol=1e-12,
+            atol=0,
+        )
+        with pytest.raises(ValueError, match="precursor_number_concentration"):
+            sequence.prepare(boundary, device=device, time_step=1, time=11)
+        initial = replace(
+            saved.inner.resident, completed_steps=0, simulated_time=0.0
+        )
+        with pytest.raises(ValueError, match="precursor_number_concentration"):
+            sequence.resume(
+                replace(saved, inner=replace(saved.inner, resident=initial))
+            )
+        owner.step()
+        expected = owner.checkpoint()
+        result = owner.snapshot()
+        assert owner.current_time == 12
+        # Fixed-step growth takes up the remaining A, leaving no new births.
+        np.testing.assert_allclose(
+            _molecules(result), [9e17 - 2 * births, 0], rtol=1e-12, atol=0
+        )
+        np.testing.assert_allclose(
+            result.particles.population.sum(),
+            births * volume,
+            rtol=1e-12,
+            atol=0,
+        )
+        np.testing.assert_allclose(
+            result.particles.species_mass_inventory[0],
+            np.array([2e17 * 0.2, 2 * births * 0.1]) * volume / AVOGADRO_NUMBER,
+            rtol=1e-12,
+            atol=0,
+        )
+
+    path = tmp_path / "evaporation.npz"
+    save_checkpoint(saved, path)
+    for checkpoint, force in ((saved, False), (load_checkpoint(path), True)):
+        with sequence.resume(checkpoint) as replay:
+            _assert_continuation(replay, saved)
+            if force:
+                replay.update_environment(pressure=101325)
+                _assert_continuation(replay, saved)
+            replay.step()
+            _assert_continuation(replay, expected)
+            assert replay.snapshot().particles.boxes[0].clock == 2
+
+
+def test_prepared_retained_gas_forcing(device):
+    """Only the retained precursor interval can wait for earlier growth."""
+    from particula.execution.tests.nucleation_saturation_test import (
+        _evaporation_case,
+    )
+
+    state, source, growth, _ = _evaporation_case()
+    sequence = growth | source
+    with sequence.prepare(state, device=device, time_step=1, time=10) as owner:
+        owner.step()
+        saved = owner.checkpoint()
+        with pytest.raises(ValueError, match="precursor_number_concentration"):
+            owner.update_gas(owner.snapshot().gas.concentration)
+        with pytest.raises(ValueError, match="temperature outside"):
+            owner.update_environment(temperature=410, pressure=100000)
+        _assert_continuation(owner, saved)
+        owner.update_environment(pressure=101325)
+        _assert_continuation(owner, saved)
+        owner.step()
+        assert owner.current_time == 12
+        assert owner.snapshot().gas.concentration[0, 2] == 0
+        with sequence.resume(saved) as unforced:
+            unforced.step()
+            _assert_continuation(owner, unforced.checkpoint())
+
+
+def test_prepared_unmapped_precursor(device):
+    """A saturation refresh alone cannot change the precursor inventory."""
+    from particula.execution.tests.nucleation_saturation_test import (
+        _case,
+        _set_precursor_domain,
+    )
+
+    state, source, provider = _case(True)
+    _set_precursor_domain(source, 50, 100)
+    sequence = provider | source
+    with sequence.prepare(state, device=device, time_step=1) as owner:
+        owner.step()
+        saved = owner.checkpoint()
+        with pytest.raises(ValueError, match="precursor_number_concentration"):
+            owner.update_environment(pressure=100000)
+        _assert_continuation(owner, saved)
+        with pytest.raises(ValueError, match="precursor_number_concentration"):
+            sequence.resume(saved)
+
+
+@pytest.mark.parametrize("earlier", [True, False])
+def test_prepared_source_order(device, earlier):
+    """Growth can defer admission but cannot bypass the source domain."""
+    from particula.execution.tests.nucleation_saturation_test import (
+        _case,
+        _molecules,
+        _set_precursor_domain,
+    )
+
+    state, source, growth = _case(True, transfer=True, gated=False)
+    _set_precursor_domain(source, 50, 100)
+    # Limit uptake so the first source sees just over 50 A molecules/m³.
+    growth.condensation_strategy.diffusion_coefficient = 1e-5
+    sequence = growth | source if earlier else source | growth
+    with sequence.prepare(state, device=device, time_step=1) as owner:
+        owner.step()
+        saved = owner.checkpoint()
+        assert 0 < _molecules(owner.snapshot())[1] < 50
+        if not earlier:
+            with pytest.raises(
+                ValueError, match="precursor_number_concentration"
+            ):
+                owner.update_environment(pressure=100000)
+            _assert_continuation(owner, saved)
+            with pytest.raises(
+                ValueError, match="precursor_number_concentration"
+            ):
+                sequence.resume(saved)
+            return
+
+        with sequence.resume(saved) as replay:
+            replay.update_environment(pressure=100000)
+            # Growth takes up more A. The invalid source cannot consume
+            # the unmapped co-reactant B or add newborns.
+            before = _resident_event_state(replay)
+            replay.step()
+            after = _resident_event_state(replay)
+            assert 0 < after[0][0, 2] < before[0][0, 2]
+            assert after[0][0, 1] == before[0][0, 1]
+            np.testing.assert_array_equal(after[2], before[2])
+            with pytest.raises(ValueError, match="statistical event"):
+                replay.synchronize()
+            with pytest.raises(RuntimeError, match="fault"):
+                replay.checkpoint()
+        _assert_continuation(owner, saved)
+
+
 def _resident_event_state(owner):
     """Read resident fields only at an explicit test observation boundary."""
     owner._wait()

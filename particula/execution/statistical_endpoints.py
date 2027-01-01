@@ -281,6 +281,7 @@ class StatisticalPipeline:
         side: Labels, current pools, RNG keys and counters in box order,
             followed by the next unused network-wide product origin.
         source: Detached birth process for forcing-domain validation.
+        precursor_writer: Whether an earlier stage can change the source gas.
     """
 
     state: Any
@@ -288,6 +289,7 @@ class StatisticalPipeline:
     signature: tuple
     side: tuple
     source: Any
+    precursor_writer: bool
 
     def restore(self, nodes, elapsed):
         """Download only at observation and advance the physical clocks once."""
@@ -383,6 +385,12 @@ class StatisticalPipeline:
             environment,
             domain_only=True,
             defer_saturation=owner._refresh is not None,
+            defer_precursor=(
+                concentration is None
+                and self.precursor_writer
+                and owner.completed_steps > 0
+                and owner.time_step > 0
+            ),
         )
 
 
