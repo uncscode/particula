@@ -203,6 +203,15 @@
         "zip": {"status": "reviewed", "reason": "Match each original weight to removed and original physical counts."}
       }
     },
+    "_inventory_tolerance": {
+      "decisions": [
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Limit final rounding of a normal stored sum to one subnormal kg unit within the relative loss budget."}
+      ],
+      "calls": {
+        "np.finfo": {"status": "reviewed", "reason": "Read machine epsilon and the smallest positive float64 kg unit."},
+        "np.maximum": {"status": "reviewed", "reason": "Keep zero physical inventories exact without dividing by zero."}
+      }
+    },
     "_fit_loss_row": {
       "decisions": [
         {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Choose a binary scale for one row with extreme counts, trace masses or dry diameter moments."}
@@ -210,6 +219,7 @@
       "calls": {
         "_diameter_scale": {"status": "reviewed", "reason": "Try weights that resolve a small dry diameter moment after attenuation."},
         "_endpoint_totals": {"status": "reviewed", "reason": "Calculate physical totals independently of storage scale."},
+        "_inventory_tolerance": {"status": "reviewed", "reason": "Bound roundoff for normal stored material totals."},
         "_search_loss_scale": {"status": "reviewed", "reason": "Find an admissible weight within the row count bound."},
         "evaluate": {"status": "reviewed", "reason": "Test the stored packet at one binary exponent."},
         "int": {"status": "reviewed", "reason": "Use an integer exponent or device array index."},
@@ -235,29 +245,25 @@
         "inventory[:, :-1].sum": {"status": "reviewed", "reason": "Recover dry mass for the subgroup diameter moment."},
         "np.abs": {"status": "reviewed", "reason": "Compare the recovered mass error with the rounding bound."},
         "np.any": {"status": "reviewed", "reason": "Check for missing diameter targets or incompatible material totals."},
-        "np.finfo": {"status": "reviewed", "reason": "Bound the normal float64 weight range."},
         "np.isfinite": {"status": "reviewed", "reason": "Test trial counts and moment fields for overflow."},
         "np.isfinite(candidate[key]).all": {"status": "reviewed", "reason": "Require finite packet fields at this scale."},
         "np.isfinite(stored).all": {"status": "reviewed", "reason": "Require finite packet fields at this scale."},
         "np.ldexp": {"status": "reviewed", "reason": "Rescale counts or kilograms by exact powers of two."},
-        "np.where": {"status": "reviewed", "reason": "Require exact trace closure and allow ordinary roundoff only on bulk sums."}
+        "np.where": {"status": "reviewed", "reason": "Require exact recovery when the stored inventory is subnormal."}
       }
     },
     "_diameter_scale": {
       "decisions": [
-        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Test binary weights between the source and attenuated scales to retain dry diameter resolution."}
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Bisect the range of binary weights to resolve dry diameter moments even when the original moment was subnormal."}
       ],
       "calls": {
-        "(physical.sum(1) / prior_counts.sum(1)).min": {"status": "reviewed", "reason": "Select the most limiting ratio of survivor count to original stored count."},
-        "_first_finite_shift": {"status": "reviewed", "reason": "Skip intermediate weights that overflow the packet."},
         "evaluate": {"status": "reviewed", "reason": "Check candidate weights against count, material and moment requirements."},
         "int": {"status": "reviewed", "reason": "Use the integer binary exponent."},
         "max": {"status": "reviewed", "reason": "Limit candidate weight exponents to the normal range."},
-        "min": {"status": "reviewed", "reason": "Bound the search by the original and preferred weights."},
+        "np.finfo": {"status": "reviewed", "reason": "Bound normal weights and finite stored counts by the float64 exponent range."},
         "np.frexp": {"status": "reviewed", "reason": "Find the candidate binary exponent."},
         "np.ldexp": {"status": "reviewed", "reason": "Return an exact power of two for the chosen weight."},
-        "physical.sum": {"status": "reviewed", "reason": "Sum surviving endpoints in each flank."},
-        "prior_counts.sum": {"status": "reviewed", "reason": "Recover the original stored count per flank."},
+        "physical.max": {"status": "reviewed", "reason": "Exclude scales that overflow the largest stored endpoint."},
         "range": {"status": "reviewed", "reason": "Check intermediate exponents for compatible trace totals."}
       }
     },
@@ -359,6 +365,7 @@
         "get_stream_keys": {"status": "reviewed", "reason": "Manage per-box random state and reserve tickets for integral members."},
         "int": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
         "layout.box_arrays": {"status": "reviewed", "reason": "Read integral mean wet cohorts from statistical storage."},
+        "mass.copy": {"status": "reviewed", "reason": "Exclude trace columns from the preliminary sink reduction without changing physical masses."},
         "np.copyto": {"status": "reviewed", "reason": "NumPy copyto for local array arithmetic or validation."},
         "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
         "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."},

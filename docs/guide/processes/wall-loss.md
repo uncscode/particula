@@ -1069,9 +1069,20 @@ or inflate a trace species or water. This can happen on a single flank
 or with weights below one. For affected materials, reconstruction compares
 the stored row inventory with the sum of physical endpoint contributions
 rounded once. When both totals are normal, the comparison allows for
-roundoff in the sum. For a small dry diameter moment, reconstruction checks
-binary weights between the original scale and the scale after attenuation.
-A larger weight can keep the sum of dry mass times diameter finite.
+roundoff in the sum. Converting a normal stored sum to subnormal physical
+kilograms can round a second time. The difference must then be at most
+one minimum positive float64 unit and at most 2 × 10⁻¹³ of the physical
+total. This requires an exact match below 5 × 10¹² such units. A subnormal
+stored sum also requires an exact match. A decaying trace can therefore
+still stop a step if no weight recovers the required total.
+
+For a small dry diameter moment, reconstruction
+prefers a weight that keeps the sum of dry mass times diameter normal
+for every previously positive target. This can require a smaller weight
+than the one that restores the original stored counts, especially if a
+source moment was already subnormal. A companion flank can limit this
+choice if its stored count or moment would overflow. When a normal moment
+is infeasible, a positive target may retain less precision.
 If no tested binary weight satisfies the checks, the substep fails
 before publication. Standalone prepared loss checks affected boxes before
 committing the step, so the previous checkpoint remains resumable.
@@ -1080,6 +1091,11 @@ When a per-member mass is too small to average reliably across a flank,
 the loss ledger combines endpoint contributions before rounding that
 material's removed mass. It applies the fraction removed in the current
 step to the original weighted endpoints, including after a restart.
+This sum can differ by subnormal units from an inventory that already
+rounded each endpoint separately. For example, let each of two point
+flanks represent half a member at weight one, with one minimum positive
+float64 unit of water per member. The input inventory can read zero because
+each half unit rounds to zero. Full retirement reports one unit of water.
 For ordinary per-member masses, the ledger
 still sums losses by flank. If each individual loss is below half the
 smallest positive float64 mass, the ledger can report zero even when

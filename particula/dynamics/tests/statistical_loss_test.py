@@ -19,6 +19,7 @@ from particula.dynamics import (
 )
 from particula.dynamics.statistical_loss import (
     _binomial_survivors,
+    _inventory_tolerance,
     _rounded_material_sum,
 )
 from particula.particles import (
@@ -468,6 +469,32 @@ def _run_loss_step(aerosol, process, backend):
 
 
 @loss_backends
+def test_shared_row_trace_sink_avoids_intermediate_overflow(backend, mode):
+    """Two flank products round up separately but fit when summed once."""
+    maximum = np.finfo(float).max
+    ulp = 2.0**971
+    n = 2.0**512
+    counts = np.array([[0.0, n]] * 3 + [[0.0, 1.0]])
+    masses = np.zeros((4, 2, 2))
+    masses[:, 1, 0] = 1e-12
+    masses[:, 1, 1] = [
+        (maximum - ulp) / n,
+        0.51 * ulp / n,
+        0.51 * ulp / n,
+        np.nextafter(0.0, 1.0),
+    ]
+    aerosol = _shared_flanks(counts, masses, 1.0, edges=np.array([0, 1, 1, 1]))
+    aerosol.particles.validate_representation()
+    before = _inventories(aerosol)
+    assert before["water_mass"][0] == maximum
+    process = Dilution(DilutionStrategy(1600.0), algorithm_mode=mode)
+    aerosol, sink = _run_loss_step(aerosol, process, backend)
+    assert aerosol.particles.population.sum() == 0
+    assert sink["water_mass"][0] == maximum
+    _assert_budget(before, _inventories(aerosol), sink)
+
+
+@loss_backends
 def test_shared_row_retirement_at_float64_limit(backend, mode):
     """An upper bound can overflow while the exact sink rounds down."""
     maximum = np.finfo(float).max
@@ -565,12 +592,13 @@ def test_shared_row_single_flank_trace_species(
     _assert_budget(before, after, sink)
 
 
-def test_shared_row_bulk_and_trace_water_use_combined_inventory():
+@pytest.mark.parametrize("dry", [1e-12, 1.0])
+def test_shared_row_bulk_and_trace_water_use_combined_inventory(dry):
     """The smaller water contribution cannot change the rounded row total."""
     scale = 2.0**1007
     counts = np.array([[0.0, 2.0], [0.0, 3 * scale]])
     masses = np.zeros((2, 2, 2))
-    masses[0, 1] = [1e-12, np.nextafter(0.0, 1.0)]
+    masses[0, 1] = [dry, np.nextafter(0.0, 1.0)]
     masses[1, 1] = [32768.0, 1e-12]
     aerosol = _shared_flanks(counts, masses, scale / 2)
     Dilution(DilutionStrategy(np.log(2))).execute(aerosol, 1.0)
@@ -581,7 +609,20 @@ def test_shared_row_bulk_and_trace_water_use_combined_inventory():
     np.testing.assert_array_equal(
         particles.species_mass_inventory, [[1.5 * scale * 32768.0]]
     )
-    np.testing.assert_array_equal(particles.boxes[0].weight, [scale])
+    particles.validate_representation()
+    box = particles.boxes[0]
+    assert np.frexp(box.weight[0])[0] == 0.5
+    np.testing.assert_array_equal(
+        box.packet["node_count"] * box.weight[0], counts / 2
+    )
+    np.testing.assert_allclose(
+        box.packet["target"],
+        np.cbrt(6 * masses[:, 1, 0] / (np.pi * 1500.0)),
+        rtol=1e-14,
+        atol=0,
+    )
+    if dry == 1.0:
+        np.testing.assert_array_equal(box.weight, [scale])
 
 
 def test_shared_row_normal_sum_roundoff_keeps_preferred_weight():
@@ -611,6 +652,81 @@ def test_shared_row_water_just_above_rounding_midpoint():
     np.testing.assert_array_equal(
         aerosol.particles.water_mass_inventory, [np.nextafter(0.0, 1.0)]
     )
+
+
+@loss_backends
+def test_shared_row_diameter_with_just_over_half_unit_of_water(backend, mode):
+    """Keep the trace diameter and four water contributions just above half."""
+    unit = np.nextafter(0.0, 1.0)
+    counts = np.zeros((6, 2))
+    counts[:, 1] = [12 * np.finfo(float).tiny, 100.0] + [0.25 + 2.0**-54] * 4
+    masses = np.zeros((6, 2, 2))
+    masses[:, 1, 0] = 1e-12
+    masses[0, 1, 0] = 1.212700852283463e-12
+    masses[2:, 1, 1] = unit
+    aerosol = _shared_flanks(counts, masses, 2.0**-53)
+    process = Dilution(DilutionStrategy(np.log(2)), algorithm_mode=mode)
+    aerosol, sink = _run_loss_step(aerosol, process, backend)
+    box = aerosol.particles.boxes[0]
+    np.testing.assert_array_equal(
+        box.packet["node_count"] * box.weight[0], counts / 2
+    )
+    np.testing.assert_allclose(
+        box.packet["target"],
+        np.cbrt(6 * masses[:, 1, 0] / (np.pi * 1500.0)),
+        rtol=1e-14,
+        atol=0,
+    )
+    assert aerosol.particles.water_mass_inventory[0] == unit
+    assert sink["water_mass"][0] == unit
+
+
+def test_shared_row_subnormal_budget_uses_unrounded_relative_error():
+    """One minimum unit reaches the relative budget at 5e12 units."""
+    unit = np.finfo(float).smallest_subnormal
+    units = np.array([0, 1, 3e12, 5e12 - 1, 5e12, 5e12 + 1])
+    np.testing.assert_array_equal(
+        _inventory_tolerance(units * unit, 4), [0, 0, 0, 0, unit, unit]
+    )
+
+
+@loss_backends
+@pytest.mark.parametrize(
+    "factor,depth,steps", [(1.0, 0.09656760312867523, 1), (2.0625, 0.05, 150)]
+)
+def test_shared_row_water_decay_through_tiny(
+    factor, depth, steps, backend, mode
+):
+    """Compare each accepted water inventory to the exact endpoint sum."""
+    counts = np.array(
+        [[3.7431125463664535e-297, 4.743787890120914e-297], [50.0, 50.0]]
+    )
+    counts[0] *= factor
+    masses = np.zeros((2, 2, 2))
+    masses[:, :, 0] = 1e-12
+    masses[0, :, 1] = [1.3600139180520385e-12, 1.2610379287722549e-12]
+    aerosol = _shared_flanks(counts, masses, 64.0)
+    if steps > 1:
+        assert aerosol.particles.water_mass_inventory[0] > np.finfo(float).tiny
+    process = Dilution(DilutionStrategy(depth), algorithm_mode=mode)
+    for step in range(1, steps + 1):
+        aerosol, _sink = _run_loss_step(aerosol, process, backend)
+        box = aerosol.particles.boxes[0]
+        left, right = box.packet["node_count"][0] * box.weight[0]
+        np.testing.assert_allclose(
+            [left, right], counts[0] * np.exp(-depth * step), rtol=2e-13, atol=0
+        )
+        expected = float(
+            Fraction(left) * Fraction(masses[0, 0, 1])
+            + Fraction(right) * Fraction(masses[0, 1, 1])
+        )
+        assert 0 < expected < np.finfo(float).tiny
+        actual = aerosol.particles.water_mass_inventory[0]
+        assert abs(actual - expected) <= np.nextafter(0.0, 1.0)
+        assert abs(actual - expected) / expected <= 2e-13
+    if steps > 1:
+        assert expected < 5e12 * np.finfo(float).smallest_subnormal
+        assert actual == expected
 
 
 @loss_backends
@@ -678,6 +794,15 @@ def test_shared_row_preserves_small_dry_diameter_moment(
             (1000 * np.finfo(float).tiny, 100.0, 1e-12, 2.0**-50, depth)
             for depth in (4.5, 4.6, 4.8, 5.0, 5.5)
         ),
+        # Rounding a nonbinary source weight down overflows the companion.
+        # Rounding up to 2**-53 resolves the trace moment.
+        (
+            14.4 * np.finfo(float).tiny,
+            1.1e308 * (1.8 * 2.0**-54),
+            1e-12,
+            1.8 * 2.0**-54,
+            0.01,
+        ),
         # The source and attenuated scales are seven powers of two apart.
         # The attenuated scale would overflow the bulk count.
         (1000 * np.finfo(float).tiny, 1.6e308 * 2.0**-50, 1e-12, 2.0**-50, 4.6),
@@ -718,6 +843,38 @@ def test_shared_row_diameter_across_attenuation_depths(
         rtol=1e-14,
         atol=0,
     )
+
+
+@loss_backends
+@pytest.mark.parametrize("depth", [0.8, 1.0, 2.0])
+def test_shared_row_mixed_diameter_moments(depth, backend, mode):
+    """Resolve both targets even when one source moment is subnormal."""
+    weight = 2.0**-50
+    dry = 1e-12
+    diameter = np.cbrt(6 * dry / (np.pi * 1500.0))
+    tiny = np.finfo(float).tiny
+    unit = weight * tiny / (dry * diameter)
+    counts = np.array([[0.0, 1.2 * unit], [0.0, 0.4 * unit], [0.0, 100.0]])
+    masses = np.zeros((3, 2, 2))
+    masses[:, 1, 0] = dry
+    aerosol = _shared_flanks(counts, masses, weight)
+    before = _inventories(aerosol)
+    initial = aerosol.particles.boxes[0].packet
+    moment = initial["node_count"][:, 1] * dry * initial["target"]
+    assert 0 < moment[1] < tiny <= moment[0]
+    np.testing.assert_allclose(initial["target"], diameter, rtol=1e-14, atol=0)
+    process = Dilution(DilutionStrategy(depth), algorithm_mode=mode)
+    aerosol, sink = _run_loss_step(aerosol, process, backend)
+    box = aerosol.particles.boxes[0]
+    stored = box.packet["node_count"]
+    np.testing.assert_array_max_ulp(
+        stored * box.weight[0], counts * np.exp(-depth), maxulp=2
+    )
+    assert np.all(stored[:, 1] * dry * box.packet["target"] >= tiny)
+    np.testing.assert_allclose(
+        box.packet["target"], diameter, rtol=1e-14, atol=0
+    )
+    _assert_budget(before, _inventories(aerosol), sink)
 
 
 def test_shared_row_overflow_rejects_physical_inventory():

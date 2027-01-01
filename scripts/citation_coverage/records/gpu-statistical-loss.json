@@ -131,7 +131,7 @@
       ],
       "calls": {
         "(wet / density).sum": {"status": "reviewed", "reason": "Reduce cohort mass, volume or occupied fractions for geometry and resolution checks."},
-        "_trace_sink_materials": {"status": "reviewed", "reason": "Locate materials with vulnerable per-member means."},
+        "_trace_sink_materials": {"status": "reviewed", "reason": "Exclude trace columns from device sink reduction for once-rounded host accumulation before publication."},
         "_validate_algorithm_mode": {"status": "reviewed", "reason": "Validate controls or bind the requested forcing."},
         "bool": {"status": "reviewed", "reason": "Mark boxes with subnormal per-member contributions."},
         "empty_sink": {"status": "reviewed", "reason": "Allocate extensive budgets per box."},

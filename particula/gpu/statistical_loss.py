@@ -305,6 +305,10 @@ class WarpStatisticalLoss:
             live = slice(0, len(members))
             volumes = (wet / density).sum(axis=1)
             mass[box, live] = wet
+            # Only sink reductions use this buffer. Preflight computes
+            # trace columns from endpoints, avoiding a spurious overflow
+            # from adding rounded products on the device.
+            mass[box, live, self._trace_materials[box]] = 0.0
             radius[box, live] = np.cbrt(volumes * (3 / (4 * np.pi)))
             effective[box, live] = wet.sum(axis=1) / volumes
             count[box, live] = members
