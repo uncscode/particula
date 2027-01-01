@@ -663,6 +663,46 @@ def test_ordinary_flight_with_overflowing_distance(
     assert [(e.particle, e.time) for e in end.events] == expected
 
 
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("transfer", [False, True])
+def test_ordinary_exit_at_outermost_face(trace, device, sign, transfer):
+    """The rounded duration times speed can exceed the last finite wall."""
+    limit = sys.float_info.max
+    left, right = sorted((-4.0 * sign, 0.0))
+    low, high = sorted((0.0, sign * limit))
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((left, 0, 0), (right, 1, 1)),
+            "b": ((low, 0, 0), (high, 1, 1)),
+        },
+    )
+    p = tracer(
+        "p",
+        "a" if transfer else "b",
+        (-3.0 * sign if transfer else 0.0, 0.5, 0.5),
+    )
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (p,)),
+        duration=0.4 * limit,
+        air_velocity=(3 * sign, 0, slip),
+        capacity=1,
+        boundaries={("b", 0, sign): "open"},
+        device=device,
+    )
+    assert not end.particles
+    assert [(e.kind, e.time) for e in end.events] == (
+        ([("cross", 1.0)] if transfer else []) + [("open", limit / 3)]
+    )
+    assert end.events[-1].record == replace(
+        p, cell="b", position=(sign * limit, 0.5, 0.5)
+    )
+
+
 def test_extended_flight_with_overflowing_distance(trace, device):
     """A finite time can span a distance too large for the device."""
     if np.finfo(np.longdouble).nmant <= 52:
@@ -1359,6 +1399,120 @@ def test_clock_range_patch_after_exits(trace, device, sign, shift):
         assert event.record.position == impact
         assert event.time == epoch + face
         assert event.destination == "b"
+
+
+@pytest.mark.parametrize("shared", [False, True])
+@pytest.mark.parametrize("peer", [None, 8, 24, "slide"])
+def test_clock_limit_batch_near_zero(trace, device, shared, peer):
+    """The previous event cannot set the spacing for arrivals near zero."""
+    limit = sys.float_info.max
+    tick = math.ulp(limit)
+    epoch = -0.75 * limit
+    bounds = {
+        "a": ((epoch, 0, 0), (0, 1, 1)),
+        "d": ((epoch, epoch, 2), (0, 1, 3)),
+        "e": ((0, 0, 2), (2, 1, 3)),
+    }
+    if shared:
+        bounds["c"] = ((0, 0, 0), (2 * tick, 1, 1))
+    cluster = _motion_cluster(trace, bounds)
+    p = tracer("p", "a", (epoch + 4 * tick, 0.5, 0.5))
+    q = replace(p, id="q", position=(epoch + tick, 0.5, 0.5))
+    particles = (p, q)
+    if peer == "slide":
+        particles += (tracer("r", "d", (0, epoch + 24 * tick, 2.5)),)
+    elif peer:
+        particles += (tracer("r", "d", (epoch + peer * tick, -1, 2.5)),)
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {k: (1, 0, slip) for k in bounds}
+    if peer == "slide":
+        wind.update(d=(1, 1, slip), e=(0, 0, slip))
+    retained = (("r", 0, 1),) if peer == "slide" else ()
+    end = advance_motion(
+        cluster,
+        MotionState(epoch, particles, retained=retained),
+        duration=-epoch,
+        air_velocity=wind,
+        capacity={k: 2 if k == "a" else 1 for k in bounds},
+        boundaries={(k, 0, 1): "open" for k in ("c" if shared else "a", "d")},
+        device=device,
+    )
+    events = [
+        (e.particle, e.kind, e.time) for e in end.events if e.particle != "r"
+    ]
+    if shared:
+        assert events == [
+            ("p", "cross", -4 * tick),
+            ("p", "open", -2 * tick),
+            ("q", "cross", -tick),
+        ]
+        assert end.particles[0] == replace(
+            q, cell="c", position=(tick, 0.5, 0.5)
+        )
+    else:
+        assert events == [("p", "open", -4 * tick), ("q", "open", -tick)]
+
+
+@pytest.mark.parametrize("negative", [False, True])
+@pytest.mark.parametrize("shared", [False, True])
+@pytest.mark.parametrize("gap", [15.75, 16.0, 16.25])
+def test_clock_limit_batch_with_slide(trace, device, negative, shared, gap):
+    """Compare unrounded arrivals before grouping with or without a slide."""
+    limit = sys.float_info.max
+    tick = math.ulp(limit)
+    epoch = -limit if negative else limit - 35 * tick
+    bounds = {
+        "a": ((-22, 0, 0), (0, 1, 1)),
+        "d": ((-1, 7, 0), (0, 40, 1)),
+        "e": ((0, 37, 0), (2, 40, 1)),
+    }
+    if shared:
+        bounds["c"] = ((0, 0, 0), (5, 1, 1))
+    cluster = _motion_cluster(trace, bounds)
+    p = tracer("p", "a", (-5.0, 0.5, 0.5))
+    q = replace(p, id="q", position=(-5.0 - gap, 0.5, 0.5))
+    r = tracer("r", "d", (0, 7, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {k: (1 / tick, 0, slip) for k in bounds}
+    wind.update(d=(1 / tick, 1 / tick, slip), e=(0, 0, slip))
+    opts = dict(
+        duration=35 * tick,
+        air_velocity=wind,
+        device=device,
+        capacity={k: 2 if k == "a" else 1 for k in bounds},
+        boundaries={("c" if shared else "a", 0, 1): "open"},
+    )
+    for group in ((p, q), (p, q, r)):
+        retained = (("r", 0, 1),) if r in group else ()
+        state = MotionState(epoch, group, retained=retained)
+        if shared and gap <= 16:
+            with pytest.raises(ValueError, match="destination capacity"):
+                advance_motion(cluster, state, **opts)
+            assert state == MotionState(epoch, group, retained=retained)
+            continue
+        end = advance_motion(cluster, state, **opts)
+        events = [
+            (e.particle, e.kind, (e.time - epoch) / tick)
+            for e in end.events
+            if e.particle != "r"
+        ]
+        if shared:
+            # q shares the next batch with p's departure, freeing the slot.
+            assert events == [
+                ("p", "cross", 5),
+                ("p", "open", 10),
+                ("q", "cross", 10),
+                ("q", "open", 26),
+            ]
+        else:
+            assert events == [
+                ("p", "open", 5),
+                ("q", "open", 5 if gap <= 16 else 21),
+            ]
 
 
 @pytest.mark.parametrize("offset", [0, 32])

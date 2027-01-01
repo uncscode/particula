@@ -217,7 +217,10 @@ def _initial_motion(
         tolerance = (
             32 * np.finfo(float).eps * np.maximum(1, np.max(np.abs(b), axis=0))
         )
-        outside = (x < b[0] - tolerance) | (x > b[1] + tolerance)
+        # Padding an outermost finite face can only extend its comparison
+        # bound out to infinity. Clip against the original box below.
+        with np.errstate(over="ignore"):
+            outside = (x < b[0] - tolerance) | (x > b[1] + tolerance)
         if np.any(outside):
             # A crossing or a tangential flight can also round onto a
             # translated face. Check each suspect axis in the stored frame.
@@ -578,12 +581,10 @@ def _origin_batch(
     # Rounding seconds since the last peer exit can change a gap. Compare
     # absolute instants before rounding either for the device or ledger.
     earliest = min(candidates)[0]
-    if not rounded:
-        scale = max(scale, float(min(abs(earliest), np.finfo(float).max)))
-        window = 16 * math.ulp(scale)
-    cutoff = (max(instant, earliest) if rounded else earliest) + Fraction(
-        window
-    )
+    # The screening window can be much wider than the batch near zero.
+    # Only the first arrival and the endpoint determine the spacing.
+    scale = max(scale, float(min(abs(earliest), np.finfo(float).max)))
+    cutoff = earliest + Fraction(16 * math.ulp(scale))
     hits = [[i, axis] for time, i, axis in candidates if time <= cutoff]
     return max(instant, earliest), hits
 
@@ -678,7 +679,7 @@ def _ordinary_step(times, keys, flights, epoch, common, instant, endpoint):
 
 
 def _ordinary_positions(
-    moved, keys, hits, flights, epoch, velocity, when, common
+    moved, keys, hits, flights, epoch, velocity, when, common, bounds
 ):
     """Recover mixed launches and overflowing displacements."""
     if common is None:
@@ -693,11 +694,19 @@ def _ordinary_positions(
     # initial coordinate gives a finite position. Round only that sum.
     finite = np.isfinite(moved)
     if not finite.all():
+        faces = set(map(tuple, hits))
         for i, axis in np.argwhere(~finite):
             _, launch, point = flights[keys[i]]
-            moved[i, axis] = Fraction(float(point[axis])) + Fraction(
+            coordinate = Fraction(float(point[axis])) + Fraction(
                 velocity[i, axis]
             ) * (when - launch[2])
+            # A rounded duration can overshoot even the largest finite
+            # face. Bound accepted hits before conversion, preserving a
+            # nearby grouped coordinate that is still inside the cell.
+            if (i, axis) in faces:
+                lo, hi = bounds[i, :, axis]
+                coordinate = min(hi, max(lo, coordinate))
+            moved[i, axis] = coordinate
 
 
 def _advance_to_face(
@@ -771,7 +780,7 @@ def _advance_to_face(
             endpoint,
             bounds,
             v,
-            rounded=near_limit and pending_impacts is None,
+            rounded=near_limit,
         )
     else:
         _restore_durations(arrivals_host, starts, bounds, v)
@@ -810,7 +819,7 @@ def _advance_to_face(
     moved = out.numpy()
     if not tracked:
         _ordinary_positions(
-            moved, keys, hits, flights, epoch, v, next_time, common
+            moved, keys, hits, flights, epoch, v, next_time, common, bounds
         )
     # Round tracked survivors once from the origins used for timing.
     if pending_impacts is not None or align_all:
@@ -1217,10 +1226,12 @@ def advance_motion(
     checkpoint time. A nonfinite endpoint raises ValueError before
     motion begins. Recorded event times and individual displacements
     remain subject to float64 rounding.
-    At a wider endpoint, flights and slides use their own starting
-    positions to decide when and where a crossing occurs. Only admitted
-    ordinary arrivals can share a batch within 16 float64 spacings of the
-    first arrival, scaled by the arrival and endpoint times (minimum 1 s).
+    At a wider endpoint or in the largest float64 exponent range,
+    flights and slides use their own starting positions to decide when
+    and where a crossing occurs. Admitted ordinary arrivals share a
+    window of 16 float64 spacings from the first unrounded arrival.
+    The first arrival and endpoint set the scale (minimum 1 s), even
+    when an unrelated slide is active.
     Event times round to the nearest float64 second inside the interval.
     If either endpoint lies in the largest float64 exponent range,
     the host uses flight origins for both timing and routing and
