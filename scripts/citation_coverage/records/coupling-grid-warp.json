@@ -83,12 +83,30 @@
         "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
       }
     },
+    "_deposit": {
+      "decisions": [
+        {"branch": "mass transfer", "status": "pending", "scope": "coupling.grid.uptake", "reason": "Move equal kg from gas to the selected material using the supplied fraction."}
+      ],
+      "calls": {}
+    },
     "uptake": {
       "decisions": [
         {"branch": "occupied bin", "status": "pending", "scope": "coupling.grid.uptake", "reason": "Apply the supplied fraction only for positive number. Move equal kg from gas to the selected material. No source established for this splitting choice."}
       ],
       "calls": {
         "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
+        "_deposit": {"status": "reviewed", "reason": "Transfer the supplied fraction for a validated bin."},
+        "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
+      }
+    },
+    "_uptake_occupied": {
+      "decisions": [
+        {"branch": "occupied bin", "status": "pending", "scope": "coupling.grid.uptake", "reason": "Apply the supplied fraction only for positive number and existing material in the same bin. Move equal kg from gas to the selected material. No source established for this splitting choice."}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
+        "_deposit": {"status": "reviewed", "reason": "Transfer once when the first positive material is found."},
+        "range": {"status": "reviewed", "reason": "Scan only the receiving bin's material lanes."},
         "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
       }
     },

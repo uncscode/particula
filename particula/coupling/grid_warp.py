@@ -194,6 +194,13 @@ def check_inventory(
             wp.atomic_max(status, 0, 2)
 
 
+@wp.func
+def _deposit(state: FloatMatrix, i: int, gas: int, material: int, fraction: F):
+    amount = fraction * state[i, gas]
+    state[i, gas] -= amount
+    state[i, material] += amount
+
+
 @wp.kernel
 def uptake(
     state: FloatMatrix,
@@ -202,12 +209,30 @@ def uptake(
     material: int,
     fraction: F,
 ):
-    """Transfer gas once into an occupied particle bin."""
-    i = wp.tid()
+    """Transfer gas once for positive count in an already validated field."""
+    i = wp.tid()  # Scalar index for a one-dimensional launch.
     if state[i, number] > F(0.0):
-        amount = fraction * state[i, gas]
-        state[i, gas] -= amount
-        state[i, material] += amount
+        _deposit(state, i, gas, material, fraction)  # type: ignore[arg-type]
+
+
+@wp.kernel
+def _uptake_occupied(
+    state: FloatMatrix,
+    gas: int,
+    number: int,
+    material: int,
+    fraction: F,
+    first: int,
+    stop: int,
+):
+    """Require both count and existing material in the destination bin."""
+    i = wp.tid()  # Scalar index for a one-dimensional launch.
+    if state[i, number] <= F(0.0):
+        return
+    for lane in range(first, stop):
+        if state[i, lane] > F(0.0):
+            _deposit(state, i, gas, material, fraction)  # type: ignore[arg-type]
+            return
 
 
 # Typed constants prevent Warp from narrowing Python literals in device code.
