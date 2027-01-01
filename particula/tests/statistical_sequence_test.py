@@ -6,9 +6,17 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from particula import Aerosol
-from particula.dynamics import Dilution, DilutionStrategy
-from particula.dynamics.chemistry.tests.statistical_test import _get_gas_growth
+from particula.dynamics import Dilution, DilutionStrategy, WallLoss
+from particula.dynamics.chemistry.tests.resolved_test import experiment
+from particula.dynamics.chemistry.tests.statistical_test import (
+    _fit,
+    _get_gas_growth,
+)
+from particula.dynamics.coagulation.tests.statistical_coagulation_test import (
+    _process,
+)
 from particula.dynamics.tests.multibox_runnable_test import batch
+from particula.dynamics.tests.statistical_loss_test import _wall_strategies
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.execution.tests.nucleation_saturation_test import _case
 from particula.gas import ConstantVaporPressureStrategy
@@ -596,3 +604,138 @@ def test_source_validates_proposed_population_before_commit(level, limit):
     assert proposals == [(6, 21)]
     assert state.particles is particles
     assert particles.boxes[0].clock == 21
+
+
+@pytest.mark.parametrize("leaf", ["source", "loss", "wall", "collision"])
+def test_validators_keep_committed_clock_floor(leaf):
+    """Both the input and proposed output are valid at the growth boundary."""
+
+    class Limited(StatisticalParticleData):
+        floor = 0.0
+
+        def validate_representation(self):
+            super().validate_representation()
+            if self.boxes[0].clock < self.floor:
+                raise ValueError("clock precedes accepted state")
+
+    class Boundary(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            particles = aerosol.particles
+            particles.floor = particles.boxes[0].clock
+            particles.validate_representation()
+            return aerosol
+
+    state, source, growth = _case(True)
+    state.particles = Limited(**vars(state.particles))
+    state.particles.boxes[0].clock = 20.0
+    initial = state.gas.concentration[0, 2]
+    process = {
+        "source": source,
+        "loss": Dilution(DilutionStrategy(0.1)),
+        "wall": WallLoss(_wall_strategies()[0]),
+        "collision": _process(),
+    }[leaf]
+    (growth | Boundary() | process).execute(state, 1)
+    assert state.particles.floor == state.particles.boxes[0].clock == 21
+    if leaf == "source":
+        assert state.particles.population.sum() == 6
+        assert state.gas.concentration[0, 2] / initial == pytest.approx(0.75)
+        assert state.environment.saturation_ratio[0, 2] == pytest.approx(1.5)
+
+
+@pytest.mark.parametrize("leaf", ["source", "loss"])
+def test_publication_rejection_retains_accepted_inventory(leaf):
+    """A rejected equal-time assignment cannot publish a gas debit or ledger."""
+
+    class Increasing(StatisticalParticleData):
+        def __setattr__(self, name, value):
+            if name == "boxes" and hasattr(self, "boxes"):
+                if value[0].clock <= self.boxes[0].clock:
+                    raise ValueError("replacement must advance time")
+            super().__setattr__(name, value)
+
+    class Boundary(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            self.boxes = aerosol.particles.boxes
+            return aerosol
+
+    state, source, growth = _case(True)
+    state.particles = Increasing(**vars(state.particles))
+    state.particles.boxes[0].clock = 20.0
+    state.environment.saturation_ratio[0, 2] = 1.25
+    gas = state.gas.concentration.copy()
+    ratios = state.environment.saturation_ratio.copy()
+    loss = Dilution(DilutionStrategy(np.log(2)))
+    boundary = Boundary()
+    process = source if leaf == "source" else loss
+    with pytest.raises(ValueError, match="replacement must advance time"):
+        (growth | boundary | process).execute(state, 1)
+    assert state.particles.boxes is boundary.boxes
+    assert state.particles.boxes[0].clock == 21
+    assert state.particles.population.sum() == 2
+    np.testing.assert_array_equal(state.gas.concentration, gas)
+    np.testing.assert_array_equal(state.environment.saturation_ratio, ratios)
+    assert source.last_statistical_source is None
+    assert loss.last_statistical_sink is None
+
+
+@pytest.mark.parametrize("alias", ["shared", "cross", "swap"])
+def test_template_copy_preserves_physical_box_ownership(alias):
+    """Deepcopy may retain sharing. No template may reuse a caller box."""
+    state, growth, _ = _two_boxes()
+    if alias == "shared":
+        state.particles.boxes[1].clock = 19.0
+
+    class CopyParticles(StatisticalParticleData):
+        def copy(self):
+            result = deepcopy(self)
+            if alias == "cross":
+                result.boxes = (self.boxes[1], self.boxes[1])
+            if alias == "swap":
+                result.boxes = (result.boxes[0], self.boxes[0])
+            return result
+
+    class Boundary(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            particles = CopyParticles(**vars(aerosol.particles))
+            if alias == "shared":
+                particles.boxes = (particles.boxes[0],) * 2
+            aerosol.particles = particles
+            self.boxes = particles.boxes
+            self.gas = aerosol.gas.concentration.copy()
+            return aerosol
+
+    boundary = Boundary()
+    sequence = growth | boundary | growth
+    if alias == "shared":
+        sequence.execute(state, 1)
+        assert [b.clock for b in state.particles.boxes] == [21, 22]
+        assert [b.clock for b in boundary.boxes] == [21, 21]
+    else:
+        with pytest.raises(ValueError, match="independent boxes"):
+            sequence.execute(state, 1)
+        assert state.particles.boxes is boundary.boxes
+        assert [b.clock for b in boundary.boxes] == [21, 8]
+        np.testing.assert_array_equal(state.gas.concentration, boundary.gas)
+
+
+def test_shared_chemistry_template_has_independent_clock_starts():
+    """Only the first ID continues its interval after duplicating its box."""
+    state, resolved, columns = experiment("uptake")
+    chemistry = _fit(state, resolved, columns)
+    state.particles.boxes[0].clock = 20.0
+    state.particles.boxes[1].clock = 7.0
+
+    class SharedCopy(StatisticalParticleData):
+        def copy(self):
+            return deepcopy(self)
+
+    class Duplicate(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            particles = SharedCopy(**vars(aerosol.particles))
+            particles.boxes = (particles.boxes[0],) * 2
+            aerosol.particles = particles
+            return aerosol
+
+    (chemistry | Duplicate() | chemistry).execute(state, 0.01)
+    assert [b.clock for b in state.particles.boxes] == [20.01, 20.01 + 0.01]

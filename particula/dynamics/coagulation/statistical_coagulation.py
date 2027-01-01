@@ -37,6 +37,7 @@ from particula.particles.statistical_exchange import _get_rebuilt_origins
 from particula.particles.statistical_particle_data import (
     StatisticalParticleData,
 )
+from particula.runnable import _bind_cycle_clocks, _clock_start
 
 DEFAULT_MAX_EVENTS = 4096
 DEFAULT_MAX_PAIR_EVALUATIONS = 1_048_576
@@ -258,10 +259,9 @@ class StatisticalCoagulationLayout:
             promotion changes its storage location without averaging species.
         """
         box = deepcopy(self.template.boxes[index])
-        new_clock = box.clock + elapsed
-        if not np.isfinite(new_clock) or (
-            elapsed > 0 and new_clock == box.clock
-        ):
+        start = _clock_start(self, index, box.clock)
+        new_clock = start + elapsed
+        if not np.isfinite(new_clock) or (elapsed > 0 and new_clock == start):
             raise ValueError("statistical coagulation clock cannot advance")
         box.clock = new_clock
         live = count > 0
@@ -1366,6 +1366,7 @@ def execute_statistical_coagulation(
                 else None
             ),
         )
+        _bind_cycle_clocks(aerosol, layout)
         boxes = tuple(
             _advance_box(
                 process,

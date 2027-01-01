@@ -25,6 +25,7 @@ from particula.particles.statistical_particle_data import (
     StatisticalParticleBox,
     StatisticalParticleData,
 )
+from particula.runnable import _bind_cycle_clocks, _clock_start
 
 
 def _get_growth_origins(template, index, groups, quadrature):
@@ -305,6 +306,7 @@ class StatisticalCondensationLayout:
             ][node_index][:, canonical]
             alive = slot_alive[node_index]
             counts.ravel()[endpoints[~alive]] = 0
+            start = _clock_start(self, index, template_box.clock)
             # A zero tendency preserves the exact fitted packet and decoder.
             if np.array_equal(values, packet["node_mass"]) and alive.all():
                 owned_packet = {
@@ -318,7 +320,7 @@ class StatisticalCondensationLayout:
                     window=template_box.window,
                     diameter_gain=template_box.diameter_gain,
                     allocation=template_box.allocation.copy(),
-                    clock=template_box.clock + elapsed,
+                    clock=start + elapsed,
                     rng=template_box.rng.copy(),
                 )
                 box.validate(
@@ -377,7 +379,7 @@ class StatisticalCondensationLayout:
                 window=template_box.window,
                 diameter_gain=template_box.diameter_gain,
                 allocation=allocation,
-                clock=template_box.clock + elapsed,
+                clock=start + elapsed,
                 rng=template_box.rng.copy(),
             )
             # _get_shape_packet built the derived cache; verify invariants
@@ -660,6 +662,7 @@ def _execute_statistical(process, aerosol, time_step, sub_steps, context, time):
     if process.condensation_strategy.update_gases:
         _validate_gas_writer(aerosol)
     layout, physical = _get_node_aerosol(process, aerosol)
+    _bind_cycle_clocks(aerosol, layout)
     active_nodes = np.count_nonzero(physical.particles.population)
     accepted = 0
 
