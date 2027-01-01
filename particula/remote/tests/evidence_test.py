@@ -190,6 +190,32 @@ def test_safe_diagnostics(client, recipe, section, field, value, code):
     assert not client.root.exists()
 
 
+@pytest.mark.parametrize(
+    "parameters",
+    [
+        {},
+        [],
+        {"distribution_type": "discrete", "arbitrary-user-key": "/private"},
+        {"distribution_type": "unregistered"},
+    ],
+)
+def test_safe_parameter_diagnostics(client, recipe, parameters):
+    """Name the rejected field without echoing submitted keys or values."""
+    _edit(recipe, lambda c: c["processes"][0].update(parameters=parameters))
+    error = client.request("plan", job=recipe)["error"]
+    if parameters == {"distribution_type": "unregistered"}:
+        assert error["code"] == "unsupported"
+        assert (
+            error["message"] == "parameters.distribution_type must be discrete"
+        )
+    else:
+        assert error["code"] == "invalid"
+        assert (
+            error["message"] == "Invalid recipe field: processes[0].parameters"
+        )
+    assert not client.root.exists()
+
+
 _STREAM_FAULTS = ["deflate", "lzma", "bzip2"]
 if hasattr(zipfile, "ZIP_ZSTANDARD"):
     _STREAM_FAULTS.append("zstd")

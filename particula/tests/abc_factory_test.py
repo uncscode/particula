@@ -3,6 +3,7 @@
 import json
 from types import MappingProxyType
 from unittest.mock import patch
+from weakref import WeakValueDictionary
 
 import numpy as np
 import pytest
@@ -142,6 +143,20 @@ def test_quantities(offline, key, unit):
             factory,
             {**SPHERE, "parameters": {**SPHERE["parameters"], key: value}},
         )
+
+
+def test_mapping_with_iterable_keys():
+    """Nested mappings may return an iterator instead of a set-like view."""
+
+    class Distribution(str):
+        """Allow a weak reference to the distribution name."""
+
+    distribution = Distribution("discrete")
+    parameters = WeakValueDictionary(distribution_type=distribution)
+    strategy = dynamics.CoagulationFactory().from_dict(
+        {"type": "brownian", "parameters": parameters}
+    )
+    assert strategy.distribution_type == "discrete"
 
 
 def test_wall_setter_override():

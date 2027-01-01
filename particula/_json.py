@@ -49,10 +49,12 @@ def _decode_json(recipe, kind):
 def _keys(value, path, required, optional=()):
     if not isinstance(value, Mapping):
         raise ValueError(f"{path} must be an object")
-    if any(not isinstance(key, str) for key in value):
+    keys = set(value)
+    if any(not isinstance(key, str) for key in keys):
         raise ValueError(f"{path} requires string keys")
-    missing = set(required) - value.keys()
-    unknown = value.keys() - set(required) - set(optional)
+    required = set(required)
+    missing = required - keys
+    unknown = keys - required - set(optional)
     if missing or unknown:
         raise ValueError(
             f"{path}: missing {sorted(missing)}, unknown {sorted(unknown)}"

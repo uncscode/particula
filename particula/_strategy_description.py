@@ -55,10 +55,12 @@ class DiscreteStrategy:
             },
         }
 
-    def bind(self, parameters: Mapping[str, object]) -> dict:
+    def bind(
+        self, parameters: Mapping[str, object], *, path: str = "parameters"
+    ) -> dict:
         """Return fresh native setter arguments without invoking a builder."""
         required = ["distribution_type", *(name for name, _ in self.quantities)]
-        _keys(parameters, "parameters", required)
+        _keys(parameters, path, required)
         distribution = parameters["distribution_type"]
         if not isinstance(distribution, str) or distribution != "discrete":
             raise ValueError("parameters.distribution_type must be discrete")

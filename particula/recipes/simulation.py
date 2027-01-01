@@ -94,7 +94,9 @@ def _process(processes):
         if process.setdefault("algorithm_mode", "reference") != "reference":
             raise ValueError("unsupported processes[0].algorithm_mode")
     else:
-        process["parameters"] = BROWNIAN_V1.bind(parameters)
+        process["parameters"] = BROWNIAN_V1.bind(
+            parameters, path="processes[0].parameters"
+        )
         if process.setdefault("algorithm_mode", "optimized") not in (
             "optimized",
             "reference",
