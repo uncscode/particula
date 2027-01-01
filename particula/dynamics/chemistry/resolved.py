@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import astuple
+from math import fsum
 
 import numpy as np
 
@@ -54,6 +55,16 @@ class _BoxKinetics:
         self.kinds = bound.kinds
         self.sources = bound.sources
         self.transport = bound.transport
+        # In a mixed mechanism a large gas flux can hide a small uptake
+        # debit before the opposing flux arrives. Group signed terms by
+        # mapped gas lane once per box, without storing particle extents.
+        self.gas_terms: dict[int, list[tuple[int, int]]] = {}
+        if GAS in self.kinds and UPTAKE in self.kinds:
+            rows, lanes = np.nonzero(self.net[:, : self.ng])
+            for r, lane in zip(rows, lanes, strict=True):
+                self.gas_terms.setdefault(lane, []).append(
+                    (r, bound.net[r][lane])
+                )
         self.speed = np.sqrt(8 * GAS_CONSTANT * temp / (np.pi * self.gm))
         if not np.all(np.isfinite(self.k)):
             raise ValueError("nonfinite chemistry rate coefficient")
@@ -67,11 +78,21 @@ class _BoxKinetics:
             and np.all(particle[self.active].sum(axis=1) > 0)
         )
 
+    def _sum_gas_rates(self, dg, fluxes):
+        """Combine gas and uptake fluxes in mol/m³-air/s for one stage."""
+        try:
+            for lane, terms in self.gas_terms.items():
+                dg[lane] = fsum(nu * fluxes[r] for r, nu in terms)
+        except OverflowError as error:
+            # Keep overflow on the solver's normal trial rejection path.
+            raise FloatingPointError("gas rate overflow") from error
+
     def rate(self, time, state):
         """Return gas mol/m³-air/s and material mol/m³-initial-particle/s."""
         gas = state[: self.ng]
         particle = state[self.ng :].reshape(-1, self.pm.size)
         dg = np.zeros_like(gas)
+        fluxes = [0.0] * len(self.kinds) if self.gas_terms else None
         dp = np.zeros_like(particle)
         active = self.active
         ratio = particle[active] @ self.partial_volume
@@ -83,7 +104,10 @@ class _BoxKinetics:
         for r, kind in enumerate(self.kinds):
             if kind == GAS:
                 flux = self.k[r] * np.prod(gas ** self.orders[r, : self.ng])
-                dg += self.net[r, : self.ng] * flux
+                if fluxes is None:
+                    dg += self.net[r, : self.ng] * flux
+                else:
+                    fluxes[r] = flux
             elif kind == BULK:
                 flux = (
                     self.k[r]
@@ -108,10 +132,16 @@ class _BoxKinetics:
                             q + diffusion
                         )
                         extent *= diffusion / (diffusion + gamma * q * factor)
-                dg[source] -= self.weights[active] @ extent
+                uptake = self.weights[active] @ extent
+                if fluxes is None:
+                    dg[source] -= uptake
+                else:
+                    fluxes[r] = uptake
                 dp[active] += (extent / self.reference[active])[
                     :, None
                 ] * self.net[r, self.ng :]
+        if fluxes is not None:
+            self._sum_gas_rates(dg, fluxes)
         return np.concatenate((dg, dp.ravel()))
 
     def publish(self, aerosol, final):

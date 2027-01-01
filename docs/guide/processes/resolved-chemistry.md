@@ -219,13 +219,19 @@ mol/m³ of that particle's **initial volume in the current process interval**.
 That fixed numerical scale preserves meaning near a zero product inventory.
 Physical volume and reaction rates are recomputed at every stage.
 
+When a mechanism combines homogeneous gas reactions and reactive uptake,
+NumPy uses `math.fsum` to sum the signed rates for each gas at every stage.
+This preserves a weak uptake loss when much larger gas production and
+consumption rates cancel. Warp and the particle rate sums use their
+existing accumulation order.
+
 For mechanisms with reactive uptake, NumPy and Warp retain the signed
 rounding error from adding each accepted RK23 increment to its gas or
 particle inventory. They include that error in the next update within
 the same process interval (compensated summation, Knuth, *The Art of
 Computer Programming*, vol. 2, §4.2.2). Rejected trials leave the retained
-errors unchanged. This correction does not apply when summing reaction
-rates or when the mechanism contains only bulk or gas reactions.
+errors unchanged. Mechanisms with only bulk or gas reactions do not
+retain these errors.
 
 Every time the solver writes gas concentrations and particle masses back
 to storage, it resets these errors. This happens after each of the
