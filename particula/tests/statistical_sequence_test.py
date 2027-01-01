@@ -163,6 +163,57 @@ def test_last_representable_unit_step():
         (source | growth).execute(state, 1)
 
 
+@pytest.mark.parametrize("offset", [0, 1, 3])
+@pytest.mark.parametrize(
+    "kind,array",
+    [
+        (int, False),
+        (np.int64, False),
+        (np.uint64, False),
+        (np.int64, True),
+        (np.uint64, True),
+    ],
+)
+def test_integer_start_compared_against_exact_endpoint(kind, array, offset):
+    """Native addition may stall, round back, or advance by exactly one."""
+    state, growth, source = _two_boxes()
+    boxes = state.particles.boxes
+    start = 2**53 + offset
+    boxes[0].clock = np.array(start, dtype=kind) if array else kind(start)
+    gas = state.gas.concentration.copy()
+    sequence = growth | source
+    if offset == 3:
+        sequence.execute(state, 1)
+        first, second = state.particles.boxes
+        assert first.clock.as_integer_ratio() == (start + 1, 1)
+        assert second.clock == 8
+        assert state.gas.concentration[0, 2] < gas[0, 2]
+        return
+    with pytest.raises(ValueError, match="condensation clock cannot advance"):
+        sequence.execute(state, 1)
+    assert state.particles.boxes is boxes
+    assert int(boxes[0].clock) == start
+    assert boxes[1].clock == 7
+    assert source.last_statistical_source is None
+    np.testing.assert_array_equal(state.gas.concentration, gas)
+
+
+@pytest.mark.parametrize("array", [False, True])
+def test_extended_clock_advances_by_one_representable_tick(array):
+    """The comparison must preserve even a tick below float64 resolution."""
+    state, _, growth = _case(True)
+    start = np.longdouble(20)
+    state.particles.boxes[0].clock = np.array(start) if array else start
+    (growth | Dilution(DilutionStrategy(0))).execute(
+        state, float(np.spacing(start))
+    )
+    clock = state.particles.boxes[0].clock
+    assert (
+        clock.as_integer_ratio()
+        == np.nextafter(start, np.longdouble(21)).as_integer_ratio()
+    )
+
+
 def test_observer_sees_accepted_particle_clocks():
     """A custom snapshot between split processes retains committed time."""
     state, growth, source = _two_boxes()
