@@ -862,9 +862,10 @@ to zero or overflow.
 transport. A nonzero inlet value that would round to zero raises
 `ValueError` at construction, even if a large inflow could make the
 imported mass representable. CPU and CUDA use the same converted values
-for transport and checkpoint matching. Existing float64 inlet signatures
-are unchanged. If an older checkpoint used a different inlet dtype and
-its signature no longer matches, replay from the original forcing.
+for transport and checkpoint matching. Signatures for native-byte-order
+float64 inlets are unchanged. If an older checkpoint used byte-swapped
+float64 or another inlet dtype and its signature no longer matches,
+replay from the original forcing.
 
 Each substep still rounds its transfers to float64. For example, if
 each of two equal inlet contributions is just above half the smallest
