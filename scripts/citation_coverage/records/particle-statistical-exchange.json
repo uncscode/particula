@@ -266,24 +266,35 @@
         "relative.sum": {"status": "reviewed", "reason": "Check the same endpoint reduction used by physical loss."}
       }
     },
+    "_retained_count_drift": {
+      "decisions": [
+        {"branch": "storage", "reason": "Identify integral counts or exactly representable shares lost when scaling a donor weight.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Compare the exact product of the original count and retained fraction with the represented flank sum."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow comparison when a row total exceeds float64 range."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Check exact products only for changed fractional targets."},
+        "np.floor": {"status": "reviewed", "reason": "Identify exact integer targets without altering fractional counts."},
+        "np.isfinite": {"status": "reviewed", "reason": "Only finite source counts have an exact rational representation."}
+      }
+    },
     "_retain_donor": {
       "decisions": [
-        {"branch": "storage", "reason": "Reuse the donor packet only if row scaling preserves retained flank totals and trace inventories.", "status": "no-independent-claim"}
+        {"branch": "storage", "reason": "Check retained flanks, row and subgroup counts and trace inventories before reusing the donor packet.", "status": "no-independent-claim"}
       ],
       "calls": {
         "_get_shape_packet": {"status": "reviewed", "reason": "Rebuild the cached inventories from retained endpoints."},
         "_lost_trace": {"status": "reviewed", "reason": "Verify the donor still stores each trace contribution after a partial transfer."},
         "_pack_exchange_counts": {"status": "reviewed", "reason": "Pack the physical totals after the outgoing transfer."},
-        "_physical_count_sums": {"status": "reviewed", "reason": "Compare the retained population against the sum of represented flank totals."},
+        "_physical_count_sums": {"status": "reviewed", "reason": "Sum retained flanks by row for population and by subgroup for charge."},
+        "_retained_count_drift": {"status": "reviewed", "reason": "Check whether scaling loses an integral count or an exact share of the original population."},
         "bool": {"status": "reviewed", "reason": "Preserve the controller flag."},
         "deepcopy": {"status": "reviewed", "reason": "Keep the retained geometry independent of the source."},
         "nodes.sum": {"status": "reviewed", "reason": "Compute the relative flank total before applying its row weight."},
         "np.array_equal": {"status": "reviewed", "reason": "Keep the original split when scaling alone preserves each physical total."},
         "np.bincount": {"status": "reviewed", "reason": "Reproduce the donor population reader before deciding whether to reuse its weight."},
-        "np.errstate": {"status": "reviewed", "reason": "Allow comparison when the row total exceeds float64 range."},
-        "np.floor": {"status": "reviewed", "reason": "Identify exact integer targets without altering fractional counts."},
         "np.zeros": {"status": "reviewed", "reason": "Initialize the mask of donor rows requiring a new scale."},
-        "repack_rows.any": {"status": "reviewed", "reason": "Reuse the packet only when no retained integer row needs correction."}
+        "repack_rows.any": {"status": "reviewed", "reason": "Reuse the packet only when no retained count needs correction."}
       }
     },
     "_combine_flank": {

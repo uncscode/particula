@@ -458,7 +458,9 @@ def _close_exchange_counts(relative, totals, scale):
         large = target - relative[repair, small]
         relative[repair, 1 - small] = large
         relative[repair, small] = target - large
-        if not np.array_equal(relative.sum(1) * scale, totals):
+        with np.errstate(over="ignore"):
+            recovered = relative.sum(1) * scale
+        if not np.array_equal(recovered, totals):
             raise ValueError("unrepresentable statistical exchange count")
     return bool(repair.size)
 
@@ -540,6 +542,21 @@ def _pack_exchange_counts(
     return relative
 
 
+def _retained_count_drift(relative, before, after, fraction, expected):
+    """Detect lost integers and exactly representable shares of a count."""
+    with np.errstate(over="ignore"):
+        changed = relative * after != expected
+        original = relative * before
+    # A fractional sum of scaled flanks may differ from scaling their
+    # sum. Repack only if the latter product equals the target exactly.
+    for i in np.flatnonzero(changed & (expected != np.floor(expected))):
+        changed[i] = (
+            np.isfinite(original[i])
+            and Fraction(original[i]) * Fraction(fraction) == expected[i]
+        )
+    return changed
+
+
 def _retain_donor(box, packet, fraction):
     """Reuse the donor's geometry if scaling preserves counts and traces."""
     if fraction == 1:
@@ -547,9 +564,10 @@ def _retain_donor(box, packet, fraction):
     packet = deepcopy(packet)
     rows = packet["row"][packet["edge_group"]]
     nodes = packet["node_count"]
-    source = box.weight[rows]
+    before = box.weight
+    source = before[rows]
     totals = nodes.sum(1) * source * fraction
-    box.weight *= fraction
+    box.weight = before * fraction
     counts = nodes * source[:, None] * fraction
     trace, _, _, _ = _lost_trace(
         packet["node_mass"],
@@ -559,18 +577,30 @@ def _retain_donor(box, packet, fraction):
         rows,
         packet["edge_group"],
     )
-    # Scaling can preserve each flank yet move a whole row population
-    # off its integer. Do not round any of the fractional flanks.
+    # Scaling can preserve each flank yet change a row or subgroup
+    # count. Charge is applied to each subgroup separately.
     repack_rows = np.zeros(box.weight.size, dtype=bool)
     if rows.size > box.weight.size:
         published = np.bincount(
             packet["row"], weights=packet["count"], minlength=box.weight.size
         )
         expected = _physical_count_sums(rows, totals, box.weight.size)
-        with np.errstate(over="ignore"):
-            repack_rows = (expected == np.floor(expected)) & (
-                published * box.weight != expected
-            )
+        repack_rows = _retained_count_drift(
+            published, before, box.weight, fraction, expected
+        )
+    if rows.size > packet["count"].size:
+        subgroup = _physical_count_sums(
+            packet["edge_group"], totals, packet["count"].size
+        )
+        group_rows = packet["row"]
+        changed = _retained_count_drift(
+            packet["count"],
+            before[group_rows],
+            box.weight[group_rows],
+            fraction,
+            subgroup,
+        )
+        repack_rows[group_rows[changed]] = True
     if (
         not repack_rows.any()
         and not trace.size
