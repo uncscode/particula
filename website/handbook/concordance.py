@@ -24,7 +24,7 @@ LAYOUTS = {
     ),
     "january": (
         (5, 5, 6, 4, 5, 2),
-        (5, 5, 5, 7),
+        (5, 5, 5, 8),
         (8, 8, 4),
         (3, 7, 5),
         (4, 4, 5, 5, 4, 4),
@@ -36,7 +36,7 @@ LAYOUTS = {
 
 @dataclass(frozen=True)
 class Section:
-    """One permanent destination with two printed labels."""
+    """One permanent destination with an optional historical label."""
 
     key: str
     chapter_key_december: str
@@ -224,19 +224,28 @@ class Concordance:
         self._validate_sections(docs)
         self._validate_entries()
 
+    def _register_section(self, section):
+        for name, mapping in self._maps.items():
+            value = getattr(section, name)
+            if name == "december" and section.key == "9.8":
+                if value or section.chapter_key_december:
+                    raise ValueError("Unexpected December history for 9.8")
+                continue
+            if not value or value in mapping:
+                raise ValueError(f"Empty or duplicate {name}: {value}")
+            mapping[value] = section
+
     def _validate_sections(self, docs):
         chapters = {}
         for section in self.sections:
-            for name, mapping in self._maps.items():
-                value = getattr(section, name)
-                if not value or value in mapping:
-                    raise ValueError(f"Empty or duplicate {name}: {value}")
-                mapping[value] = section
+            self._register_section(section)
+            self._validate_article(section, docs)
+            if not section.december:
+                continue
             chapter = section.december.rsplit(".", 1)[0]
             code = section.chapter_key_december
             if not code or chapters.setdefault(chapter, code) != code:
                 raise ValueError(f"Inconsistent chapter key for {chapter}")
-            self._validate_article(section, docs)
         if len(set(chapters.values())) != len(chapters):
             raise ValueError("Reused December chapter key")
         for edition, layout in LAYOUTS.items():
@@ -273,8 +282,13 @@ class Concordance:
             ):
                 raise ValueError(f"Invalid index metadata for {identity}")
             self.url("key", section.key, entry.anchor)
-        if len(seen) != 587:
-            raise ValueError(f"Expected 587 index entries, found {len(seen)}")
+        historical = sum(bool(entry.part) for entry in self.entries)
+        if historical != 587:
+            raise ValueError(
+                f"Expected 587 historical rows, found {historical}"
+            )
+        if len(seen) != 595:
+            raise ValueError(f"Expected 595 index entries, found {len(seen)}")
 
     def lookup(self, namespace, value):
         """Resolve an exact key, route or edition-qualified number."""
@@ -299,6 +313,8 @@ class Concordance:
         for entry in self.entries:
             section = self.lookup("key", entry.permanent_key)
             number = getattr(section, edition)
+            if not number:
+                continue
             yield {
                 **asdict(entry),
                 "december": section.december,

@@ -32,13 +32,15 @@ assert volume["Cloud probes"]["aliases"] == ("Hydrometeor imaging",)
 Both CSV files use UTF-8, a header, comma separators and standard CSV quoting.
 Read all columns as strings. A numeric conversion can collapse distinct keys.
 
-- [sections.csv](sections.csv) lists 145 sections in January reading order.
+- [sections.csv](sections.csv) lists 146 sections in January reading order.
   Each row gives the permanent key, historical chapter key, December and
   January numbers, title and route relative to the site root without edge
   slashes. The source is `docs/{route}.md` and the section ID is `theory-{key}`.
   Preserve the historical chapter key even where a chapter splits. Chapter 6
   contributes to both I.6 and II.1 in January.
-- [index.csv](index.csv) lists 587 source occurrences. Keep the preferred
+  Section 9.8 (II.4.8) first appears in the January arrangement. Leave
+  both December fields empty. No December number resolves to this article.
+- [index.csv](index.csv) lists 595 source occurrences. Keep the preferred
   term, aliases, December part, permanent section key, fragment without
   `#`, raw entry type and related terms. Empty optional cells are empty
   strings. Both `aliases` and `related_terms` accept semicolons and pipes.
@@ -47,7 +49,9 @@ Read all columns as strings. A numeric conversion can collapse distinct keys.
   nonempty terms. Commas inside terms stay intact. For example,
   `CO₂ tracer|CO2 tracer` yields two spellings, `CO₂ tracer` and `CO2 tracer`.
   Keep capitalization and example variants until the renderer groups terms
-  and locations.
+  and locations. Leave the December part empty for the eight occurrences
+  in 9.8. December index queries omit these rows and return the original
+  587 occurrences.
 - [concordance.py](concordance.py) exposes both tables as `book.sections`
   and `book.entries`. Each joined index row retains the original fields
   and adds `december`, `january`, `january_part`, `url`, `selected_number`
@@ -56,7 +60,7 @@ Read all columns as strings. A numeric conversion can collapse distinct keys.
 
 ## Build an index from occurrences
 
-The 587 rows count source occurrences before grouping. Several rows may
+The 595 rows count source occurrences before grouping. Several rows may
 share a preferred term or destination. The count excludes renderer additions
 such as extended reading. It does not predict the number of printed headings
 or links. December II.4.2 is a printed label. The internal chapter key
@@ -106,10 +110,11 @@ Update the chapter sizes in `LAYOUTS` if chapter boundaries change. Preserve
 the key, old number, route and passage IDs. The regression digest pins the
 sorted December key, chapter key, number and route tuples, so a plausible
 swap of two historical labels still fails. Compare historical citations
-before considering any change to that baseline. A separate digest pins all
-587 records sorted by preferred term, permanent key, anchor and original
-entry type. This catches both changes to a valid neighboring passage and
-swaps between main and example labels.
+before considering any change to that baseline. Another digest preserves
+the January labels and order of those same 145 articles. The index digest
+pins the 587 historical records sorted by preferred term, permanent key,
+anchor and original entry type. This catches both changes to a valid
+neighboring passage and swaps between main and example labels.
 
 Validation removes front matter and checks the single Markdown H1 against
 the permanent key and title. It renders CommonMark and counts explicit IDs

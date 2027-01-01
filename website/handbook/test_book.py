@@ -168,7 +168,17 @@ class EditionTests(unittest.TestCase):
     def test_inventory(self):
         """Every published page gets exactly one spine entry."""
         nav, ids = outline()
-        self.assertEqual(len(ids), 187)
+        design = "theory/climate/numerical-error-uncertainty-design"
+        self.assertEqual(len(ids), 188)
+        self.assertEqual(len([route for route in ids if route != design]), 187)
+        routes = list(ids)
+        position = routes.index("theory/climate/inverse-problems")
+        self.assertEqual(routes[position + 1], design)
+        self.assertEqual(
+            routes[position + 2],
+            "theory/dynamics/cloud-droplet-coagulation/"
+            "droplet-coagulation-kernel-ayala2008",
+        )
         self.assertEqual(list(leaves(nav)), list(ids))
         self.assertEqual(sum(k.endswith("/subject-index") for k in ids), 8)
         self.assertEqual(len([i for i in nav["items"] if "items" in i]), 7)

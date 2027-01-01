@@ -151,6 +151,7 @@ Follow cloud drops, winds and light to see how particles change the energy budge
 - [II.4.5 Climate variability, attribution and prediction](climate/climate-variability.md)
 - [II.4.6 Chamber budgets and independent model tests](climate/chamber-budgets.md)
 - [II.4.7 Inverse problems, resolution and uncertainty](climate/inverse-problems.md)
+- [II.4.8 Numerical error, uncertainty and experimental design](climate/numerical-error-uncertainty-design.md#theory-9.8)
 
 </details>
 
@@ -499,7 +500,9 @@ When a filter darkens, ask [how much of the missing light was absorbed](measurem
 When sunlight leaves the beam, [how much warms the air](optics/radiative-transfer.md)?
 Use [spectral transport](optics/spectral-transport.md) to calculate direct and diffuse light in an aerosol column. For a satellite viewing that column over a reflecting surface, continue to [directional radiance and sensor bands](optics/surface-and-sensor.md). Looking up from the ground instead, [which particles could be overhead](measurements/sun-photometers.md) when two columns dim the Sun equally?
 
-If different physical mechanisms predict similar observations, use [power, significance and process identifiability](methods/experimental-design.md) to ask whether the proposed measurements can distinguish them.
+Would six more chamber runs help distinguish two collision kernels?
+[Compare extra runs with better calibration](climate/numerical-error-uncertainty-design.md#theory-9.8.4-p2), then
+[test the decision on simulated campaigns](methods/experimental-design.md).
 
 Does a vertical gradient reflect height or changing air?
 [Compare the climb with the descent](measurements/mobile-profiles.md) to separate a sampling delay from a real change in time.

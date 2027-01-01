@@ -48,6 +48,7 @@ key,chapter_key_december,december,january,title,route
 9.5,9,I.9.5,II.4.5,"Climate variability, attribution and prediction",theory/climate/climate-variability
 9.6,9,I.9.6,II.4.6,Chamber budgets and independent model tests,theory/climate/chamber-budgets
 9.7,9,I.9.7,II.4.7,"Inverse problems, resolution and uncertainty",theory/climate/inverse-problems
+9.8,,,II.4.8,"Numerical error, uncertainty and experimental design",theory/climate/numerical-error-uncertainty-design
 10.1,10,II.1.1,III.1.1,From ambient population to instrument inlet,theory/measurements/inlet-sampling
 10.6,10,II.1.2,III.1.2,Condensation particle counters and ultrafine counts,theory/measurements/condensation-counters
 10.7,10,II.1.3,III.1.3,Electrical mobility and scanning size distributions,theory/measurements/mobility-scans
