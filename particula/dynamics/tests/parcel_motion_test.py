@@ -631,6 +631,159 @@ def test_extended_capacity_with_different_flight_origins(
         assert [(item.id, item.cell) for item in end.particles] == [("p", "b")]
 
 
+@pytest.mark.parametrize("steps", [-2, 0, 1, 3, 127, 128, 129])
+def test_extended_batch_after_peer_exit(trace, device, steps):
+    """Group by the gap at arrival, independent of the last peer exit."""
+    if np.finfo(np.longdouble).nmant <= 52:
+        pytest.skip("longdouble has no extra precision on this platform")
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((-1.0, 0.0, 0.0), (0.0, 1.0, 1.0)),
+            "b": ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0)),
+            "d": ((0.0, 2.0, 0.0), (0.625, 3.0, 1.0)),
+        },
+    )
+    # At 1 m/s the gap is exactly steps * 2**-55 s. At a 1.125 s
+    # endpoint the 16-spacing window ends at 128 of these steps.
+    p = tracer("p", "a", (-0.75, 0.5, 0.5))
+    q = tracer("q", "b", (0.25 - steps * 2.0**-55, 0.5, 0.5))
+    peer = tracer("r", "d", (0.0, 2.5, 0.5))
+    opts = dict(
+        air_velocity=(1.0, 0.0, 0.0),
+        capacity=1,
+        device=device,
+        boundaries={("b", 0, 1): "open", ("d", 0, 1): "open"},
+    )
+    for group in ((p, q), (p, q, peer), (peer, q, p)):
+        state = MotionState(0.0, group)
+        for finish in (0.75, 1.125):
+            duration = np.longdouble(finish)
+            # A late exit cannot supply a slot past the endpoint, even
+            # within the grouping window.
+            if steps > 128 or (finish == 0.75 and steps > 0):
+                with pytest.raises(ValueError, match="destination capacity"):
+                    advance_motion(cluster, state, duration=duration, **opts)
+                assert state == MotionState(0.0, group)
+                continue
+            end = advance_motion(cluster, state, duration=duration, **opts)
+            assert [
+                (e.particle, e.destination, e.time)
+                for e in end.events
+                if e.particle != "r"
+            ] == [("p", "b", 0.75), ("q", None, 0.75)]
+            assert [(item.id, item.cell) for item in end.particles] == [
+                ("p", "b")
+            ]
+
+
+def test_extended_batch_with_unrelated_slide(trace, device):
+    """A slide must preserve a true tie between different flight origins."""
+    if np.finfo(np.longdouble).nmant <= 52:
+        pytest.skip("longdouble has no extra precision on this platform")
+    epoch = 2.0**-53
+    face = 2.0**-54
+    entry = 3.0 * 2.0**-56
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((-1.0, 0.0, 0.0), (face, 1.0, 1.0)),
+            "b": ((face, 0.0, 0.0), (1.0, 1.0, 1.0)),
+            "c": ((face, -1.0, 0.0), (1.0, 0.0, 1.0)),
+            "d": ((-1.0, 2.0, 0.0), (0.0, 3.0, 1.0)),
+            "e": ((-1.0, 3.0, 0.0), (0.0, 4.0, 1.0)),
+            "f": ((0.0, 3.0, 0.0), (1.0, 4.0, 1.0)),
+        },
+    )
+    p = tracer("p", "a", (-0.75, 0.5, 0.5))
+    q = tracer("q", "c", (0.25 - face, -entry, 0.5))
+    slider = tracer("r", "d", (-0.25, 2.5, 0.5))
+    wind = {k: (1, int(k in ("c", "d", "e")), 0) for k in cluster.bounds}
+    for group in ((p, q), (p, q, slider)):
+        end = advance_motion(
+            cluster,
+            MotionState(epoch, group),
+            duration=np.longdouble(1.125),
+            air_velocity=wind,
+            capacity=1,
+            device=device,
+            boundaries={("b", 0, 1): "open"},
+        )
+        time = epoch + 0.75 + face
+        assert [
+            (e.particle, e.destination, e.time)
+            for e in end.events
+            if e.particle != "r"
+        ] == [("q", "b", epoch + entry), ("p", "b", time), ("q", None, time)]
+
+
+def test_extended_flight_spans_float64_range(trace, device):
+    """A finite absolute crossing need not fit in a float64 elapsed time."""
+    if np.finfo(np.longdouble).maxexp <= sys.float_info.max_exp:
+        pytest.skip("longdouble has no extra range on this platform")
+    span = 2.0**1023
+    cluster = _motion_cluster(
+        trace, {"a": ((-span, 0.0, 0.0), (span, 1.0, 1.0))}
+    )
+    p = tracer("p", "a", (-span, 0.5, 0.5))
+    q = tracer("q", "a", (0.0, 0.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        air_velocity=(1.0, 0.0, slip),
+        capacity=2,
+        boundaries={("a", 0, 1): "open"},
+        device=device,
+    )
+    duration = np.longdouble(span) * 2.25
+    for group in ((p,), (p, q)):
+        end = advance_motion(
+            cluster, MotionState(-span, group), duration=duration, **opts
+        )
+        assert not end.particles
+        expected = [("q", 0.0)] if q in group else []
+        assert [(e.particle, e.time) for e in end.events] == [
+            *expected,
+            ("p", span),
+        ]
+    # Starting at zero puts the crossing itself beyond float64.
+    start = MotionState(0.0, (p,))
+    with pytest.raises(ValueError, match="event time"):
+        advance_motion(cluster, start, duration=duration, **opts)
+    assert start == MotionState(0.0, (p,))
+
+
+def test_extended_slide_spans_float64_range(trace, device):
+    """Apply the same event time limit to a sliding wall opening."""
+    if np.finfo(np.longdouble).maxexp <= sys.float_info.max_exp:
+        pytest.skip("longdouble has no extra range on this platform")
+    span = 2.0**1023
+    cluster = _slide_cluster(trace, rim=0.5)
+    p = tracer("p", "b", (0.0, 0.0, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {k: (0.0, 0.0, slip) for k in cluster.bounds}
+    # Reaching the rim takes 2 * span seconds.
+    wind["b"] = (1.0, 2.0**-1025, slip)
+    opts = dict(
+        duration=np.longdouble(span) * 2.25,
+        air_velocity=wind,
+        capacity=1,
+        device=device,
+    )
+    end = advance_motion(cluster, MotionState(-span, (p,)), **opts)
+    assert [(e.destination, e.time) for e in end.events] == [
+        ("b", -span),
+        ("c", span),
+    ]
+    start = MotionState(0.0, (p,))
+    with pytest.raises(ValueError, match="event time"):
+        advance_motion(cluster, start, **opts)
+    assert start == MotionState(0.0, (p,))
+
+
 def test_motion_exit_before_overflowing_interval(trace, device):
     """Select a finite flight when the endpoint difference overflows."""
     duration = sys.float_info.max
