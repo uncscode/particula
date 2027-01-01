@@ -3,7 +3,7 @@
   "module": "particula/recipes/analysis.py",
   "catalog": "particula/citations/catalog",
   "topic": "numerical-integration/methods.json",
-  "imports": ["from dataclasses import dataclass", "from itertools import pairwise", "from particula.citations._collection import successful", "from particula.execution.analysis_io import AnalysisResult, load_analysis", "from particula.execution.archive import _json_bytes", "from particula.execution.recording import OBSERVABLES", "from particula.recipes._validation import _decode_json, _document, _integer, _keys, _number", "from particula.recipes.aerosol import _UNITS, _metadata", "from particula.recipes.registry import ISOTHERMAL, _schema", "from particula.recipes.simulation import _validate", "from pathlib import Path", "import hashlib", "import io", "import numpy as np", "import re", "import zlib"],
+  "imports": ["from dataclasses import dataclass", "from itertools import pairwise", "from particula._json import _decode_json, _document, _integer, _keys, _number", "from particula.citations._collection import successful", "from particula.execution.analysis_io import AnalysisResult, load_analysis", "from particula.execution.archive import _json_bytes", "from particula.execution.recording import OBSERVABLES", "from particula.recipes.aerosol import _UNITS, _metadata", "from particula.recipes.registry import ISOTHERMAL, _schema", "from particula.recipes.simulation import _validate", "from pathlib import Path", "import hashlib", "import io", "import numpy as np", "import re", "import zlib"],
   "symbols": {
     "<module>": {
       "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Registered histogram operation over discrete archived data only."}],

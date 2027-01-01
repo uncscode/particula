@@ -6,6 +6,7 @@ name using registered builders.
 
 from typing import Any, Dict, Optional, Union
 
+from particula._strategy_description import DiscreteStrategy
 from particula.abc_factory import StrategyFactoryABC
 from particula.dynamics.wall_loss.wall_loss_builders import (
     ChargedWallLossBuilder,
@@ -23,6 +24,12 @@ BuilderType = Union[
     ChargedWallLossBuilder,
     CylindricalWallLossBuilder,
 ]
+
+SPHERICAL_V1 = DiscreteStrategy(
+    "wall_loss.spherical",
+    "1",
+    (("chamber_radius", "m"), ("wall_eddy_diffusivity", "1/s")),
+)
 
 
 class WallLossFactory(StrategyFactoryABC):
@@ -42,6 +49,8 @@ class WallLossFactory(StrategyFactoryABC):
           and matching size parameters.
     """
 
+    _descriptions = (SPHERICAL_V1,)
+
     def get_builders(self) -> Dict[str, BuilderType]:
         """Return available wall loss builders keyed by strategy name.
 
@@ -49,7 +58,7 @@ class WallLossFactory(StrategyFactoryABC):
             Dict[str, BuilderType]: Mapping of strategy type to builder.
         """
         return {
-            "spherical": SphericalWallLossBuilder(),
+            SPHERICAL_V1.builder_key: SphericalWallLossBuilder(),
             "rectangular": RectangularWallLossBuilder(),
             "charged": ChargedWallLossBuilder(),
             "coupled_cylindrical": CoupledCylindricalWallLossBuilder(),

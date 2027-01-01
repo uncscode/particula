@@ -19,6 +19,8 @@ from pathlib import Path
 
 import numpy as np
 
+from particula._json import _json_load as _json_load
+
 _FORMAT = "particula-array-archive"
 
 
@@ -26,27 +28,6 @@ def _json_bytes(value):
     return json.dumps(
         value, allow_nan=False, sort_keys=True, separators=(",", ":")
     ).encode("utf-8")
-
-
-def _unique_object(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"duplicate JSON key: {key}")
-        result[key] = value
-    return result
-
-
-def _json_load(data, *, parse_float=None):
-    def invalid_constant(value):
-        raise ValueError("nonfinite JSON constant")
-
-    return json.loads(
-        data,
-        object_pairs_hook=_unique_object,
-        parse_constant=invalid_constant,
-        parse_float=parse_float,
-    )
 
 
 def _numeric(array):

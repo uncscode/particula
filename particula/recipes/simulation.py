@@ -13,6 +13,7 @@ from uuid import uuid4
 import numpy as np
 
 from particula import Aerosol
+from particula._json import _document, _integer, _keys
 from particula.citations import _collection
 from particula.dynamics.coagulation.brownian_kernel import (
     _get_brownian_transport,
@@ -31,11 +32,11 @@ from particula.recipes._condensation import (
     inventory,
     validate_parameters,
 )
-from particula.recipes._validation import _document, _integer, _keys
 from particula.recipes.aerosol import _UNITS, _read_input
 from particula.recipes.registry import (
     _FACTORIES,
     _FIELDS,
+    BROWNIAN_V1,
     ISOTHERMAL,
     _build_process,
     _schema,
@@ -93,9 +94,7 @@ def _process(processes):
         if process.setdefault("algorithm_mode", "reference") != "reference":
             raise ValueError("unsupported processes[0].algorithm_mode")
     else:
-        _keys(parameters, "processes[0].parameters", ("distribution_type",))
-        if parameters["distribution_type"] != "discrete":
-            raise ValueError("parameters.distribution_type must be discrete")
+        process["parameters"] = BROWNIAN_V1.bind(parameters)
         if process.setdefault("algorithm_mode", "optimized") not in (
             "optimized",
             "reference",

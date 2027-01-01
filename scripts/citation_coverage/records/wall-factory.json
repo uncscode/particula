@@ -4,6 +4,7 @@
   "catalog": "particula/citations/catalog",
   "topic": "chamber-loss/methods.json",
   "imports": [
+    "from particula._strategy_description import DiscreteStrategy",
     "from particula.abc_factory import StrategyFactoryABC",
     "from particula.dynamics.wall_loss.wall_loss_builders import ChargedWallLossBuilder, CoupledCylindricalWallLossBuilder, CoupledRectangularWallLossBuilder, CoupledSphericalWallLossBuilder, CylindricalWallLossBuilder, RectangularWallLossBuilder, SphericalWallLossBuilder",
     "from typing import Any, Dict, Optional, Union"
@@ -13,7 +14,9 @@
       "decisions": [
         {"branch": "<module>", "status": "no-independent-claim", "reason": "Expose configuration dispatch only."}
       ],
-      "calls": {}
+      "calls": {
+        "DiscreteStrategy": {"status": "reviewed", "reason": "Declare the spherical JSON fields and SI units without evaluating deposition."}
+      }
     },
     "WallLossFactory": {
       "decisions": [
