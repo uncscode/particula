@@ -91,7 +91,11 @@ class MotionState:
     retained: tuple = ()  # (particle ID, axis, outward sign) in wall contact
 
     def save(self, path):
-        """Write the completed checkpoint to JSON."""
+        """Write the completed checkpoint to JSON.
+
+        NumPy longdouble fields are supported in memory only. Saving
+        them raises TypeError to avoid losing precision.
+        """
         Path(path).write_text(json.dumps(asdict(self), allow_nan=False) + "\n")
 
     @classmethod
@@ -432,6 +436,18 @@ def _flight_batch(
     return max(instant, when), hits
 
 
+def _recovered_coordinate(start, speed, elapsed, limits):
+    """Bound overshoot on a candidate hit axis before converting to float64."""
+    coordinate = Fraction(*start.as_integer_ratio()) + Fraction(speed) * elapsed
+    # A rounded duration or a retained corner can put the extrapolated
+    # point beyond even the largest finite face. A grouped or deferred
+    # hit may still be inside. Leave all other axes unbounded.
+    if limits is not None:
+        lo, hi = limits
+        return min(hi, max(lo, coordinate))
+    return coordinate
+
+
 def _recover_positions(
     moved,
     keys,
@@ -439,6 +455,7 @@ def _recover_positions(
     velocity,
     when,
     pending_impacts,
+    faces,
     *,
     align_all=False,
     checkpoint=False,
@@ -475,8 +492,8 @@ def _recover_positions(
                 or speed < 0 < x
             ):
                 elapsed = max(0, Fraction(at) - Fraction(epochs[a]))
-                moved[i, a] = (
-                    Fraction(*x.as_integer_ratio()) + Fraction(speed) * elapsed
+                moved[i, a] = _recovered_coordinate(
+                    x, speed, elapsed, faces.get((i, a))
                 )
         # Once the global clock reaches this transfer, subsequent steps
         # start at the correct point for the new wind.
@@ -620,20 +637,18 @@ def _subtract_travel(times, keys, flights, epoch, common):
             times += math.fsum((*parts, -delta))
             np.maximum(times, 0.0, out=times)
         return
-    # Transfers can have different clocks. The sum has fixed size even
-    # after many independent events and across changes in clock spacing.
-    for i, k in enumerate(keys):
-        launch = flights[k][1]
-        if launch is epoch:
-            continue
-        for axis, duration in enumerate(times[i]):
-            if math.isfinite(duration):
-                times[i, axis] = max(
-                    0.0,
-                    math.fsum(
-                        (launch[0], -epoch[0], launch[1], -epoch[1], duration)
-                    ),
-                )
+    # Only finite durations compete for a crossing. Skip inactive axes
+    # in bulk and retain the same compensated sum for each candidate.
+    rows, axes = np.nonzero(np.isfinite(times))
+    for i, axis in zip(rows.tolist(), axes.tolist(), strict=True):
+        launch = flights[keys[i]][1]
+        if launch is not epoch:
+            times[i, axis] = max(
+                0.0,
+                math.fsum(
+                    (launch[0], -epoch[0], launch[1], -epoch[1], times[i, axis])
+                ),
+            )
 
 
 def _restore_durations(times, starts, bounds, velocity):
@@ -694,19 +709,15 @@ def _ordinary_positions(
     # initial coordinate gives a finite position. Round only that sum.
     finite = np.isfinite(moved)
     if not finite.all():
-        faces = set(map(tuple, hits))
+        faces = {(i, a): bounds[i, :, a] for i, a in hits}
         for i, axis in np.argwhere(~finite):
             _, launch, point = flights[keys[i]]
-            coordinate = Fraction(float(point[axis])) + Fraction(
-                velocity[i, axis]
-            ) * (when - launch[2])
-            # A rounded duration can overshoot even the largest finite
-            # face. Bound accepted hits before conversion, preserving a
-            # nearby grouped coordinate that is still inside the cell.
-            if (i, axis) in faces:
-                lo, hi = bounds[i, :, axis]
-                coordinate = min(hi, max(lo, coordinate))
-            moved[i, axis] = coordinate
+            moved[i, axis] = _recovered_coordinate(
+                float(point[axis]),
+                velocity[i, axis],
+                when - launch[2],
+                faces.get((i, axis)),
+            )
 
 
 def _advance_to_face(
@@ -830,6 +841,7 @@ def _advance_to_face(
             v,
             min(next_time, endpoint),
             pending_impacts,
+            {(i, a): bounds[i, :, a] for i, a in outer_hits},
             align_all=align_all,
             checkpoint=not hits,
         )
@@ -1220,10 +1232,16 @@ def advance_motion(
     a flight. Ordinary arrivals and reported positions use the total
     travel since the particle's own last batch. A face distance or a
     displacement can exceed float64 range even when the arrival time
-    and final position are finite. The host recovers these intermediates
-    before recording an impact or checkpoint. The endpoint uses at least
-    float64 precision and preserves a wider NumPy duration or in-memory
-    checkpoint time. A nonfinite endpoint raises ValueError before
+    and final position are finite. During recovery the host bounds
+    overshoot on candidate face axes before rounding the coordinate,
+    including when a slide is active. A grouped hit still inside the
+    cell keeps its interior coordinate.
+
+    The endpoint uses float64 unless the duration is a NumPy longdouble
+    or the starting longdouble time cannot be represented in float64.
+    Those extended checkpoints are for in-memory use. An ordinary step
+    from an exactly representable start returns to the float64 clock.
+    A nonfinite endpoint raises ValueError before
     motion begins. Recorded event times and individual displacements
     remain subject to float64 rounding.
     At a wider endpoint or in the largest float64 exponent range,
@@ -1264,6 +1282,7 @@ def advance_motion(
     now = (
         state.time
         if isinstance(state.time, np.longdouble)
+        and state.time != float(state.time)
         else float(state.time)
     )
     # NumPy can otherwise narrow the absolute clock to the duration's

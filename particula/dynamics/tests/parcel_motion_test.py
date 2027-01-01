@@ -664,43 +664,161 @@ def test_ordinary_flight_with_overflowing_distance(
 
 
 @pytest.mark.parametrize("sign", [-1, 1])
-@pytest.mark.parametrize("transfer", [False, True])
-def test_ordinary_exit_at_outermost_face(trace, device, sign, transfer):
+@pytest.mark.parametrize("transfer, offset", [(False, 0), (True, 0), (True, 4)])
+@pytest.mark.parametrize("slide", [False, True])
+def test_exit_at_outermost_face(trace, device, sign, transfer, offset, slide):
     """The rounded duration times speed can exceed the last finite wall."""
     limit = sys.float_info.max
-    left, right = sorted((-4.0 * sign, 0.0))
-    low, high = sorted((0.0, sign * limit))
+    left, right = sorted(((offset - 4) * sign, offset * sign))
+    low, high = sorted((offset * sign, sign * limit))
     cluster = _motion_cluster(
         trace,
         {
             "a": ((left, 0, 0), (right, 1, 1)),
             "b": ((low, 0, 0), (high, 1, 1)),
+            "d": ((-1, 0, 2), (0, 0.45 * limit, 3)),
+            "e": ((0, 0.38 * limit, 2), (2, 0.45 * limit, 3)),
         },
     )
     p = tracer(
         "p",
         "a" if transfer else "b",
-        (-3.0 * sign if transfer else 0.0, 0.5, 0.5),
+        ((offset - 3) * sign if transfer else 0.0, 0.5, 0.5),
     )
     slip = get_particle_settling_velocity_via_system_state(
         p.radius, p.density, 288.15, 101325.0
     )
+    r = tracer("r", "d", (0.0, 0.0, 2.5))
+    group = (p, r) if slide else (p,)
+    retained = (("r", 0, 1),) if slide else ()
+    wind = {k: (3 * sign, 0, slip) for k in ("a", "b")}
+    wind.update(d=(1, 1, slip), e=(0, 0, slip))
     end = advance_motion(
         cluster,
-        MotionState(0.0, (p,)),
+        MotionState(0.0, group, retained=retained),
         duration=0.4 * limit,
-        air_velocity=(3 * sign, 0, slip),
+        air_velocity=wind,
         capacity=1,
         boundaries={("b", 0, sign): "open"},
         device=device,
     )
-    assert not end.particles
-    assert [(e.kind, e.time) for e in end.events] == (
+    assert [q.cell for q in end.particles] == (["e"] if slide else [])
+    events = [e for e in end.events if e.particle == "p"]
+    assert [(e.kind, e.time) for e in events] == (
         ([("cross", 1.0)] if transfer else []) + [("open", limit / 3)]
     )
-    assert end.events[-1].record == replace(
+    assert events[-1].record == replace(
         p, cell="b", position=(sign * limit, 0.5, 0.5)
     )
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("clock", ["zero", "large", "upper", "lower"])
+def test_tracked_corner_with_earlier_slide(trace, device, sign, clock):
+    """Rounding both hits to the same time cannot overflow the open face."""
+    limit = sys.float_info.max
+    unit = math.ulp(limit)
+    top = sign * (limit - 100 * unit)
+    low, high = sorted((0.0, top))
+    epoch, tick = {
+        "zero": (0.0, 1.0),
+        "large": (2.0**52, 1.0),
+        "upper": (limit - 19 * unit, unit),
+        "lower": (-limit, unit),
+    }[clock]
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((-4, low, 0), (0, high, 1)),
+            "d": ((-1, 0, 2), (0, 15, 3)),
+            "e": ((0, 1, 2), (2, 15, 3)),
+        },
+    )
+    p = tracer("p", "a", (-3.25, sign * (limit - 1636 * unit), 0.5))
+    r = tracer("r", "d", (0.0, 0.0, 2.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    # y reaches the open wall at 3 ticks. If x is retained first at
+    # 3.25 ticks, extrapolating y to that instant overshoots by 128 units.
+    for group in ((p,), (p, r)):
+        retained = (("r", 0, 1),) if r in group else ()
+        end = advance_motion(
+            cluster,
+            MotionState(epoch, group, retained=retained),
+            duration=3 * tick,
+            capacity=1,
+            device=device,
+            air_velocity={
+                "a": (1 / tick, sign * 512 * (unit / tick), slip),
+                "d": (1 / tick, 1 / tick, slip),
+                "e": (0, 0, slip),
+            },
+            boundaries={("a", 1, sign): "open"},
+        )
+        events = [e for e in end.events if e.particle == "p"]
+        assert [e.kind for e in events] == (
+            ["open"] if not epoch else ["retain", "open"]
+        )
+        assert all(e.time == epoch + 3 * tick for e in events)
+        assert events[-1].record == replace(
+            p, position=(-0.25 if not epoch else 0.0, top, 0.5)
+        )
+        assert [q.cell for q in end.particles] == (["e"] if r in group else [])
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("mode", ["ordinary", "limit", "wide"])
+def test_outermost_corner_with_later_slide(trace, device, sign, mode):
+    """A later opening cannot change a finite retained and open corner."""
+    limit = sys.float_info.max
+    tick = math.ulp(limit)
+    x0, x1 = sorted((-2 * sign * tick, sign * limit))
+    y0, y1 = sorted((0.0, sign * limit))
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((x0, y0, 0), (x1, y1, 1)),
+            "d": ((-1, 0, 2), (0, 0.45 * limit, 3)),
+            "e": ((0, 0.38 * limit, 2), (2, 0.45 * limit, 3)),
+        },
+    )
+    p = tracer("p", "a", (-sign * tick, 0.0, 0.5))
+    r = tracer("r", "d", (0.0, 0.0, 2.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    duration = {
+        "ordinary": 0.4 * limit,
+        "limit": 0.75 * limit,
+        "wide": np.longdouble(0.4 * limit),
+    }[mode]
+    # x travels one spacing farther than y. Its later hit rounds to
+    # the same time and is processed first by the axis-order rule.
+    for group in ((p,), (p, r)):
+        retained = (("r", 0, 1),) if r in group else ()
+        end = advance_motion(
+            cluster,
+            MotionState(0.0, group, retained=retained),
+            duration=duration,
+            capacity=1,
+            device=device,
+            air_velocity={
+                "a": (sign * 3, sign * 3, slip),
+                "d": (1, 1, slip),
+                "e": (0, 0, slip),
+            },
+            boundaries={("a", 1, sign): "open"},
+        )
+        events = [e for e in end.events if e.particle == "p"]
+        assert [(e.kind, e.time) for e in events] == [
+            ("retain", limit / 3),
+            ("open", limit / 3),
+        ]
+        assert events[-1].record == replace(
+            p, position=(sign * limit, sign * limit, 0.5)
+        )
+        assert [q.cell for q in end.particles] == (["e"] if r in group else [])
 
 
 def test_extended_flight_with_overflowing_distance(trace, device):
@@ -1600,6 +1718,26 @@ def test_clock_limit_wide_coordinate_restart(trace, device, negative, distance):
     assert end == full
     assert end.particles[0].position == (1 / 16 - distance, 0.5, 0.5)
     assert end.particles[0].cell == ("b" if distance == 0.0625 else "a")
+
+
+@pytest.mark.parametrize("occupied", [False, True])
+def test_exact_wide_start_json_restart(trace, device, tmp_path, occupied):
+    """A float64 step from an exact start produces a savable checkpoint."""
+    cluster = column(trace, (1, 1, 1))
+    p = tracer("p", "0", (0.5, 0.5, 0.5))
+    start = MotionState(np.longdouble(0), (p,) if occupied else ())
+    opts = dict(air_velocity=(0.25, 0, 0), capacity=1, device=device)
+    end = advance_motion(cluster, start, duration=0.25, **opts)
+    assert end.time == 0.25
+    path = tmp_path / "restart.json"
+    end.save(path)
+    assert MotionState.load(path) == end
+    wide = advance_motion(cluster, start, duration=np.longdouble(0.25), **opts)
+    assert isinstance(wide.time, np.longdouble)
+    resumed = advance_motion(cluster, wide, duration=0.25, **opts)
+    resumed.save(path)
+    assert MotionState.load(path) == resumed
+    assert resumed.time == 0.5
 
 
 @pytest.mark.parametrize("dtype", [float, np.longdouble])

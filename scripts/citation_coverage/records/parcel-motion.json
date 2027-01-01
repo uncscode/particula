@@ -296,6 +296,17 @@
         "np.isfinite": {"status": "reviewed", "reason": "Recheck overflow and exclude flights beyond the finite time range."}
       }
     },
+    "_recovered_coordinate": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Recover a displacement before rounding and limit overshoot on candidate hit axes."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Add the displacement to the starting coordinate before conversion to float64."},
+        "max": {"status": "reviewed", "reason": "Limit overshoot at a candidate lower face."},
+        "min": {"status": "reviewed", "reason": "Limit overshoot at a candidate upper face."},
+        "start.as_integer_ratio": {"status": "reviewed", "reason": "Preserve the precision of the starting coordinate."}
+      }
+    },
     "_recover_positions": {
       "decisions": [
         {"branch": "event handling", "status": "unresolved", "reason": "Recover cancellation and align motion with individual transfers that differ from the batch time."}
@@ -306,7 +317,8 @@
         "float": {"status": "reviewed", "reason": "Distinguish a contact rounded to the current instant from a later grouped wall hit."},
         "max": {"status": "reviewed", "reason": "Keep the latest contact time during full recovery and prevent negative travel on each axis."},
         "pending_impacts.get": {"status": "reviewed", "reason": "Identify a tracked impact whose own contact point must survive clock rounding."},
-        "x.as_integer_ratio": {"status": "reviewed", "reason": "Preserve the precision of the original coordinate through final displacement."}
+        "_recovered_coordinate": {"status": "reviewed", "reason": "Recover tracked positions without overflowing at a finite face."},
+        "faces.get": {"status": "reviewed", "reason": "Restrict bounds to candidate face axes during slide tracking or clock recovery."}
       }
     },
     "_merge_arrivals": {
@@ -375,9 +387,12 @@
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Subtract time already flown from the original Warp durations."}
       ],
       "calls": {
-        "enumerate": {"status": "reviewed", "reason": "Match particles and axes with their flight durations."},
+        "axes.tolist": {"status": "reviewed", "reason": "Use integer axis indices for scalar timing."},
         "math.fsum": {"status": "reviewed", "reason": "Combine the clock and residual of each batch without accumulating coordinate roundoff."},
-        "math.isfinite": {"status": "reviewed", "reason": "Leave inactive axes and infinite durations unchanged."},
+        "np.isfinite": {"status": "reviewed", "reason": "Leave inactive axes and infinite durations unchanged."},
+        "np.nonzero": {"status": "reviewed", "reason": "Select finite durations before iterating over mixed launch times."},
+        "rows.tolist": {"status": "reviewed", "reason": "Use integer row indices for scalar timing."},
+        "zip": {"status": "reviewed", "reason": "Match each particle with the corresponding active axis."},
         "max": {"status": "reviewed", "reason": "Prevent a negative remaining duration."},
         "np.maximum": {"status": "reviewed", "reason": "Bound remaining durations after a shared launch."}
       }
@@ -431,11 +446,8 @@
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Recover positions for mixed launches or an overflowing displacement."}
       ],
       "calls": {
-        "map": {"status": "reviewed", "reason": "Convert hit indices to particle and axis pairs."},
-        "max": {"status": "reviewed", "reason": "Limit overshoot at an accepted lower face before conversion."},
-        "min": {"status": "reviewed", "reason": "Limit overshoot at an accepted upper face before conversion."},
-        "set": {"status": "reviewed", "reason": "Restrict bounds to the axes in the accepted batch."},
-        "Fraction": {"status": "reviewed", "reason": "Add an overflowing displacement to the starting coordinate before rounding."},
+        "_recovered_coordinate": {"status": "reviewed", "reason": "Recover nonfinite device results before rounding the final position."},
+        "faces.get": {"status": "reviewed", "reason": "Restrict bounds to the axes in the accepted batch."},
         "finite.all": {"status": "reviewed", "reason": "Skip recovery when all positions are finite."},
         "np.argwhere": {"status": "reviewed", "reason": "Locate the coordinates to recover."},
         "np.errstate": {"status": "reviewed", "reason": "Allow an intermediate product to overflow before checking the resulting coordinate."},
