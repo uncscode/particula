@@ -31,7 +31,7 @@ Set boundaries in west/east, south/north, bottom/top order.
   that reach the face count as `deposited`. The face acts as a closed
   boundary for gridded amounts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid.py#L9-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid.py#L9-L177)
 
 ### particula.coupling.grid.FlowGrid.bed
 
@@ -83,7 +83,7 @@ centers
 
 Physical center coordinates (m), one row per cell.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid.py#L126-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid.py#L130-L132)
 
 ### particula.coupling.grid.FlowGrid.coordinates
 
@@ -119,7 +119,7 @@ neighbors
 
 Six neighboring row IDs; exterior faces use -1.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid.py#L136-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid.py#L140-L153)
 
 ### particula.coupling.grid.FlowGrid.spacing
 
@@ -143,7 +143,7 @@ volume
 
 Exact physical volume (m³) of each mapped cell.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid.py#L131-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid.py#L135-L137)
 
 ### particula.coupling.grid.FlowGrid.__init__
 
@@ -177,7 +177,7 @@ def face_geometry(side)
 
 Return reference centers and oriented physical area vectors (m²).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid.py#L151-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid.py#L155-L177)
 
 ### particula.coupling.grid.FlowGrid.ground
 
@@ -213,4 +213,4 @@ def world(coord)
 
 Convert (...,3) reference metres into world xyz.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid.py#L116-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid.py#L116-L127)
