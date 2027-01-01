@@ -1635,6 +1635,115 @@ def test_source_rejects_unrepresentable_debit(device, inventory):
             owner.checkpoint()
 
 
+def _matching_birth(weight):
+    """Make two flanks of one origin, only the first matching the source."""
+    from particula.dynamics import Nucleation
+    from particula.dynamics.nucleation.nucleation_strategies import (
+        ClosedInterval,
+    )
+    from particula.dynamics.nucleation.particle_source import (
+        get_nucleation_event_mass,
+    )
+    from particula.dynamics.tests.native_nucleation_test import (
+        fixture,
+        runnable,
+    )
+    from particula.particles import (
+        StatisticalParticleBox,
+        StatisticalParticleData,
+    )
+    from particula.particles._statistical.condensation_shape import (
+        _get_shape_packet,
+    )
+
+    state, config = fixture(volume=1e100)
+    source = runnable(state, config)
+    strategy = source.source_config.strategy
+    event = get_nucleation_event_mass(
+        strategy.injection_composition.molecule_counts, state.gas.molar_mass
+    )
+    mass = np.zeros((2, 2, 4))
+    mass[0, 1, :2] = event[[2, 1]]
+    mass[1] = 2 * mass[0]
+    packet = _get_shape_packet(
+        np.arange(3),
+        state.particles.density,
+        np.array([0]),
+        np.array([2]),
+        np.array([0, 0]),
+        mass,
+        np.array([[0.0, 0.5], [0.0, 0.49]]),
+        np.array([1, 1]),
+    )
+    state.particles = StatisticalParticleData(
+        (StatisticalParticleBox.from_packet(packet, weight=[weight]),),
+        ("A", "B", "inert"),
+        state.particles.volume,
+        capacity=8,
+        buffer_capacity=4,
+    )
+    state.gas.concentration[:] = 2e184
+    domain = replace(
+        strategy.validity_domain,
+        precursor_number_concentration=ClosedInterval(0.0, 1e308),
+    )
+    strategy = replace(strategy, coefficient=0.05, validity_domain=domain)
+    return Nucleation(
+        replace(source.source_config, strategy=strategy),
+        replace(source.commit_config, maximum_slot_weight=np.finfo(float).max),
+        prescribed_saturation=True,
+    ), state
+
+
+@pytest.mark.parametrize("weight", [1.4e308, 1.7e308])
+def test_matching_birth_subgroup_total(device, weight):
+    """Publish the matching point and precursor debit together or neither."""
+    source, state = _matching_birth(weight)
+    with source.prepare(
+        state,
+        device=device,
+        time_step=1.0,
+        statistical_coupling=StatisticalCoupling(),
+    ) as owner:
+        _capture(owner)
+        prior = owner.checkpoint()
+        before = _resident_event_state(owner)
+        owner.step()
+        if weight == 1.7e308:
+            with pytest.raises(ValueError, match="statistical event"):
+                owner.checkpoint()
+            for new, old in zip(
+                _resident_event_state(owner), before, strict=True
+            ):
+                np.testing.assert_array_equal(new, old)
+            with source.resume(prior) as replay:
+                for new, old in zip(
+                    _resident_event_state(replay), before, strict=True
+                ):
+                    np.testing.assert_array_equal(new, old)
+            return
+        with source.resume(owner.checkpoint()) as replay:
+            result = replay.snapshot()
+    box = result.particles.boxes[0]
+    counts = box.packet["node_count"][:, 1] * box.weight[0]
+    assert counts.shape == (2,)
+    # The precursor contributes one molecule of A per newborn.
+    debit = state.gas.concentration[0, 2] - result.gas.concentration[0, 2]
+    np.testing.assert_allclose(
+        (counts[0] - weight * 0.5) * box.packet["node_mass"][0, 1, 0],
+        debit * state.particles.volume[0],
+        rtol=1e-14,
+        atol=0,
+    )
+    assert counts[1] == weight * 0.49
+    np.testing.assert_allclose(
+        result.gas.concentration / state.gas.concentration,
+        [[1.0, 0.95, 0.95, 1.0]],
+        rtol=1e-14,
+        atol=0,
+    )
+
+
 def test_prepared_birth_debits_each_gas_lane(device):
     """An exactly exhausted co-precursor balances each admitted dry species."""
     from particula.dynamics.nucleation.tests.statistical_source_test import (

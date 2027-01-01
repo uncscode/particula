@@ -127,8 +127,17 @@ class StatisticalWorkspace:
                     ],
                 )
             )
-        # Device-to-device copies cannot honor a latched failure. Publish
-        # only after scatter or exchange has validated every trial box.
+        # Birth can increase a matching point in an existing subgroup.
+        # All trial flanks must be ready before checking the subgroup sum.
+        if name == "birth":
+            launches.append(
+                (
+                    kernels.validate_birth_counts,
+                    self.shape,
+                    [self.trial, self.failure],
+                )
+            )
+        # Publish and any gas debit must honor a latched failure.
         launches.append(
             (
                 kernels.publish,
