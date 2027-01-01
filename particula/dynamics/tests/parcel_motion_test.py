@@ -1064,6 +1064,149 @@ def test_clock_limit_peer_displacements(
         assert [e.particle for e in end.events] == [q.id for q in group[1:]]
 
 
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("shift", [0, 2])
+def test_clock_range_patch_after_exits(trace, device, sign, shift):
+    """Route an early impact from the same origin used for flight timing."""
+    limit = sys.float_info.max
+    tick = math.ulp(limit)
+    y = 0.75 * limit
+    face = 1799 * tick
+    rim = y + 1800 * tick
+    bounds = {
+        "a": ((0.0, y - 10 * tick, 0.0), (face, y + 1840 * tick, 1.0)),
+        "b": ((face, y + 1790 * tick, 0.0), (1900 * tick, rim, 1.0)),
+        "c": ((face, rim, 0.0), (1900 * tick, y + 1825 * tick, 1.0)),
+        "d": ((-2000 * tick, 2.0, 0.0), (0.0, 3.0, 1.0)),
+    }
+    cluster = ParcelCluster.custom(
+        {k: replace(trace, parcel_id=k) for k in bounds},
+        centers={
+            k: np.asarray(lo) / 2 + np.asarray(hi) / 2
+            for k, (lo, hi) in bounds.items()
+        },
+        bounds=bounds,
+    )
+    p = tracer("p", "a", (0.0, y, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    peers = tuple(
+        tracer(str(i), "d", (-i * 16.75 * tick, 2.5, 0.5)) for i in range(1, 71)
+    )
+    # Enter the largest exponent range on a positive clock or leave it
+    # on a negative clock. Shift the impact across the exponent boundary.
+    epoch = sign * (limit / 2) - (1800 - shift) * tick
+    for group in ((p,), (p, *peers)):
+        end = advance_motion(
+            cluster,
+            MotionState(epoch, group),
+            duration=1801 * tick,
+            air_velocity={
+                "a": (1, 1, slip),
+                "b": (0, 0, slip),
+                "c": (0, 0, slip),
+                "d": (1, 0, slip),
+            },
+            capacity=70,
+            boundaries={("d", 0, 1): "open"},
+            device=device,
+        )
+        impact = (face, y + face, 0.5)
+        assert end.particles == (replace(p, cell="b", position=impact),)
+        event = end.events[-1]
+        assert event.record.position == impact
+        assert event.time == epoch + face
+        assert event.destination == "b"
+
+
+@pytest.mark.parametrize("offset", [0, 32])
+def test_slide_splits_clock_limit_batch(trace, device, offset):
+    """A slide rounding to the same time preserves exact capacity order."""
+    limit = sys.float_info.max
+    tick = math.ulp(limit)
+    finish = limit - offset * tick
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((-4.0, 0.0, 0.0), (0.0, 5.0, 1.0)),
+            "b": ((0.0, 0.0, 0.0), (2.0, 5.0, 1.0)),
+            "d": ((-1.0, 7.0, 0.0), (0.0, 12.0, 1.0)),
+            "e": ((0.0, 10.25, 0.0), (2.0, 12.0, 1.0)),
+        },
+    )
+    q = tracer("q", "a", (-3.125, 0.5, 0.5))
+    s = tracer("s", "b", (1.0, 2.0, 0.5))
+    p = tracer("p", "d", (0.0, 7.0, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        air_velocity={
+            "a": (1 / tick, 0, slip),
+            "b": (0, 1 / tick, slip),
+            "d": (1 / tick, 1 / tick, slip),
+            "e": (0, 0, slip),
+        },
+        boundaries={("b", 1, 1): "open"},
+        capacity=1,
+        device=device,
+    )
+    # Without a slide, axis 0 is processed before axis 1 in this batch.
+    state = MotionState(finish - 3 * tick, (q, s))
+    with pytest.raises(ValueError, match="destination capacity"):
+        advance_motion(cluster, state, duration=3 * tick, **opts)
+    assert state == MotionState(finish - 3 * tick, (q, s))
+    start = replace(state, particles=(q, s, p), retained=(("p", 0, 1),))
+    end = advance_motion(cluster, start, duration=3 * tick, **opts)
+    assert [(e.particle, e.time) for e in end.events] == [
+        ("s", finish),
+        ("q", finish),
+        ("p", finish),
+    ]
+    if offset == 0 and np.finfo(np.longdouble).maxexp > sys.float_info.max_exp:
+        # A wider step actually reaches the out-of-range transfer.
+        with pytest.raises(ValueError, match="event time"):
+            advance_motion(
+                cluster, start, duration=np.longdouble(4 * tick), **opts
+            )
+        assert start.events == ()
+
+
+@pytest.mark.parametrize("negative", [False, True])
+@pytest.mark.parametrize("distance", [1.5, 0.0625])
+def test_clock_limit_wide_coordinate_restart(trace, device, negative, distance):
+    """Continue an in-memory wider checkpoint inside a cell or across a face."""
+    if np.finfo(np.longdouble).nmant <= 52:
+        pytest.skip("longdouble has no extra precision on this platform")
+    limit = sys.float_info.max
+    tick = math.ulp(limit)
+    epoch = -limit + 32 * tick if negative else limit - 32 * tick
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((-2.0, 0.0, 0.0), (0.0, 1.0, 1.0)),
+            "b": ((0.0, 0.0, 0.0), (2.0, 1.0, 1.0)),
+        },
+    )
+    p = tracer("p", "a", (-distance, 0.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        air_velocity=(1 / (32 * tick), 0, slip), capacity=1, device=device
+    )
+    start = MotionState(epoch, (p,))
+    mid = advance_motion(cluster, start, duration=np.longdouble(tick), **opts)
+    assert not mid.events
+    assert mid.particles[0].position == (1 / 32 - distance, 0.5, 0.5)
+    end = advance_motion(cluster, mid, duration=tick, **opts)
+    full = advance_motion(cluster, start, duration=2 * tick, **opts)
+    assert end == full
+    assert end.particles[0].position == (1 / 16 - distance, 0.5, 0.5)
+    assert end.particles[0].cell == ("b" if distance == 0.0625 else "a")
+
+
 def test_deferred_exit_at_clock_limit(trace, device):
     """Validate the occupant's departure when a slide splits the batch."""
     if np.finfo(np.longdouble).maxexp <= sys.float_info.max_exp:
