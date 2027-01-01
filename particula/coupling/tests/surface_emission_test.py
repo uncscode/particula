@@ -475,8 +475,11 @@ def test_narrow_frame_shear_range(
         )
 
     times = [0.0, 1.0, np.longdouble(2)]
-    prefix = schedule(times[:2], 1)
-    surf = schedule(times, 2)
+    with np.errstate(under="ignore"):
+        prefix = schedule(times[:2], 1)
+        surf = schedule(times, 2)
+    with np.errstate(under="raise"):
+        assert schedule(times, 2).identity == surf.identity
     np.testing.assert_array_equal(surf.emitted[:1], prefix.emitted)
     np.testing.assert_allclose(
         surf.emitted[:, 0, 0], [first, second], rtol=1e-15, atol=0
@@ -490,6 +493,65 @@ def test_narrow_frame_shear_range(
     np.testing.assert_array_equal(surf.records[:, 0], [0, 1])
     with pytest.raises(ValueError, match="capacity"):
         schedule(times, 1)
+
+
+@pytest.mark.parametrize(
+    ("dtype", "east", "north", "coefficient"),
+    [
+        (np.float16, 1.0, 2.0**-12, 1.0),
+        (np.float16, 1.0, 2.0**-12, 3.0 * 2**24),
+        # The raw integral is normal. Only the final division underflows.
+        (np.float16, 128.0, 2.0**-6, 1.0),
+        (np.float32, 2.0, 2.0**-74, 1.0),
+    ],
+)
+def test_narrow_tangent_release(dtype, east, north, coefficient):
+    """The tangent's excess is (north * t / east)² throughout frame one."""
+
+    class TangentWind(SpatialFlow):
+        def sample(self, xyz, time, *, device="cpu"):
+            u = 3.0 if east == 2 and time > 1 else east
+            row = np.array(
+                [u, north if time > 0 else 0, 0, 290, 5e4, 0.005],
+                dtype=dtype if time <= 1 else np.float64,
+            )
+            return np.tile(row, (len(xyz), 1))
+
+    flow = TangentWind()
+    forcing = GridReplay.record(
+        GRID, flow, [0.0, 1.0, np.longdouble(2)], provenance="tangent"
+    )
+    dust = replace(CLASSES[0], threshold=east, coefficient=coefficient)
+
+    def schedule(capacity):
+        return SurfaceEmission(
+            forcing,
+            flow,
+            [BedPatch("bed", 0, 1.0, (4.0,))],
+            [dust],
+            LAYOUT.materials,
+            reference_height=1.0,
+            ejection_height=0.25,
+            drag_coefficient=1.0,
+            representation="resolved",
+            capacity=capacity,
+        )
+
+    first = coefficient * (north / east) ** 2 / 3
+    # Frame two has a steady wind or an eastward ramp from 2 to 3 m/s.
+    second = 7 / 12 if east == 2 else coefficient * (north / east) ** 2
+    for policy in ("ignore", "raise"):
+        with np.errstate(under=policy):
+            surf = schedule(2)
+            np.testing.assert_allclose(
+                surf.emitted[:, 0, 0], [first, second], rtol=1e-15, atol=0
+            )
+            np.testing.assert_array_equal(
+                surf.remaining[:, 0, 0], [4, 4 - first, 4 - first - second]
+            )
+            np.testing.assert_array_equal(surf.records[:, 0], [0, 1])
+            with pytest.raises(ValueError, match="capacity"):
+                schedule(1)
 
 
 def test_reused_wind_buffer_does_not_overwrite_a_completed_frame():
