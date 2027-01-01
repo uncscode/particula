@@ -205,6 +205,8 @@
     "CondensationODE._strategy_rate": {
       "decisions": [{"branch": "reference, optimized per box and batched", "status": "outside-scope", "reason": "Mass rates in kg/s couple through population weights to gas kg/m³/s when enabled. Transport, activity and fallback physics are outside numerical integration attribution."}],
       "calls": {
+        "BaseException.__context__.__get__": {"status": "reviewed", "reason": "Save the original exception context before propagating a pressure error."},
+        "BaseException.__context__.__set__": {"status": "reviewed", "reason": "Restore the provider's original context without invoking custom attribute setters."},
         "TrialDomainError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
         "_adaptive_vapor": {"status": "reviewed", "reason": "Scope pressure validation to the current native gas row."},
         "_batched_box_thermo": {"status": "unindexed", "reason": "Condensation physics or provider selection outside the numerical method claim."},
