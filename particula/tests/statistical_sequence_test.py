@@ -354,7 +354,9 @@ def test_first_loss_keeps_native_array_casting(grouped):
     assert boxes[0].clock == 20
 
 
-def test_loss_compares_interval_before_endpoint_storage_conversion():
+@pytest.mark.parametrize("rate", [0.0, 1.0, 1e7])
+@pytest.mark.parametrize("wall", [False, True])
+def test_loss_compares_interval_before_endpoint_storage_conversion(rate, wall):
     """A narrower endpoint must not round the start during comparison."""
 
     class Rebox(RunnableABC):
@@ -366,11 +368,74 @@ def test_loss_compares_interval_before_endpoint_storage_conversion():
 
     state, _, growth = _case(True)
     state.particles.boxes[0].clock = 20.249
-    loss = Dilution(DilutionStrategy(1))
+    gas = state.gas.concentration.copy()
+    if wall:
+        strategy = _wall_strategies()[0]
+        strategy.loss_coefficient_for_particles = (
+            lambda radius, *_: np.full_like(radius, rate)
+        )
+        loss = WallLoss(strategy)
+    else:
+        loss = Dilution(DilutionStrategy(rate))
     (growth | Rebox() | loss | loss).execute(state, 0.001)
-    clock = state.particles.boxes[0].clock
+    boxes = state.particles.boxes
+    clock = boxes[0].clock
     assert isinstance(clock, np.float16) and clock == 20.25
-    assert state.particles.population.sum() == pytest.approx(2 * np.exp(-0.002))
+    survival = 0.0 if rate == 1e7 else np.exp(-rate * 0.001)
+    assert state.particles.population.sum() == pytest.approx(2 * survival**2)
+    expected_gas = gas if wall else gas * survival**2
+    np.testing.assert_allclose(state.gas.concentration, expected_gas, atol=0)
+    sink = loss.last_statistical_sink
+    np.testing.assert_allclose(sink["number"], [2 * survival * (1 - survival)])
+
+    # Another millisecond cannot advance the committed float16 clock.
+    with pytest.raises(ValueError, match="clock cannot advance"):
+        loss.execute(state, 0.001)
+    assert state.particles.boxes is boxes
+    assert loss.last_statistical_sink is sink
+    np.testing.assert_allclose(state.gas.concentration, expected_gas, atol=0)
+
+
+@pytest.mark.parametrize("reset", [False, True])
+def test_rejected_loss_cannot_advance_a_shared_array_clock(reset):
+    """Failure in a later box must leave the first box's clock untouched."""
+
+    class SharedClock(np.ndarray):
+        def __deepcopy__(self, memo):
+            return self
+
+    class SetClocks(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            self.boxes = aerosol.particles.boxes
+            self.boxes[0].clock = shared
+            self.boxes[1].clock = np.array(7)
+            self.gas = aerosol.gas.concentration.copy()
+            return aerosol
+
+    state, growth, _ = _two_boxes()
+    particles = state.particles
+    particles.boxes = (particles.boxes[0], particles.copy().boxes[0])
+    shared = np.array(20.0).view(SharedClock)
+    edit = SetClocks()
+    loss = Dilution(DilutionStrategy(0.1))
+    if reset:
+        sequence = growth | edit | loss
+    else:
+        edit.execute(state, 0.25)
+        sequence = loss | loss
+    with pytest.raises(TypeError, match="Cannot cast"):
+        sequence.execute(state, 0.25)
+    assert particles.boxes is edit.boxes
+    assert edit.boxes[0].clock is shared and shared == 20
+    assert edit.boxes[1].clock == 7
+    assert loss.last_statistical_sink is None
+    np.testing.assert_array_equal(state.gas.concentration, edit.gas)
+
+    edit.boxes[1].clock = np.array(7.0)
+    (loss | loss).execute(state, 0.25)
+    assert [box.clock for box in particles.boxes] == [20.25, 7.25]
+    assert shared == 20
+    assert not np.shares_memory(shared, particles.boxes[0].clock)
 
 
 def test_loss_requires_advance_of_the_shared_interval():
