@@ -66,10 +66,11 @@ class ResolvedSimulation:
         output_bytes: Retained numeric history bytes including times and
             volume. Neither estimate includes solver workspace or copies.
         total_substeps: Steps times the sum of the process substep counts.
-        slot_pair_steps: Zero for condensation. For Brownian coagulation this
-            is squared bin count times Brownian substeps. This measures
-            dense pair scaling, independent of observation frequency. Actual
-            arithmetic depends on the algorithm and state.
+        slot_pair_steps: Zero for condensation. For Brownian coagulation,
+            the squared bin count times the total number of Brownian
+            substeps across all steps. This measures dense pair scaling,
+            independent of observation frequency. Actual arithmetic depends
+            on the algorithm and state.
         wall_slot_steps: Bin count times wall updates, zero for v1.
     """
 
