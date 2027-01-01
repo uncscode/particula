@@ -19,7 +19,7 @@ from particula.coupling.flow_replay import (
     validated_interval,
 )
 from particula.coupling.flows import _interval_duration
-from particula.coupling.grid_inventory import _host_field
+from particula.coupling.grid_inventory import _host_field, _lost_nonzero
 from particula.dynamics.parcel_motion import Particle
 
 
@@ -248,7 +248,7 @@ class GridRun:
         # restart signature all use the same detached numeric forcing.
         source = np.array(values, copy=True)
         stored = _host_field(source, "invalid grid inventories")
-        if stored is not source and np.any((source != 0) & (stored == 0)):
+        if _lost_nonzero(source, stored):
             raise ValueError("unrepresentable inlet value")
         table = np.broadcast_to(stored, (n, 6, layout.width))
         layout.validate(table.reshape(n * 6, -1), n * 6)

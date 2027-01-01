@@ -5,6 +5,7 @@
   "topic": "coupling/methods.json",
   "imports": [
     "from dataclasses import dataclass",
+    "from decimal import Decimal",
     "import numpy as np"
   ],
   "symbols": {
@@ -25,6 +26,19 @@
         "np.any": {"status": "reviewed", "reason": "Check wider floating values for negatives."},
         "np.asarray": {"status": "reviewed", "reason": "Inspect the original dtype and convert host fields to inventory precision."},
         "np.errstate": {"status": "reviewed", "reason": "Allow tiny positive shares to round to subnormals or zero."}
+      }
+    },
+    "_lost_nonzero": {
+      "decisions": [
+        {"branch": "storage range", "status": "no-independent-claim", "reason": "Distinguish genuine numeric zeros from nonzero values lost in float64 conversion."}
+      ],
+      "calls": {
+        "Decimal": {"status": "reviewed", "reason": "Read a textual significand exactly without rounding a trace to zero."},
+        "isinstance": {"status": "reviewed", "reason": "Recognize text and byte values in mixed arrays."},
+        "np.any": {"status": "reviewed", "reason": "Check numeric arrays directly for lost nonzero values."},
+        "value.decode": {"status": "reviewed", "reason": "Read a byte-encoded number already accepted by NumPy."},
+        "value.lower": {"status": "reviewed", "reason": "Recognize either case of the exponent marker."},
+        "value.lower().partition": {"status": "reviewed", "reason": "Separate the significand from the exponent."}
       }
     },
     "InventoryLayout": {
@@ -146,6 +160,7 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_lost_nonzero": {"status": "reviewed", "reason": "Reject inventory lanes lost before conversion to native units."},
         "gas.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},

@@ -1,6 +1,7 @@
 """Conservative grid inventories and native discrete boxes."""
 
 from dataclasses import dataclass
+from decimal import Decimal
 
 import numpy as np
 
@@ -20,6 +21,25 @@ def _host_field(values, error):
     # Positive trace amounts may round to a subnormal mass or to zero.
     with np.errstate(under="ignore"):
         return np.asarray(field, dtype=float)
+
+
+def _lost_nonzero(source, stored):
+    """Check whether conversion erased a nonzero inventory or inlet value."""
+    if source is stored:
+        return False
+    if source.dtype.kind not in "OSUT":
+        return np.any((source != 0) & (stored == 0))
+
+    # NumPy already accepted the text. Only the significand determines
+    # zero, even if the exponent lies outside the range of longdouble.
+    for value in source[stored == 0]:
+        if isinstance(value, (bytes, bytearray)):
+            value = value.decode("ascii")
+        if isinstance(value, str):
+            value = Decimal(value.lower().partition("e")[0])
+        if value != 0:
+            return True
+    return False
 
 
 @dataclass(frozen=True)
@@ -163,7 +183,7 @@ class InventoryLayout:
         gas, particles = gas.copy(), particles.copy()
         inventory = np.asarray(inventory)
         a = self._validate(inventory, n, particles.masses)
-        if inventory is not a and np.any((inventory != 0) & (a == 0)):
+        if _lost_nonzero(inventory, a):
             raise ValueError("unrepresentable gas or particle inventory")
         g, b = len(self.gases), len(self.bins)
         counts = a[:, g : g + b]
