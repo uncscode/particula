@@ -94,12 +94,13 @@
     },
     "_excess_integral": {
       "decisions": [
-        {"branch": "narrow winds", "status": "no-independent-claim", "reason": "Repeat the same shear integral in float64 if arithmetic on narrow samples raises a floating-point error."}
+        {"branch": "narrow winds", "status": "no-independent-claim", "reason": "Retry range errors through normalization in float64. Preserve narrow rounding when an underflowing correction leaves a normal integral."}
       ],
       "calls": {
         "_integrate_shear": {"status": "reviewed", "reason": "Evaluate the existing linear-wind shear integral at the selected precision."},
         "_shear_quadratic": {"status": "reviewed", "reason": "Form the polynomial at the same precision as the integration."},
         "np.errstate": {"status": "reviewed", "reason": "Detect range loss locally when evaluating narrow samples."},
+        "np.finfo": {"status": "reviewed", "reason": "Check whether the integrated excess is normal after a subnormal correction."},
         "u0.astype": {"status": "reviewed", "reason": "Widen the starting wind before taking the difference."},
         "u1.astype": {"status": "reviewed", "reason": "Widen the ending wind before taking the difference."}
       }

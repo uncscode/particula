@@ -123,18 +123,26 @@ class BedPatch:
 
 def _excess_integral(u0, u1, threshold, cd):
     """Integrate positive normalized excess shear over unit linear-wind time."""
-    # Retry narrow winds from the original components if the difference,
-    # dot products or discriminant lose range. A subnormal correction after
-    # splitting at a crossing should keep its ordinary rounding.
     if u0.dtype.kind == "f" and u0.dtype.itemsize < 8:
         try:
             with np.errstate(all="raise"):
                 terms = _shear_quadratic(u0, u1, threshold, cd)
-            with np.errstate(over="raise", divide="raise", invalid="raise"):
-                return _integrate_shear(terms, threshold)
+                try:
+                    excess = _integrate_shear(terms)
+                except FloatingPointError:
+                    # A tiny correction at a crossing can underflow even
+                    # when the integral is normal. Keep its usual rounding.
+                    with np.errstate(under="ignore"):
+                        excess = _integrate_shear(terms)
+                    if excess < np.finfo(u0.dtype).tiny:
+                        raise
+                return excess / threshold**2
         except FloatingPointError:
+            # Retry from the original components, including normalization.
             u0, u1 = u0.astype(np.float64), u1.astype(np.float64)
-    return _integrate_shear(_shear_quadratic(u0, u1, threshold, cd), threshold)
+    return (
+        _integrate_shear(_shear_quadratic(u0, u1, threshold, cd)) / threshold**2
+    )
 
 
 def _shear_quadratic(u0, u1, threshold, cd):
@@ -144,13 +152,13 @@ def _shear_quadratic(u0, u1, threshold, cd):
     return a, b, c, b * b - 4 * a * c
 
 
-def _integrate_shear(terms, threshold):
-    """Split the shear quadratic at threshold crossings and integrate."""
+def _integrate_shear(terms):
+    """Integrate positive shear before dividing by the squared threshold."""
     a, b, c, disc = terms
     cuts = [0.0, 1.0]
     if a and disc <= 0:
         # Convex shear stays positive except possibly at one tangent point.
-        return max(0.0, c + b / 2 + a / 3) / threshold**2
+        return max(0.0, c + b / 2 + a / 3)
     if a:
         q = -0.5 * (b + np.copysign(np.sqrt(disc), b))
         cuts += [r for r in (q / a, c / q) if 0 < r < 1]
@@ -163,7 +171,7 @@ def _integrate_shear(terms, threshold):
             result += (hi - lo) * (
                 (a * mid + b) * mid + c + a * (hi - lo) ** 2 / 12
             )
-    return result / threshold**2
+    return result
 
 
 def _binary_fraction(value):
