@@ -484,35 +484,38 @@ def _statistical_cycle_executor(execute_leaf):
         ):
             return execute_leaf(state, provider, process, interval, **options)
 
-        original = particles.boxes
-        inputs = original
+        candidate = state
         if clocks:
             # Equality with the accepted time does not establish that a
             # replacement has valid scalar storage or independent memory.
             if any(
                 type(box.clock) not in (float, int, np.float64)
-                for box in original
+                for box in particles.boxes
             ):
                 _validate_clock_storage(state, process, provider)
-            inputs = tuple(
+            # Keep committed clocks visible to callbacks reading the caller.
+            # Only the box tuple is staged. Retain gas, forcing, fields and
+            # all array aliases for the native leaf's own transaction.
+            candidate = copy(state)
+            candidate._particles = copy(particles)
+            candidate.particles.boxes = tuple(
                 stage_box(key, box)
-                for key, box in zip(particles.box_ids, original, strict=True)
+                for key, box in zip(
+                    particles.box_ids, particles.boxes, strict=True
+                )
             )
         # Valid 0-D clocks can still be edited through detached input boxes.
+        inputs = candidate.particles.boxes
         starts = tuple(copy(box.clock) for box in inputs)
-        try:
-            particles.boxes = inputs
-            result = execute_leaf(state, provider, process, interval, **options)
-            for key, start, after in zip(
-                particles.box_ids, starts, particles.boxes, strict=True
-            ):
-                clocks[key] = start, copy(after.clock)
-            return result
-        finally:
-            # Native steps publish a new tuple on success. A rejection or
-            # no-op must retain the caller's exact tuple and box identities.
-            if particles.boxes is inputs:
-                particles.boxes = original
+        result = execute_leaf(candidate, provider, process, interval, **options)
+        published = candidate.particles.boxes
+        if published is not inputs:
+            particles.boxes = published
+        for key, start, after in zip(
+            particles.box_ids, starts, published, strict=True
+        ):
+            clocks[key] = start, copy(after.clock)
+        return state if result is candidate else result
 
     return execute
 
@@ -587,7 +590,8 @@ class RunnableSequence:
         performed over each sub-step of the time step. Native statistical
         particle processes share each box's starting clock and advance it
         once per sub-step. Gas-only chemistry leaves particle clocks alone.
-        Custom execute methods see the preceding committed clocks.
+        Custom execute methods and callbacks reading the supplied aerosol
+        see the preceding committed clocks.
         If a process fails, earlier processes retain their committed state
         and elapsed time.
 
