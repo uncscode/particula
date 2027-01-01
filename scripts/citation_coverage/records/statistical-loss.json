@@ -154,7 +154,7 @@
     },
     "_restore_loss_box": {
       "decisions": [
-        {"branch": "restore loss box", "status": "no-independent-claim", "reason": "Restore unchanged or extinct cohorts directly. Otherwise rebuild surviving flanks with binary row weights, preserving profile proportions and row identity."}
+        {"branch": "restore loss box", "status": "no-independent-claim", "reason": "Restore unchanged or extinct cohorts directly. Use unit weight where a binary row scale would underflow an occupied survivor endpoint, preserving profile proportions and row identity."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
@@ -171,12 +171,14 @@
         "np.arange": {"status": "reviewed", "reason": "NumPy arange for local array arithmetic or validation."},
         "np.array_equal": {"status": "reviewed", "reason": "NumPy array_equal for local array arithmetic or validation."},
         "np.empty_like": {"status": "reviewed", "reason": "NumPy empty_like for local array arithmetic or validation."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow underflow in the scale comparison before checking both endpoint floors."},
         "np.frexp": {"status": "reviewed", "reason": "NumPy frexp for local array arithmetic or validation."},
         "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."},
         "np.ldexp": {"status": "reviewed", "reason": "NumPy ldexp for local array arithmetic or validation."},
         "np.maximum.at": {"status": "reviewed", "reason": "NumPy maximum.at for local array arithmetic or validation."},
         "np.ones_like": {"status": "reviewed", "reason": "NumPy ones_like for local array arithmetic or validation."},
         "np.unique": {"status": "reviewed", "reason": "NumPy unique for local array arithmetic or validation."},
+        "np.where": {"status": "reviewed", "reason": "Use the entire flank count when just one endpoint is occupied."},
         "np.zeros": {"status": "reviewed", "reason": "NumPy zeros for local array arithmetic or validation."},
         "restored.validate": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."}
       }

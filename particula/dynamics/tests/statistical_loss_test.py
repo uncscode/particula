@@ -17,6 +17,15 @@ from particula.dynamics import (
     WallLoss,
 )
 from particula.dynamics.statistical_loss import _binomial_survivors
+from particula.particles import (
+    ParticleData,
+    StatisticalParticleBox,
+    StatisticalParticleData,
+)
+from particula.particles._statistical.condensation_shape import (
+    _get_shape_packet,
+)
+from particula.particles.statistical_exchange import StatisticalExchange
 from particula.particles.tests.statistical_particle_data_test import (
     _build_test_aerosol,
     _fit_test_population,
@@ -112,6 +121,135 @@ def _assert_budget(before, after, sink):
         )
 
 
+def _shared_row_aerosol(receiver):
+    """Transfer a trace cohort to an occupied, capacity-one receiver."""
+    resolved = ParticleData(
+        masses=np.array([[[1e-12]], [[3e-12]]]),
+        population=np.array([[40 * np.finfo(float).tiny], [receiver]]),
+        charge=np.zeros((2, 1)),
+        density=np.array([1500.0]),
+        volume=np.array([0.8, 1.6]),
+        distribution_type="particle_resolved",
+    )
+    particles = StatisticalParticleData.from_resolved(
+        resolved, species=("org",), capacity=1, buffer_capacity=0
+    )
+    StatisticalExchange(((0, 1, 0.25),)).apply(particles, 1.0)
+    particles.validate_representation()
+    aerosol = _build_test_aerosol(particles)
+    aerosol.gas.concentration[:] = 0.02
+    return aerosol
+
+
+@pytest.mark.parametrize(
+    "receiver,backend",
+    [
+        (4.0, "native"),
+        (100.0, "native"),
+        (1e100, "native"),
+        (100.0, "cpu"),
+        (100.0, "cuda:0"),
+    ],
+)
+def test_shared_row_expected_dilution(receiver, backend):
+    """Both physical endpoints survive even when their ratio underflows."""
+    aerosol = _shared_row_aerosol(receiver)
+    before = _inventories(aerosol)
+    process = Dilution(DilutionStrategy(0.001))
+    if backend == "native":
+        process.execute(aerosol, 1.0)
+        sink = process.last_statistical_sink
+    else:
+        wp = pytest.importorskip("warp")
+        if backend == "cuda:0" and not wp.is_cuda_available():
+            pytest.skip("physical CUDA unavailable")
+        with process.prepare(aerosol, device=backend, time_step=1.0) as owner:
+            owner.step()
+            sink = owner.process_diagnostics()
+            saved = owner.checkpoint()
+        with process.resume(saved, device=backend) as resumed:
+            aerosol = resumed.snapshot()
+
+    aerosol.particles.validate_representation()
+    box = aerosol.particles.boxes[1]
+    tiny = np.finfo(float).tiny
+    survival = np.exp(-0.001)
+    stored = box.packet["node_count"]
+    active = stored[stored > 0]
+    assert np.all(active >= tiny)
+    np.testing.assert_allclose(
+        np.sort(active * box.weight[0]),
+        np.array([10 * tiny, receiver]) * survival,
+        rtol=1e-14,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        aerosol.particles.species_mass_inventory,
+        [[30 * tiny * survival * 1e-12], [receiver * survival * 3e-12]],
+        rtol=1e-14,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        aerosol.gas.concentration, 0.02 * survival, rtol=1e-14, atol=0
+    )
+    _assert_budget(before, _inventories(aerosol), sink)
+
+
+def test_shared_row_scale_uses_smaller_occupied_endpoint():
+    """Only the row containing the asymmetric trace flank needs rescaling."""
+    tiny = np.finfo(float).tiny
+    counts = np.array([[10 * tiny, 20 * tiny], [50.0, 50.0], [50.0, 50.0]])
+    # Only the trace flank carries water. After dilution its endpoints
+    # contribute one and two units of the smallest float64 mass in kg.
+    masses = np.zeros((3, 2, 2))
+    masses[:, :, 0] = 1e-12
+    masses[0, :, 1] = np.spacing(1.0) / 5
+    packet = _get_shape_packet(
+        np.array([7]),
+        np.array([1500.0]),
+        np.array([0, 0, 1]),
+        np.ones(3, dtype=int),
+        np.arange(3),
+        masses,
+        counts,
+        np.ones(3, dtype=int),
+    )
+    particles = StatisticalParticleData(
+        (StatisticalParticleBox.from_packet(packet),),
+        ("org",),
+        np.ones(1),
+        2,
+        0,
+    )
+    aerosol = _build_test_aerosol(particles)
+    Dilution(DilutionStrategy(np.log(2))).execute(aerosol, 1.0)
+    box = particles.boxes[0]
+    np.testing.assert_array_equal(
+        particles.water_mass_inventory, [3 * np.nextafter(0.0, 1.0)]
+    )
+    assert box.weight[1] == 32.0
+    np.testing.assert_allclose(
+        box.packet["node_count"] * box.weight[[0, 0, 1], None],
+        counts / 2,
+        rtol=1e-14,
+        atol=0,
+    )
+
+
+def test_shared_row_below_physical_floor_rejects_entire_substep():
+    """The donor could advance, but the receiver would retain 0.625 tiny."""
+    aerosol = _shared_row_aerosol(100.0)
+    boxes = aerosol.particles.boxes
+    before = _inventories(aerosol)
+    process = Dilution(DilutionStrategy(np.log(16)))
+    with pytest.raises(ValueError, match="MIN_POSITIVE_COUNT"):
+        process.execute(aerosol, 1.0)
+    assert aerosol.particles.boxes is boxes
+    assert process.last_statistical_sink is None
+    for name, value in _inventories(aerosol).items():
+        np.testing.assert_array_equal(value, before[name])
+
+
 def test_dilution_exact_gas_particle_and_restart_shape():
     """Compare multi-step dilution with its analytic exponential decay."""
     aerosol = _build_test_aerosol(_population())
@@ -149,8 +287,6 @@ def test_statistical_walls_against_resolved_member_coefficients(strategy):
     aerosol = _build_test_aerosol(_population())
     aerosol.gas.concentration[:] = 2e-7
     source = _make_singleton_fixture()
-    from particula.particles.particle_data import ParticleData
-
     resolved = ParticleData(
         masses=source.masses[:1],
         population=source.population[:1],

@@ -296,15 +296,22 @@ def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
     np.maximum.at(largest, edge_rows, count[live])
     # A binary row scale preserves integral counts on successive draws.
     weights = np.ldexp(np.ones_like(largest), np.frexp(largest)[1] - 1)
-    relative = count[live] / weights[edge_rows]
     fraction = packet["node_count"][live]
     # Compute the smaller endpoint directly to preserve an asymmetric flank.
     smaller = fraction.argmin(axis=1)
-    flank = np.arange(len(relative))
+    flank = np.arange(len(fraction))
+    share = fraction[flank, smaller] / fraction.sum(1)
+    # Check the smallest occupied endpoint before division can erase it.
+    # A point flank has one occupied endpoint carrying the whole count.
+    # Use physical units on affected rows so the scale cannot also round
+    # away trace material when the packet forms its per-weight inventory.
+    with np.errstate(under="ignore"):
+        smallest = count[live] * np.where(share > 0, share, 1.0)
+        at_risk = smallest < MIN_POSITIVE_COUNT * weights[edge_rows]
+    weights[edge_rows[at_risk]] = 1.0
+    relative = count[live] / weights[edge_rows]
     endpoints = np.empty_like(fraction)
-    endpoints[flank, smaller] = relative * (
-        fraction[flank, smaller] / fraction.sum(1)
-    )
+    endpoints[flank, smaller] = relative * share
     endpoints[flank, 1 - smaller] = relative - endpoints[flank, smaller]
     active = fraction > 0
     if np.any(endpoints[active] < MIN_POSITIVE_COUNT) or np.any(
