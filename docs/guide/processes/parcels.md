@@ -4,6 +4,8 @@ Use a closed parcel to ask how aerosol growth changes the air during ascent.
 Use replay to ask how particles respond to a prescribed air history. Connect
 several histories when the question concerns transport between parcels.
 Use a forced interval to include droplet feedback in a fixed-volume chamber.
+If another model transports the particles, [advance growth after
+transport](#advance-growth-after-transport) on its updated population.
 The [parcel theory](../../theory/thermodynamics/parcel-dynamics.md) gives the
 water budgets and frame conventions for closed parcels, replay and transport.
 Before adding droplet growth,
@@ -566,6 +568,68 @@ unresolved crossing or exhausted
 batch. Inputs remain unchanged. Only accept a complete, current trial.
 To reject it, discard it and keep the previous particles, air, event
 history and clock together.
+
+## Advance growth after transport
+
+When a host model has already moved the air and particles, use
+`advance_host_interval` for the water exchange step on the CPU. Start
+from the **post-transport** air and particle masses. Hold dry density
+and represented volume fixed in each cell during this call. For a pure
+split step, repeat the opening air at the two forcing knots. Only droplet
+exchange then changes the air. Supplying a varying blank applies that
+history as well, so leave out changes the host has already applied.
+
+Here the host supplies one weighted droplet slot and one free slot. Reuse
+`water`, `chamber_state`, `pressure`, `dry_mass` and `rho` from the
+[chamber setup](#advance-droplets-through-a-chamber-interval) for the
+same 0.25 m³ cell. The air starts at 289 K with 0.014 kg of vapor per kg
+of dry air. Check that condensation dries and warms the cell.
+
+```python
+from particula.dynamics.forced_parcel import advance_host_interval
+
+carried = ParticleData(
+    masses=np.array([[[5e-17, 4e-15], [0.0, 0.0]]]),
+    population=np.array([[5e7 + 0.25, 0.0]]), charge=np.zeros((1, 2)),
+    density=np.array([1500.0, 1000.0]), volume=np.array([0.25]),
+    distribution_type="particle_resolved",
+)
+t_air = np.full((2, 1), 289.0)
+q_air = np.full((2, 1), 0.014)
+opening = ParcelBatch(
+    state=chamber_state(carried, t_air[0], q_air[0]),
+    epoch=1, time_s=0.0, cell_id=np.array([7]),
+    occupied=carried.population > 0, class_id=np.array([[42, 0]]),
+)
+split = IntervalForcing(
+    epoch=opening.epoch, cell_id=opening.cell_id, volume=carried.volume,
+    dry_mass=dry_mass, time_s=np.array([0.0, 0.02]),
+    temperature=t_air, q=q_air, density=np.broadcast_to(rho, q_air.shape),
+    pressure=pressure(t_air, q_air),
+)
+growth = advance_host_interval(
+    opening, split, process=water,
+    controls=IntervalControls(end_s=0.02, max_step_s=0.002, method="rk23"),
+)
+q_after = q_air[-1] + growth.vapor_kg / dry_mass
+t_after = t_air[-1] + growth.heat_net_J / (dry_mass * water.cp)
+assert q_after[0] < q_air[0, 0] and t_after[0] > t_air[0, 0]
+```
+
+On acceptance, adopt `growth.particles` and apply both transfers once,
+as above. In `growth.cell_id` order, each entry covers `start_s` through
+`end_s`. Evaporation adds vapor (positive kg) and cools the air (negative J).
+Empty cells have zero transfers. You can discard the proposal on veto.
+An invalid input or failed trial leaves the entire opening unchanged.
+
+Both neutral `discrete` bins and `particle_resolved` slots accept fractional
+counts per represented volume. Masses are kg per member. The solver keeps
+the counts, dry cores, slot order and padding. Free resolved slots require
+zero count, masses and charge. The same two material lanes, 273.15–308.15 K
+range, 30 µm wet radius limit, vapor checks and step controls apply here.
+Each call can start with new counts, IDs, air density and forcing. Leave
+`event_state=None`. The call rejects activation histories and returns no
+trajectory. Use `advance_forced_interval` for continuous activation tracking.
 
 ## Start a rising parcel from statistical particles
 

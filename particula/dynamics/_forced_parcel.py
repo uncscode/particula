@@ -22,6 +22,7 @@ from particula.dynamics.parcel import (
     _water_growth,
     _WaterGrowth,
 )
+from particula.particles.slot_management import get_slot_diagnostics
 from particula.util.constants import GAS_CONSTANT
 
 
@@ -87,7 +88,9 @@ class _CellRates:
     liquid_mixing_rate: float
 
 
-def _check_binding(state: Aerosol, process: _WaterParcel) -> None:
+def _check_binding(
+    state: Aerosol, process: _WaterParcel, *, host: bool = False
+) -> None:
     """Check mutable storage again before any class enters the rate law."""
     _cpu_batch.validate(state)
     _cpu_batch.require_no_gas_budget(state)
@@ -96,20 +99,28 @@ def _check_binding(state: Aerosol, process: _WaterParcel) -> None:
         raise ValueError("masked native state is unsupported")
     if state.fields.specs:
         raise ValueError("parcel growth cannot advance extension fields")
+    resolved = host and particles.distribution_type == "particle_resolved"
     if (
-        particles.distribution_type != "discrete"
+        (particles.distribution_type != "discrete" and not resolved)
         or not particles.n_particles
         or particles.n_species != 2
         or np.any(particles.charge != 0)
     ):
+        if host:
+            raise ValueError(
+                "expected neutral discrete or particle_resolved "
+                "two-material particles"
+            )
         raise ValueError("expected neutral, discrete two-material particles")
+    if resolved:
+        get_slot_diagnostics(particles)
     if (
         particles.density[process.dry_lane] != process.dry_density
         or particles.density[process.liquid_lane] != RHO_W
     ):
         raise ValueError("particle densities disagree with material lanes")
     counts = particles.population
-    if np.any(counts != np.floor(counts)):
+    if not host and np.any(counts != np.floor(counts)):
         raise ValueError("expected integer represented counts")
     if np.any(particles.masses[..., process.dry_lane][counts > 0] <= 0):
         raise ValueError("every occupied class needs a dry core")
@@ -206,7 +217,10 @@ def _carried(state: Aerosol, process: _WaterParcel, box: int) -> _Carried:
         or np.any(wet > 30e-6)
         or np.any((liquid > 0) & (water_r3 == 0))
     ):
-        raise ValueError("unsupported dry core or liquid volume")
+        raise ValueError(
+            "unsupported dry core or liquid volume "
+            "(require resolved masses and wet radius <= 30 µm)"
+        )
     return _Carried(slots, dry, wet, water_r3)
 
 
