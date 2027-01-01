@@ -11,6 +11,9 @@ from particula.dynamics import (
     CondensationLatentHeat,
     MassCondensation,
 )
+from particula.dynamics.condensation._native_step import (
+    check_underflow_transfer,
+)
 from particula.dynamics.condensation.species_mapping import (
     CondensationSpeciesMap,
 )
@@ -266,3 +269,88 @@ def test_release_below_or_at_half_quantum_commits(mode, kind, units, water):
     np.testing.assert_array_equal(particles.masses, [[[1.0, 0.0]]])
     np.testing.assert_array_equal(particles.population, count)
     np.testing.assert_array_equal(state.gas.concentration, 0)
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+def test_staggered_reversal_cannot_cancel_missing_gas_transfer(mode):
+    """The wet node grows before its neighbor depletes vapor, then shrinks."""
+    particles = ParticleData(
+        masses=np.array([[[1.0, 1000.0], [1.0, 0.0]]]),
+        population=np.array([[1e-20, 1e300]]),
+        charge=np.zeros((1, 2)),
+        density=np.array([1500.0, 1000.0]),
+        volume=np.array([1e305]),
+        distribution_type="particle_resolved",
+    )
+    process, state = _case(particles, CondensationIsothermalStaggered, mode)
+    strategy = process.condensation_strategy
+    strategy.shuffle_each_step = False
+    state.gas.concentration.fill(0.034223039332758285)
+    # The first half step starts at twice the wet member's equilibrium.
+    rate = strategy.mass_transfer_rate(particles, state.gas, 295.0, 101325.0)
+    assert rate[0, 1] * 5e11 * 1e-20 / 1e305 > 0
+    before = particles.masses.copy()
+    gas = state.gas.concentration.copy()
+    with pytest.raises(ValueError, match="number density.*zero"):
+        process.execute(state, 1e12)
+    np.testing.assert_array_equal(particles.masses, before)
+    np.testing.assert_array_equal(state.gas.concentration, gas)
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize("boxes", [1, 4])
+def test_mixed_zero_and_subnormal_weights_retain_full_energy(mode, boxes):
+    """Both members contribute to heat even when neither changes bulk gas."""
+    particles = ParticleData(
+        masses=np.tile([6e-15, 0.0], (boxes, 2, 1)),
+        population=np.tile([1e-20, 1e-17], (boxes, 1)),
+        charge=np.zeros((boxes, 2)),
+        density=np.array([1500.0, 1000.0]),
+        volume=np.full(boxes, 1e305),
+        distribution_type="particle_resolved",
+    )
+    process, state = _case(particles, CondensationLatentHeat, mode)
+    weights = particles.slot_concentration_density
+    assert np.all(weights[:, 0] == 0)
+    assert np.all(weights[:, 1] > 0)
+    process.execute(state, 1e-3)
+    expected = particles.masses[:, :, 1] @ np.array([1e-20, 1e-17]) * 2.4e6
+    assert np.all(expected > 0)
+    np.testing.assert_allclose(
+        process.last_latent_heat_energy, expected, rtol=2e-15, atol=0
+    )
+    np.testing.assert_array_equal(state.gas.concentration, 0.025)
+
+
+@pytest.mark.parametrize(
+    "count,volume,deltas,expected",
+    [
+        (1e-310, 1e308, [1e-15], 2.4e-319),
+        (1e-20, 1e305, [1.0, 2.0**-60, -1.0], 2.0816681711721684e-32),
+    ],
+)
+def test_latent_heat_survives_product_underflow_and_cancellation(
+    count, volume, deltas, expected
+):
+    """The final energy is representable even when a mass subtotal is lost."""
+    delta = np.array(deltas)
+    masses = np.column_stack((np.ones(delta.size), np.maximum(-delta, 0.0)))
+    particles = ParticleData(
+        masses=masses[None],
+        population=np.full((1, delta.size), count),
+        charge=np.zeros((1, delta.size)),
+        density=np.array([1500.0, 1000.0]),
+        volume=np.array([volume]),
+        distribution_type="particle_resolved",
+    )
+    staged = masses.copy()
+    staged[:, 1] += delta
+    actual = check_underflow_transfer(
+        particles,
+        0,
+        particles.slot_concentration_density[0],
+        staged,
+        np.array([1]),
+        np.array([2.4e6]),
+    )
+    assert actual == expected

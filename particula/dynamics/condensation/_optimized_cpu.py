@@ -303,6 +303,8 @@ def execute_staggered_box_cpu(  # noqa: C901
     rt_over_m = (GAS_CONSTANT * bp.temperature) / bp.vol_molar
     is_resolved = particles.distribution_type == "particle_resolved"
 
+    missing = np.flatnonzero(occupied & (bp.weights == 0))
+    midpoint = None
     for duration in (theta * time_step, (1.0 - theta) * time_step):
         for batch in batches:
             indices = batch[(duration[batch] > 0.0) & occupied[batch]]
@@ -350,10 +352,18 @@ def execute_staggered_box_cpu(  # noqa: C901
                 empty = np.all(m_batch == 0.0, axis=1)
                 if np.any(empty):
                     occupied[indices[empty]] = False
+        if missing.size and midpoint is None:
+            midpoint = working_masses[missing]
 
-    check_underflow_transfer(
-        particles, 0, bp.weights, working_masses, bp.targets
-    )
+    if missing.size:
+        check_underflow_transfer(
+            particles,
+            0,
+            bp.weights,
+            working_masses,
+            bp.targets,
+            midpoint=midpoint,
+        )
     move_empty_pdf_pivots(particles, working_masses)
     np.copyto(particles.masses[0], working_masses)
     if strategy.update_gases:
@@ -1839,13 +1849,14 @@ def execute_mass_condensation_cpu(  # noqa: C901
                             (box, s_idx),
                         )
                 if not all_pos:
-                    energy_box += check_underflow_transfer(
+                    energy_box = check_underflow_transfer(
                         aerosol.particles,
                         box,
                         weights,
                         m_box,
                         bp0.targets,
                         None if b_heat is None else b_heat[box],
+                        energy=energy_box,
                     )
                 if b_heat is not None and not math.isfinite(energy_box):
                     raise ValueError(
@@ -1970,13 +1981,14 @@ def execute_mass_condensation_cpu(  # noqa: C901
                             (box, s_idx),
                         )
                 if not all_pos:
-                    energy_box += check_underflow_transfer(
+                    energy_box = check_underflow_transfer(
                         aerosol.particles,
                         box,
                         weights,
                         m_box,
                         bp.targets,
                         bp.latent_heat,
+                        energy=energy_box,
                     )
                 if bp.latent_heat is not None and not math.isfinite(energy_box):
                     raise ValueError(

@@ -225,47 +225,59 @@ def check_underflow_transfer(
     staged: NDArray[np.float64],
     targets: NDArray[np.intp],
     heat: NDArray[np.float64] | None = None,
+    *,
+    energy: float = 0.0,
+    midpoint: NDArray[np.float64] | None = None,
 ) -> float:
-    """Check zero-density transfers and return their latent energy in J.
+    """Check omitted gas transfers and recover the affected box's heat in J.
 
-    Use pre-step counts, including members about to retire. Sum gains and
-    losses separately in kg before dividing by air volume. If either is
-    representable in kg/m³, zero weights cannot enforce the gas budget.
+    Staggered sweeps visit each node once per sweep. The first sweep's
+    masses at zero-density nodes preserve reversals across the two visits.
+    Count gains and losses separately, including members about to retire.
+    For latent heat, use all occupied counts in an affected box because
+    even a positive density can vanish when multiplied by the mass change.
     """
     population = particle.population[box]
     missing = (population > 0) & (weights == 0)
     if not np.any(missing):
-        return 0.0
+        return energy
     # A rounded mass difference or product can land on a false tie.
-    # Only this exceptional subset needs exact arithmetic. At precisely
+    # Only affected boxes need exact arithmetic. At precisely
     # half the smallest float64 increment, ties-to-even selects zero.
     volume = Fraction(float(particle.volume[box]))
     limit = volume * Fraction(float(np.spacing(0.0))) / 2
-    indices = np.flatnonzero(missing)
+    indices = np.flatnonzero(missing if heat is None else population > 0)
     counts = [Fraction(float(population[i])) for i in indices]
     if particle.radius_grid is not None:
         widths = radius_node_widths(particle.radius_grid)
         for k, i in enumerate(indices):
             counts[k] *= Fraction(float(widths[i]))
-    energy = Fraction()
+    zero = Fraction()
+    box_energy = zero
     for lane, target in enumerate(targets):
-        gain = loss = Fraction()
-        for i, count in zip(indices, counts, strict=True):
+        gain = loss = zero
+        for k, i in enumerate(indices):
             old = Fraction(float(particle.masses[box, i, target]))
             new = Fraction(float(staged[i, target]))
-            change = (new - old) * count
-            if change > 0:
-                gain += change
-            else:
-                loss -= change
+            if heat is not None:
+                box_energy += (
+                    (new - old) * counts[k] * Fraction(float(heat[lane]))
+                )
+            if missing[i]:
+                middle = (
+                    old
+                    if midpoint is None
+                    else Fraction(float(midpoint[k, target]))
+                )
+                first, second = middle - old, new - middle
+                gain += (max(first, zero) + max(second, zero)) * counts[k]
+                loss += (max(-first, zero) + max(-second, zero)) * counts[k]
         if gain > limit or loss > limit:
             raise ValueError(
                 "number density rounded to zero for a representable "
                 "condensation transfer"
             )
-        if heat is not None:
-            energy += (gain - loss) * Fraction(float(heat[lane]))
-    return float(energy)
+    return float(box_energy)
 
 
 def _finalize_species(
