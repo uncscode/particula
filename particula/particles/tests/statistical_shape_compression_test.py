@@ -3,7 +3,12 @@
 import numpy as np
 import pytest
 from particula import Aerosol
-from particula.dynamics import CondensationIsothermal, MassCondensation
+from particula.dynamics import (
+    CondensationIsothermal,
+    Dilution,
+    DilutionStrategy,
+    MassCondensation,
+)
 from particula.dynamics.coagulation.statistical_coagulation import (
     StatisticalCoagulationLayout,
 )
@@ -87,6 +92,136 @@ def _make_multispecies_plume(*, n_members=2000, capacity=64, seed=19):
         attempts=2,
     )
     return resolved, fit
+
+
+@pytest.mark.parametrize("weight", [2.0, np.nextafter(2.0, 0.0)])
+@pytest.mark.parametrize("detach", [False, True])
+@pytest.mark.parametrize("intervals", [None, 2, 3])
+def test_subgroup_count_after_growth(weight, detach, intervals):
+    """A mass-only change preserves each fitted count, even just below six."""
+    _, fit = _make_multispecies_plume(n_members=48, capacity=16, seed=101)
+    source = fit.boxes[0]
+    source.weight[:] = weight
+    # Each (source row ID, charge) identifies one set of whole fitted slots.
+    # Transport may reorder both the rows and their subgroups.
+    packet = source.packet
+    expected = sorted(
+        zip(
+            source.row_ids[packet["row"]],
+            packet["charge"],
+            packet["count"] * weight,
+            strict=True,
+        )
+    )
+    assert any(n == 3 * weight for _, _, n in expected)
+
+    def grow(particles, quadrature, resolution=1):
+        """Force writeback without evaporation or a gas solver."""
+        layout, nodes = StatisticalCondensationLayout.from_particles(
+            particles, quadrature=quadrature, flank_intervals=resolution
+        )
+        nodes.masses *= 1.01
+        return layout.restore(nodes, elapsed=1.0)
+
+    particles = fit
+    if detach:
+        transport = StatisticalParticleTransport.from_populations(fit)
+        particles = transport.to_statistical_particles(0)
+    if intervals is not None:
+        particles = grow(particles, "flank", intervals)
+    result = grow(particles, "subgroup")
+    box = result.boxes[0]
+    packet = box.packet
+    np.testing.assert_array_equal(
+        packet["edge_group"], np.arange(len(expected))
+    )
+    actual = sorted(
+        zip(
+            box.row_ids[packet["row"]],
+            packet["charge"],
+            packet["node_count"][:, 1] * box.weight[packet["row"]],
+            strict=True,
+        )
+    )
+    assert actual == expected
+    factor = 1.01 if intervals is None else 1.01**2
+    np.testing.assert_allclose(
+        result.species_mass_inventory,
+        fit.species_mass_inventory * factor,
+        rtol=1e-13,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        result.water_mass_inventory,
+        fit.water_mass_inventory * factor,
+        rtol=1e-13,
+        atol=0,
+    )
+    air = Aerosol(
+        particles=result,
+        gas=GasData(
+            ["A"], np.array([0.15]), np.array([[2e-6]]), np.array([True])
+        ),
+        environment=EnvironmentData([298.15], [101325.0], [[1.2]]),
+    )
+    loss = Dilution(DilutionStrategy(0.05), statistical_survival="binomial")
+    if weight == 2.0:
+        loss.execute(air, 1.0)
+    else:
+        before = box.rng.copy()
+        with pytest.raises(ValueError, match="integral cohort"):
+            loss.execute(air, 1.0)
+        np.testing.assert_array_equal(box.rng, before)
+
+
+@pytest.mark.parametrize("slots", [[1, 5], [5, 1]])
+def test_detachment_closes_a_halfway_sum_in_either_order(slots):
+    """The sum of 1.1 and 5.5 rounds below the scaled six-slot total."""
+    packet = _get_shape_packet(
+        registry=np.array([0]),
+        density=np.array([1500.0]),
+        row=np.array([0]),
+        charge=np.array([1]),
+        group=np.array([0, 0]),
+        mass=np.array([[[0.0, 0.0], [1.0, 0.0]], [[0.0, 0.0], [0.0, 1.0]]])
+        * 1e-18,
+        count=np.column_stack((np.zeros(2), slots)),
+        draws=np.ones(2, dtype=int),
+    )
+    box = StatisticalParticleBox.from_packet(packet, weight=[1.1])
+    particles = StatisticalParticleData((box,), ("dry",), np.ones(1), 1, 1)
+    transport = StatisticalParticleTransport.from_populations(particles)
+    result = transport.to_statistical_particles(0)
+    assert result.population.sum() == 6 * 1.1
+    np.testing.assert_allclose(
+        result.boxes[0].packet["node_count"][:, 1],
+        np.array(slots) * 1.1,
+        rtol=3e-16,
+        atol=0,
+    )
+
+
+def test_refinement_keeps_trace_water_on_a_small_point_flank():
+    """The last flank alone carries water and needs no subdivision."""
+    packet = _get_shape_packet(
+        registry=np.array([0]),
+        density=np.array([1500.0]),
+        row=np.array([0]),
+        charge=np.array([1]),
+        group=np.array([0, 0]),
+        mass=np.array([[[1.0, 0.0], [2.0, 0.0]], [[0.0, 0.0], [0.0, 1.0]]])
+        * 1e-18,
+        count=np.array([[2 / 3, 4 / 3], [0.0, 1e-15]]),
+        draws=np.array([7, 1]),
+        exchange_origin=np.array([93]),
+    )
+    refined = _refine_flanks(packet, 7)
+    _validate_shape(refined, 1)
+    np.testing.assert_array_equal(refined["node_count"][-1], [0.0, 1e-15])
+    projected = compress_shape_packet(refined, mode="subgroup")
+    np.testing.assert_array_equal(projected["exchange_origin"], [93])
+    np.testing.assert_array_equal(projected["count"], [2.0 + 1e-15])
+    np.testing.assert_allclose(projected["water"], [1e-33], rtol=1e-15, atol=0)
 
 
 def test_default_rank_coarsened_shape_reduces_nodes_and_conserves_inventory():

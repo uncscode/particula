@@ -618,6 +618,7 @@ class StatisticalParticleTransport:
             use the common stable registry order.
         """
         from particula.particles._statistical.condensation_shape import (
+            _close_subgroup_counts,
             _get_condensation_shape,
             _get_shape_packet,
             _pack_draw_budgets,
@@ -661,6 +662,13 @@ class StatisticalParticleTransport:
             draws.append(packet["draws"][keep])
             resolutions.append(packet["resolution"][keep])
         edge_group = np.concatenate(groups)
+        node_count = np.concatenate(counts)
+        # Fold in each source weight once, before any shared parents reunite.
+        _close_subgroup_counts(
+            edge_group,
+            node_count,
+            self._counts[member] * self._weights[parcel, member],
+        )
         charge = self._charge[member]
         role = self.get_row_inventories(parcel)["role"]
         origins = self._get_transport_origins()
@@ -677,7 +685,7 @@ class StatisticalParticleTransport:
             charge,
             edge_group,
             np.concatenate(masses),
-            np.concatenate(counts),
+            node_count,
             # Even an empty uint64 selection promotes signed draws to float.
             np.concatenate(draws)
             if np.result_type(*draws).kind in "iu"

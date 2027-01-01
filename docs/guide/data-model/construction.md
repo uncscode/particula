@@ -318,6 +318,13 @@ or `row` quadrature. Compression adds the draw budgets of the flanks it
 combines. Retaining more chemistry ranks or refining flanks can increase
 the sample size, even at the same physical number.
 
+When growth leaves all members alive, projecting to one point per
+subgroup preserves each subgroup's physical count, including fractional
+counts. This also applies after detaching a parcel without exchange.
+Individual flanks can still have fractional counts even when their subgroup
+total is integral. [Binomial dilution](../processes/dilution.md#dilution-of-a-statistical-parcel)
+requires a whole count in every participating flank.
+
 Compression raises `OverflowError` if one combined budget exceeds the
 unsigned 64-bit range. Separate budgets can still fit in storage even when
 their sum exceeds the NumPy index range. In that case `materialize` raises
