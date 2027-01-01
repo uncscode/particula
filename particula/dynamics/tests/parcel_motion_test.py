@@ -2096,6 +2096,46 @@ def test_deferred_entry_keeps_source_slot(trace, device):
     assert [row.cell for row in result.particles] == ["0", "1", "2"]
 
 
+def test_ordinary_cutoff_excludes_infinite_duration(trace, device):
+    """A remote departure beyond the largest duration cannot defer entry."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    limit = sys.float_info.max
+    tick = math.ulp(limit / 2)
+    speed = 2.0**-1022
+    face = limit * speed
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((0, 0, 0), (face, 1, 1)),
+            "b": ((face, 0, 0), (1e20, 1, 1)),
+        },
+    )
+    p = tracer("p", "a", (0, 0.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    # The first flight lasts the maximum finite duration. Adding the
+    # ordinary tolerance must not admit infinite durations into its batch.
+    for x in (face + 2.0**-50, np.longdouble(face) + 2.0**-60):
+        r = tracer("r", "b", (x, 0.5, 0.5))
+        state = MotionState(-limit / 2 + 2 * tick, (p, r))
+        with pytest.raises(ValueError, match="capacity"):
+            advance_motion(
+                cluster,
+                state,
+                duration=limit - 2 * tick,
+                air_velocity={
+                    "a": (speed, 0, slip),
+                    "b": (2.0**-1000, 0, slip),
+                },
+                capacity=1,
+                device=device,
+                boundaries={("b", 0, 1): "open"},
+            )
+        assert not state.events
+
+
 @pytest.mark.parametrize("sign", [-1, 1])
 @pytest.mark.parametrize("case", ["before", "at", "after"])
 def test_defer_by_impact_time(trace, device, sign, case):
