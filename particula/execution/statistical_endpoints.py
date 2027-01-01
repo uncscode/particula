@@ -23,6 +23,7 @@ from particula.particles._statistical.condensation_shape import (
     _get_shape_packet,
     _refine_flanks,
 )
+from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
 from particula.particles.statistical_exchange import (
     _get_exchange_packets,
     _group_products,
@@ -217,7 +218,13 @@ def _restore_box(particles, index, nodes, labels):
     # on the next binomial draw, even for a single point.
     largest = np.zeros_like(weights)
     np.maximum.at(largest, row, total)
-    weights = np.ldexp(np.ones_like(largest), np.frexp(largest)[1] - 1)
+    exponent = np.frexp(largest)[1] - 1
+    # A shared row must also keep its smallest active endpoint normal
+    # after division. Bound the scale in exponents to avoid overflow.
+    smallest = np.min(counts, axis=1, where=counts > 0, initial=np.inf)
+    limit = np.frexp(smallest)[1] - np.frexp(MIN_POSITIVE_COUNT)[1]
+    np.minimum.at(exponent, row, limit)
+    weights = np.ldexp(1.0, exponent)
     group[~original] = len(labels) + product
     pairs, first, edges = np.unique(
         np.column_stack((row, group)),

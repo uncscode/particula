@@ -173,7 +173,7 @@ def _survive(
                     after = total * (before / previous)
                 else:
                     after = total - trial.particles.population[box, 2 * slot]
-            if not wp.isfinite(after) or after <= wp.float64(0.0):
+            if not wp.isfinite(after) or after < _MIN_COUNT:
                 wp.atomic_max(failure, 0, 92)
                 return
             trial.particles.population[box, target] = after
