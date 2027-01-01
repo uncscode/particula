@@ -91,6 +91,8 @@ def test_molecular_and_molar_collision_frequencies_agree():
     contributes (300/240)². At 300 K only the 2^(4/5) exponential
     factor remains. Multiply the molecular coefficient by the
     partner density in molecules/cm³, or the molar one by mol/m³.
+    The SI values give 6.02214076 × 10¹⁰ molecules/cm³ at 10⁻⁷ mol/m³
+    and Eₐ = −240 ln(2) k_B N_A ≈ −1383.155117194555 J/mol.
     Particula contributors (2026), source and native Arrhenius laws:
     https://github.com/uncscode/particula/blob/ada01dda63b2f56e49849c1562f7f86cb07135d9/particula/dynamics/chemistry/catalog/readers.py#L11
     https://github.com/uncscode/particula/blob/ada01dda63b2f56e49849c1562f7f86cb07135d9/docs/guide/processes/gas-chemistry.md#L2776-L2803
@@ -98,8 +100,11 @@ def test_molecular_and_molar_collision_frequencies_agree():
     """
     rate = native._native_rate((3e-12, 240 * log(2), -2, 300), 2)
     assert rate["units"] == "m^3/mol/s"
-    partner = 8e10  # molecules/cm³
-    molar = partner * 1e6 / AVOGADRO_NUMBER
+    assert rate["Ea_J_per_mol"] == pytest.approx(
+        -1383.155117194555, rel=1e-15, abs=0
+    )
+    partner = 6.02214076e10  # molecules/cm³
+    molar = 1e-7  # mol/m³
     for temperature, factor in [(240, 2 * (5 / 4) ** 2), (300, 2**0.8)]:
         coefficient = rate["A"] * (temperature / rate["T_ref_K"]) ** rate["b"]
         frequency = (
@@ -166,6 +171,8 @@ def test_oxygen_excess_follows_each_limiting_reactant():
     Evolving O₂ must exceed twice min(A, B) in mol/m³. The two boxes
     need 4 and 6 respectively. A maintained target during stepping only
     needs to stay positive after the initial excess check.
+    For a second synthetic balance, 2 CO + O₂ → 2 CO₂, 6 mol/m³ of
+    CO limits the extent to 3 mol/m³, so 4 mol/m³ of O₂ is in excess.
     Particula contributors (2026), two-O₂ uptake and supply guard:
     https://github.com/uncscode/particula/blob/ada01dda63b2f56e49849c1562f7f86cb07135d9/docs/guide/processes/gas-chemistry.md#L1474-L1485
     https://github.com/uncscode/particula/blob/ada01dda63b2f56e49849c1562f7f86cb07135d9/particula/dynamics/chemistry/catalog/closed_box.py#L618-L644
@@ -189,6 +196,17 @@ def test_oxygen_excess_follows_each_limiting_reactant():
     molar[1, 2] = 0
     with pytest.raises(IncompatibleBoxInputError, match="positive targets"):
         closed_box._check_oxygen_supply(bound, molar, prescribed=True)
+
+    pair = SimpleNamespace(
+        gas_names=("CO", "O2", "CO2"),
+        indices=(0, 1, 2),
+        stoichiometry=((-2, -1, 2),),
+    )
+    closed_box._check_oxygen_supply(pair, np.array([6.0, 4.0, 0.0]))
+    with pytest.raises(
+        IncompatibleBoxInputError, match="stoichiometric demand"
+    ):
+        closed_box._check_oxygen_supply(pair, np.array([6.0, 3.0, 0.0]))
 
 
 def test_target_change_resolves_below_density_precision():
