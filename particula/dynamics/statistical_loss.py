@@ -15,6 +15,7 @@ from particula.dynamics.dilution import DilutionStrategy
 from particula.dynamics.wall_loss.wall_loss_strategies import WallLossStrategy
 from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
 from particula.particles.statistical_exchange import _get_rebuilt_origins
+from particula.runnable import _bind_cycle_clocks, _clock_start
 
 MAX_BINOMIAL_GAPS = 65536
 
@@ -277,10 +278,12 @@ def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
         )
     packet = layout.packets[box_index]
     restored = deepcopy(initial)
-    restored.clock += elapsed
-    if not np.isfinite(restored.clock) or (
-        elapsed and restored.clock == initial.clock
-    ):
+    start = _clock_start(layout, box_index, initial.clock)
+    # Preserve in-place scalar casting for zero-dimensional clock arrays.
+    updated = restored.clock if start is initial.clock else deepcopy(start)
+    updated += elapsed
+    restored.clock = updated
+    if not np.isfinite(restored.clock) or (elapsed and restored.clock == start):
         raise ValueError("statistical loss clock cannot advance")
     if not packet["controller"]:
         restored.allocation[0] = _get_initial_cloud_allocation(
@@ -339,6 +342,7 @@ def _step(process, aerosol, dilution, duration):
     """Stage the entire physical particle and gas update before publication."""
     particles = aerosol.particles
     layout = get_loss_layout(particles)
+    _bind_cycle_clocks(aerosol, layout)
     gas = aerosol.gas.concentration
     sink = empty_sink(particles.n_boxes, particles.n_species, gas.shape[1])
     keys = get_stream_keys(particles)

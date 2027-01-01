@@ -25,6 +25,7 @@
     "from particula.particles.statistical_archive import _unpack_statistical_state",
     "from particula.particles.statistical_exchange import _get_rebuilt_origins",
     "from particula.particles.statistical_particle_data import StatisticalParticleBox, StatisticalParticleData",
+    "from particula.runnable import _bind_cycle_clocks, _clock_start",
     "from zipfile import ZIP_STORED, ZipFile",
     "import json",
     "import numpy as np"
@@ -148,6 +149,7 @@
         "StatisticalParticleBox": {"status": "reviewed", "reason": "Delegate to StatisticalParticleBox within the enclosing branch. No additional independent selection."},
         "StatisticalParticleData.__new__": {"status": "reviewed", "reason": "Delegate to StatisticalParticleData.__new__ within the enclosing branch. No additional independent selection."},
         "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_clock_start": {"status": "reviewed", "reason": "Read the box time used to account for a shared split interval."},
         "_get_growth_origins": {"status": "reviewed", "reason": "Delegate to _get_growth_origins within the enclosing branch. No additional independent selection."},
         "_get_initial_cloud_allocation": {"status": "reviewed", "reason": "Delegate to _get_initial_cloud_allocation within the enclosing branch. No additional independent selection."},
         "_get_shape_packet": {"status": "reviewed", "reason": "Delegate to _get_shape_packet within the enclosing branch. No additional independent selection."},
@@ -319,6 +321,7 @@
         {"branch": "statistical representation", "reason": "Evaluate growth on positive-count nodes of fitted flanks. Recover weighted row rates or restore shape and retire empty members after fixed updates.", "scope": "condensation.statistical", "status": "pending"}
       ],
       "calls": {
+        "_bind_cycle_clocks": {"status": "reviewed", "reason": "Pass per-box starting times to the native layout for split execution."},
         "_get_node_aerosol": {"status": "reviewed", "reason": "Delegate to _get_node_aerosol within the enclosing branch. No additional independent selection."},
         "_stage_latent_heat": {"status": "reviewed", "reason": "Keep native diagnostics private until the statistical particles are committed."},
         "_staggered_nodes_coincide": {"status": "reviewed", "reason": "Delegate to _staggered_nodes_coincide within the enclosing branch. No additional independent selection."},

@@ -18,7 +18,6 @@ Examples:
 """
 
 from copy import copy
-from dataclasses import fields
 from typing import TYPE_CHECKING, Any, TypeAlias
 
 import numpy as np
@@ -418,29 +417,6 @@ def _cycle_options(process, owner, start, stop):
     return {"time": start}
 
 
-def _validate_clock_storage(state, process, provider):
-    """Check original clock storage before substituting an earlier value."""
-    from particula.dynamics.chemistry.statistical import StatisticalChemistry
-    from particula.dynamics.condensation.statistical_condensation import (
-        _validate_statistical_writer,
-    )
-    from particula.dynamics.particle_process import MassCondensation
-    from particula.execution._nucleation_saturation import _gated_source
-
-    state.particles.validate_representation()
-    # These writers inspect all arrays on the box, including 0-D clocks.
-    if (
-        isinstance(process, MassCondensation)
-        and process.condensation_strategy.update_gases
-    ) or (
-        isinstance(process, StatisticalChemistry)
-        and "gas.concentration" in process._process.writes
-    ):
-        _validate_statistical_writer(state, "gas.concentration")
-    if provider is not None and _gated_source(process):
-        _validate_statistical_writer(state, "environment.saturation_ratio")
-
-
 def _same_clock(current, accepted):
     """Compare represented times without rounding either into the other."""
     if type(current) is type(accepted) and type(current) in (float, np.float64):
@@ -464,49 +440,44 @@ def _clock_snapshot(clock):
     )
 
 
-def _cycle_box(box, previous):
-    """Reuse the interval only for a continuing box ID and clock."""
-    if previous is None or not _same_clock(box.clock, previous[1]):
-        return box
-    # Two IDs may share the same input box. Isolate the scalar clock
-    # while preserving array aliases for the native writer checks.
-    staged = StatisticalParticleBox.__new__(StatisticalParticleBox)
-    vars(staged).update(vars(box))
-    if type(box) is not StatisticalParticleBox:
-        # Public fields may be backed by slots or subclass properties.
-        for field in fields(StatisticalParticleBox):
-            setattr(staged, field.name, getattr(box, field.name))
-    staged.clock = previous[0]
-    return staged
+class _CycleAerosol(Aerosol[StatisticalParticleData]):
+    """Bind private interval starts without changing any physical storage."""
+
+    def __init__(self, state, starts):
+        # The native leaf validates the caller's actual containers, including
+        # all array aliases, and publishes through the caller's box setter.
+        self._particles = state.particles
+        self._gas = state.gas
+        self._environment = state.environment
+        self._fields = state.fields
+        self.starts = starts
 
 
-class _CycleParticles(StatisticalParticleData):
-    """Share the caller's arrays for writer checks and stage only box time."""
-
-    def __init__(self, original, boxes):
-        # Native leaves validate their inputs. Constructing a new population
-        # would also repeat the full packet quadrature.
-        self._original = original
-        self.boxes = boxes
-        self.species = original.species
-        self.volume = original.volume
-        self.capacity = original.capacity
-        self.buffer_capacity = original.buffer_capacity
-        self.box_ids = original.box_ids
-
-    def copy(self):
-        """Apply shared starts to the native layout's independent template."""
-        # Keep the caller's population and box validators on the proposed
-        # output, before the native leaf commits gas or particle changes.
-        template = self._original.copy()
-        for box, staged, original in zip(
-            template.boxes, self.boxes, self._original.boxes, strict=True
+def _bind_cycle_clocks(aerosol, layout):
+    """Attach arithmetic origins only to a direct leaf's temporary layout."""
+    if not isinstance(aerosol, _CycleAerosol):
+        return
+    original = aerosol.particles
+    template = layout.template
+    if type(original) is not StatisticalParticleData or any(
+        type(box) is not StatisticalParticleBox for box in original.boxes
+    ):
+        # Custom copies must never expose a caller box to a numerical write.
+        owned = {id(box) for box in template.boxes}
+        if len(template.boxes) != len(original.boxes) or any(
+            id(box) in owned for box in original.boxes
         ):
-            if box is original:
-                raise ValueError("particle copy must own independent boxes")
-            if staged is not original:
-                box.clock = _clock_snapshot(staged.clock)
-        return template
+            raise ValueError("particle copy must own independent boxes")
+        if len(owned) != len(template.boxes):
+            # A plain deepcopy preserves aliases between physical box IDs.
+            layout.template = StatisticalParticleData.copy(template)
+    layout._cycle_starts = aerosol.starts
+
+
+def _clock_start(layout, index, default):
+    """Read the shared start for split arithmetic, or the native box time."""
+    starts = getattr(layout, "_cycle_starts", None)
+    return default if starts is None else starts[index]
 
 
 def _statistical_cycle_executor(execute_leaf):
@@ -517,9 +488,14 @@ def _statistical_cycle_executor(execute_leaf):
     native = (*NATIVE_PROCESSES, StatisticalChemistry)
     clocks = {}
 
+    def start_for(key, box):
+        previous = clocks.get(key)
+        if previous is not None and _same_clock(box.clock, previous[1]):
+            return previous[0]
+        return _clock_snapshot(box.clock)
+
     def execute(state, provider, process, interval, **options):
         particles = state.particles
-        # Custom execute methods must see the preceding committed state.
         if not isinstance(particles, StatisticalParticleData) or not any(
             isinstance(process, cls)
             and getattr(process.execute, "__func__", None) is cls.execute
@@ -527,39 +503,27 @@ def _statistical_cycle_executor(execute_leaf):
         ):
             return execute_leaf(state, provider, process, interval, **options)
 
-        candidate = state
-        if clocks:
-            # Preserve subclass validation and check replaced clock storage
-            # before either is hidden by the native view.
-            if type(particles) is not StatisticalParticleData or any(
-                type(box) is not StatisticalParticleBox
-                or type(box.clock) not in (float, int, np.float64)
-                for box in particles.boxes
-            ):
-                _validate_clock_storage(state, process, provider)
-            # Keep committed clocks visible to callbacks reading the caller.
-            # Only the box tuple is staged. Retain gas, forcing, fields and
-            # all array aliases for the native leaf's own transaction.
-            candidate = Aerosol.__new__(Aerosol)
-            candidate._gas = state.gas
-            candidate._environment = state.environment
-            candidate._fields = state.fields
-            boxes = tuple(
-                _cycle_box(box, clocks.get(key))
-                for key, box in zip(
-                    particles.box_ids, particles.boxes, strict=True
-                )
+        starts = tuple(
+            start_for(key, box)
+            for key, box in zip(particles.box_ids, particles.boxes, strict=True)
+        )
+        candidate = _CycleAerosol(state, starts)
+        # Some native writers debit gas just before assigning the box tuple.
+        # A custom setter may reject that assignment. Keep the preceding
+        # inventory in that case, without copying gas on the ordinary path.
+        backup = None
+        if type(particles) is not StatisticalParticleData:
+            backup = state.gas.concentration.copy()
+        try:
+            result = execute_leaf(
+                candidate, provider, process, interval, **options
             )
-            candidate._particles = _CycleParticles(particles, boxes)
-        # Valid 0-D clocks can still be edited through detached input boxes.
-        inputs = candidate.particles.boxes
-        starts = tuple(_clock_snapshot(box.clock) for box in inputs)
-        result = execute_leaf(candidate, provider, process, interval, **options)
-        published = candidate.particles.boxes
-        if candidate is not state and published is not inputs:
-            particles.boxes = published
+        except BaseException:
+            if backup is not None and state.gas.concentration.flags.writeable:
+                np.copyto(state.gas.concentration, backup)
+            raise
         for key, start, after in zip(
-            particles.box_ids, starts, published, strict=True
+            particles.box_ids, starts, particles.boxes, strict=True
         ):
             clocks[key] = start, _clock_snapshot(after.clock)
         return state if result is candidate else result
@@ -635,10 +599,10 @@ class RunnableSequence:
         Each Runnable in the sequence modifies the Aerosol and passes
         it to the next Runnable until all have been executed. A full cycle is
         performed over each sub-step of the time step. Native statistical
-        particle processes share each box's starting clock and advance it
-        once per sub-step. Gas-only chemistry leaves particle clocks alone.
-        Custom execute methods and callbacks reading the supplied aerosol
-        see the preceding committed clocks.
+        particle processes calculate each box's time from a shared start
+        and advance it once per sub-step. Gas-only chemistry leaves particle
+        clocks alone. Input validators, custom execute methods and callbacks
+        reading the supplied aerosol see the preceding committed clocks.
         If a process fails, earlier processes retain their committed state
         and elapsed time.
 
