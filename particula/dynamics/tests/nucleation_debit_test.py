@@ -553,3 +553,50 @@ def test_gas_limit_preserves_representable_remainder(volume, exponent, steps):
             assert abs(left / Decimal(q)) < min(
                 Decimal("0.5"), Decimal("1e-12") * 2**exponent
             )
+
+
+@pytest.mark.parametrize("steps", [1, 2, 3])
+@pytest.mark.parametrize("volume", [1.0, 0.13])
+@pytest.mark.parametrize("inventory", [11, 12])
+def test_half_spacing_balance_limits_events_once(inventory, volume, steps):
+    """A debit near 6.5q leaves a balance that can round either way."""
+    q = np.finfo(float).smallest_subnormal
+    state, process = _case(1.6057133489840516e-306, 3, (volume,))
+    state.gas.concentration[0] = [inventory * q, 0.15, 1e-16]
+    process.execute(state, float(steps), sub_steps=steps)
+    p = state.particles
+    assert np.count_nonzero(p.population) == min(steps, 2)
+    np.testing.assert_array_equal(state.gas.concentration[0, 1:], [0.15, 1e-16])
+    with localcontext() as context:
+        context.prec = 400
+        initial = Decimal(inventory * q)
+        mass = Decimal(p.masses[0, 0, 1])
+        first = Decimal(p.population[0, 0]) * mass / Decimal(volume)
+        left = initial - first
+        assert float(left) == (inventory - (7 if volume == 1.0 else 6)) * q
+        if steps > 1:
+            # At V=1 the rounded second debit exceeds the published gas.
+            # Admission must use the remaining inventory before rounding.
+            assert p.population[0, 1] == float(left / mass) * volume
+            assert abs((initial - _birth_mass(state)) / Decimal(q)) < Decimal(
+                "1e-12"
+            )
+        assert state.gas.concentration[0, 0] == float(
+            initial - _birth_mass(state)
+        )
+
+
+def test_unrepresentable_carried_limit_rejects_before_second_birth():
+    """After spending 0.6q, the remaining 0.4q cannot pay for another q events."""
+    q = np.finfo(float).smallest_subnormal
+    state, process = _case(1e-307, 2, (1.0,))
+    state.gas.molar_mass[0] = 0.6 * AVOGADRO_NUMBER
+    state.gas.concentration[0] = [q, 0.15, 1e-16]
+    duration = q / process.rate(state)[0]
+    with pytest.raises(ValueError, match="source demand exceeds remaining gas"):
+        process.execute(state, 2 * duration, sub_steps=2)
+    np.testing.assert_array_equal(state.particles.population[0], [q, 0.0])
+    np.testing.assert_array_equal(state.particles.masses[0, 1], 0.0)
+    np.testing.assert_array_equal(
+        state.gas.concentration[0], [0.0, 0.15, 1e-16]
+    )
