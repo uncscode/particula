@@ -648,7 +648,7 @@ def _stage_latent_heat(process):
         CondensationLatentHeat,
     )
     from particula.dynamics.particle_process import (
-        _condensation_snapshot,
+        _condensation_stage,
         _uses_condensation_carry,
     )
 
@@ -660,7 +660,7 @@ def _stage_latent_heat(process):
     # reduction can discard the running gas carry or return a live owner.
     # Custom execution hooks retain their usual copy protocol.
     native = _uses_condensation_carry(process)
-    clone = _condensation_snapshot if native else copy
+    clone = _condensation_stage if native else copy
     runner = clone(process)
     runner.condensation_strategy = clone(strategy)
     if native:

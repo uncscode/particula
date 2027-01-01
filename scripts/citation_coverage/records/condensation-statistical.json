@@ -17,7 +17,7 @@
     "from particula.dynamics.condensation.condensation_strategies import CondensationIsothermalStaggered",
     "from particula.dynamics.condensation.condensation_strategies import CondensationLatentHeat",
     "from particula.dynamics.particle_process import MassCondensation",
-    "from particula.dynamics.particle_process import _condensation_snapshot, _uses_condensation_carry",
+    "from particula.dynamics.particle_process import _condensation_stage, _uses_condensation_carry",
     "from particula.particles._statistical import packet_ops",
     "from particula.particles._statistical.condensation_shape import _get_condensation_shape, _get_initial_cloud_allocation, _get_shape_packet, _refine_flanks, _validate_shape, compress_shape_packet",
     "from particula.particles.activity_strategies import ActivityKappaParameter, ActivityNonIdealBinary",

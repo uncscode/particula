@@ -1014,3 +1014,125 @@ def test_instance_reduction_cannot_publish_carry(target):
     assert owner._gas_roundoff is owner._underflow_carry is None
     process.execute(state, 7163523.7 / 2)
     assert 0.34 < state.particles.masses[0, 0, 1] < 0.35
+
+
+def _fresh_condensation_case(kind, statistical):
+    """Use the same quarter-quantum number density in either storage."""
+    base, state, _ = _split_case(kind, "reference", 1)
+    if statistical:
+        state.particles.population.fill(2.0**-1022)
+        state.particles.volume.fill(2.0**54)
+        state.particles = StatisticalParticleData.from_resolved(
+            state.particles,
+            species=("organic",),
+            water_index=1,
+            capacity=1,
+            buffer_capacity=1,
+            attempts=0,
+        )
+    return base, state
+
+
+@pytest.mark.parametrize("registered", [False, True])
+@pytest.mark.parametrize("statistical", [False, True])
+@pytest.mark.parametrize(
+    "kind",
+    [
+        CondensationIsothermal,
+        CondensationIsothermalStaggered,
+        CondensationLatentHeat,
+    ],
+)
+def test_reconstruction_into_live_process_keeps_fresh_calls_independent(
+    kind, statistical, registered
+):
+    """Restoring copy state must never put a private runner on the caller."""
+
+    class Cached(MassCondensation):
+        instance = None
+
+        def __new__(cls, *args, **kwargs):
+            if cls.instance is None:
+                cls.instance = super().__new__(cls)
+            return cls.instance
+
+    class Registered(MassCondensation):
+        def __reduce_ex__(self, protocol):
+            return get_process, (), vars(self).copy()
+
+    def get_process():
+        return process
+
+    base, state = _fresh_condensation_case(kind, statistical)
+    law = base.condensation_strategy
+    process = (Registered if registered else Cached)(
+        law, algorithm_mode="reference"
+    )
+    duration = 7163523.7 * (3 if kind is CondensationLatentHeat else 1)
+    control, expected = _fresh_condensation_case(kind, statistical)
+    control.execute(expected, duration / 2)
+    with pytest.raises(ValueError, match="number density.*zero"):
+        process.execute(state, duration, sub_steps=2)
+
+    private = {
+        "_gas_roundoff",
+        "_underflow_carry",
+        "_staged_latent_heat",
+        "_condensation_source",
+    }
+    for current in (state, _fresh_condensation_case(kind, statistical)[1]):
+        if current is not state:
+            process.execute(current, duration / 2)
+        assert process.condensation_strategy is law
+        for owner in (process, law):
+            assert private.isdisjoint(vars(owner))
+        if statistical:
+            np.testing.assert_array_equal(
+                current.particles.water_mass_inventory,
+                expected.particles.water_mass_inventory,
+            )
+            assert current.particles.boxes[0].clock == duration / 2
+        else:
+            np.testing.assert_array_equal(
+                current.particles.masses, expected.particles.masses
+            )
+        np.testing.assert_array_equal(current.gas.concentration, 0)
+        if kind is CondensationLatentHeat:
+            np.testing.assert_array_equal(
+                process.last_latent_heat_energy, control.last_latent_heat_energy
+            )
+            assert (
+                law.last_latent_heat_energy
+                == control.condensation_strategy.last_latent_heat_energy
+            )
+
+    _, many, context = _split_case(kind, "reference", 3)
+    assert process.execute(many, 1.0, context=context) is many
+    assert process.condensation_strategy is law
+
+
+def test_native_reconstruction_sees_only_the_original_configuration():
+    """Keep custom reconstruction and recheck instance hooks on later calls."""
+    observed = []
+
+    class Configured(MassCondensation):
+        def __getstate__(self):
+            observed.append((self is process, set(vars(self))))
+            return vars(self).copy()
+
+    base, state, _ = _split_case(CondensationIsothermal, "reference", 1)
+    process = Configured(base.condensation_strategy, algorithm_mode="reference")
+    keys = set(vars(process))
+    process.execute(state, 1.0, sub_steps=2)
+    assert observed == [(False, keys)] * 2
+    calls = []
+    validate = process._validate_batch
+
+    def custom_validate(aerosol):
+        calls.append(process._gas_roundoff)
+        validate(aerosol)
+
+    process._validate_batch = custom_validate
+    process.execute(state, 1.0, sub_steps=2)
+    assert calls == [None]
+    assert observed[-2:] == [(True, set(vars(process)))] * 2
