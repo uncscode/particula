@@ -16,7 +16,6 @@ from particula.dynamics.chemistry.catalog.closed_box import (
 )
 from particula.dynamics.chemistry.catalog.reservoir import GasTerm
 from particula.gas import GasData
-from particula.util.constants import AVOGADRO_NUMBER, GAS_CONSTANT
 
 
 def test_peroxide_counts_repeated_atoms():
@@ -93,11 +92,19 @@ def test_molecular_and_molar_collision_frequencies_agree():
     partner density in molecules/cm³, or the molar one by mol/m³.
     The SI values give 6.02214076 × 10¹⁰ molecules/cm³ at 10⁻⁷ mol/m³
     and Eₐ = −240 ln(2) k_B N_A ≈ −1383.155117194555 J/mol.
+    A unimolecular loss already has units s⁻¹, so its prefactor must
+    survive unchanged. Use the SI product k_B N_A as an independent
+    reference for R in J/(mol K).
     Particula contributors (2026), source and native Arrhenius laws:
     https://github.com/uncscode/particula/blob/ada01dda63b2f56e49849c1562f7f86cb07135d9/particula/dynamics/chemistry/catalog/readers.py#L11
     https://github.com/uncscode/particula/blob/ada01dda63b2f56e49849c1562f7f86cb07135d9/docs/guide/processes/gas-chemistry.md#L2776-L2803
     BIPM (2019), SI Brochure, Table 1, https://doi.org/10.59161/AUEZ1291
     """
+    decay = native._native_rate((0.125, 0, 0, 300), 1)
+    assert decay["units"] == "1/s"
+    assert decay["A"] == 0.125
+
+    reference_r = 8.31446261815324
     rate = native._native_rate((3e-12, 240 * log(2), -2, 300), 2)
     assert rate["units"] == "m^3/mol/s"
     assert rate["Ea_J_per_mol"] == pytest.approx(
@@ -110,7 +117,7 @@ def test_molecular_and_molar_collision_frequencies_agree():
         frequency = (
             molar
             * coefficient
-            * exp(-rate["Ea_J_per_mol"] / (temperature * GAS_CONSTANT))
+            * exp(-rate["Ea_J_per_mol"] / (temperature * reference_r))
         )
         # A few binary64 products and a log/exp round trip.
         assert frequency == pytest.approx(
@@ -148,18 +155,20 @@ def test_dry_air_closure_resolves_second_step_above_unity():
 def test_water_and_tracked_gases_share_each_air_bath():
     """Fill one synthetic bath and overfill only the second at 300 K.
 
-    Set P so P/(RT) = 40 mol/m³. Fixed water takes 0.8 mol/m³ and
-    tracked gases take 39.2 or 39.3. Either part fits by itself. The
-    SI capacity includes the small allowance for the host's rounded k.
+    From SI defining constants, set P = 40 k_B N_A T in Pa and water
+    to 0.8 N_A / 10⁶ molecules/cm³. The first box therefore fills
+    40 mol/m³ exactly. The second exceeds it by 0.0005 mol/m³, smaller
+    than a 0.1% shift in water but well above binary64 roundoff.
+    The capacity check accommodates the host's rounded k_B.
     Particula contributors (2026), EAM shared air inventory:
     https://github.com/uncscode/particula/blob/ada01dda63b2f56e49849c1562f7f86cb07135d9/particula/dynamics/chemistry/catalog/closed_box.py#L432-L442
     BIPM (2019), SI Brochure, Table 1, https://doi.org/10.59161/AUEZ1291
     """
     mass = np.array([0.033, 0.034, 0.032])
-    molar = np.array([[0.1, 0.1, 39.0], [0.1, 0.2, 39.0]])
+    molar = np.array([[0.1, 0.1, 39.0], [0.1, 0.1005, 39.0]])
     gas = GasData(["HO2", "H2O2", "O2"], mass, molar * mass, np.zeros(3, bool))
-    water = {"water_molecules_cm3": 0.8 * AVOGADRO_NUMBER / 1e6}
-    pressure = 40 * GAS_CONSTANT * 300
+    water = {"water_molecules_cm3": 4.817712608e17}
+    pressure = 99773.55141783888
     closed_box._check_air_inventory(gas, 300, pressure, water, box=0)
     with pytest.raises(IncompatibleBoxInputError, match="exceed air"):
         closed_box._check_air_inventory(gas, 300, pressure, water, box=1)
