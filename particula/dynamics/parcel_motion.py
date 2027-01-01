@@ -799,16 +799,42 @@ def _ordinary_positions(
             )
 
 
+def _blocked_entries(entries, waiting, live):
+    """Follow occupied slots back to the entries that must wait."""
+    # Removing each cell's entries once also bounds cyclic exchanges.
+    blocked = {}
+    while waiting:
+        cell = waiting.pop()
+        for k in entries.pop(cell, ()):
+            blocked[k] = cell
+            waiting.add(live[k].cell)
+    return blocked
+
+
 def _withheld_axes(keys, live, held):
-    """Keep a deferral until this particle starts another flight."""
-    if not held:
+    """Keep the original routes only while their slot dependencies hold."""
+    axes, residents = held
+    if not axes:
+        residents.clear()
         return []
+    # Another axis can release a slot anywhere in the chain. Rebuild
+    # from the corrected departures that still occupy their cells.
+    for k, cell in list(residents.items()):
+        if k not in live or live[k].cell != cell:
+            del residents[k]
+    entries = {}
+    for (k, _), (record, dst) in axes.items():
+        if live.get(k) is record:
+            entries.setdefault(dst, []).append(k)
+    blocked = _blocked_entries(entries, set(residents.values()), live)
     indices = {k: i for i, k in enumerate(keys)}
-    return [
-        (indices[k], axis)
-        for (k, axis), record in held.items()
-        if live.get(k) is record
-    ]
+    withheld = []
+    for k, axis in list(axes):
+        if k in blocked:
+            withheld.append((indices[k], axis))
+        else:
+            del axes[k, axis]
+    return withheld
 
 
 def _ordinary_displacement(
@@ -906,6 +932,7 @@ def _advance_to_face(
             else {}
         )
         corrected = _wide_arrivals(wide_rows, bounds, v) if wide_rows else {}
+        held = ({}, {}) if held is None else held
         withheld = _withheld_axes(keys, live, held)
         while True:
             for index in withheld:
@@ -968,6 +995,7 @@ def _advance_to_face(
                 late,
                 excluded,
                 withheld,
+                held,
             )
             if not waiting:
                 positions.update(trial)
@@ -975,8 +1003,6 @@ def _advance_to_face(
             # Discard the trial displacement. Each retry removes at least
             # one axis and can admit hits beyond the previous batch.
             withheld.extend(waiting)
-            for i, axis in waiting:
-                held[keys[i], axis] = live[keys[i]]
     next_time, hits = _flight_batch(
         arrivals_host,
         origins,
@@ -1051,17 +1077,20 @@ def _endpoint_entries(
     late,
     excluded,
     withheld,
+    held,
 ):
-    """Find late entries that share a slot with an excluded departure."""
+    """Record the dependencies of late entries on corrected departures."""
     # A source slot may depend on another particle crossing on any
     # axis. For each particle only its first face is known. Later faces
     # of a corner must be located again after that crossing.
+    axes, residents = held
+    prior = {keys[i]: axes[keys[i], a][1] for i, a in withheld}
     first = {}
     for i, axis in hits:
         first[i] = min(axis, first.get(i, axis))
     entries = {}
     for i, axis in first.items():
-        if (i, axis) not in late:
+        if (i, axis) not in late or keys[i] in prior:
             continue
         key = keys[i]
         cell = live[key].cell
@@ -1079,8 +1108,8 @@ def _endpoint_entries(
             validate=False,
         )
         if dst is not None and dst != cell:
-            entries.setdefault(dst, []).append(i)
-    waiting = _excluded_departures(
+            entries.setdefault(dst, []).append(key)
+    departures = _excluded_departures(
         cluster,
         keys,
         live,
@@ -1092,16 +1121,19 @@ def _endpoint_entries(
         entries,
         excluded,
     )
-    waiting.update(live[keys[i]].cell for i, _ in withheld)
-    # Follow the entire chain before _cross_faces selects the next axis.
-    # Removing each cell's entries once also bounds cyclic exchanges.
-    held = set()
-    while waiting:
-        for i in entries.pop(waiting.pop(), ()):
-            held.add(i)
-            waiting.add(live[keys[i]].cell)
-    # A true in-step hit still has to be processed and validated.
-    return [(i, axis) for i, axis in late if i in held]
+    waiting = set(departures.values())
+    waiting.update(live[k].cell for k in prior)
+    blocked = _blocked_entries(entries, waiting, live)
+    # A later window can expose another late face of a waiting particle.
+    # It depends on the original destination too. An in-step hit is
+    # never in late and can still release the slot on another axis.
+    blocked.update(prior)
+    residents.update(departures)
+    pending = [(i, axis) for i, axis in late if keys[i] in blocked]
+    for i, axis in pending:
+        key = keys[i]
+        axes[key, axis] = live[key], blocked[key]
+    return pending
 
 
 def _excluded_departures(
@@ -1116,8 +1148,8 @@ def _excluded_departures(
     entries,
     excluded,
 ):
-    """Find destination cells whose corrected departures must wait."""
-    waiting = set()
+    """Identify each corrected departure and the slot it still occupies."""
+    waiting = {}
     for (i, axis), arrival in excluded.items():
         key = keys[i]
         cell = live[key].cell
@@ -1134,7 +1166,7 @@ def _excluded_departures(
             dst is not None
             or policies.get((cell, axis, sign), "retain") != "retain"
         ):
-            waiting.add(cell)
+            waiting[key] = cell
     return waiting
 
 
@@ -1552,9 +1584,11 @@ def advance_motion(
     If a departure misses this cutoff, entries into that cell in the
     same batch wait when their impact times from the flight origins
     also round past the endpoint. These entries keep their source
-    slots occupied across all axes. At a corner, later axes that miss
-    the endpoint wait with the deferred transfer. The remaining flights
-    set the batch time and displacement using the ordinary window.
+    slots occupied until they leave. After each committed axis the
+    solver rechecks dependent entries against the remaining occupants.
+    At a corner, later axes that miss the endpoint wait with the
+    deferred transfer. The remaining flights set the batch time and
+    displacement using the ordinary window.
     A nonfinite endpoint raises ValueError before motion begins.
     Recorded event times and individual displacements remain subject to
     float64 rounding.
@@ -1637,7 +1671,8 @@ def advance_motion(
     wide_starts = _wide_starts(positions) if not (wide or near_limit) else set()
     pending_impacts = None
     flights = {}
-    held = {}
+    # Remember the waiting flight axes and their blocking residents.
+    held = {}, {}
     # Accepted right-endpoint crossings update cell membership before restart.
     while live:
         keys = sorted(live)
