@@ -958,6 +958,7 @@ def _build_box_remap(  # noqa: C901
         last = target_index == retained_count - 1
         first = True
         charge_terms = []
+        mass_terms = []
         while source_index < active_count and (last or needed > 0):
             overlap = available if last else min(needed, available)
             low, residual = carry, tail
@@ -984,9 +985,9 @@ def _build_box_remap(  # noqa: C901
             for part in (overlap, low, residual):
                 if part != 0:
                     transport.append((retained[target_index], donor, part))
+                    mass_terms.append((source_index, part))
                     if charges[source_index] != 0:
                         charge_terms.append((part, charges[source_index]))
-            replacement_masses[target_index] += overlap * masses[source_index]
             first = False
             if split_donor:
                 available = -needed
@@ -994,6 +995,21 @@ def _build_box_remap(  # noqa: C901
                 source_index += 1
                 if source_index < active_count:
                     available = concentrations[source_index]
+        # A single addition needs no compensation. For longer groups, sum
+        # each species separately without building a donor-by-species array.
+        inventory = replacement_masses[target_index]
+        if len(mass_terms) <= 2:
+            for index, part in mass_terms:
+                inventory += part * masses[index]
+        else:
+            try:
+                for species in range(masses.shape[1]):
+                    inventory[species] = fsum(
+                        part * masses[index, species]
+                        for index, part in mass_terms
+                    )
+            except OverflowError as error:
+                raise ValueError("resampling mass must be finite") from error
         replacement_charges[target_index] = _resampled_charge(
             charge_terms, equal_concentration
         )

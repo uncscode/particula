@@ -699,6 +699,29 @@ def test_empty_last_target_rejects_before_commit(
     _assert_snapshot(before, particles)
 
 
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda:0", marks=pytest.mark.cuda)]
+)
+def test_resampling_clears_mass_correction_row(device: str) -> None:
+    """A single released row suffices even when the last sum rounds."""
+    from particula.gpu.kernels.exhaustion import resampling_step_gpu
+
+    if device == "cuda:0" and not _warp().is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    particles, counts, buffers = _custom_state(
+        masses=np.array([[[1.0, 0.0], [2.0, 0.0], [2.0**-55, 4.0]]]),
+        concentration=np.array([[2.0, 1.0, 1.0]]),
+        charge=np.zeros((1, 3)),
+        density=np.ones(2),
+        counts=np.array([1], dtype=np.int32),
+        device=device,
+    )
+    resampling_step_gpu(particles, counts, buffers)
+    npt.assert_array_equal(
+        buffers.replacement_masses.numpy(), [[[1, 0], [1, 2], [0, 0]]]
+    )
+
+
 def test_resampling_orders_sources_by_cpu_key_stably() -> None:
     """The direct planner sorts active sources by the documented CPU key."""
     from particula.gpu.kernels.exhaustion import resampling_step_gpu
