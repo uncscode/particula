@@ -330,6 +330,12 @@ each flank’s mean wet member. Removing members scales both endpoint
 counts. Newly activated points can take part in subsequent operations
 during the same step. A snapshot maps products back to core and buffer
 rows while retaining distinct compositions and charges.</p>
+<p>When no row is free, the snapshot assigns each new subgroup to the
+core row closest in log wet mass. It compares the mean mass per particle
+(dry material plus water, in kg), weighting each endpoint by its physical
+count. Flanks from the same incoming origin travel together. The snapshot
+scales the sums for each row and origin separately so that tiny counts
+can still give a usable mean even when total mass rounds to zero.</p>
 <p><code dir="auto">statistical_capacity</code> sets the <strong>total flank slots per box</strong>, including
 vacancies. This differs from the number of statistical rows. By default
 the largest initial flank count across boxes is increased by the core
