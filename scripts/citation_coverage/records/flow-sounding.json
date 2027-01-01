@@ -83,8 +83,10 @@
         "Sounding": {"status": "reviewed", "reason": "Build a normalized column."},
         "TypeError": {"status": "reviewed", "reason": "Reject invalid input."},
         "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "aligned.append": {"status": "reviewed", "reason": "Collect columns on the common height grid."},
         "all": {"status": "reviewed", "reason": "Language or container operation without source selection."},
-        "getattr": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "enumerate": {"status": "reviewed", "reason": "Keep profile indices aligned with the original measurements."},
+        "getattr": {"status": "reviewed", "reason": "Reuse original wind segments when an aligned column is supplied."},
         "isinstance": {"status": "reviewed", "reason": "Language or container operation without source selection."},
         "len": {"status": "reviewed", "reason": "Language or container operation without source selection."},
         "max": {"status": "reviewed", "reason": "Language or container operation without source selection."},
@@ -92,12 +94,13 @@
         "np.any": {"status": "reviewed", "reason": "Reduce a domain violation mask."},
         "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
         "np.concatenate": {"status": "reviewed", "reason": "Pool the vertical grids."},
-        "np.interp": {"status": "reviewed", "reason": "Linearly interpolate the supplied knots."},
         "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
         "np.isfinite(times).all": {"status": "reviewed", "reason": "Require finite values throughout."},
         "np.unique": {"status": "reviewed", "reason": "Sort and deduplicate knots."},
         "object.__setattr__": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "p.thermodynamics": {"status": "reviewed", "reason": "Align the thermodynamic fields."},
         "s.strip": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "self._vertical_wind": {"status": "reviewed", "reason": "Resolve small vertical wind residuals at inserted heights."},
         "tuple": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     },
@@ -162,6 +165,39 @@
         "self._wind_at": {"status": "reviewed", "reason": "Read both original wind segments."}
       }
     },
+    "SoundingSequence._vertical_wind": {
+      "decisions": [
+        {"branch": "vertical interpolation", "status": "no-independent-claim", "reason": "Preserve small wind residuals while aligning and sampling profiles."}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Round the wind to the column precision."},
+        "getattr": {"status": "reviewed", "reason": "Read the selected component."},
+        "len": {"status": "reviewed", "reason": "Count vertical measurements."},
+        "np.abs": {"status": "reviewed", "reason": "Compare the residual with both endpoints."},
+        "np.any": {"status": "reviewed", "reason": "Check whether exact interpolation is needed."},
+        "np.array_equal": {"status": "reviewed", "reason": "Skip interpolation at the original heights."},
+        "np.finfo": {"status": "reviewed", "reason": "Read float64 limits."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Visit only heights sensitive to rounding."},
+        "np.maximum": {"status": "reviewed", "reason": "Read the larger wind magnitude."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Find the vertical segment."},
+        "np.searchsorted(z, heights).clip": {"status": "reviewed", "reason": "Limit the indices to the supplied profile."},
+        "np.sqrt": {"status": "reviewed", "reason": "Identify a possible loss of half the significant bits."},
+        "self._exact_weight": {"status": "reviewed", "reason": "Use the unrounded sample time or midpoint."},
+        "self._mean_wind": {"status": "reviewed", "reason": "Evaluate the combined interpolation before rounding."},
+        "self._wind_at": {"status": "reviewed", "reason": "Read the original vertical segment."}
+      }
+    },
+    "SoundingSequence._thermodynamics": {
+      "decisions": [
+        {"branch": "parcel sampling", "status": "no-independent-claim", "reason": "Sample only temperature, pressure and vapor at a parcel position."}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Collect the three fields for time interpolation."},
+        "p.thermodynamics": {"status": "reviewed", "reason": "Interpolate the thermodynamic fields vertically."},
+        "self._time_scale": {"status": "reviewed", "reason": "Keep the time difference finite."},
+        "self.bracket": {"status": "reviewed", "reason": "Locate the time interval."}
+      }
+    },
     "SoundingSequence.at": {
       "decisions": [
         {"branch": "time query", "status": "pending", "reason": "Return the aligned column at an exact knot or linearly blend the bracketing SI profiles. No time extrapolation.", "scope": "flow.sounding"}
@@ -178,10 +214,10 @@
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Represent time values without rounding."},
-        "int": {"status": "reviewed", "reason": "Normalize integer clocks."},
-        "isinstance": {"status": "reviewed", "reason": "Identify NumPy integers."},
         "map": {"status": "reviewed", "reason": "Convert both knot times."},
-        "t.as_integer_ratio": {"status": "reviewed", "reason": "Preserve the full clock precision."}
+        "np.asarray": {"status": "reviewed", "reason": "Normalize scalar-like time inputs."},
+        "np.asarray(t).item": {"status": "reviewed", "reason": "Extract a scalar without narrowing an extended clock."},
+        "np.asarray(t).item().as_integer_ratio": {"status": "reviewed", "reason": "Read each clock value without rounding."}
       }
     },
     "SoundingSequence._interpolate": {

@@ -76,8 +76,10 @@ class SoundingSequence:
     """Profiles on a common height datum, timed in seconds since time_origin.
 
     Profiles may have different vertical sampling. All queries use the
-    intersection of their height ranges. The caller supplies the common
-    height datum and measurement or synthetic origin in the provenance.
+    intersection of their height ranges. The public profiles share a
+    height grid and retain the original wind measurements when reused
+    in another sequence. The caller supplies the common height datum
+    and measurement or synthetic origin in the provenance.
     """
 
     times: tuple
@@ -113,26 +115,22 @@ class SoundingSequence:
         # The union of vertical knots preserves every piecewise linear segment.
         heights = np.unique(np.concatenate([p.height for p in profiles]))
         heights = heights[(heights >= lo) & (heights <= hi)]
-        aligned = tuple(
-            Sounding(
+        # Reusing aligned profiles (including dataclasses.replace) must
+        # preserve the measured segments. A new column supplies new data.
+        sources = tuple(getattr(p, "_wind_source", p) for p in profiles)
+        object.__setattr__(self, "_sources", sources)
+        aligned = []
+        for i, p in enumerate(profiles):
+            source = sources[i]
+            column = Sounding(
                 heights,
-                *(
-                    np.interp(heights, p.height, getattr(p, k))
-                    for k in (
-                        "temperature",
-                        "pressure",
-                        "vapor",
-                        "east",
-                        "north",
-                    )
-                ),
+                *p.thermodynamics(heights),
+                self._vertical_wind(i, source, "east", heights),
+                self._vertical_wind(i, source, "north", heights),
             )
-            for p in profiles
-        )
-        object.__setattr__(self, "profiles", aligned)
-        # Keep the original knots for cancellation-sensitive wind queries.
-        # Alignment can round an interpolated value before a later blend.
-        object.__setattr__(self, "_sources", profiles)
+            object.__setattr__(column, "_wind_source", source)
+            aligned.append(column)
+        object.__setattr__(self, "profiles", tuple(aligned))
         object.__setattr__(self, "times", tuple(times))
 
     @classmethod
@@ -189,6 +187,42 @@ class SoundingSequence:
             raise ValueError("float64 cannot represent the mean wind")
         return value
 
+    def _vertical_wind(self, i, profile, field, heights, times=None):
+        """Resolve small vertical residuals from the original measurements."""
+        z, wind = profile.height, getattr(profile, field)
+        if np.array_equal(z, heights):
+            return wind
+        upper = np.searchsorted(z, heights).clip(1, len(z) - 1)
+        lower = upper - 1
+        width = z[upper] - z[lower]
+        values = wind[lower] * ((z[upper] - heights) / width)
+        values += wind[upper] * ((heights - z[lower]) / width)
+        scale = np.maximum(np.abs(wind[lower]), np.abs(wind[upper]))
+        fragile = (
+            np.abs(values) <= 2 * np.sqrt(np.finfo(float).eps) * scale
+        ) | (np.abs(values) < np.finfo(float).tiny)
+        fragile &= (scale > 0) & (heights != z[upper]) & (heights != z[lower])
+        if np.any(fragile):
+            if times is None:
+                for j in np.flatnonzero(fragile):
+                    values[j] = float(self._wind_at(i, field, heights[j]))
+            else:
+                weight = self._exact_weight(i, times)
+                for j in np.flatnonzero(fragile):
+                    values[j] = self._mean_wind(i, field, heights[j], weight)
+        return values
+
+    def _thermodynamics(self, time, height):
+        """Sample parcel thermodynamics independently of the wind field."""
+        i = self.bracket(time)
+        a, b = self.times[i : i + 2]
+        scale = self._time_scale(i)
+        w = (time * scale - a * scale) / (b * scale - a * scale)
+        left, right = (
+            p.thermodynamics(height) for p in self.profiles[i : i + 2]
+        )
+        return (1 - w) * np.asarray(left) + w * np.asarray(right)
+
     def at(self, time):
         """Return the interpolated SI column at one time in seconds.
 
@@ -209,10 +243,7 @@ class SoundingSequence:
         """Return the fraction at a point or the exact midpoint of a frame."""
         a, b = map(Fraction, self.times[i : i + 2])
         start, stop = (
-            Fraction(int(t))
-            if isinstance(t, np.integer)
-            else Fraction(*t.as_integer_ratio())
-            for t in times
+            Fraction(*np.asarray(t).item().as_integer_ratio()) for t in times
         )
         return (start + stop - 2 * a) / (2 * (b - a))
 
