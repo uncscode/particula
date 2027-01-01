@@ -20,6 +20,8 @@ from particula.dynamics import (
 from particula.dynamics.coagulation.statistical_coagulation import (
     StatisticalCoagulationLayout,
     _collide_cohorts_with_delta,
+    _parent_wet_means,
+    _scale_receiving_rows,
 )
 from particula.particles import (
     StatisticalParticleBox,
@@ -637,6 +639,40 @@ def test_shared_row_rejects_overflow_without_warnings(count, mass, mode):
         np.testing.assert_array_equal(getattr(box, key), getattr(before, key))
     for key, value in before.packet.items():
         np.testing.assert_array_equal(box.packet[key], value)
+
+
+def test_parent_wet_means_across_count_and_mass_scales():
+    """Recover row centers even when products vanish or sums overflow."""
+    tiny = np.finfo(float).tiny
+    largest = np.finfo(float).max
+    rows = np.array([0, 1, 2, 3, 0, 1, 2, 3])
+    counts = np.array([tiny, 1e308, tiny, 0.5, 3 * tiny, 1e308, 1e30, 0.9])
+    masses = np.array([1e-21, 1.0, 1e100, largest, 5e-21, 3.0, 1e-250, largest])
+    expected = []
+    for row in range(4):
+        weights = list(map(Fraction, counts[rows == row]))
+        members = map(Fraction, masses[rows == row])
+        inventory = sum(n * m for n, m in zip(weights, members, strict=True))
+        expected.append(float(inventory / sum(weights)))
+    with np.errstate(all="raise"):
+        centers = _parent_wet_means(rows, counts, masses)
+    np.testing.assert_allclose(centers, expected, rtol=5e-16, atol=0)
+
+
+def test_trace_receivers_keep_headroom_for_counts_and_inventory():
+    """Large daughters must not overflow a trace row's relative caches."""
+    tiny = np.finfo(float).tiny
+    weights = np.full(4, tiny)
+    daughters = np.array([0, 1, 2])
+    rows = np.concatenate((np.arange(4), daughters))
+    counts = np.array([tiny] * 4 + [1.0, 1e200, 1.0])
+    masses = np.array([1e-21, 1.0, 1.0, 1e-21, 1e-21, 1e-21, 1e200])
+    with np.errstate(all="raise"):
+        _scale_receiving_rows(weights, rows, daughters, counts, masses)
+        relative = counts / weights[rows]
+        np.testing.assert_array_equal(relative * weights[rows], counts)
+        assert np.isfinite(relative * masses).all()
+    np.testing.assert_array_equal(weights, [np.sqrt(tiny), 1, 1, tiny])
 
 
 def test_changed_flank_respects_endpoint_floor():

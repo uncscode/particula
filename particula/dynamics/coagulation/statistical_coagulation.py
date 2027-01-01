@@ -104,6 +104,54 @@ def validate_statistical_cohorts(
         )
 
 
+def _parent_wet_means(rows, count, wet_mass):
+    """Return count-weighted kg per member for occupied parent rows."""
+    number, count_exp = np.frexp(count)
+    mass, mass_exp = np.frexp(wet_mass)
+
+    def scaled_sum(fraction, exponent):
+        # Scale each row by its largest power of two. The leading term
+        # survives even when all unscaled count-mass products round to zero.
+        shift = np.full(rows.max(initial=-1) + 1, exponent.min(initial=0))
+        np.maximum.at(shift, rows, exponent)
+        with np.errstate(under="ignore"):
+            terms = np.ldexp(fraction, exponent - shift[rows])
+        return np.bincount(rows, weights=terms), shift
+
+    total, count_shift = scaled_sum(number, count_exp)
+    inventory, mass_shift = scaled_sum(number * mass, count_exp + mass_exp)
+    # Separate rounding of the sums can put the quotient just above
+    # float64's upper limit. A weighted mean cannot exceed its inputs.
+    with np.errstate(over="ignore", under="ignore"):
+        mean = np.ldexp(inventory / total, mass_shift - count_shift)
+    if np.isinf(mean).any():
+        largest = np.zeros_like(mean)
+        np.maximum.at(largest, rows, wet_mass)
+        mean = np.minimum(mean, largest)
+    return mean
+
+
+def _scale_receiving_rows(weights, rows, daughter_rows, count, wet_mass):
+    """Adjust source weights in place before storing daughter counts."""
+    # A new daughter can overflow the row sum even when each relative
+    # count fits. Avoid magnifying counts and masses on receiving rows.
+    receiving = np.zeros(len(weights), dtype=bool)
+    receiving[daughter_rows] = True
+    # A unit weight can erase a trace parent's dry-diameter moment
+    # (relative count times mass times diameter). Split the exponent
+    # range between the row weight and the relative counts instead.
+    # Keep unity for rows that need the headroom for large inventories.
+    midpoint = np.sqrt(MIN_POSITIVE_COUNT)
+    trace = receiving & (weights <= midpoint)
+    if trace.any():
+        trace &= np.bincount(rows, weights=count) < 1 / midpoint
+        with np.errstate(over="ignore", under="ignore"):
+            inventory = np.bincount(rows, weights=count * wet_mass)
+        trace &= inventory < 1 / midpoint
+    weights[receiving] = np.maximum(1.0, weights[receiving])
+    weights[trace] = midpoint
+
+
 def _daughter_rows(box, old_rows, daughter_mass, capacity, buffer, wet_mean):
     """Place daughter subgroups in buffer rows and promote overflow.
 
@@ -281,9 +329,7 @@ class StatisticalCoagulationLayout:
         old_rows, parent_row = np.unique(source_row, return_inverse=True)
         parent_count = count[parent]
         wet_mass = member_mass.sum(1)
-        wet_mean = np.bincount(
-            parent_row, weights=parent_count * wet_mass[parent]
-        ) / np.bincount(parent_row, weights=parent_count)
+        wet_mean = _parent_wet_means(parent_row, parent_count, wet_mass[parent])
         daughter_rows, row_ids, roles, weights = _daughter_rows(
             box,
             old_rows,
@@ -305,9 +351,7 @@ class StatisticalCoagulationLayout:
             return_inverse=True,
         )
         masses = np.zeros((len(count), 2, member_mass.shape[1]))
-        # A new daughter can overflow the row sum even when each relative
-        # count fits. Avoid magnifying counts and masses on receiving rows.
-        weights[daughter_rows] = np.maximum(1.0, weights[daughter_rows])
+        _scale_receiving_rows(weights, rows, daughter_rows, count, wet_mass)
         # A split just below twice the physical minimum cannot move to
         # unity. For an unchanged split, try its original weight above
         # half first. Lowering it can overflow other counts or cached mass.
