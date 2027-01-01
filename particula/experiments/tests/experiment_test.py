@@ -3,15 +3,22 @@
 import hashlib
 import json
 import math
+import os
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 
 import particula as par
+from particula.execution.analysis_io import load_analysis
 from particula.experiments import ExperimentError, ExperimentPlan, local
-from particula.recipes import load_aerosol, resolve_simulation
+from particula.recipes import load_aerosol, resolve_simulation, save_aerosol
+from particula.recipes.tests.brownian_test import (
+    check_tutorial_history,
+    direct_history,
+)
 from particula.remote import ComputeClient
 
 DOCUMENT = Path(__file__).parents[1] / "examples" / "brownian.json"
@@ -51,6 +58,9 @@ def test_plan_equivalence(monkeypatch):
         pytest.fail("planning must not construct a scientific strategy")
 
     monkeypatch.setattr(par.dynamics.CoagulationFactory, "get_strategy", forbid)
+    monkeypatch.setattr(
+        par.dynamics.BrownianCoagulationStrategy, "__init__", forbid
+    )
     experiment = _tutorial()
     assert json.loads(experiment.to_json()) == json.loads(DOCUMENT.read_bytes())
     plans = [
@@ -71,6 +81,13 @@ def test_plan_equivalence(monkeypatch):
         1e-8,
         1e-5,
     ]
+    assert baseline["assumptions"]["user_si"] == {
+        "median_radius_m": 80e-9,
+        "number_density_m3": 1e10,
+        "geometric_std": 1.5,
+        "duration_s": 10.0,
+    }
+    assert baseline["assumptions"]["tutorial-v1"]["volume_m3"] == 0.25
     assert baseline["runnable"]
     for plan in plans:
         assert not (plan.directory / "runs").exists()
@@ -411,21 +428,12 @@ def test_lost_response(monkeypatch):
     result = recovered.inspect()
     assert recovered.run().ids == result.ids
     assert operations.count("submit") == 1
-    data = result.history.arrays
-    np.testing.assert_array_equal(data["time"], np.arange(11))
-    counts = data["particle_population"][:, 0, :]
-    masses = data["particle_masses"][:, 0, :, 0]
-    number = counts.sum(axis=1) / 0.25
-    mass = (counts * masses).sum(axis=1) / 0.25
-    np.testing.assert_allclose(
-        data["number_density"][:, 0], number, rtol=1e-14, atol=0
+    expected = direct_history(
+        load_aerosol(plan.directory / "files/initial.aerosol")
     )
-    np.testing.assert_allclose(
-        data["particle_mass_density"][:, 0, 0], mass, rtol=1e-14, atol=0
-    )
-    assert 7e-5 < 1 - number[-1] / number[0] < 7.3e-5
-    assert np.max(abs(mass / mass[0] - 1)) < 5.1e-8
+    check_tutorial_history(result.history, expected)
     bundle = result.save("bundle")
+    check_tutorial_history(load_analysis(bundle / "history.analysis"), expected)
     review = (bundle / "review.json").read_bytes()
     assert review == (plan.directory / "review.json").read_bytes()
     assert hashlib.sha256(review).hexdigest() == plan.plan_sha256
@@ -448,3 +456,106 @@ def test_lost_response(monkeypatch):
     with pytest.raises(ExperimentError) as exc:
         recovered.inspect()
     assert exc.value.ids == result.ids
+
+
+def test_incomplete_export(monkeypatch):
+    """A failed last write cannot publish a runnable or overwrite a bundle."""
+    result = _tutorial().plan().run()
+    bundle = Path("partial")
+    original = Path.open
+
+    def fail(path, *args, **kwargs):
+        if path == bundle / ".replay.tmp":
+            raise OSError("disk full")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", fail)
+    with pytest.raises(OSError, match="disk full"):
+        result.save(bundle)
+    assert not (bundle / "replay.py").exists()
+    with pytest.raises(FileExistsError):
+        result.save(bundle)
+
+
+def _replay(directory, script, digest):
+    """Send the exported program on stdin so only the two inputs are present."""
+    return subprocess.run(  # noqa: S603 - fixed local example, no shell
+        [sys.executable, "-P", "-", digest],
+        cwd=directory,
+        env={
+            **os.environ,
+            "PYTHONPATH": str(Path(__file__).resolve().parents[3]),
+        },
+        input=script,
+        capture_output=True,
+        timeout=60,
+        check=False,
+    )
+
+
+def _checked_replay(directory, script, digest, aerosol_digest):
+    assert {p.name for p in directory.iterdir()} == {
+        "simulation.json",
+        "initial.aerosol",
+    }
+    expected = direct_history(load_aerosol(directory / "initial.aerosol"))
+    replay = _replay(directory, script, digest)
+    assert replay.returncode == 0, replay.stderr
+    observed = load_analysis(directory / "replay/history.analysis")
+    assert observed.metadata["source_identity"] == {
+        "simulation_sha256": digest,
+        "aerosol_sha256": aerosol_digest,
+    }
+    check_tutorial_history(observed, expected)
+    return observed.arrays
+
+
+def test_independent_replay(tmp_path):
+    """Pin each volume independently and reject a mismatched approved digest."""
+    plan = _tutorial().plan()
+    review = plan.summary
+    bundle = plan.run().save("bundle")
+    script = (bundle / "replay.py").read_bytes()
+    recipe = (bundle / "simulation.json").read_bytes()
+    aerosol = bundle / "initial.aerosol"
+    quarter = tmp_path / "quarter"
+    half = tmp_path / "half"
+    for directory in (quarter, half):
+        directory.mkdir()
+        (directory / "simulation.json").write_bytes(recipe)
+    (quarter / "initial.aerosol").write_bytes(aerosol.read_bytes())
+    digest = review["scientific_sha256"]
+    small = _checked_replay(quarter, script, digest, review["aerosol_sha256"])
+    np.testing.assert_array_equal(small["volume"], 0.25)
+
+    # Never replace a previous replay, even with the correct digest.
+    output = quarter / "replay/history.analysis"
+    original = output.read_bytes()
+    repeated = _replay(quarter, script, digest)
+    assert repeated.returncode != 0 and b"FileExistsError" in repeated.stderr
+    assert output.read_bytes() == original
+
+    # Scale only this recipe fixture. The public profile stays fixed.
+    state = load_aerosol(aerosol)
+    state.particles.volume[:] *= 2
+    state.particles.population[:] *= 2
+    binding = half / "initial.aerosol"
+    save_aerosol(state, binding)
+    resolved = resolve_simulation(recipe, aerosol=binding)
+    config = json.loads(resolved.canonical_json)
+    aerosol_digest = config["inputs"]["aerosol"]["sha256"]
+    assert resolved.sha256 != digest
+    assert aerosol_digest != review["aerosol_sha256"]
+    large = _checked_replay(half, script, resolved.sha256, aerosol_digest)
+    for field in small:
+        scale = 2 if field in ("particle_population", "volume") else 1
+        np.testing.assert_array_equal(large[field], scale * small[field])
+
+    # The first digest must reject the second, otherwise valid, input.
+    mismatch = tmp_path / "mismatch"
+    mismatch.mkdir()
+    (mismatch / "simulation.json").write_bytes(recipe)
+    (mismatch / "initial.aerosol").write_bytes(binding.read_bytes())
+    rejected = _replay(mismatch, script, digest)
+    assert rejected.returncode != 0 and b"expected_sha256" in rejected.stderr
+    assert not (mismatch / "replay/history.analysis").exists()

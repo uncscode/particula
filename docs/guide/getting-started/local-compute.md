@@ -454,16 +454,48 @@ print(results.history.arrays["time"])
 results.save("brownian-bundle")
 ```
 
-Keep `.artifacts/experiments/<handle>/` private and in place. After a lost
-response, use `plan.inspect()` or reconstruct the plan in the same directory
-with `particula.experiments.ExperimentPlan(handle, plan_sha256)`. Once a
-submission starts, repeated calls only look up the same attempt. If lookup
-returns `not_found` after a submission claim, the outcome is unknown.
-Inspect the same plan later and do not resubmit. Keep the
-exported `simulation.json` and `initial.aerosol` together for
-[recipe replay](simulation-recipes.md). The SHA-256 of the exported
-`review.json` equals `plan_sha256`. The review includes expanded assumptions
-and a separate scientific digest.
+Keep `.artifacts/experiments/<handle>/` private and in place. If you know
+that `stale_plan` rejected the job **before reservation**, correct the
+inputs, create a new plan and review it before submitting.
+
+After a lost response, use `plan.inspect()` or reconstruct the plan in the
+same directory with `particula.experiments.ExperimentPlan(handle, plan_sha256)`.
+Once the submission is claimed, repeated calls only look up that attempt.
+If lookup returns `not_found` after the claim, the outcome is unknown.
+Inspect the same plan later. Never automatically resubmit an unknown outcome.
+
+### Replay the exported result
+
+Keep the reviewed `plan_sha256` and `scientific_sha256` separately. The
+first verifies the exact bytes of `review.json`, including the handle,
+file hashes and resource estimates. The second identifies the resolved
+simulation, including the normalized aerosol. Package builds, runtime,
+execution receipts and archive file hashes are separate evidence.
+
+Use a successful export. An I/O failure can leave a partial directory.
+The exporter adds `replay.py` last and refuses to reuse a directory.
+For a fresh [recipe replay](simulation-recipes.md), inspect the script
+and copy it with just `simulation.json` and `initial.aerosol` to a new
+directory. Use the original JSON. The resolved configuration adds input
+provenance and observation times that version 1 rejects as input.
+
+In that directory, use the same Particula and numerical library versions.
+Replace the placeholder with the scientific digest from the reviewed plan.
+
+```bash
+python replay.py SCIENTIFIC_SHA256
+```
+
+The script passes the digest as `expected_sha256` to
+`particula.recipes.run_simulation`. A mismatch stops execution before
+stepping. The script reserves a new `replay/` directory and prints the
+reopened identities and times on success. Compare `replay/history.analysis`
+with the exported `history.analysis` at all 11 times, including array axes
+and units. Stop if any identity or array differs. For this ten-second
+tutorial only, check that relative number loss lies between 7.0 × 10⁻⁵
+and 7.3 × 10⁻⁵ and maximum relative mass drift stays below 5.1 × 10⁻⁸.
+To check the densities in each row, divide the total bin count and the
+sum of count times mass per particle by that row's sampled air volume.
 
 ### Optional stdio client
 

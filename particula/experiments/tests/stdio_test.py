@@ -10,6 +10,11 @@ import pytest
 
 from particula.execution.analysis_io import load_analysis
 from particula.experiments import Experiment, ExperimentPlan
+from particula.recipes import load_aerosol
+from particula.recipes.tests.brownian_test import (
+    check_tutorial_history,
+    direct_history,
+)
 
 ROOT = Path(__file__).resolve().parents[3]
 DOCUMENT = Path(__file__).parents[1] / "examples" / "brownian.json"
@@ -31,10 +36,30 @@ async def _exercise():
         args=["-m", "particula.experiments.mcp"],
         env={"PYTHONPATH": str(ROOT), "OPENBLAS_NUM_THREADS": "1"},
     )
+    # Guard construction in the planning process itself. The execution and
+    # recovery sessions below run the ordinary unmodified module.
+    planning = StdioServerParameters(
+        command=sys.executable,
+        env=server.env,
+        args=[
+            "-c",
+            """
+import asyncio
+from unittest.mock import patch
+from particula.dynamics import BrownianCoagulationStrategy
+from particula.experiments.mcp import main
+
+with patch.object(
+    BrownianCoagulationStrategy, "__init__", side_effect=AssertionError
+):
+    asyncio.run(main())
+""",
+        ],
+    )
     document = json.loads(DOCUMENT.read_bytes())
     experiment = Experiment.from_json(DOCUMENT.read_bytes())
     async with (
-        stdio_client(server) as streams,
+        stdio_client(planning) as streams,
         ClientSession(*streams) as session,
     ):
         await session.initialize()
@@ -67,24 +92,39 @@ async def _exercise():
             )
             assert error.isError
         assert not Path(".artifacts").exists()
-        preview = await session.call_tool(
-            "plan_experiment", {"document": document}
-        )
-        assert not preview.isError, preview
-        summary = preview.structuredContent
-        review = {k: summary[k] for k in ("handle", "plan_sha256")}
-        plan = ExperimentPlan(**review)
         python = experiment.plan()
-        for key in (
-            "assumptions",
-            "scientific_sha256",
-            "aerosol_sha256",
-            "estimates",
+        recipe = (python.directory / "files/simulation.json").read_bytes()
+
+        async def check_plan(request):
+            preview = await session.call_tool(
+                "plan_experiment", {"document": request}
+            )
+            assert not preview.isError, preview
+            summary = preview.structuredContent
+            for key in (
+                "assumptions",
+                "scientific_sha256",
+                "aerosol_sha256",
+                "estimates",
+            ):
+                assert summary[key] == python.summary[key]
+            ref = {k: summary[k] for k in ("handle", "plan_sha256")}
+            files = ExperimentPlan(**ref).directory / "files"
+            assert (files / "simulation.json").read_bytes() == recipe
+            return ref
+
+        review = await check_plan(document)
+        plan = ExperimentPlan(**review)
+        for parameters in (
+            {"median_radius": "80 nm", "number_density": "10000 /cm^3"},
+            {"median_diameter": "1.6e-7 m", "number_density": "1e10 /m^3"},
         ):
-            assert summary[key] == python.summary[key]
-        assert (plan.directory / "files/simulation.json").read_bytes() == (
-            python.directory / "files/simulation.json"
-        ).read_bytes()
+            alias = json.loads(experiment.to_json())
+            alias["aerosol"]["parameters"] = {
+                "geometric_std": 1.5,
+                **parameters,
+            }
+            await check_plan(alias)
         for changes in (
             {"target": "ssh"},
             {"path": "../other"},
@@ -135,7 +175,11 @@ async def _exercise():
         export = await session.call_tool("export_experiment", review)
         assert not export.isError, export
         bundle = plan.directory / export.structuredContent["bundle"]
+        assert "replay.py" in export.structuredContent["artifacts"]
+        assert (bundle / "simulation.json").read_bytes() == recipe
         observed = load_analysis(bundle / "history.analysis")
+        native = direct_history(load_aerosol(bundle / "initial.aerosol"))
+        check_tutorial_history(observed, native)
         expected = python.run().history
         assert (
             observed.metadata["source_identity"]

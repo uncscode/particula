@@ -40,28 +40,76 @@ def _initial(volume, bins=150, extra=0):
     )
 
 
-def _direct(state, per_second=10):
-    """Bypass recipe, factory, recorder and archive for the baseline."""
+def direct_history(state, per_second=10):
+    """Advance the supplied state in place and sample each whole second."""
     strategy = (
         par.dynamics.BrownianCoagulationBuilder()
         .set_distribution_type("discrete")
         .build()
     )
-    process = par.dynamics.Coagulation(strategy)
-    counts, masses = [], []
+    process = par.dynamics.Coagulation(strategy, algorithm_mode="optimized")
+    rows = []
     for step in range(10 * per_second + 1):
         if step:
             process.execute(state, time_step=1 / per_second, sub_steps=1)
         if step % per_second == 0:
-            counts.append(state.particles.population.copy())
-            masses.append(state.particles.masses.copy())
-    return np.array(counts), np.array(masses)
+            particles = state.particles
+            mass_density = particles.species_mass_density.copy()
+            rows.append(
+                {
+                    "time": step / per_second,
+                    "volume": particles.volume.copy(),
+                    "particle_population": particles.population.copy(),
+                    "particle_masses": particles.masses.copy(),
+                    "number_density": particles.number_density.copy(),
+                    "particle_mass_density": mass_density,
+                }
+            )
+    return {key: np.array([row[key] for row in rows]) for key in rows[0]}
 
 
-def _inventories(counts, masses, volume):
-    return counts.sum(axis=-1) / volume, (counts * masses[..., 0]).sum(
-        axis=-1
-    ) / volume
+def _inventories(arrays):
+    """Reconstruct number and material mass per m³ of sampled air."""
+    counts = arrays["particle_population"]
+    volume = arrays["volume"]
+    mass = (counts * arrays["particle_masses"][..., 0]).sum(axis=-1)
+    return counts.sum(axis=-1) / volume, mass / volume
+
+
+def check_tutorial_history(result, expected):
+    """Require all native rows, named axes, SI units and fixture-only bounds."""
+    assert result.metadata["time_unit"] == "s"
+    box = ["time", "box"]
+    assert result.metadata["science"]["observables"] == {
+        "volume": {"axes": box, "unit": "m^3"},
+        "particle_population": {"axes": [*box, "slot"], "unit": "count"},
+        "particle_masses": {"axes": [*box, "slot", "material"], "unit": "kg"},
+        "number_density": {"axes": box, "unit": "m^-3"},
+        "particle_mass_density": {
+            "axes": [*box, "material"],
+            "unit": "kg m^-3",
+        },
+    }
+    arrays = result.arrays
+    assert arrays.keys() == expected.keys()
+    for key, reference in expected.items():
+        npt.assert_array_equal(arrays[key], reference, strict=True, err_msg=key)
+    number, mass = _inventories(arrays)
+    npt.assert_allclose(number, arrays["number_density"], rtol=1e-14, atol=0)
+    npt.assert_allclose(
+        mass, arrays["particle_mass_density"][..., 0], rtol=1e-14, atol=0
+    )
+    npt.assert_allclose(number[0], 1e10, rtol=1e-14, atol=0)
+    assert 7e-5 < 1 - number[-1, 0] / number[0, 0] < 7.3e-5
+    # Fixture-specific discretization envelope, see the recipe guide.
+    assert np.max(abs(mass / mass[0] - 1)) < 5.1e-8
+    return number, mass
+
+
+def _direct(state, per_second=10):
+    """Provide the raw count and mass histories used by Compute tests."""
+    history = direct_history(state, per_second)
+    return history["particle_population"], history["particle_masses"]
 
 
 def test_two_volumes(tmp_path):
@@ -73,7 +121,7 @@ def test_two_volumes(tmp_path):
         output = tmp_path / "history"
         save_aerosol(state, binding)
         resolved = resolve_simulation(RECIPE, aerosol=binding)
-        counts, masses = _direct(state)
+        expected = direct_history(state)
         run_simulation(RECIPE, aerosol=binding, output=output)
         result = load_analysis(output)
         arrays = result.arrays
@@ -99,19 +147,8 @@ def test_two_volumes(tmp_path):
         }
         npt.assert_array_equal(arrays["time"], np.arange(11))
         npt.assert_array_equal(arrays["volume"], volume)
-        npt.assert_array_equal(arrays["particle_population"], counts)
-        npt.assert_array_equal(arrays["particle_masses"], masses)
-        number, mass = _inventories(counts, masses, volume)
-        npt.assert_allclose(
-            number, arrays["number_density"], rtol=1e-14, atol=0
-        )
-        npt.assert_allclose(
-            mass, arrays["particle_mass_density"][..., 0], rtol=1e-14, atol=0
-        )
-        npt.assert_allclose(number[0], 1e10, rtol=1e-14, atol=0)
-        assert 7e-5 < 1 - number[-1, 0] / number[0, 0] < 7.3e-5
-        # Fixture-specific discretization envelope, see the recipe guide.
-        assert np.max(abs(mass / mass[0] - 1)) < 5.1e-8
+        number, mass = check_tutorial_history(result, expected)
+        counts = arrays["particle_population"]
         histories.append((counts / volume, number, mass))
         rho = metadata["science"]["material_density_kg_m3"][0]
         r = np.cbrt(
@@ -133,8 +170,8 @@ def test_discretization_envelope():
     """Separate log-grid, upper cutoff and time errors at common seconds."""
 
     def series(bins=150, extra=0, rate=10):
-        counts, masses = _direct(_initial(0.25, bins, extra), rate)
-        return np.array(_inventories(counts, masses, 0.25))
+        history = direct_history(_initial(0.25, bins, extra), rate)
+        return np.array(_inventories(history))
 
     baseline = series()
     drift = [

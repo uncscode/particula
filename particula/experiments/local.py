@@ -314,19 +314,27 @@ class ExperimentResults:
         }
 
     def save(self, directory: str | Path) -> Path:
-        """Copy the original inputs, verified review and history to directory.
+        """Export the reviewed inputs, history and a standalone replay script.
 
         Returns the new bundle path. An existing directory raises
         FileExistsError. Changed inputs raise ExperimentError before writing.
-        An I/O failure can leave a partial bundle.
+        An I/O failure can leave a partial directory. The final replay.py
+        appears only after all bundle files have been written and closed.
         """
         review_bytes, review = self.plan._review()
         inputs = self.plan._inputs(review)
         verified = self.plan.inspect()
+        script = Path(__file__).with_name("examples") / "replay.py"
+        files = {
+            **inputs,
+            "review.json": review_bytes,
+            "history.analysis": verified._path.read_bytes(),
+            ".replay.tmp": script.read_bytes(),
+        }
         bundle = Path(directory)
         bundle.mkdir(mode=0o700)
-        for name, data in inputs.items():
-            (bundle / name).write_bytes(data)
-        (bundle / "review.json").write_bytes(review_bytes)
-        (bundle / "history.analysis").write_bytes(verified._path.read_bytes())
+        for name, data in files.items():
+            with (bundle / name).open("xb") as stream:
+                stream.write(data)
+        (bundle / ".replay.tmp").rename(bundle / "replay.py")
         return bundle
