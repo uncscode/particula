@@ -175,13 +175,16 @@ class ExperimentPlan:
 
     def run(self) -> "ExperimentResults":
         """Submit at most once. Repeated calls only inspect the original ID."""
+        case = self.directory
+        marker = case / "submitted"
+        if marker.exists():
+            return self.inspect()
         review = self.summary
         if not review["runnable"] or not _allowed(review["estimates"]):
             raise ExperimentError(
                 "limit", "Interactive experiment limit exceeded"
             )
         self._inputs(review)
-        case = self.directory
         job = _ordinary(case / "job.json")
         if job.read_bytes() != _json_bytes(review["job"]):
             raise ExperimentError("stale_plan", "Job changed")
@@ -189,7 +192,7 @@ class ExperimentPlan:
         # Claim even an interrupted submit. Never infer safety to resubmit
         # from a missing response or an unavailable Compute store.
         try:
-            (case / "submitted").touch(exist_ok=False)
+            marker.touch(exist_ok=False)
         except FileExistsError:
             return self.inspect()
         ref = _request(

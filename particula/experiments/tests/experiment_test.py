@@ -424,6 +424,14 @@ def test_lost_response(monkeypatch):
         aerosol=bundle / "initial.aerosol",
     )
     assert resolved.sha256 == result.summary()["scientific_sha256"]
+    # Reopening an admitted attempt needs only the original review and store.
+    # Export still needs the reviewed source files.
+    (plan.directory / "files/simulation.json").write_bytes(b"changed")
+    assert recovered.run().ids == result.ids
+    assert operations.count("submit") == 1
+    with pytest.raises(ExperimentError, match="simulation.json changed"):
+        result.save("stale-bundle")
+    assert not Path("stale-bundle").exists()
     result._path.write_bytes(b"changed")
     with pytest.raises(ExperimentError) as exc:
         recovered.inspect()
