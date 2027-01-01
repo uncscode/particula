@@ -3,7 +3,7 @@
 from contextlib import nullcontext
 from dataclasses import replace
 from fractions import Fraction
-from math import isfinite, nextafter, ulp
+from math import isfinite, ldexp, nextafter, ulp
 from warnings import catch_warnings, simplefilter
 
 import numpy as np
@@ -243,8 +243,36 @@ def test_finite_division_near_overflow(device, weights, steps, side):
         np.testing.assert_array_equal(result, [rounded, 0])
 
 
+@pytest.mark.parametrize("donors", [47, 1025])
+def test_wide_mass_range_with_finite_mean(device, donors):
+    """Small products across many exponents must not exhaust the comparison."""
+    maximum = float(np.finfo(float).max)
+    weights = [0.25] + [
+        ldexp(1 + (k * 0.6180339887498949) % 1, -12 - (k * 7) % 24)
+        for k in range(1, donors)
+    ]
+    masses = np.array(
+        [maximum]
+        + [
+            ldexp(1 + (k * 0.41421356237309515) % 1, 1023 - (k * 101) % 1000)
+            for k in range(1, donors)
+        ]
+    )
+    count = float(sum(map(Fraction, weights)))
+    mean = sum(
+        Fraction(w) * Fraction(m) for w, m in zip(weights, masses, strict=True)
+    ) / Fraction(count)
+    assert maximum / 2 < mean < maximum
+    result, population = _remap(device, weights, masses, donors - 1, False)
+    assert population[0] == count
+    assert abs(result[0] - float(mean)) <= ulp(float(mean))
+    np.testing.assert_array_equal(result[1:], 0)
+    np.testing.assert_array_equal(population[1:], 0)
+
+
+@pytest.mark.parametrize("tiny", [False, True])
 @pytest.mark.parametrize("overflow", [False, True])
-def test_last_mass_after_deep_cancellation(device, overflow):
+def test_last_mass_after_deep_cancellation(device, overflow, tiny):
     """One step in the smallest count flips a gap below three-part precision."""
     weights = list(
         map(
@@ -263,17 +291,31 @@ def test_last_mass_after_deep_cancellation(device, overflow):
     maximum = float(np.finfo(float).max)
     masses = np.full(5, maximum)
     masses[0] = nextafter(maximum, 0.0)
+    if tiny:
+        # After scaling by 2^-64 one product rounds to zero and the
+        # other loses bits from its residual. Both counts remain positive.
+        factor = nextafter(1.0, 2.0)
+        weights.extend([2.0**-700, ldexp(factor, -700)])
+        masses = np.append(masses, [2.0**-350, ldexp(factor, -240)])
     count = float(sum(map(Fraction, weights)))
     assert count == 0.5
     mean = sum(
         Fraction(w) * Fraction(m) for w, m in zip(weights, masses, strict=True)
     ) / Fraction(count)
     assert (mean > 2**1024 - 2**970) == overflow
-    result, population = _remap(device, weights, masses, 4, overflow)
+    release = len(weights) - 1
+    result, population = _remap(
+        device,
+        weights,
+        masses,
+        release,
+        overflow,
+        density=(1000.0,) if tiny else (1e307,),
+    )
     if not overflow:
         assert float(mean) == maximum
-        np.testing.assert_array_equal(result, [maximum, 0, 0, 0, 0])
-        np.testing.assert_array_equal(population, [count, 0, 0, 0, 0])
+        np.testing.assert_array_equal(result, [maximum] + [0] * release)
+        np.testing.assert_array_equal(population, [count] + [0] * release)
 
 
 def test_last_survivor_mean_overflow(device):
