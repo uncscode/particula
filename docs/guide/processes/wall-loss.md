@@ -1054,9 +1054,15 @@ A fitted row can have integer total multiplicity and fractional flank counts.
 For a flank with count `n` and survival probability `p`, binomial survival
 has mean `n*p` and variance `n*p*(1-p)`. Expected survival uses no random
 draws. Condensation, fractional coagulation and expected losses can all
-continue from fractional multiplicities. Each positive particle endpoint must carry at least
-`np.finfo(np.float64).tiny` members. A smaller positive survivor rejects the
-substep before any particle or gas update. A count that rounds to zero retires the flank.
+continue from fractional multiplicities.
+
+After exchange, several flanks can share a row. Native wall loss and dilution
+choose a power-of-two row weight that keeps even the smallest occupied
+endpoint representable. Both its physical count and its stored count
+(physical count divided by the row weight) must be at least
+`np.finfo(np.float64).tiny`. If a positive endpoint falls below this limit,
+the substep fails before any particle or gas update. A flank whose entire
+count rounds to zero retires.
 
 Binomial mode admits up to 2⁵³ physical members per flank. To bound sampling
 work on CPU and GPU, a step requires `n * min(p, 1-p) <= 65_536` per flank
