@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from scripts.coagulation_validation.collection import OUTPUT, SETTINGS
 
-DOCS = Path("docs/studies/validation/coagulation/native-sampling")
+FIGURES = Path("docs/images/coagulation")
 MARGINS = dict(
     number=1,
     variance=2,
@@ -138,7 +138,7 @@ def plot(rows, law):
         "Bias vs. resolved drops   •   95% intervals   •   shaded tolerance",
         fontsize=10,
     )
-    fig.savefig(DOCS / f"collection-{law}.png", dpi=160)
+    fig.savefig(FIGURES / f"collection-{law}.png", dpi=160)
     plt.close(fig)
 
 
