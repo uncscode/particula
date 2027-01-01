@@ -25,6 +25,18 @@
       ],
       "calls": {}
     },
+    "_uptake_factors": {
+      "decisions": [
+        {"branch": "first-order partition", "status": "pending", "scope": "coupling.grid.uptake", "reason": "Evaluate the smaller of the transferred and surviving fractions for the same prescribed sink. Its split after transport remains unverified."}
+      ],
+      "calls": {
+        "np.errstate": {"status": "reviewed", "reason": "Allow saturated exposure and underflow in the survival factors."},
+        "np.exp": {"status": "reviewed", "reason": "Compute survival for the full interval or two half intervals when the fraction is subnormal or zero."},
+        "np.expm1": {"status": "reviewed", "reason": "Retain accuracy for small first-order transfer fractions."},
+        "np.finfo": {"status": "reviewed", "reason": "Identify the smallest normal float64 fraction."},
+        "np.log": {"status": "reviewed", "reason": "Select the smaller mass share at one half-life."}
+      }
+    },
     "_particle_clocks": {
       "decisions": [
         {"branch": "substep timestamps", "status": "no-independent-claim", "reason": "Split the accepted clock into equal intervals and retain the start rounding residual for event reporting. This does not select a transport method."}
@@ -317,10 +329,10 @@
         {"branch": "local sink", "status": "pending", "scope": "coupling.grid.uptake", "reason": "Apply 1 − exp(−rate Δt) once per interval only where the destination bin already contains both count and material. The external basis of this simplified split operator remains unverified and appears as pending when the operator runs, regardless of how many bins are occupied."}
       ],
       "calls": {
+        "_uptake_factors": {"status": "reviewed", "reason": "Prepare shared NumPy and Warp factors for first-order uptake."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "np.any": {"status": "reviewed", "reason": "Check all materials in the receiving bin before depositing product."},
-        "np.errstate": {"status": "reviewed", "reason": "Allow an overflowing positive rate-duration product to give a saturated transfer fraction."},
-        "np.expm1": {"status": "reviewed", "reason": "Retain accuracy for small first-order transfer fractions."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow a surviving mass below float64 range to round to zero."},
         "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},
         "wp.launch": {"status": "reviewed", "reason": "Transfer to the occupied material lane."}
       }

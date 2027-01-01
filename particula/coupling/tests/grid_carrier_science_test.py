@@ -1,6 +1,8 @@
 """Analytical checks of cell transport, exchange and physical inventories."""
 
+import math
 from dataclasses import replace
+from decimal import Decimal, localcontext
 
 import numpy as np
 import pytest
@@ -15,7 +17,12 @@ from particula.coupling.flow_replay import (
 from particula.coupling.flows import GridInterval
 from particula.coupling.grid import FlowGrid
 from particula.coupling.grid_inventory import InventoryLayout, Uptake
-from particula.coupling.grid_run import GridRun, HostTransport, Release
+from particula.coupling.grid_run import (
+    GridRun,
+    HostTransport,
+    Release,
+    _uptake_factors,
+)
 from particula.dynamics.parcel_motion import Particle
 from particula.gpu.tests.cuda_availability import cuda_available
 
@@ -141,6 +148,113 @@ def test_grid_uptake_resolves_weak_first_order_transfer():
     state = run.snapshot()["state"]
     assert state[0, 2] == pytest.approx(8e-17, rel=6e-12, abs=0)
     np.testing.assert_array_equal(state[1], [9e-6, 0, 0, 0])
+
+
+@pytest.mark.parametrize("seconds, pieces", [(37, 1), (40, 1), (40, 8)])
+def test_uptake_survival_and_next_export(device, tmp_path, seconds, pieces):
+    """A half-cell flush exports half the surviving gas before more uptake."""
+    grid = FlowGrid(
+        (1, 1, 1), ((0, 10),) * 3, ("open", "open") + ("closed",) * 4
+    )
+    still = _still_interval(grid)
+    frames = [
+        replace(
+            still, start=i * seconds / pieces, end=(i + 1) * seconds / pieces
+        )
+        for i in range(pieces)
+    ]
+    flush = _still_interval(grid)
+    flush.transfer[0, :2] = [-500, 500]
+    frames.append(replace(flush, start=seconds, end=seconds + 1))
+    replay = GridReplay(grid, frames, "still then flush")
+    layout = InventoryLayout(
+        ("tracer", "gas"), ("coarse",), ("seed", "product")
+    )
+    initial = [[1e-5, 1e-3, 1e10, 2e-4, 0]]
+    sink = Uptake("gas", "coarse", "product", rate=1.0)
+    run = GridRun(replay, layout, initial, uptake=sink, device=device)
+    for _ in range(pieces):
+        run.advance()
+
+    gas = 1e-3 * math.exp(-seconds)
+    product = 1e-3 - gas
+    np.testing.assert_allclose(
+        run.budget()["state"],
+        [1e-5, gas, 1e10, 2e-4, product],
+        rtol=ROUNDOFF,
+        atol=0,
+    )
+    path = tmp_path / "still.npz"
+    run.checkpoint(path)
+    restored = GridRun(replay, layout, initial, uptake=sink, device=device)
+    restored.restore(path)
+    for current in (run, restored):
+        current.advance()
+        budget = current.budget()
+        np.testing.assert_allclose(
+            budget["exports"],
+            [5e-6, gas / 2, 5e9, 1e-4, product / 2],
+            rtol=ROUNDOFF,
+            atol=0,
+        )
+        remaining = gas / 2 * math.exp(-1)
+        np.testing.assert_allclose(
+            budget["state"],
+            [5e-6, remaining, 5e9, 1e-4, 5e-4 - remaining],
+            rtol=ROUNDOFF,
+            atol=0,
+        )
+    resumed = restored.snapshot()
+    for key, value in run.snapshot().items():
+        np.testing.assert_array_equal(resumed[key], value)
+
+
+@pytest.mark.parametrize(
+    "rate, gas",
+    [
+        (0, 1e-3),
+        (1e-18, 1e-3),
+        (1, 1e-3),
+        (37, 1e-3),
+        (40, 1e-3),
+        (800, 1e100),
+        (800, 1e-3),
+    ],
+)
+def test_uptake_small_component(device, rate, gas):
+    """Only occupied cells react, even when one fraction rounds to one."""
+    grid = _two_cells()
+    layout = InventoryLayout(("gas",), ("fine",), ("seed", "product"))
+    initial = [[gas, 1, 1, 0], [gas, 0, 0, 0]]
+    run = GridRun(
+        LiveGrid(grid, 0, "first-order uptake"),
+        layout,
+        initial,
+        uptake=Uptake("gas", "fine", "product", rate),
+        device=device,
+    )
+    with np.errstate(under="raise"):
+        run.advance_interval(_still_interval(grid))
+    state = run.snapshot()["state"]
+    with localcontext() as context:
+        context.prec = 60
+        survival = Decimal(-rate).exp()
+        expected = [
+            float(Decimal(gas) * factor) for factor in (survival, 1 - survival)
+        ]
+    np.testing.assert_allclose(
+        state[0, [0, 3]], expected, rtol=ROUNDOFF, atol=0
+    )
+    np.testing.assert_array_equal(state[1], initial[1])
+    # GridRun on CPU uses NumPy. Exercise the Warp CPU kernel directly too.
+    direct = _array(np.array(initial), device)
+    wp.launch(
+        grid_warp._uptake_occupied,
+        2,
+        [direct, 0, 1, 3, *_uptake_factors(rate, 1.0), 2, 4],
+        device=device,
+    )
+    np.testing.assert_allclose(direct.numpy(), state, rtol=ROUNDOFF, atol=0)
 
 
 def test_host_boundary_budget_closes_for_each_species_before_publication():
@@ -580,7 +694,7 @@ def test_warp_uptake_requires_material_in_the_receiving_bin(device):
     wp.launch(
         grid_warp._uptake_occupied,
         len(initial),
-        [state, 1, 3, 8, 0.25, 7, 9],
+        [state, 1, 3, 8, False, 0.25, 1.0, 7, 9],
         device=device,
     )
     np.testing.assert_array_equal(state.numpy(), expected)
