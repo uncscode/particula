@@ -22,6 +22,22 @@ from particula.coupling.flows import _interval_duration
 from particula.dynamics.parcel_motion import Particle
 
 
+def _particle_clocks(start, end, steps):
+    """Yield float64 substep starts, their rounding residuals and ends (s)."""
+    if steps == 1 and float(start) == start:
+        yield float(start), 0.0, float(end)
+        return
+    # Divide the accepted clock exactly once per interval. Rounding or
+    # accumulating absolute times here can shift even an interior event.
+    left = Fraction(*start.as_integer_ratio())
+    step = (Fraction(*end.as_integer_ratio()) - left) / steps
+    for _ in range(steps):
+        right = left + step
+        rounded = float(left)
+        yield rounded, float(left - Fraction(rounded)), float(right)
+        left = right
+
+
 def _face_amount(transfer, measure, inventory, steps):
     """Move a donor fraction of each lane, using m³ or kg of dry air."""
     with np.errstate(under="ignore"):
@@ -360,13 +376,8 @@ class GridRun:
         if self.releases:
             speed = self._device_array(f.speed)
             step_dt = dt / sub
-            for i in range(sub):
-                offset = i * dt / sub
-                # Keep the usual rounding unless the product overflowed.
-                if offset == np.inf:
-                    offset = i * step_dt
-                start = float(f.start + np.float64(offset))
-                self._advance_particles(i, start, step_dt, speed, k, jumps)
+            for i, clock in enumerate(_particle_clocks(f.start, f.end, sub)):
+                self._advance_particles(i, clock, step_dt, speed, k, jumps)
         if self.gpu:
             wp.synchronize_device(self.device)
         self._faulted = False
@@ -518,9 +529,10 @@ class GridRun:
             jumps = self._device_array(jumps / sub)
         return sub, k, jumps
 
-    def _advance_particles(self, i, start, step_dt, speed, k, jumps):
+    def _advance_particles(self, i, clock, step_dt, speed, k, jumps):
         """Traverse physical boundaries, then sample mapped mixing faces."""
         g = self.grid
+        start, residual, end = clock
         wp.launch(
             kernels.move_particles,
             len(self.releases),
@@ -530,6 +542,8 @@ class GridRun:
                 self.dispersion_keys,
                 wp.vec3d(*k),
                 start,
+                residual,
+                end,
                 step_dt,
                 wp.vec3i(*g.shape),
                 wp.vec3d(*np.asarray(g.bounds)[:, 0]),
@@ -553,7 +567,7 @@ class GridRun:
                 [
                     self.index,
                     i,
-                    start + step_dt,
+                    end,
                     self.dispersion_keys,
                     jumps,
                     self.jump_neighbors,
@@ -890,12 +904,15 @@ class GridRun:
                 raise ValueError("checkpoint disagrees with launch schedule")
             expected += self.payload[pending, 2:].sum(axis=0)
             events = values["event_time"]
+            # A wide clock can round outward when stored as a float64
+            # event. Accept that boundary without adding to the legacy
+            # tolerance or changing the forcing history.
+            last = self.forcing.times[index]
+            latest = max(last + 1e-12, float(last))
             if (
                 np.any(events[fates < 2] != -1)
-                or np.any(events[fates >= 2] < self.forcing.times[0])
-                or np.any(
-                    events[fates >= 2] > self.forcing.times[index] + 1e-12
-                )
+                or np.any(events[fates >= 2] < float(self.forcing.times[0]))
+                or np.any(events[fates >= 2] > latest)
             ):
                 raise ValueError("invalid particle event times")
             keys = np.stack(np.unravel_index(cells, self.grid.shape), axis=1)

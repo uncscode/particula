@@ -1054,9 +1054,63 @@ A fitted row can have integer total multiplicity and fractional flank counts.
 For a flank with count `n` and survival probability `p`, binomial survival
 has mean `n*p` and variance `n*p*(1-p)`. Expected survival uses no random
 draws. Condensation, fractional coagulation and expected losses can all
-continue from fractional multiplicities. Each positive particle endpoint must carry at least
-`np.finfo(np.float64).tiny` members. A smaller positive survivor rejects the
-substep before any particle or gas update. A count that rounds to zero retires the flank.
+continue from fractional multiplicities.
+
+After exchange, several flanks can share a row. Native wall loss and dilution
+choose a power-of-two row weight that keeps even the smallest occupied
+endpoint representable. Both its physical count and its stored count
+(physical count divided by the row weight) must be at least
+`np.finfo(np.float64).tiny`. If a positive endpoint falls below this limit,
+the substep fails before any particle or gas update. A flank whose entire
+count rounds to zero retires.
+
+Even when counts fit, rounding each endpoint mass separately can erase
+or inflate a trace species or water. This can happen on a single flank
+or with weights below one. For affected materials, reconstruction compares
+the stored row inventory with the sum of physical endpoint contributions
+rounded once. When both totals are normal, the comparison allows for
+roundoff in the sum. Converting a normal stored sum to subnormal physical
+kilograms can round a second time. The difference must then be at most
+one minimum positive float64 unit and at most 2 × 10⁻¹³ of the physical
+total. This requires an exact match below 5 × 10¹² such units. A subnormal
+stored sum also requires an exact match. A decaying trace can therefore
+still stop a step if no weight recovers the required total.
+
+For a small dry diameter moment, reconstruction
+prefers a weight that keeps the sum of dry mass times diameter normal
+for every previously positive target. This can require a smaller weight
+than the one that restores the original stored counts, especially if a
+source moment was already subnormal. A companion flank can limit this
+choice if its stored count or moment would overflow. When a normal moment
+is infeasible, a positive target may retain less precision. If a material
+check rules out a weight below one, reconstruction also checks the dry
+moment before accepting unit weight. A finite stored mass can overflow
+when multiplied by its row weight. If this conversion overflows, reconstruction
+checks the physical endpoint sum for each material and rejects an
+unrepresentable result. Even finite rows can overflow when added together.
+The reconstructed box must have a finite water inventory and a finite
+inventory for each dry species. Different dry species can each fit even
+when their combined mass exceeds the float64 range.
+If no tested binary weight satisfies the checks, the substep fails
+before publication. Standalone prepared loss checks affected boxes before
+committing the step, so the previous checkpoint remains resumable.
+
+When a per-member mass is too small to average reliably across a flank,
+the loss ledger combines endpoint contributions before rounding that
+material's removed mass. It applies the fraction removed in the current
+step to the original weighted endpoints, including after a restart.
+This sum can differ by subnormal units from an inventory that already
+rounded each endpoint separately. For example, let each of two point
+flanks represent half a member at weight one, with one minimum positive
+float64 unit of water per member. The input inventory can read zero because
+each half unit rounds to zero. Full retirement reports one unit of water.
+For ordinary per-member masses, the ledger
+still sums losses by flank. If each individual loss is below half the
+smallest positive float64 mass, the ledger can report zero even when
+the combined loss would be representable. Near the upper float64 limit,
+adding rounded flank losses can also overflow even when the exact sum
+would round to a finite mass. Rescaling cannot recover
+precision already missing from the initial diameter or inventory.
 
 Binomial mode admits up to 2⁵³ physical members per flank. To bound sampling
 work on CPU and GPU, a step requires `n * min(p, 1-p) <= 65_536` per flank

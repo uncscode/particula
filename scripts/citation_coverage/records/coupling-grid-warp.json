@@ -128,6 +128,16 @@
         "wp.sqrt": {"status": "reviewed", "reason": "Use device arithmetic for the indicated expression."}
       }
     },
+    "_contact_time": {
+      "decisions": [
+        {"branch": "interior timestamp", "status": "no-independent-claim", "reason": "Use compensated addition to record an already confirmed contact without changing its trajectory or fate."}
+      ],
+      "calls": {
+        "wp.abs": {"status": "reviewed", "reason": "Order the operands by magnitude for FastTwoSum."},
+        "wp.clamp": {"status": "reviewed", "reason": "Keep the timestamp within the float64 substep boundaries."},
+        "wp.isfinite": {"status": "reviewed", "reason": "Detect positive overflow before recovering the rounding error."}
+      }
+    },
     "move_particles": {
       "decisions": [
         {"branch": "deterministic motion", "status": "no-independent-claim", "reason": "Activate scheduled records, freeze cell velocity with vertical slip divided by J and traverse crossed faces. Compute each arrival from its uninterrupted axis segment and record absorption before a simultaneous wrap or internal crossing."},
@@ -137,6 +147,7 @@
         "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
         "Index3": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
         "Position3": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
+        "_contact_time": {"status": "reviewed", "reason": "Record an absorbing contact inside a substep."},
         "_normal_draw": {"status": "reviewed", "reason": "Map a pair of uniforms to a standard normal for one active axis."},
         "int": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
         "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},

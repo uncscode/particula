@@ -383,3 +383,102 @@ queues, sessions, cancellation, retry, reconciliation and release return
 responses and errors, read `tests/fixtures/v1/responses.json` and
 `tests/fixtures/v1/errors.json` under the installed `particula.remote`
 package. Angle brackets mark variable fields.
+
+## Plan a Brownian experiment from Python or local stdio
+
+The development checkout includes a single-case shortcut for the
+[tutorial distribution](../../studies/tutorials/coagulation-populations/brownian_recipe.py).
+Install this checkout in editable mode. From a private working directory,
+run the Python example with `python -m particula.experiments.examples.brownian`.
+It pauses after planning. To reproduce the preview interactively, supply the
+number median **diameter** and the dimensionless geometric standard deviation.
+
+```python
+import particula as par
+
+experiment = par.Experiment(
+    name="brownian_tutorial",
+    profile="tutorial-v1",
+    aerosol=par.Lognormal(
+        median_diameter="160 nm",
+        geometric_std=1.5,
+        number_density="10000 /cm^3",
+    ),
+    duration="10 s",
+)
+experiment.add_case("coagulation_only", [par.BrownianCoagulation()])
+document = experiment.to_json()
+plan = par.Experiment.from_json(document).plan()
+print(plan.summary)
+```
+
+The profile assumes dry, neutral spheres of density 1,000 kg/m³ in inert
+air at 298.15 K and 101,325 Pa. A sample of 0.25 m³ contains 2.5 billion
+represented particles. The grid spans 10 nm to 10 µm in 150 log-spaced
+radii. The median radius is 80 nm. Supplying 160 nm as a radius would
+multiply the mass per particle by eight.
+
+Supply exactly one of `median_diameter` or `median_radius` in nm or m,
+a GSD above one and a number density in /cm^3 or /m^3. Use s, min or hours
+with a whole number of 0.1 s steps. Call `experiment.validate()` to check
+the inputs without writing files. The grid requires at least four intervals
+per log standard deviation and five standard deviations of coverage on
+either side of both number and mass peaks. The initial mass must match
+the untruncated lognormal third moment within one part per million.
+These checks do not establish time or grid convergence.
+
+Review the assumptions, handle and `plan_sha256`. The optimized native CPU
+calculation takes one Brownian substep per step without forcing. Recording
+every second and at both endpoints gives 11 observations. Interactive runs
+are capped at this example's 2,250,000 bin-pair steps and 26,752 numeric
+history bytes. A six-hour plan exceeds both. Compute applies a 60 s
+foreground deadline. CPU and memory requests are advisory.
+
+The `runnable` flag checks resource limits only. For dense populations, the
+fixed 0.1 s step can lose accuracy even when integration succeeds. Faster
+coagulation can also cause the calculation to fail. Use a
+[simulation recipe](simulation-recipes.md) to choose a smaller step
+and check convergence. Even planning must fit the recipe's 64 MiB numeric
+history limit, including the final observation at a partial second.
+
+After review, submit once and compare the initial and final number and
+mass densities. Number should fall as particles combine. For this example,
+the relative number loss is about 7 × 10⁻⁵ and the maximum relative mass
+drift is below 5.1 × 10⁻⁸. Inspect all times in seconds before exporting to
+a new directory.
+
+```python
+results = plan.run()
+print(results.summary())
+print(results.history.arrays["time"])
+results.save("brownian-bundle")
+```
+
+Keep `.artifacts/experiments/<handle>/` private and in place. After a lost
+response, use `plan.inspect()` or reconstruct the plan in the same directory
+with `particula.experiments.ExperimentPlan(handle, plan_sha256)`. Once a
+submission starts, repeated calls only look up the same attempt. If lookup
+returns `not_found` after a submission claim, the outcome is unknown.
+Inspect the same plan later and do not resubmit. Keep the
+exported `simulation.json` and `initial.aerosol` together for
+[recipe replay](simulation-recipes.md). The SHA-256 of the exported
+`review.json` equals `plan_sha256`. The review includes expanded assumptions
+and a separate scientific digest.
+
+### Optional stdio client
+
+From the checkout, install `python -m pip install -e ".[mcp]"`. Return to
+the private directory and run the client. It starts
+`python -m particula.experiments.mcp` as a local child, loads the packaged
+`brownian.json` and prompts for review before submission.
+
+```bash
+python -m particula.experiments.examples.stdio_client
+```
+
+Use `list_processes` and `describe_process` for discovery.
+`validate_experiment` and `plan_experiment` take the experiment JSON object
+as `document`. Pass only the returned `handle` and `plan_sha256` to
+`run_experiment`, `inspect_results` or `export_experiment`. Export returns
+a bundle name and file names under the original case directory. No service
+registration, remote target, script or caller-supplied file path is needed.

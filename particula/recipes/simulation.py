@@ -218,6 +218,21 @@ def _resolve(
     return _resolve_bound(config, indices, binding), binding[0]
 
 
+def _history_bytes(state: Aerosol, obs: dict, indices: range) -> int:
+    """Bound numeric storage for the scheduled observations plus final time."""
+    slots = state.particles.n_particles
+    widths = {
+        "particle_population": slots,
+        "particle_masses": slots,
+        "gas_concentration": len(state.gas.name),
+    }
+    width = 1 + sum(widths.get(name, 1) for name in obs["fields"])
+    output_bytes = 8 * width * (len(indices) + 1)
+    if output_bytes > 64 * 1024 * 1024:
+        raise ValueError("observations exceed 64 MiB numeric history limit")
+    return output_bytes
+
+
 def _resolve_bound(config, indices, binding) -> ResolvedSimulation:
     """Resolve a validated document against one immutable input snapshot."""
     state, digest, state_bytes = binding
@@ -230,15 +245,7 @@ def _resolve_bound(config, indices, binding) -> ResolvedSimulation:
             _check_transport(state)
     obs = config["observations"]
     slots = state.particles.n_particles
-    widths = {
-        "particle_population": slots,
-        "particle_masses": slots,
-        "gas_concentration": len(state.gas.name),
-    }
-    width = 1 + sum(widths.get(name, 1) for name in obs["fields"])
-    output_bytes = 8 * width * (len(indices) + 1)
-    if output_bytes > 64 * 1024 * 1024:
-        raise ValueError("observations exceed 64 MiB numeric history limit")
+    output_bytes = _history_bytes(state, obs, indices)
     settings = config["integration"]
     obs["times_s"] = [
         i * settings["time_step_s"] for i in (*indices, settings["steps"])

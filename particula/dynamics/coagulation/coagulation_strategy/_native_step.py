@@ -687,11 +687,13 @@ def step_native(  # noqa: C901
             edges,
             binned.charge[0] if _has_charged_kernel(strategy) else None,
         )
+        if np.any(np.diff(radii) <= 0):
+            raise ValueError("binned kernel radii must be strictly increasing")
     else:
+        # Direct rates use slot indices. Equal sorted nodes are valid for
+        # grouping trials because no interpolation uses their spacing.
         order = np.argsort(radii)
         radii, kernel = radii[order], kernel[np.ix_(order, order)]
-    if np.any(np.diff(radii) <= 0):
-        raise ValueError("binned kernel radii must be strictly increasing")
     if time_step == 0:
         return particle
     selector_time: float | Fraction = scaled_time

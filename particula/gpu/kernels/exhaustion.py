@@ -48,7 +48,13 @@ except ImportError as exc:  # pragma: no cover - guarded by Warp tests
     ) from exc
 
 from particula.execution.particle_field_kernels import (
+    _FULL_PRODUCT,
+    _MAX_PARTIALS,
+    _accumulate,
     _add_weighted,
+    _fma,
+    _lost_product_bits,
+    _Partials,
     _sum_with_error,
 )
 from particula.gpu.kernels._population_validation import _scan_population
@@ -71,6 +77,14 @@ _CHARGE_RTOL = wp.constant(wp.float64(1e-12))
 _CHARGE_ATOL = wp.constant(wp.float64(1e-30))
 _CHARGE_ROUNDOFF = wp.constant(wp.float64(4 * np.finfo(float).eps))
 _HALF_MAX = wp.constant(wp.float64(np.finfo(float).max / 2))
+_MAX_MASS = wp.constant(wp.float64(np.finfo(float).max))
+# Scaling by 2^-64 keeps the overflow midpoint and partial sums finite.
+# The scaled midpoint is 2^960 - 2^906.
+_MASS_SCALE = wp.constant(wp.float64(2.0**-64))
+_SCALED_LIMIT = wp.constant(wp.float64(2.0**960))
+_SCALED_HALF_STEP = wp.constant(wp.float64(2.0**906))
+_LEAST_SUBNORMAL = wp.constant(wp.float64(2.0**-1074))
+_BELOW_ONE = wp.constant(wp.float64(np.nextafter(1.0, 0.0)))
 
 
 @dataclass(frozen=True)
@@ -398,6 +412,39 @@ def _accumulate_inventory(
 
 
 @wp.func
+def _fit_survivor_mass_range(
+    means: wp.array3d(dtype=wp.float64),
+    box: int,
+    kept: int,
+    count: wp.float64,
+    threshold: wp.float64,
+):
+    """Match the native bounded correction using the Warp species ledger."""
+    for species in range(means.shape[2]):
+        for attempt in range(4):
+            total = wp.float64(0.0)
+            correction = wp.float64(0.0)
+            largest = int(0)
+            for item in range(kept):
+                value = means[box, item, species]
+                if value > means[box, largest, species]:
+                    largest = item
+                total, correction = _accumulate_inventory(
+                    total, correction, value * count
+                )
+            if wp.isfinite(total + correction):
+                break
+            # These contributors are normal. Multiplication by 1 - 2^-53
+            # rounds to the immediately preceding binary64 value.
+            if attempt == 0:
+                means[box, largest, species] *= _BELOW_ONE
+            else:
+                for item in range(kept):
+                    if means[box, item, species] >= threshold / count:
+                        means[box, item, species] *= _BELOW_ONE
+
+
+@wp.func
 def _resolve_midpoint(total: wp.float64, low: wp.float64, tail: wp.float64):
     """Break a rounded tie using only the sign of the remaining tail."""
     # At a midpoint the residual is exactly half the gap to the next
@@ -533,6 +580,109 @@ def _finish_charge(
     return total, low, uncertainty + wp.abs(lost)
 
 
+@wp.func
+def _scaled_mass_product(weight: wp.float64, mass: wp.float64):
+    """Return a scaled product, its signed residual and a bound on lost bits."""
+    zero = wp.float64(0.0)
+    if weight == zero or mass == zero:
+        return zero, zero, zero
+    # Scale the larger factor so a tiny weight or mass survives.
+    if wp.abs(weight) > mass:
+        weight *= _MASS_SCALE
+    else:
+        mass *= _MASS_SCALE
+    product = _fma(weight, mass, zero)
+    error = _fma(weight, mass, -product)
+    if wp.abs(product) < _FULL_PRODUCT and _lost_product_bits(
+        weight, mass, product, error
+    ):
+        return product, error, _LEAST_SUBNORMAL
+    return product, error, zero
+
+
+@wp.func
+def _compact_mass_parts(parts: _Partials, size: int):
+    """Pack the expansion in place without dropping any signed bits."""
+    # Nonoverlapping terms can still be fragments of the same significand.
+    # Fold from largest to smallest, carrying each residual down and
+    # storing the rounded high parts at the back of the same buffer.
+    start = size
+    carry = parts[size - 1]
+    for offset in range(1, size):
+        high, low = _sum_with_error(carry, parts[size - 1 - offset])
+        carry = high
+        if low != wp.float64(0.0):
+            start -= 1
+            parts[start] = high
+            carry = low
+    # Fold back up so the small parts fill gaps left by rounding above.
+    used = int(0)
+    for index in range(start, size):
+        carry, low = _sum_with_error(carry, parts[index])
+        if low != wp.float64(0.0):
+            parts[used] = low
+            used += 1
+    if carry != wp.float64(0.0):
+        parts[used] = carry
+        used += 1
+    return parts, used
+
+
+@wp.func
+def _last_mass_fits(
+    masses: wp.array3d(dtype=wp.float64),
+    concentration: wp.array2d(dtype=wp.float64),
+    sorted_indices: wp.array2d(dtype=wp.int32),
+    box: int,
+    species: int,
+    first: int,
+    active: int,
+    available: wp.float64,
+    carry: wp.float64,
+    tail: wp.float64,
+    count: wp.float64,
+):
+    """Check a final survivor against the binary64 overflow midpoint."""
+    # Subtract the midpoint inventory. These two nonoverlapping parts are
+    # exact even for a subnormal count. Three rounded parts can lose the
+    # sign after cancellation, so retain the full expansion in this check.
+    parts = _Partials()
+    parts[0] = count * _SCALED_HALF_STEP
+    parts[1] = -count * _SCALED_LIMIT
+    size = int(2)
+    uncertainty = wp.float64(0.0)
+    for donor in range(first, active):
+        particle = sorted_indices[box, donor]
+        mass = masses[box, particle, species]
+        weight = concentration[box, particle]
+        lanes = int(1)
+        # The last sweep leaves carry and tail unchanged. Only the first
+        # donor can be split. Its remaining weight is available-carry-tail.
+        if donor == first:
+            weight = available
+            lanes = 3
+        for lane in range(lanes):
+            if lane == 1:
+                weight = -carry
+            elif lane == 2:
+                weight = -tail
+            product, error, lost = _scaled_mass_product(weight, mass)
+            uncertainty += lost
+            parts, size = _accumulate(parts, size, product)
+            if size >= 0 and error != wp.float64(0.0):
+                parts, size = _accumulate(parts, size, error)
+            if size < 0:
+                return False
+            # Leave room for both parts of the next product.
+            if size >= _MAX_PARTIALS - 1:
+                parts, size = _compact_mass_parts(parts, size)
+    parts, size = _accumulate(parts, size, uncertainty)
+    # The largest partial determines the sign. Reject ties and exhaustion.
+    if size <= 0:
+        return False
+    return parts[size - 1] < wp.float64(0.0)
+
+
 @wp.kernel(module="unique")
 def _plan_resampling(  # noqa: C901, PLR0915
     masses: wp.array3d(dtype=wp.float64),
@@ -566,7 +716,7 @@ def _plan_resampling(  # noqa: C901, PLR0915
     transport_overlaps: wp.array2d(dtype=wp.float64),
 ) -> None:
     """Plan one box sequentially; output rows remain caller-owned storage."""
-    box = wp.tid()
+    box = cast(int, wp.tid())
     if transport_counts:
         transport_counts[box] = 0
     if invalid[0] != 0 or upstream_invalid[0] != 0 or counts[box] == 0:
@@ -678,6 +828,8 @@ def _plan_resampling(  # noqa: C901, PLR0915
         source_number, source_number_error, source_number_tail
     )
     equal = source_number / wp.float64(kept)
+    mass_threshold = _HALF_MAX / wp.float64(kept)
+    near_ceiling = bool(False)
     source = int(0)
     # Match the CPU local-count sweep, including every trailing donor even
     # when its count is smaller than one ULP of the cumulative population.
@@ -690,6 +842,8 @@ def _plan_resampling(  # noqa: C901, PLR0915
         needed = equal
         last = target == kept - 1
         first = bool(True)
+        first_source = source
+        first_available = available
         charge_sum = wp.float64(0.0)
         charge_error = wp.float64(0.0)
         charge_tail = wp.float64(0.0)
@@ -725,6 +879,16 @@ def _plan_resampling(  # noqa: C901, PLR0915
                 elif lane == 2:
                     part = residual
                 if part != wp.float64(0.0):
+                    # A positive release leaves row kept unused. Borrow it
+                    # for one correction per species until this target ends.
+                    for species in range(n_species):
+                        mass_sum, mass_error = _accumulate_inventory(
+                            replacement_masses[box, target, species],
+                            replacement_masses[box, kept, species],
+                            part * masses[box, source_particle, species],
+                        )
+                        replacement_masses[box, target, species] = mass_sum
+                        replacement_masses[box, kept, species] = mass_error
                     if transport_counts:
                         entry = transport_counts[box]
                         transport_targets[box, entry] = target
@@ -781,10 +945,6 @@ def _plan_resampling(  # noqa: C901, PLR0915
                         # Keep any remaining signed bits with the bits lost
                         # to scaling, in the original charge units.
                         unscaled_charge += remainder / charge_scale
-            for species in range(n_species):
-                replacement_masses[box, target, species] += (
-                    overlap * masses[box, source_particle, species] / equal
-                )
             first = False
             if split_donor:
                 available = -needed
@@ -792,6 +952,41 @@ def _plan_resampling(  # noqa: C901, PLR0915
                 source += 1
                 if source < active:
                     available = concentration[box, sorted_indices[box, source]]
+        for species in range(n_species):
+            inventory = (
+                replacement_masses[box, target, species]
+                + replacement_masses[box, kept, species]
+            )
+            mean_mass = inventory / equal
+            # Only the last target takes excess weight. As on CPU, check
+            # the upper exponent range even if the division stayed finite.
+            if (
+                mean_mass >= _HALF_MAX
+                and wp.isfinite(inventory)
+                and equal > wp.float64(0.0)
+            ):
+                if last and not _last_mass_fits(
+                    masses,
+                    concentration,
+                    sorted_indices,
+                    box,
+                    species,
+                    first_source,
+                    active,
+                    first_available,
+                    carry,
+                    tail,
+                    equal,
+                ):
+                    # Use the existing nonfinite rejection path after
+                    # clearing the correction row for every species.
+                    mean_mass = wp.float64(wp.inf)
+                else:
+                    mean_mass = wp.min(mean_mass, _MAX_MASS)
+            if mean_mass * equal >= mass_threshold:
+                near_ceiling = True
+            replacement_masses[box, target, species] = mean_mass
+            replacement_masses[box, kept, species] = wp.float64(0.0)
         replacement_charge[box, target] = _charge_mean(
             charge_sum,
             charge_error,
@@ -801,6 +996,10 @@ def _plan_resampling(  # noqa: C901, PLR0915
             equal,
         )
         replacement_concentration[box, target] = equal
+    if near_ceiling:
+        _fit_survivor_mass_range(
+            replacement_masses, box, kept, equal, mass_threshold
+        )
     current = int(0)
     for particle in range(n_particles):
         if concentration[box, particle] > 0.0:

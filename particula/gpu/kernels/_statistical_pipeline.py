@@ -2,6 +2,7 @@
 
 # mypy: disable-error-code="valid-type"
 
+from sys import float_info
 from typing import no_type_check
 
 import warp as wp
@@ -12,7 +13,10 @@ from particula.dynamics.nucleation.statistical_source import (
 from particula.gpu.kernels._statistical_coagulation import Cohorts
 from particula.gpu.kernels._statistical_loss import _attenuate
 from particula.gpu.warp_types import WarpParticleData
+from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
 
+_MIN_COUNT = wp.constant(wp.float64(MIN_POSITIVE_COUNT))
+_MAX_COUNT = wp.constant(wp.float64(float_info.max))
 _EXACT_CHARGE = wp.constant(wp.int64(2**53))
 _MIN_EXACT_CHARGE = wp.constant(wp.int64(-(2**53)))
 _POOL_LIMIT = wp.constant(wp.float64(2**52))
@@ -154,24 +158,43 @@ def _survive(
     """Preserve shape and composition while changing multiplicity."""
     for field in range(live.labels.shape[2]):
         trial.labels[box, slot, field] = live.labels[box, origin, field]
-    previous = (
-        live.particles.population[box, 2 * origin]
-        + live.particles.population[box, 2 * origin + 1]
-    )
-    for endpoint in range(2):
+    left = live.particles.population[box, 2 * origin]
+    right = live.particles.population[box, 2 * origin + 1]
+    previous = left + right
+    # Each active end of a split flank carries at least a third of its
+    # members. Near the floor, scale the smaller end directly so rounding
+    # the larger one cannot push a legal remainder below the minimum.
+    near_floor = total <= wp.float64(4.0) * _MIN_COUNT
+    first = 1 if near_floor and right < left else 0
+    scaled_first = wp.float64(0.0)
+    for position in range(2):
+        endpoint = (first + position) % 2
         source = 2 * origin + endpoint
         target = 2 * slot + endpoint
         before = live.particles.population[box, source]
         if before > wp.float64(0.0):
             # An integer binomial survivor count must remain integral for the
-            # next draw. Assign the remainder to the second active endpoint.
+            # next draw. Assign the remainder to the last active endpoint.
             after = before
             if previous != total:
-                if endpoint == 0:
+                if near_floor:
+                    # Split and subtract in binary-scaled units as in native
+                    # loss. Rounding the first half to a physical count too
+                    # soon can put the other half below the floor at a tie.
+                    scaled_total = total / _MIN_COUNT
+                    if position == 0:
+                        scaled_first = scaled_total * (before / previous)
+                        after = scaled_first * _MIN_COUNT
+                    else:
+                        after = (scaled_total - scaled_first) * _MIN_COUNT
+                elif position == 0:
                     after = total * (before / previous)
                 else:
-                    after = total - trial.particles.population[box, 2 * slot]
-            if not wp.isfinite(after) or after <= wp.float64(0.0):
+                    after = (
+                        total
+                        - trial.particles.population[box, 2 * slot + first]
+                    )
+            if not wp.isfinite(after) or after < _MIN_COUNT:
                 wp.atomic_max(failure, 0, 92)
                 return
             trial.particles.population[box, target] = after
@@ -220,7 +243,11 @@ def scatter(
     if status[box] == 94 or status[box] == 95:
         wp.atomic_max(failure, 0, status[box])
         return
-    if status[box] != 0 or not wp.isfinite(total) or total < wp.float64(0.0):
+    if (
+        status[box] != 0
+        or not wp.isfinite(total)
+        or (total != wp.float64(0.0) and total < _MIN_COUNT)
+    ):
         wp.atomic_max(failure, 0, 92)
         return
     if total == wp.float64(0.0):
@@ -463,6 +490,64 @@ def _transfer_pools(
 
 
 @no_type_check
+@wp.func
+def _subgroup_total(trial: Edges, receiver: int, used: int, origin: wp.int64):
+    """Sum flanks in snapshot order, including fractions returning home."""
+    total = wp.float64(0.0)
+    for slot in range(used):
+        if trial.labels[receiver, slot, 4] == origin:
+            total += (
+                trial.particles.population[receiver, 2 * slot]
+                + trial.particles.population[receiver, 2 * slot + 1]
+            )
+    return total
+
+
+@no_type_check
+@wp.func
+def _valid_staged_count(trial: Edges, box: int, slot: int, slots: int):
+    """Check one completed flank and its subgroup after counts combine."""
+    left = trial.particles.population[box, 2 * slot]
+    right = trial.particles.population[box, 2 * slot + 1]
+    total = left + right
+    if (
+        not wp.isfinite(total)
+        or (left > wp.float64(0.0) and left < _MIN_COUNT)
+        or (right > wp.float64(0.0) and right < _MIN_COUNT)
+    ):
+        return False
+    # If every flank is below this bound, even one shared origin uses at
+    # most half the float64 range. Scan by origin only for extreme counts.
+    if total > _MAX_COUNT * wp.float64(0.5) / wp.float64(slots):
+        origin = trial.labels[box, slot, 4]
+        return wp.isfinite(_subgroup_total(trial, box, slots, origin))
+    return True
+
+
+@no_type_check
+@wp.kernel
+def validate_birth_counts(trial: Edges, failure: wp.array(dtype=wp.int32)):
+    """Check matching points after all flanks have finished scattering."""
+    box, slot = wp.tid()
+    if failure[0] == 0 and not _valid_staged_count(
+        trial, box, slot, trial.labels.shape[1]
+    ):
+        wp.atomic_max(failure, 0, 92)
+
+
+@no_type_check
+@wp.func
+def _check_exchange_counts(
+    trial: Edges, receiver: int, used: int, failure: wp.array(dtype=wp.int32)
+):
+    """Check each occupied slot after matching flanks combine."""
+    for slot in range(used):
+        if not _valid_staged_count(trial, receiver, slot, used):
+            wp.atomic_max(failure, 0, 93)
+            return
+
+
+@no_type_check
 @wp.kernel
 def exchange(
     live: Edges,
@@ -499,6 +584,7 @@ def exchange(
                     if used < 0:
                         wp.atomic_max(failure, 0, 93)
                         return
+    _check_exchange_counts(trial, receiver, used, failure)
 
 
 @no_type_check

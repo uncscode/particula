@@ -1,6 +1,7 @@
 """Expected or physical-member survival on statistical mass-flank cohorts."""
 
 from copy import deepcopy
+from fractions import Fraction
 from numbers import Integral
 
 import numpy as np
@@ -243,6 +244,331 @@ def _validate_aerosol(aerosol, writes_gas):
             )
 
 
+def _rounded_material_sum(terms):
+    """Round nonnegative kg contributions without a growing denominator."""
+    # The smallest float64 is 2**-1074. Keep another significand of
+    # precision below it, plus enough bits for every discarded remainder.
+    # Each term then contributes at most one unit of uncertainty.
+    scale = 1 << (1074 + 53 + len(terms).bit_length())
+    lower = uncertainty = 0
+    for term in terms:
+        units, remainder = divmod(term.numerator * scale, term.denominator)
+        lower += units
+        uncertainty += bool(remainder)
+    rounded = lower / scale
+    try:
+        upper = (lower + uncertainty) / scale
+    except OverflowError:
+        # Only the upper bound crossed the overflow midpoint. The exact
+        # sum may still round to the largest finite float.
+        upper = np.inf
+    if rounded == upper:
+        return rounded
+    # The interval straddles a rounding midpoint. Combine exact terms in
+    # pairs so a long partial sum is never updated one flank at a time.
+    while len(terms) > 1:
+        if len(terms) % 2:
+            terms = [*terms, Fraction()]
+        terms = [a + b for a, b in zip(terms[::2], terms[1::2], strict=True)]
+    return float(terms[0])
+
+
+def _endpoint_totals(mass, counts, *, scales=None):
+    """Round the summed physical endpoint products once per material."""
+    totals = np.zeros(mass.shape[2])
+    try:
+        for material in range(mass.shape[2]):
+            terms = []
+            for edge, end in zip(
+                *np.nonzero(mass[:, :, material]), strict=True
+            ):
+                product = Fraction(mass[edge, end, material]) * Fraction(
+                    counts[edge, end]
+                )
+                terms.append(
+                    product if scales is None else product * scales[edge]
+                )
+            totals[material] = _rounded_material_sum(terms)
+        return totals
+    except OverflowError as error:
+        raise ValueError(
+            "statistical material inventory exceeds fp64 range"
+        ) from error
+
+
+def _trace_sink_materials(packet):
+    """Identify kg/member values that can underflow in a flank average."""
+    mass = packet["node_mass"]
+    # A non-point flank has endpoint shares between one and two thirds.
+    return np.flatnonzero(
+        ((mass > 0) & (mass < 3 * MIN_POSITIVE_COUNT)).any((0, 1))
+    )
+
+
+def _restore_trace_sink(layout, box, initial, removed, materials, sink):
+    """Apply each step's removed fraction to the bound endpoint inventory."""
+    packet = layout.packets[box]
+    rows = packet["row"][packet["edge_group"]]
+    weights = layout.template.boxes[box].weight[rows]
+    # The physical flank total has already rounded. Dividing it by its
+    # stored total can miss the original weight even at full retirement.
+    # A prepared step may remove only the remainder of the bound count.
+    scales = [
+        Fraction(weight) * Fraction(amount) / Fraction(total)
+        for weight, amount, total in zip(weights, removed, initial, strict=True)
+    ]
+    sink[materials] = _endpoint_totals(
+        packet["node_mass"][:, :, materials],
+        packet["node_count"],
+        scales=scales,
+    )
+
+
+def _inventory_tolerance(expected, endpoints):
+    """Bound physical kg roundoff for a normal stored material sum."""
+    tolerance = endpoints * np.finfo(float).eps * expected
+    # Conversion to subnormal kg can round the sum a second time. Allow
+    # one unit only within the relative loss budget. Multiplying a tiny
+    # amount by that budget would itself round to zero or one unit.
+    unit = np.finfo(float).smallest_subnormal
+    small = expected < MIN_POSITIVE_COUNT
+    tolerance[small] = unit * (
+        unit / np.maximum(expected[small], unit) <= 2e-13
+    )
+    return tolerance
+
+
+def _fit_loss_row(packet, edges, groups, weight, previous, prior_target):
+    """Fit one exceptional row to the count, material and diameter bounds.
+
+    Only the row weight changes. Evaluate the same packet reduction used by
+    the inventory readers, including all contributors to each dry species
+    and water. Individual endpoint products may round in opposite directions.
+    """
+    from particula.particles._statistical.condensation_shape import (
+        _get_node_inventory,
+        _get_shape_packet,
+        _sum_by_group,
+    )
+
+    mass = packet["node_mass"][edges]
+    physical = packet["node_count"][edges] * weight
+    group = np.searchsorted(groups, packet["edge_group"][edges])
+    row = np.zeros_like(groups)
+    # Round the exact physical sum once, independent of the storage scale.
+    expected = _endpoint_totals(mass, physical)
+    tolerance = _inventory_tolerance(expected, physical.size)
+    dry = np.bincount(group, weights=mass[:, :, :-1].any((1, 2))) > 0
+    keep_diameter = dry & (prior_target[groups] > 0)
+
+    def evaluate(exponent, *, resolve_moment=False):
+        """Check the actual reduced totals and diameter at one binary scale."""
+        stored = np.ldexp(physical, -exponent)
+        if not np.isfinite(stored).all():
+            return "moment"
+        candidate = _get_shape_packet(
+            packet["registry"],
+            packet["rho"],
+            row,
+            packet["charge"][groups],
+            group,
+            mass,
+            stored,
+            packet["draws"][edges],
+        )
+        if any(
+            not np.isfinite(candidate[key]).all()
+            for key in ("count", "total", "water", "target")
+        ):
+            return "moment"
+        inventory = _get_node_inventory(candidate)
+        target = candidate["target"]
+        unresolved = (
+            target * inventory[:, :-1].sum(1) < MIN_POSITIVE_COUNT
+            if resolve_moment
+            else target == 0
+        )
+        if np.any(keep_diameter & unresolved):
+            return "diameter"
+        amounts = _sum_by_group(row, inventory, 1)[0]
+        # A subnormal stored sum must still recover the exact physical kg.
+        allowed = np.where(amounts >= MIN_POSITIVE_COUNT, tolerance, 0.0)
+        recovered = np.ldexp(amounts, exponent)
+        if np.any(np.abs(recovered - expected) > allowed):
+            return "inventory"
+        return None
+
+    # No larger binary scale can keep the smallest stored endpoint normal.
+    upper = min(
+        np.finfo(float).maxexp - 1,
+        int(np.frexp(physical[physical > 0].min())[1])
+        - int(np.frexp(MIN_POSITIVE_COUNT)[1]),
+    )
+    preferred = int(np.frexp(weight)[1]) - 1
+    # The inventory search starts at unit weight. If this is coarser
+    # than the preferred scale, it can round a previously normal moment
+    # into the subnormal range. Check both starting points before accepting
+    # that loss of precision. The physical endpoint floor admits weight one.
+    for start in (preferred, 0) if preferred < 0 else (preferred,):
+        failure = evaluate(start, resolve_moment=True)
+        if failure is None:
+            return np.ldexp(1.0, start)
+        if failure == "diameter":
+            resolved = _diameter_scale(evaluate, start, previous, physical)
+            if resolved is not None:
+                return resolved
+            break
+
+    return _search_loss_scale(evaluate, expected, upper)
+
+
+def _diameter_scale(evaluate, preferred, previous, physical):
+    """Prefer a normal moment while keeping every companion flank finite."""
+    # Keep the original weight when it still resolves the moment.
+    source = int(np.frexp(max(previous, MIN_POSITIVE_COUNT))[1]) - 1
+    if source < preferred and evaluate(source, resolve_moment=True) is None:
+        return np.ldexp(1.0, source)
+
+    # Even the source moment can be subnormal. Find the largest weight
+    # that resolves every moment. Smaller weights increase stored moments
+    # until a count or moment overflows.
+    minimum = max(
+        np.finfo(float).minexp,
+        int(np.frexp(physical.max())[1]) - np.finfo(float).maxexp,
+    )
+    lower = minimum
+    upper = preferred - 1
+    while lower < upper:
+        middle = (lower + upper + 1) // 2
+        if evaluate(middle, resolve_moment=True) == "diameter":
+            upper = middle - 1
+        else:
+            lower = middle
+    # Material rounding need not be monotone. Check finer scales only
+    # if the coarsest resolved moment misses the inventory.
+    for shift in range(upper, minimum - 1, -1):
+        failure = evaluate(shift, resolve_moment=True)
+        if failure is None:
+            return np.ldexp(1.0, shift)
+        if failure != "inventory":
+            break
+    if evaluate(preferred) is None:
+        return np.ldexp(1.0, preferred)
+    return None
+
+
+def _first_finite_shift(evaluate, lower, upper):
+    """Bisect the overflow boundary independently of material rounding."""
+    while lower < upper:
+        middle = (lower + upper) // 2
+        if evaluate(middle) == "moment":
+            lower = middle + 1
+        else:
+            upper = middle
+    return lower
+
+
+def _search_loss_scale(evaluate, expected, upper):
+    """Search binary weights within the normal count and moment bounds."""
+    # In physical units the trace has the full float64 exponent range.
+    # Try smaller weights for rounded traces, until a stored sum overflows.
+    for exponent in range(0, np.finfo(float).minexp - 1, -1):
+        failure = evaluate(exponent)
+        if failure is None:
+            return np.ldexp(1.0, exponent)
+        if failure == "moment":
+            break
+
+    # A larger weight can keep a large moment finite. Bisect the overflow
+    # boundary, then check combined inventories, which need not be monotone.
+    lower = _first_finite_shift(evaluate, 1, upper)
+    for exponent in range(lower, upper + 1):
+        failure = evaluate(exponent)
+        if failure is None:
+            return np.ldexp(1.0, exponent)
+        # Coarser binary units cannot recover a missing low mass bit.
+        if np.any(
+            np.ldexp(np.ldexp(expected, -exponent), exponent) != expected
+        ):
+            break
+    raise ValueError(f"unrepresentable statistical survivor {failure}")
+
+
+def _get_loss_packet(
+    weights,
+    at_risk,
+    previous,
+    prior_target,
+    row,
+    group,
+    mass,
+    count,
+    **metadata,
+):
+    """Keep the ordinary binary weights and refit only extreme rows."""
+    from particula.particles._statistical.condensation_shape import (
+        _get_shape_packet,
+    )
+
+    def build():
+        return _get_shape_packet(
+            row=row, group=group, mass=mass, count=count, **metadata
+        )
+
+    edge_rows = row[group]
+    # A physical or stored trace can underflow even on a single flank.
+    with np.errstate(under="ignore", over="ignore", invalid="ignore"):
+        packet = build()
+        products = mass * count[:, :, None]
+        floor = MIN_POSITIVE_COUNT / np.minimum(weights[edge_rows], 1.0)
+        trace = ((mass > 0) & (products < floor[:, None, None])).any((1, 2))
+        # A finite stored inventory can overflow in physical kilograms.
+        affected = ~np.isfinite(packet["total"] * weights) | ~np.isfinite(
+            packet["water"] * weights
+        )
+        affected[edge_rows[trace | at_risk]] = True
+        failed = ~np.isfinite(packet["target"]) | ~np.isfinite(packet["count"])
+        # The dry mass can be normal while its diameter moment underflows.
+        dry = np.bincount(group, weights=products[:, :, :-1].sum((1, 2)))
+        failed |= (prior_target > 0) & (
+            packet["target"] * dry < MIN_POSITIVE_COUNT
+        )
+        affected[row[failed]] = True
+        changed = False
+        for index in np.flatnonzero(affected):
+            edges = np.flatnonzero(edge_rows == index)
+            groups = np.flatnonzero(row == index)
+            scale = _fit_loss_row(
+                packet,
+                edges,
+                groups,
+                weights[index],
+                previous[index],
+                prior_target,
+            )
+            if scale != weights[index]:
+                count[edges] = count[edges] * weights[index] / scale
+                weights[index] = scale
+                changed = True
+        return build() if changed else packet
+
+
+def _check_loss_inventory(box):
+    """Require finite represented kilograms across all survivor rows."""
+    with np.errstate(over="ignore", under="ignore", invalid="ignore"):
+        water = box.weight @ box.packet["water"]
+        # Total dry mass bounds each species. Only reconstruct the species
+        # columns near overflow, where the sum across species may itself
+        # overflow even though every individual column fits.
+        dry = box.weight @ box.packet["total"]
+        if dry >= np.finfo(float).max / 2:
+            dry = box.get_row_inventory().sum(0)
+    if not np.isfinite(water) or not np.isfinite(dry).all():
+        raise ValueError(
+            "statistical survivor box inventory exceeds fp64 range"
+        )
+
+
 def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
     """Restore surviving affine geometry with well-conditioned row scales.
 
@@ -260,7 +586,6 @@ def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
     """
     from particula.particles._statistical.condensation_shape import (
         _get_initial_cloud_allocation,
-        _get_shape_packet,
     )
 
     template = layout.template
@@ -296,15 +621,22 @@ def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
     np.maximum.at(largest, edge_rows, count[live])
     # A binary row scale preserves integral counts on successive draws.
     weights = np.ldexp(np.ones_like(largest), np.frexp(largest)[1] - 1)
-    relative = count[live] / weights[edge_rows]
     fraction = packet["node_count"][live]
     # Compute the smaller endpoint directly to preserve an asymmetric flank.
     smaller = fraction.argmin(axis=1)
-    flank = np.arange(len(relative))
+    flank = np.arange(len(fraction))
+    share = fraction[flank, smaller] / fraction.sum(1)
+    # Check the smallest occupied endpoint before division can erase it.
+    # A point flank has one occupied endpoint carrying the whole count.
+    # Start in physical units on affected rows. Packet construction also
+    # checks trace inventories and the dry diameter moment at that scale.
+    with np.errstate(under="ignore"):
+        smallest = count[live] * np.where(share > 0, share, 1.0)
+        at_risk = smallest < MIN_POSITIVE_COUNT * weights[edge_rows]
+    weights[edge_rows[at_risk]] = 1.0
+    relative = count[live] / weights[edge_rows]
     endpoints = np.empty_like(fraction)
-    endpoints[flank, smaller] = relative * (
-        fraction[flank, smaller] / fraction.sum(1)
-    )
+    endpoints[flank, smaller] = relative * share
     endpoints[flank, 1 - smaller] = relative - endpoints[flank, smaller]
     active = fraction > 0
     if np.any(endpoints[active] < MIN_POSITIVE_COUNT) or np.any(
@@ -313,15 +645,19 @@ def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
         raise ValueError(
             "statistical survivor endpoint below MIN_POSITIVE_COUNT"
         )
-    restored.packet = _get_shape_packet(
-        packet["registry"],
-        packet["rho"],
-        group_rows,
-        packet["charge"][groups],
-        edges,
-        packet["node_mass"][live],
-        endpoints,
-        packet["draws"][live],
+    restored.packet = _get_loss_packet(
+        weights,
+        at_risk,
+        initial.weight[rows],
+        packet["target"][groups],
+        row=group_rows,
+        group=edges,
+        mass=packet["node_mass"][live],
+        count=endpoints,
+        registry=packet["registry"],
+        density=packet["rho"],
+        charge=packet["charge"][groups],
+        draws=packet["draws"][live],
         resolution=packet["resolution"][live],
         controller=True,
         exchange_origin=_get_rebuilt_origins(template, box_index, groups),
@@ -332,6 +668,7 @@ def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
     restored.validate(
         template.n_species, template.capacity, template.buffer_capacity
     )
+    _check_loss_inventory(restored)
     return restored
 
 
@@ -365,7 +702,19 @@ def _step(process, aerosol, dilution, duration):
                 )
         removed = count - survivors
         sink["number"][index] = removed.sum()
-        wet_loss = removed @ mass
+        packet = layout.packets[index]
+        materials = _trace_sink_materials(packet)
+        # Separately rounded flank products can overflow before the
+        # once-rounded endpoint sum replaces these columns.
+        sink_mass = mass
+        if materials.size:
+            sink_mass = mass.copy()
+            sink_mass[:, materials] = 0.0
+        wet_loss = removed @ sink_mass
+        if materials.size:
+            _restore_trace_sink(
+                layout, index, count, removed, materials, wet_loss
+            )
         sink["dry_species_mass"][index] = wet_loss[:-1]
         sink["water_mass"][index] = wet_loss[-1]
         sink["charge"][index] = removed @ charge.astype(float)

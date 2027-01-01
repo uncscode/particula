@@ -36,7 +36,7 @@ runnable.
 
 from dataclasses import dataclass
 from fractions import Fraction
-from math import fsum
+from math import fsum, isfinite, nextafter
 from typing import Any, cast
 
 import numpy as np
@@ -836,6 +836,73 @@ def _resampling_count(counts: NDArray[np.float64]) -> np.float64:
         raise ValueError("resampling count total must be finite") from error
 
 
+def _exact_survivor_mass(
+    terms: list[tuple[int, np.float64]],
+    masses: NDArray[np.float64],
+    species: int,
+    count: float = 1.0,
+) -> float:
+    """Resolve an inventory or mean near overflow with exact donor products."""
+    inventory = _exact_inventory(
+        (weight for _, weight in terms),
+        (masses[index, species] for index, _ in terms),
+    )
+    try:
+        return float(inventory / Fraction(count))
+    except OverflowError as error:
+        raise ValueError("resampling mass must be finite") from error
+
+
+def _fit_survivor_mass_range(
+    means: NDArray[np.float64],
+    count: np.float64,
+    last_terms: list[tuple[int, np.float64]],
+    masses: NDArray[np.float64],
+) -> None:
+    """Handle rounding overflow in the staged means and their ledger."""
+    # At least one target must carry half the average at the binary64
+    # ceiling. Skip the extra reductions for ordinary masses.
+    half_max = np.finfo(float).max / 2
+    threshold = half_max / len(means)
+    maximum = float(np.max(means))
+    if maximum >= half_max and count > 0:
+        # Only the last target takes excess weight. Rounded products can
+        # hide a true overflow even several steps below max. Check the
+        # upper exponent range, preserving valid finite proposals.
+        last = means[-1]
+        for species in np.flatnonzero(last >= half_max):
+            exact_mean = _exact_survivor_mass(
+                last_terms, masses, int(species), float(count)
+            )
+            proposed = last[species]
+            last[species] = proposed if isfinite(proposed) else exact_mean
+    if maximum == float("inf") and 0 < count < 1:
+        # All earlier targets are convex means.
+        maximum = float(np.finfo(float).max)
+        np.minimum(means, maximum, out=means)
+    if not isfinite(maximum):
+        raise ValueError("resampling mass must be finite")
+    if maximum * float(count) < threshold:
+        return
+    for column in means.T:
+        # Try the largest contributor first. If its product barely moves,
+        # share the correction across substantial contributors. Limit the
+        # change to four spacings, then let the normal ledger decide.
+        for attempt in range(4):
+            # Only the trial reduction may overflow. The source and final
+            # ledgers below independently reject nonfinite totals.
+            with np.errstate(over="ignore"):
+                total = np.sum(column * count)
+            if np.isfinite(total):
+                break
+            if attempt == 0:
+                largest = np.argmax(column)
+                column[largest] = nextafter(column[largest], 0.0)
+            else:
+                mask = column >= threshold / count
+                column[mask] = np.nextafter(column[mask], 0.0)
+
+
 def _validate_remap_diagnostics(
     source: _CachedBoxState,
     replacement_masses: NDArray[np.float64],
@@ -845,11 +912,20 @@ def _validate_remap_diagnostics(
 ) -> None:
     """Check exact inventories and bounded scalar resampling diagnostics."""
     source_number = _resampling_count(source.concentrations)
-    source_mass = _weighted_species_mass(source.concentrations, source.masses)
     number = _resampling_count(replacement_concentrations)
-    mass = _weighted_species_mass(
-        replacement_concentrations, replacement_masses
-    )
+    try:
+        with np.errstate(over="raise"):
+            source_mass = _weighted_species_mass(
+                source.concentrations, source.masses
+            )
+            mass = _weighted_species_mass(
+                replacement_concentrations, replacement_masses
+            )
+    except FloatingPointError as error:
+        raise ValueError("resampling mass must be finite") from error
+    # allclose accepts matching infinities, including in a detached plan.
+    if not (np.isfinite(source_mass).all() and np.isfinite(mass).all()):
+        raise ValueError("resampling mass must be finite")
     if not (
         np.allclose(number, source_number, rtol=1e-12, atol=1e-30)
         and np.allclose(mass, source_mass, rtol=1e-12, atol=1e-30)
@@ -958,6 +1034,7 @@ def _build_box_remap(  # noqa: C901
         last = target_index == retained_count - 1
         first = True
         charge_terms = []
+        mass_terms = []
         while source_index < active_count and (last or needed > 0):
             overlap = available if last else min(needed, available)
             low, residual = carry, tail
@@ -984,9 +1061,9 @@ def _build_box_remap(  # noqa: C901
             for part in (overlap, low, residual):
                 if part != 0:
                     transport.append((retained[target_index], donor, part))
+                    mass_terms.append((source_index, part))
                     if charges[source_index] != 0:
                         charge_terms.append((part, charges[source_index]))
-            replacement_masses[target_index] += overlap * masses[source_index]
             first = False
             if split_donor:
                 available = -needed
@@ -994,13 +1071,40 @@ def _build_box_remap(  # noqa: C901
                 source_index += 1
                 if source_index < active_count:
                     available = concentrations[source_index]
+        # A single addition needs no compensation. For longer groups, sum
+        # each species separately without building a donor-by-species array.
+        inventory = replacement_masses[target_index]
+        try:
+            with np.errstate(over="raise"):
+                if len(mass_terms) <= 2:
+                    for index, part in mass_terms:
+                        inventory += part * masses[index]
+                else:
+                    for species in range(masses.shape[1]):
+                        inventory[species] = fsum(
+                            part * masses[index, species]
+                            for index, part in mass_terms
+                        )
+        except (FloatingPointError, OverflowError):
+            # Individually rounded products can sum to infinity even when
+            # the exact inventory fits. Retry only this target.
+            for species in range(masses.shape[1]):
+                inventory[species] = _exact_survivor_mass(
+                    mass_terms, masses, species
+                )
         replacement_charges[target_index] = _resampled_charge(
             charge_terms, equal_concentration
         )
     replacement_concentrations = np.full(
         retained_count, equal_concentration, dtype=np.float64
     )
-    replacement_masses /= equal_concentration
+    # Numerators were checked above. Inspect division overflow separately
+    # using the final target's overlap weights, including signed residuals.
+    with np.errstate(over="ignore"):
+        replacement_masses /= equal_concentration
+    _fit_survivor_mass_range(
+        replacement_masses, equal_concentration, mass_terms, masses
+    )
     # Subnormal count rounding can exhaust donors early. Even with donors,
     # all count-mass products can underflow inside the absolute tolerance.
     material_volume = np.sum(

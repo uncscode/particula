@@ -8,6 +8,10 @@ import warp as wp
 
 from particula.dynamics import Dilution, DilutionStrategy
 from particula.dynamics.tests.native_nucleation_test import fixture, runnable
+from particula.dynamics.tests.statistical_loss_test import (
+    _shared_flanks,
+    _two_row_limit,
+)
 from particula.execution.checkpoint_io import load_checkpoint, save_checkpoint
 from particula.particles import StatisticalParticleData
 from particula.particles.tests.statistical_particle_data_test import (
@@ -37,6 +41,195 @@ def _assert_continuation_equal(left, right):
     ):
         assert key == key2
         np.testing.assert_array_equal(value, value2, err_msg=key)
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_shared_row_ordinary_step_keeps_counts_on_device(
+    device, mode, monkeypatch
+):
+    """Ordinary shared counts and materials need no host packet preflight."""
+    counts = np.array([[2.0, 4.0], [50.0, 50.0]])
+    masses = np.full((2, 2, 2), 1e-12)
+    aerosol = _shared_flanks(counts, masses, 8.0)
+    process = Dilution(DilutionStrategy(0.001), algorithm_mode=mode)
+
+    def unexpected_restore(*args):
+        pytest.fail("ordinary loss step rebuilt the host packet")
+
+    with process.prepare(aerosol, device=device, time_step=1.0) as owner:
+        monkeypatch.setattr(
+            "particula.gpu.statistical_loss._restore_loss_box",
+            unexpected_restore,
+        )
+        owner.step()
+        assert owner.completed_steps == 1
+
+
+def _inventory_rejection_fixture(case):
+    """Return the initial aerosol and its expected water inventory."""
+    unit = np.nextafter(0.0, 1.0)
+    if case in ("box_water", "box_dry"):
+        # The input reader returns the largest float. After loss each
+        # row represents 2**1023 kg, but the two rows together overflow.
+        aerosol = _two_row_limit(case.removeprefix("box_"))
+        initial_water = [np.finfo(float).max if case == "box_water" else 0.0]
+        if case == "box_dry":
+            assert (
+                aerosol.particles.species_mass_inventory[0, 0]
+                == np.finfo(float).max
+            )
+    elif case == "water_overflow":
+        # Rounding the stored product before applying the source weight
+        # gives a finite reader. The physical survivor kg still overflow.
+        initial_water = [np.finfo(float).max]
+        weight = float.fromhex("0x1.f246d46d6b38bp+0")
+        members = float.fromhex("0x1.fce76a6c81f51p+512")
+        water = float.fromhex("0x1.018eb3fca40f2p+511")
+        counts = np.array([[0.0, members]])
+        masses = np.array([[[0.0, 0.0], [1e-12, water]]])
+        aerosol = _shared_flanks(counts, masses, weight)
+    elif case == "trace_overflow":
+        # Two quarter-ulp contributions round away in the input inventory.
+        # Together they reach the overflow midpoint in the retirement sink.
+        maximum = np.finfo(float).max
+        initial_water = [maximum]
+        n = 2.0**512
+        counts = np.array([[0.0, n]] * 3 + [[0.0, 1.0]])
+        masses = np.zeros((4, 2, 2))
+        masses[:, 1, 0] = 1e-12
+        masses[:, 1, 1] = [maximum / n, 2.0**969 / n, 2.0**969 / n, unit]
+        aerosol = _shared_flanks(counts, masses, 1.0)
+    elif case == "overflow":
+        # The stored inventory and the tiny removed fraction fit fp64.
+        # The physical survivor mass exceeds the float64 limit.
+        initial_water = [0.0]
+        counts = np.array([[0.0, 1e90]] * 8)
+        masses = np.zeros((8, 2, 2))
+        masses[:, 1, 0] = 8e231
+        aerosol = _shared_flanks(
+            counts, masses, 2.0**302, edges=np.zeros(8, dtype=int)
+        )
+    elif case == "moment":
+        # Eight large flanks share a subgroup. Their combined moment
+        # requires a larger weight than any individual count suggests.
+        initial_water = [6 * np.finfo(float).tiny]
+        counts = np.array([[0.0, 2.0]] * 8 + [[0.0, 1.5]])
+        masses = np.zeros((9, 2, 2))
+        masses[:8, 1, 0] = 8e231
+        masses[8, 1] = [1e-12, 4 * np.finfo(float).tiny]
+        aerosol = _shared_flanks(
+            counts, masses, 32.0, edges=np.array([0] * 8 + [1])
+        )
+    else:
+        initial_water = [8 * unit]
+        counts = np.array([[0.0, 2.0], [0.0, 1.3e302]])
+        masses = np.zeros((2, 2, 3))
+        masses[0, 1] = [1e-12, 0.0, 4 * unit]
+        masses[1, 1, 1] = 1e6
+        aerosol = _shared_flanks(counts, masses, 8.0)
+    return aerosol, initial_water
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize(
+    "depth,accepted,case",
+    [
+        (-np.log(0.625), 0, "water"),
+        (-np.log(0.96), 1, "water"),
+        (0.01, 0, "moment"),
+        (1e-15, 0, "overflow"),
+        (1600.0, 0, "trace_overflow"),
+        (1e-16, 0, "water_overflow"),
+        (1e-16, 0, "box_water"),
+        (1e-16, 0, "box_dry"),
+    ],
+)
+def test_shared_row_inventory_rejection_precedes_publication(
+    device, mode, depth, accepted, case
+):
+    """Incompatible water and diameter scales leave the last step resumable."""
+    aerosol, initial_water = _inventory_rejection_fixture(case)
+    np.testing.assert_array_equal(
+        aerosol.particles.water_mass_inventory, initial_water
+    )
+    aerosol.particles.boxes[0].rng[1] = 17
+    aerosol.gas.concentration[:] = 0.02
+    process = Dilution(DilutionStrategy(depth), algorithm_mode=mode)
+    if case != "water":
+        boxes = aerosol.particles.boxes
+        gas = aerosol.gas.concentration.copy()
+        with pytest.raises(ValueError, match="inventory"):
+            process.execute(aerosol, 1.0)
+        assert aerosol.particles.boxes is boxes
+        np.testing.assert_array_equal(aerosol.gas.concentration, gas)
+        assert process.last_statistical_sink is None
+    with process.prepare(aerosol, device=device, time_step=1.0) as owner:
+        if accepted:
+            owner.step()
+        before = owner.checkpoint()
+        ledger = owner.process_diagnostics()
+        with pytest.raises(ValueError, match="inventory"):
+            owner.step()
+        assert owner.completed_steps == accepted
+        assert owner.current_time == accepted
+        if ledger is None:
+            assert owner.process_diagnostics() is None
+        else:
+            for name, value in ledger.items():
+                np.testing.assert_array_equal(
+                    owner.process_diagnostics()[name], value
+                )
+        after = owner.checkpoint()
+        _assert_continuation_equal(before, after)
+        snapshot = owner.snapshot()
+        assert snapshot.particles.boxes[0].rng[1] == 17
+        np.testing.assert_array_equal(
+            snapshot.particles.water_mass_inventory, initial_water
+        )
+        np.testing.assert_array_equal(
+            snapshot.gas.concentration, before.gas.concentration
+        )
+    with process.resume(after, device=device) as resumed:
+        _assert_continuation_equal(before, resumed.checkpoint())
+        np.testing.assert_array_equal(
+            resumed.snapshot().particles.population,
+            snapshot.particles.population,
+        )
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_shared_row_binomial_trace_retirement_after_resume(device, mode):
+    """Charge the last member only, even with the initial weight on device."""
+    unit = np.nextafter(0.0, 1.0)
+    counts = np.array([[0.75, 1.25]]) * 1.5
+    masses = np.array([[[1e-12, 0.0, 0.0], [1e-12, unit, unit]]])
+    aerosol = _shared_flanks(counts, masses, 1.5)
+    process = Dilution(
+        DilutionStrategy(np.log(2.0)),
+        statistical_survival="binomial",
+        algorithm_mode=mode,
+    )
+    with process.prepare(
+        aerosol, device=device, time_step=1.0, root_seed=0
+    ) as owner:
+        owner.step()
+        partial = owner.snapshot().particles
+        assert partial.population.sum() == 1.0
+        assert partial.boxes[0].rng[1] == 3
+        assert owner.process_diagnostics()["water_mass"][0] == unit
+        assert owner.process_diagnostics()["dry_species_mass"][0, 1] == unit
+        saved = owner.checkpoint()
+        owner.step()
+        with process.resume(saved, device=device) as resumed:
+            resumed.step()
+            _assert_continuation_equal(owner.checkpoint(), resumed.checkpoint())
+            retired = resumed.snapshot().particles
+            assert retired.population.sum() == 0.0
+            assert retired.boxes[0].rng[1] == 4
+            sink = resumed.process_diagnostics()
+            assert sink["number"][0] == 1.0
+            assert sink["water_mass"][0] == unit
+            assert sink["dry_species_mass"][0, 1] == unit
 
 
 @pytest.mark.parametrize("mode", ["binomial", "expected"])

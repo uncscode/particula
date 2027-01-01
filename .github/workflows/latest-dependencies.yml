@@ -28,7 +28,7 @@ jobs:
           python -m pip install --only-binary=:all: uv==0.13.12
           uv pip compile pyproject.toml .github/ci.in --python 3.12 \
             --extra dev --extra data --extra terrain --extra gpu --extra thermo \
-            --extra hrrr --extra ebas --extra earthcare --no-header --no-annotate \
+            --extra hrrr --extra ebas --extra earthcare --extra mcp --no-header --no-annotate \
             --no-build --upgrade > "$RUNNER_TEMP/latest.txt"
           jq -Rs '"pins=" + tojson' -r "$RUNNER_TEMP/latest.txt" >> "$GITHUB_OUTPUT"
           diff -u .github/ci-constraints.txt "$RUNNER_TEMP/latest.txt" || test $? = 1
@@ -59,7 +59,7 @@ jobs:
         run: |
           printf '%s' "$PINS" > "$RUNNER_TEMP/latest.txt"
           python -m pip install -c "$RUNNER_TEMP/latest.txt" \
-            -r .github/ci.in ".[dev,data,terrain,gpu,thermo,hrrr,ebas,earthcare]"
+            -r .github/ci.in ".[dev,data,terrain,gpu,thermo,hrrr,ebas,earthcare,mcp]"
           python -m pip freeze
           python -m pip check
       - name: Identify Warp CPU compiler and target

@@ -1,0 +1,450 @@
+"""Scientific and admission checks for the local experiment boundary."""
+
+import hashlib
+import json
+import math
+import subprocess
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+import particula as par
+from particula.experiments import ExperimentError, ExperimentPlan, local
+from particula.recipes import load_aerosol, resolve_simulation
+from particula.remote import ComputeClient
+
+DOCUMENT = Path(__file__).parents[1] / "examples" / "brownian.json"
+
+
+@pytest.fixture(autouse=True)
+def workspace(tmp_path, monkeypatch):
+    """Keep every test in its own caller directory."""
+    monkeypatch.chdir(tmp_path)
+
+
+def _experiment(duration="10 s", **parameters):
+    experiment = par.Experiment(
+        name="brownian_tutorial",
+        profile="tutorial-v1",
+        duration=duration,
+        aerosol=par.Lognormal(
+            **{
+                "geometric_std": 1.5,
+                "number_density": "10000 /cm^3",
+                **parameters,
+            }
+        ),
+    )
+    experiment.add_case("coagulation_only", [par.BrownianCoagulation()])
+    return experiment
+
+
+def _tutorial():
+    return _experiment(median_diameter="160 nm")
+
+
+def test_plan_equivalence(monkeypatch):
+    """Unit aliases keep one resolved identity and independent submissions."""
+
+    def forbid(*args, **kwargs):
+        pytest.fail("planning must not construct a scientific strategy")
+
+    monkeypatch.setattr(par.dynamics.CoagulationFactory, "get_strategy", forbid)
+    experiment = _tutorial()
+    assert json.loads(experiment.to_json()) == json.loads(DOCUMENT.read_bytes())
+    plans = [
+        e.plan()
+        for e in (
+            experiment,
+            par.Experiment.from_json(experiment.to_json()),
+            _experiment(median_diameter="1.6e-7 m", number_density="1e10 /m^3"),
+            _experiment(median_radius="80 nm"),
+        )
+    ]
+    assert len({p.handle for p in plans}) == len(plans)
+    baseline = plans[0].summary
+    assert baseline["estimates"]["slot_pair_steps"] == 2_250_000
+    assert baseline["estimates"]["output_bytes"] == 26752
+    assert baseline["records"] == 11
+    assert baseline["assumptions"]["tutorial-v1"]["radius_bounds_m"] == [
+        1e-8,
+        1e-5,
+    ]
+    assert baseline["runnable"]
+    for plan in plans:
+        assert not (plan.directory / "runs").exists()
+        for key in ("assumptions", "aerosol_sha256", "scientific_sha256"):
+            assert plan.summary[key] == baseline[key]
+        files = plan.directory / "files"
+        assert (files / "simulation.json").read_bytes() == (
+            plans[0].directory / "files" / "simulation.json"
+        ).read_bytes()
+        initial = load_aerosol(files / "initial.aerosol")
+        particles = initial.particles
+        np.testing.assert_allclose(
+            particles.radii[0], np.logspace(-8, -5, 150), rtol=1e-14, atol=0
+        )
+        np.testing.assert_allclose(
+            particles.population.sum(), 2.5e9, rtol=1e-14, atol=0
+        )
+        moment = (
+            4
+            * math.pi
+            / 3
+            * 1000
+            * 1e10
+            * (80e-9) ** 3
+            * math.exp(4.5 * math.log(1.5) ** 2)
+        )
+        inventory = (particles.population * particles.masses[..., 0]).sum()
+        assert inventory / 0.25 == pytest.approx(moment, rel=2e-7, abs=0)
+
+
+def test_grid_moment_and_legacy_counts():
+    """Quantify clipping despite renormalization and compare both count orders."""
+    target = (
+        4
+        * math.pi
+        / 3
+        * 1000
+        * 1e10
+        * (80e-9) ** 3
+        * math.exp(4.5 * math.log(1.5) ** 2)
+    )
+    for bins, high in ((150, 1e-5), (299, 1e-5), (597, 1e-5), (150, 160e-9)):
+        radii = np.logspace(-8, math.log10(high), bins)
+        # Original tutorial distributes density first, then applies volume.
+        density = par.particles.get_lognormal_pmf_distribution(
+            x_values=radii,
+            mode=np.array([80e-9]),
+            geometric_standard_deviation=np.array([1.5]),
+            number_of_particles=np.array([1e10]),
+        )
+        assert density.sum() == pytest.approx(1e10, rel=1e-14)
+        mass = 4 * math.pi / 3 * 1000 * np.dot(density, radii**3)
+        if high == 160e-9:
+            assert mass < 0.75 * target
+            continue
+        assert mass == pytest.approx(target, rel=2e-7, abs=0)
+        if bins == 150:
+            plan = _tutorial().plan()
+            state = load_aerosol(plan.directory / "files/initial.aerosol")
+            np.testing.assert_allclose(
+                state.particles.population[0],
+                density * 0.25,
+                rtol=2e-14,
+                atol=0,
+            )
+
+
+@pytest.mark.parametrize("duration", ["27592.1 s", "27593 s"])
+def test_last_history_record(duration):
+    """A partial or full last second occupies the final available row."""
+    experiment = _experiment(duration, median_radius="80 nm")
+    assert experiment.validate() == []
+    review = experiment.plan().summary
+    assert review["records"] == 27_594
+    assert review["estimates"]["output_bytes"] == 27_594 * 2432
+    assert not review["runnable"]
+
+
+@pytest.mark.parametrize(
+    ("duration", "reason"),
+    [
+        ("27593.1 s", "64 MiB"),
+        ("99999 s", "64 MiB"),
+        ("99999.1 s", "record limit"),
+        ("100000 s", "record limit"),
+    ],
+)
+def test_history_rejected_before_staging(duration, reason):
+    """Count the final step even when it falls between observations."""
+    experiment = _experiment(duration, median_radius="80 nm")
+    assert reason in experiment.validate()[0]
+    with pytest.raises(ValueError, match=reason):
+        experiment.plan()
+    assert not Path(".artifacts").exists()
+
+
+def test_resource_admission_warning():
+    """A dense mode can fit the budget without a suitable integration step."""
+    plan = _experiment(median_radius="80 nm", number_density="1e15 /m^3").plan()
+    assert plan.summary["runnable"]
+    assert any(
+        "0.1 s" in w and "smaller" in w for w in plan.summary["warnings"]
+    )
+
+
+def test_planning_only():
+    """Six hours is accepted for identity comparison only."""
+    plans = [
+        _experiment(time, median_radius="80 nm").plan()
+        for time in ("6 hours", "360 min", "21600 s")
+    ]
+    assert len({p.summary["scientific_sha256"] for p in plans}) == 1
+    for plan in plans:
+        assert plan.summary["estimates"]["total_substeps"] == 216000
+        assert not plan.summary["runnable"]
+        with pytest.raises(ExperimentError, match="limit"):
+            plan.run()
+        assert not (plan.directory / "runs").exists()
+
+
+@pytest.mark.parametrize("key", ["slot_pair_steps", "output_bytes"])
+def test_independent_admission_bounds(monkeypatch, key):
+    """A small history cannot substitute for a bounded pair count."""
+    plan = _tutorial().plan()
+    monkeypatch.setitem(local._LIMITS, key, local._LIMITS[key] - 1)
+    with pytest.raises(ExperimentError, match="limit"):
+        plan.run()
+    assert not (plan.directory / "submitted").exists()
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"geometric_std": 1},
+        {"geometric_std": True},
+        {"geometric_std": math.nan},
+        {"geometric_std": math.inf},
+        {"geometric_std": 1.01},
+        {"geometric_std": 2},
+        {"median_radius": "5e-6 m"},
+        {"median_radius": "0 nm"},
+        {"number_density": "1 kg"},
+        {"number_density": "1e999 /m^3"},
+        {"number_density": "1e308 /m^3"},
+        {"number_density": False},
+        {"median_radius": "NaN m"},
+        {"median_radius": "80 s"},
+        {"median_diameter": "160 nm"},
+        {"duration": "0.15 s"},
+        {"duration": "10.00000000000000000000000000001 s"},
+        {"duration": "1 day"},
+        {"duration": True},
+        {"duration": "0 s"},
+    ],
+)
+def test_invalid(values):
+    """Refuse invalid dimensions, tails, unresolved peaks and fractional steps."""
+    experiment = _experiment(**{"median_radius": "80 nm", **values})
+    assert experiment.validate()
+    with pytest.raises(ValueError):
+        experiment.plan()
+    assert not Path(".artifacts").exists()
+
+
+def test_clarify():
+    """Missing size convention and width must be reported together."""
+    experiment = _experiment(geometric_std=None)
+    issues = experiment.validate()
+    assert len(issues) == 2
+    assert "median_radius" in issues[0] and "median_diameter" in issues[0]
+    assert "geometric_std" in issues[1]
+    assert par.Experiment.from_json(experiment.to_json()).validate() == issues
+    with pytest.raises(ValueError, match="median_diameter.*geometric_std"):
+        experiment.plan()
+    assert not Path(".artifacts").exists()
+
+
+def test_closed_description():
+    """Reject extra physics, path-like names and duplicate JSON keys."""
+    for changes in (
+        {"script": "evil.py"},
+        {"name": "../case"},
+        {"profile": "other"},
+        {"processes": {"coagulation": {"type": "wall_loss", "parameters": {}}}},
+        {"cases": {"a": ["coagulation"], "b": ["coagulation"]}},
+        {"integration": {"duration": "1 s", "target": "remote"}},
+    ):
+        with pytest.raises(ValueError):
+            par.Experiment.from_json(
+                json.dumps({**json.loads(DOCUMENT.read_bytes()), **changes})
+            ).plan()
+    with pytest.raises(ValueError, match="duplicate"):
+        par.Experiment.from_json('{"name":"a","name":"b"}')
+    with pytest.raises(ValueError):
+        _tutorial().add_case("b", [par.BrownianCoagulation()])
+    with pytest.raises(ValueError):
+        ExperimentPlan("../case", "0" * 64).run()
+    assert not Path(".artifacts").exists()
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "experiment.json",
+        "review.json",
+        "job.json",
+        "files/initial.aerosol",
+        "files/simulation.json",
+    ],
+)
+def test_stale(path):
+    """Approval covers the request and assumptions as well as both inputs."""
+    plan = _tutorial().plan()
+    (plan.directory / path).write_bytes(b"changed")
+    with pytest.raises(ExperimentError) as exc:
+        plan.run()
+    assert exc.value.code == "stale_plan"
+    assert not (plan.directory / "runs").exists()
+
+
+def test_reject_different_compute_plan(monkeypatch):
+    """A retained run with identical science can have different resources."""
+    plan = _tutorial().plan()
+    client = ComputeClient(plan.directory / "runs")
+    job = plan.summary["job"]
+    job["resources"]["walltime_s"] = 45
+    path = plan.directory / "other.json"
+    path.write_text(json.dumps(job), encoding="utf-8")
+    other = client.request("plan", job=path)["result"]
+    assert other["scientific_sha256"] == plan.summary["scientific_sha256"]
+    assert other["plan_sha256"] != plan.summary["compute_plan_sha256"]
+    response = client.request(
+        "submit", job=path, plan_sha256=other["plan_sha256"]
+    )
+    assert response["ok"], response
+    ref = response["result"]
+    assert ref["submission_id"] == plan.handle
+
+    original = ComputeClient.request
+
+    def lookup_only(client, action, **kwargs):
+        assert action == "lookup"
+        return original(client, action, **kwargs)
+
+    monkeypatch.setattr(ComputeClient, "request", lookup_only)
+    with pytest.raises(ExperimentError) as exc:
+        plan.inspect()
+    assert exc.value.code == "integrity"
+    assert exc.value.ids == {k: ref[k] for k in ("run_id", "attempt")}
+
+
+@pytest.mark.parametrize("field", ["submission_id", "plan_sha256"])
+def test_reject_mismatched_submit_reference(monkeypatch, field):
+    """Stop before status or fetch and preserve the returned attempt IDs."""
+    plan = _tutorial().plan()
+    ref = {
+        "run_id": "run",
+        "attempt": "attempt",
+        "submission_id": plan.handle,
+        "plan_sha256": plan.summary["compute_plan_sha256"],
+        "scientific_sha256": plan.summary["scientific_sha256"],
+    }
+    ref[field] = "changed"
+
+    def submit_only(client, action, **kwargs):
+        assert action == "submit"
+        return {"ok": True, "result": ref}
+
+    monkeypatch.setattr(ComputeClient, "request", submit_only)
+    with pytest.raises(ExperimentError) as exc:
+        plan.run()
+    assert exc.value.code == "integrity"
+    assert exc.value.ids == {"run_id": "run", "attempt": "attempt"}
+
+
+def test_timeout(monkeypatch):
+    """Compute's foreground deadline error retains attempt identity."""
+    from particula.remote import _local
+
+    def timeout(run, *args):
+        raise subprocess.TimeoutExpired(
+            "runner", run["job"]["resources"]["walltime_s"]
+        )
+
+    monkeypatch.setattr(_local, "_launch", timeout)
+    plan = _tutorial().plan()
+    with pytest.raises(ExperimentError) as exc:
+        plan.run()
+    assert exc.value.code == "timeout"
+    assert exc.value.ids.keys() == {"run_id", "attempt"}
+    with pytest.raises(ExperimentError) as recovered:
+        plan.inspect()
+    assert recovered.value.code == "timeout"
+    assert exc.value.ids == recovered.value.ids
+
+
+def test_unknown_without_reservation(monkeypatch):
+    """A missing reservation after interruption never triggers another submit."""
+    original = ComputeClient.request
+    actions = []
+
+    def interrupt(client, action, **kwargs):
+        actions.append(action)
+        if action == "submit":
+            raise ConnectionError("unavailable")
+        return original(client, action, **kwargs)
+
+    plan = _tutorial().plan()
+    monkeypatch.setattr(ComputeClient, "request", interrupt)
+    with pytest.raises(ConnectionError):
+        plan.run()
+    with pytest.raises(ExperimentError) as exc:
+        plan.run()
+    assert exc.value.code == "not_found"
+    assert "outcome is unknown" in str(exc.value)
+    assert "do not resubmit" in str(exc.value)
+    assert actions == ["submit", "lookup"]
+
+
+def test_lost_response(monkeypatch):
+    """Recover once, independently reconstruct densities and verify export."""
+    request = ComputeClient.request
+    operations = []
+
+    def lose(client, operation, **kwargs):
+        operations.append(operation)
+        response = request(client, operation, **kwargs)
+        if operation == "submit":
+            assert response["ok"], response
+            raise ConnectionError("lost response")
+        return response
+
+    monkeypatch.setattr(ComputeClient, "request", lose)
+    plan = _tutorial().plan()
+    with pytest.raises(ConnectionError):
+        plan.run()
+    recovered = ExperimentPlan(plan.handle, plan.plan_sha256)
+    result = recovered.inspect()
+    assert recovered.run().ids == result.ids
+    assert operations.count("submit") == 1
+    data = result.history.arrays
+    np.testing.assert_array_equal(data["time"], np.arange(11))
+    counts = data["particle_population"][:, 0, :]
+    masses = data["particle_masses"][:, 0, :, 0]
+    number = counts.sum(axis=1) / 0.25
+    mass = (counts * masses).sum(axis=1) / 0.25
+    np.testing.assert_allclose(
+        data["number_density"][:, 0], number, rtol=1e-14, atol=0
+    )
+    np.testing.assert_allclose(
+        data["particle_mass_density"][:, 0, 0], mass, rtol=1e-14, atol=0
+    )
+    assert 7e-5 < 1 - number[-1] / number[0] < 7.3e-5
+    assert np.max(abs(mass / mass[0] - 1)) < 5.1e-8
+    bundle = result.save("bundle")
+    review = (bundle / "review.json").read_bytes()
+    assert review == (plan.directory / "review.json").read_bytes()
+    assert hashlib.sha256(review).hexdigest() == plan.plan_sha256
+    with pytest.raises(FileExistsError):
+        result.save(bundle)
+    resolved = resolve_simulation(
+        (bundle / "simulation.json").read_bytes(),
+        aerosol=bundle / "initial.aerosol",
+    )
+    assert resolved.sha256 == result.summary()["scientific_sha256"]
+    # Reopening an admitted attempt needs only the original review and store.
+    # Export still needs the reviewed source files.
+    (plan.directory / "files/simulation.json").write_bytes(b"changed")
+    assert recovered.run().ids == result.ids
+    assert operations.count("submit") == 1
+    with pytest.raises(ExperimentError, match="simulation.json changed"):
+        result.save("stale-bundle")
+    assert not Path("stale-bundle").exists()
+    result._path.write_bytes(b"changed")
+    with pytest.raises(ExperimentError) as exc:
+        recovered.inspect()
+    assert exc.value.ids == result.ids

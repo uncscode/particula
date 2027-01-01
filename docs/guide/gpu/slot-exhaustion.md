@@ -181,6 +181,55 @@ Every survivor must have finite, positive material volume. Planning fails
 before commit if rounding subnormal counts leaves a survivor without a
 donor or if all its weighted masses underflow to zero.
 
+For each survivor and species, resampling sums the donor masses in kg
+before dividing by the survivor count. Each signed overlap correction
+contributes mass from the same donor. Native CPU uses `math.fsum` when
+there are more than two terms. Warp keeps a running sum and a rounding
+correction per species in the existing replacement buffer. This lets
+many small contributions add up even when each would round away beside
+a dominant donor. A large mass in another survivor can hide local error
+in the box total.
+
+Individual products and the stored mean still round to binary64. If
+the products or their sum overflow, native CPU retries that survivor
+with exact products. Both backends still require finite source and
+replacement totals in their own arithmetic. In particular, Warp can
+reject a box when rounded products overflow its species total.
+
+For a survivor count below one, division can overflow even for identical
+finite donors. Each survivor except the last has exactly its assigned
+weight, so the planner can bound its mean by the largest finite mass.
+The last survivor receives the remainder. Extra weight can push its mean
+out of range, but a lighter donor can offset the excess. Rounded products
+can also hide a true overflow behind a finite quotient. The planner checks
+each final survivor species whose proposed mean is at least half the
+largest finite mass, including a quotient that rounded to infinity.
+
+Native CPU checks the mean with exact products. Warp makes one more pass
+over that survivor's donors, including signed overlap corrections. It
+scales the products by $2^{-64}$ and subtracts the scaled binary64
+overflow midpoint times the assigned count. Warp keeps each product and
+its signed rounding error in a sum of up to 64 nonoverlapping parts.
+When fewer than two spaces remain, Warp combines fragments in place
+using [Shewchuk’s two-pass compression algorithm (section 6.3.7)](https://www.cs.cmu.edu/~quake-papers/delaunay-refinement.pdf).
+Both passes retain the signed rounding errors, so the sum stays unchanged.
+The largest remaining part gives the sign even when larger terms cancel.
+Any product bits lost to underflow count against the available margin.
+A tie, an excess or an unresolved comparison fails before commit.
+A finite quotient that passes this check keeps its value. For a spurious
+division overflow, native CPU uses the recomputed mean and Warp uses the
+largest finite mass.
+
+Near the largest finite inventory, rounding can overflow either a survivor's
+weighted mass or the sum across survivors. For that species the planner
+first lowers the largest proposed mean by one binary64 step. If needed,
+it tries up to three more steps on survivors carrying at least half the
+largest finite box mass divided by the number of survivors. It checks
+the total after each step. These adjustments precede the size and
+diversity checks. A nonfinite source or a proposal that still overflows
+fails before commit. Applying a detached CPU plan checks both totals
+again without adjusting the plan.
+
 Opposite charges or tracer values can cancel the leading terms of a
 weighted sum. Resampling multiplies each signed overlap correction by
 the same donor value before adding it to that survivor's inventory.

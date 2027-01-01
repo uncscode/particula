@@ -7,7 +7,7 @@
     "from particula import _cpu_batch",
     "from particula._citation_guard import seen_marks",
     "from particula.citations._collection import mark",
-    "from particula.dynamics.statistical_loss import _restore_loss_box, empty_sink, get_loss_layout, get_stream_keys, validate_process",
+    "from particula.dynamics.statistical_loss import _restore_loss_box, _restore_trace_sink, _trace_sink_materials, empty_sink, get_loss_layout, get_stream_keys, validate_process",
     "from particula.execution.prepared_processes import _wall_loss_plan",
     "from particula.gpu.kernels import _statistical_loss as kernels",
     "from particula.gpu.kernels import _statistical_loss_opt as opt_kernels",
@@ -131,7 +131,9 @@
       ],
       "calls": {
         "(wet / density).sum": {"status": "reviewed", "reason": "Reduce cohort mass, volume or occupied fractions for geometry and resolution checks."},
+        "_trace_sink_materials": {"status": "reviewed", "reason": "Exclude trace columns from device sink reduction for once-rounded host accumulation before publication."},
         "_validate_algorithm_mode": {"status": "reviewed", "reason": "Validate controls or bind the requested forcing."},
+        "bool": {"status": "reviewed", "reason": "Mark boxes with subnormal per-member contributions."},
         "empty_sink": {"status": "reviewed", "reason": "Allocate extensive budgets per box."},
         "endpoints.sum": {"status": "reviewed", "reason": "Reduce cohort mass, volume or occupied fractions for geometry and resolution checks."},
         "enumerate": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
@@ -139,12 +141,17 @@
         "get_stream_keys": {"status": "reviewed", "reason": "Resolve the logical parcel sampling streams."},
         "get_stream_keys(particles, stream_keys).copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
         "len": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "material.max": {"status": "reviewed", "reason": "Bound physical survivor kilograms using the largest endpoint mass."},
+        "material[material > 0].min": {"status": "reviewed", "reason": "Bound possible material underflow at binding."},
         "max": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
-        "members.max": {"status": "reviewed", "reason": "Reduce cohort mass, volume or occupied fractions for geometry and resolution checks."},
+        "members.sum": {"status": "reviewed", "reason": "Bound the weight required by a combined multi-flank moment."},
+        "min": {"status": "reviewed", "reason": "Apply the limiting positive material or exponent bound."},
         "np.array": {"status": "reviewed", "reason": "Prepare or compare the host array representation."},
         "np.cbrt": {"status": "reviewed", "reason": "Recover the spherical wet radius from volume."},
         "np.errstate": {"status": "reviewed", "reason": "Prepare or compare the host array representation."},
+        "np.finfo": {"status": "reviewed", "reason": "Require host preflight when the physical inventory could exceed float64."},
         "np.zeros": {"status": "reviewed", "reason": "Prepare or compare the host array representation."},
+        "packet['rho'].max": {"status": "reviewed", "reason": "Bound the dry diameter factor using the densest material."},
         "particles.volume.copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
         "range": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
         "self._layout.box_arrays": {"status": "reviewed", "reason": "Read the fixed wet cohort geometry and inventories."},
@@ -206,6 +213,21 @@
         "str": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."}
       }
     },
+    "WarpStatisticalLoss._preflight_survivors": {
+      "decisions": [
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Preflight exceptional survivor packets and trace ledgers before either standalone mode publishes."}
+      ],
+      "calls": {
+        "_restore_loss_box": {"status": "reviewed", "reason": "Validate the entire candidate box before committing device state."},
+        "_restore_trace_sink": {"status": "reviewed", "reason": "Accumulate removed physical trace mass before publication."},
+        "int": {"status": "reviewed", "reason": "Use an integer exponent or device array index."},
+        "len": {"status": "reviewed", "reason": "Drop padded slots from copied counts."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Select the affected entries for local reconstruction."},
+        "result[int(box)].numpy": {"status": "reviewed", "reason": "Read candidate counts only for at-risk boxes."},
+        "self._count[int(box)].numpy": {"status": "reviewed", "reason": "Read previous counts for removed trace mass."},
+        "self._layout.box_arrays": {"status": "reviewed", "reason": "Recover bound flank geometry and valid slot count."}
+      }
+    },
     "WarpStatisticalLoss.step": {
       "decisions": [
         {"branch": "admission", "status": "no-independent-claim", "reason": "No step at zero duration. Suppress zero dilution and rejected trials. Require a positive removal or a finite positive surviving minimum for particle evidence, excluding zero and infinity sentinels."},
@@ -218,7 +240,6 @@
         "_cpu_batch.duration": {"status": "reviewed", "reason": "Validate controls or bind the requested forcing."},
         "_loss_configuration": {"status": "reviewed", "reason": "Translate the admitted strategy into fixed chamber fields."},
         "_record_loss": {"status": "reviewed", "reason": "Observe only inside an explicit citation scope."},
-        "_restore_loss_box": {"status": "reviewed", "reason": "Reconstruct wet flanks and check representability of small survivors."},
         "_validate_algorithm_mode": {"status": "reviewed", "reason": "Validate controls or bind the requested forcing."},
         "any": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
         "empty_sink": {"status": "reviewed", "reason": "Allocate extensive budgets per box."},
@@ -228,16 +249,13 @@
         "getattr": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
         "int": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
         "isinstance": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
-        "len": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
         "max": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
         "min": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
         "np.exp": {"status": "reviewed", "reason": "Compute the common expected survival factor for moderate dilution depth."},
-        "np.flatnonzero": {"status": "reviewed", "reason": "Locate bad boxes or at-risk survivors."},
         "np.isfinite": {"status": "reviewed", "reason": "Inspect finite values and physical inventory."},
-        "result[int(box)].numpy": {"status": "reviewed", "reason": "Read resident state at an explicit host boundary."},
         "self._forcing": {"status": "reviewed", "reason": "Validate controls or bind the requested forcing."},
         "self._get_opt_scratch": {"status": "reviewed", "reason": "Allocate or reuse device buffers."},
-        "self._layout.box_arrays": {"status": "reviewed", "reason": "Read the fixed wet cohort geometry and inventories."},
+        "self._preflight_survivors": {"status": "reviewed", "reason": "Preflight exceptional packets and trace losses before committing either mode."},
         "sink.items": {"status": "reviewed", "reason": "Read or assemble sink and state fields."},
         "sink.update": {"status": "reviewed", "reason": "Read or assemble sink and state fields."},
         "status.numpy": {"status": "reviewed", "reason": "Inspect the status before committing any step."},

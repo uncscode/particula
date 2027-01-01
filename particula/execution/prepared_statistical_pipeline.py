@@ -18,9 +18,14 @@ from particula.dynamics.chemistry.statistical_adapter import (
     get_chemistry_registry,
 )
 from particula.execution.cpu_configuration import cpu_process_identity
-from particula.execution.statistical_coupling import StatisticalCoupling
+from particula.execution.statistical_coupling import (
+    StatisticalCoupling,
+    _can_change_precursor,
+)
 from particula.execution.statistical_endpoints import (
     StatisticalPipeline,
+    _has_completed_cycle,
+    _validate_endpoint_counts,
     build_endpoints,
     initial_side,
 )
@@ -70,7 +75,40 @@ def _check_controls(selected, state, coupling):
         )
 
 
-def _plan(processes, state, coupling, dt):
+def _writes_precursor(process, gas, lane):
+    """Exclude disabled reactions before deferring a device domain check."""
+    if type(process) is GasChemistry:
+        bound = process.bound
+        if lane not in bound.indices:
+            return False
+        column = bound.indices.index(lane)
+        rows = bound.stoichiometry
+    elif type(process) is StatisticalChemistry:
+        bound = process.bound.reactions
+        column = lane
+        rows = bound.net
+    else:
+        return _can_change_precursor(process, gas, lane)
+    # None denotes a rate supplied at runtime, not a disabled reaction.
+    return any(
+        row[column] and parameters[0] != 0
+        for row, parameters in zip(rows, bound.parameters, strict=True)
+    )
+
+
+def _has_precursor_writer(processes, gas):
+    """Check the single birth stage against its ordered predecessors."""
+    for index, process in enumerate(processes):
+        if type(process) is Nucleation:
+            lane = process.source_config.precursor_index
+            return lane < gas.n_species and any(
+                _writes_precursor(earlier, gas, lane)
+                for earlier in processes[:index]
+            )
+    return False
+
+
+def _plan(processes, state, coupling, dt, *, resuming=False):
     """Admit exact native leaves and one occurrence of each process family."""
     selected = {type(item): item for item in processes}
     if (
@@ -94,7 +132,11 @@ def _plan(processes, state, coupling, dt):
         )
     # Only prepared condensation installs a thermodynamic refresh operation.
     coupling.validate(
-        state, processes, dt, refresh_available=MassCondensation in selected
+        state,
+        processes,
+        dt,
+        refresh_available=MassCondensation in selected,
+        resuming=resuming and _has_precursor_writer(processes, state.gas),
     )
     _check_controls(selected, state, coupling)
     registry = None
@@ -155,6 +197,7 @@ def _attach(owner, state, processes, coupling, arrays, signature):
                 signature,
                 side,
                 deepcopy(source),
+                _has_precursor_writer(processes, state.gas),
             )
             owner._particle_start_clocks = tuple(
                 box.clock for box in state.particles.boxes
@@ -278,7 +321,7 @@ def validate_pipeline(saved):
 
 
 def _validate_labels(particles, nodes, labels, slots, next_origin):
-    """Reject invalid origins or different charges on a single live flank."""
+    """Check endpoint counts, charges and origins against the fitted layout."""
     from particula.particles.statistical_exchange import _get_exchange_packets
 
     packets = _get_exchange_packets(particles)
@@ -288,7 +331,9 @@ def _validate_labels(particles, nodes, labels, slots, next_origin):
     if next_origin <= highest:
         raise ValueError("invalid statistical product origin counter")
     for index, box in enumerate(particles.boxes):
-        occupied = nodes.population[index].reshape(-1, 2) > 0
+        counts = nodes.population[index].reshape(-1, 2)
+        occupied = counts > 0
+        _validate_endpoint_counts(counts, occupied, labels[index, :, 4])
         live = occupied.any(1)
         charge = nodes.charge[index].reshape(-1, 2)
         if (
@@ -344,13 +389,19 @@ def _validate_subgroups(packets, index, slots, row, group, charge, origins):
 
 def resume_pipeline(processes, saved, backend, device):
     """Restore canonical primaries and event counters on the exact device."""
+    from particula._cpu_batch import duration
     from particula.execution.prepared_checkpoint import resume_simulation
 
     if tuple(map(cpu_process_identity, processes)) != saved.signature:
         raise ValueError("statistical pipeline configuration changed")
     state, coupling = validate_pipeline(saved)
+    dt = duration(saved.inner.time_step, 1)
     native, registry, selected = _plan(
-        processes, state, coupling, saved.inner.time_step
+        processes,
+        state,
+        coupling,
+        dt,
+        resuming=_has_completed_cycle(saved.inner.resident, dt),
     )
     owner = resume_simulation(
         native,

@@ -5,6 +5,7 @@
   "topic": "chamber-loss/methods.json",
   "imports": [
     "from copy import deepcopy",
+    "from fractions import Fraction",
     "from numbers import Integral",
     "from particula import _cpu_batch",
     "from particula.aerosol_validation import validate_aerosol_structure",
@@ -12,7 +13,9 @@
     "from particula.dynamics.dilution import DilutionStrategy",
     "from particula.dynamics.wall_loss.wall_loss_strategies import WallLossStrategy",
     "from particula.execution import CPUExecutionContext",
-    "from particula.particles._statistical.condensation_shape import _get_initial_cloud_allocation, _get_shape_packet",
+    "from particula.particles._statistical.condensation_shape import _get_initial_cloud_allocation",
+    "from particula.particles._statistical.condensation_shape import _get_node_inventory, _get_shape_packet, _sum_by_group",
+    "from particula.particles._statistical.condensation_shape import _get_shape_packet",
     "from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT",
     "from particula.particles.statistical_exchange import _get_rebuilt_origins",
     "import numpy as np"
@@ -152,15 +155,189 @@
         "validate_aerosol_structure": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
       }
     },
+    "_rounded_material_sum": {
+      "decisions": [
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Use pairwise exact sums when the rounding interval is ambiguous, including at the float64 overflow midpoint."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Pad an odd number of exact terms with a zero."},
+        "bool": {"status": "reviewed", "reason": "Count contributions with a nonzero discarded remainder."},
+        "divmod": {"status": "reviewed", "reason": "Bound each nonnegative contribution by adjacent fixed-point values."},
+        "float": {"status": "reviewed", "reason": "Round the exact sum when bounds straddle a float64 midpoint."},
+        "len": {"status": "reviewed", "reason": "Count contributions to the material sum."},
+        "len(terms).bit_length": {"status": "reviewed", "reason": "Allow enough precision for accumulated remainders."},
+        "zip": {"status": "reviewed", "reason": "Combine exact terms in pairs."}
+      }
+    },
+    "_endpoint_totals": {
+      "decisions": [
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Use exact endpoint products and removed-count ratios, rounding each material once to float64."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Accumulate exact products of float64 endpoint counts and masses."},
+        "ValueError": {"status": "reviewed", "reason": "Report a physical mass outside float64 range as an inventory error."},
+        "_rounded_material_sum": {"status": "reviewed", "reason": "Round the combined material once with exact handling of ambiguous midpoints."},
+        "np.nonzero": {"status": "reviewed", "reason": "Locate nonzero endpoint mass contributions."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate one physical inventory total per material."},
+        "range": {"status": "reviewed", "reason": "Iterate over materials or candidate binary exponents."},
+        "terms.append": {"status": "reviewed", "reason": "Collect each endpoint product for this material."},
+        "zip": {"status": "reviewed", "reason": "Pair each flank, endpoint and material index."}
+      }
+    },
+    "_trace_sink_materials": {
+      "decisions": [
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Detect endpoint masses that may underflow during per-member averaging."}
+      ],
+      "calls": {
+        "((mass > 0) & (mass < 3 * MIN_POSITIVE_COUNT)).any": {"status": "reviewed", "reason": "Identify contributing material terms at the float64 boundary."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Select the affected entries for local reconstruction."}
+      }
+    },
+    "_restore_trace_sink": {
+      "decisions": [
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Weight trace materials by removed endpoint multiplicities before rounding."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Keep the original binary weights and counts exact in the removed mass ratio."},
+        "_endpoint_totals": {"status": "reviewed", "reason": "Calculate physical totals independently of storage scale."},
+        "zip": {"status": "reviewed", "reason": "Match each original weight to removed and original physical counts."}
+      }
+    },
+    "_inventory_tolerance": {
+      "decisions": [
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Limit final rounding of a normal stored sum to one subnormal kg unit within the relative loss budget."}
+      ],
+      "calls": {
+        "np.finfo": {"status": "reviewed", "reason": "Read machine epsilon and the smallest positive float64 kg unit."},
+        "np.maximum": {"status": "reviewed", "reason": "Keep zero physical inventories exact without dividing by zero."}
+      }
+    },
+    "_fit_loss_row": {
+      "decisions": [
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Choose a binary scale for one row with extreme counts, trace masses or dry diameter moments."}
+      ],
+      "calls": {
+        "_diameter_scale": {"status": "reviewed", "reason": "Try weights that resolve a small dry diameter moment after attenuation."},
+        "_endpoint_totals": {"status": "reviewed", "reason": "Calculate physical totals independently of storage scale."},
+        "_inventory_tolerance": {"status": "reviewed", "reason": "Bound roundoff for normal stored material totals."},
+        "_search_loss_scale": {"status": "reviewed", "reason": "Find an admissible weight within the row count bound."},
+        "evaluate": {"status": "reviewed", "reason": "Test the stored packet at one binary exponent."},
+        "int": {"status": "reviewed", "reason": "Use an integer exponent or device array index."},
+        "mass[:, :, :-1].any": {"status": "reviewed", "reason": "Find surviving dry material on each flank."},
+        "min": {"status": "reviewed", "reason": "Apply the limiting positive material or exponent bound."},
+        "np.bincount": {"status": "reviewed", "reason": "Identify dry groups with surviving flanks."},
+        "np.finfo": {"status": "reviewed", "reason": "Bound the normal float64 weight range."},
+        "np.frexp": {"status": "reviewed", "reason": "Extract binary exponents without overflowing count ratios."},
+        "np.ldexp": {"status": "reviewed", "reason": "Return an exact binary weight after checking both material and diameter resolution."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Remap surviving groups to row-local indices."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Associate each local group with the same row."},
+        "physical[physical > 0].min": {"status": "reviewed", "reason": "Find the limiting occupied endpoint."}
+      }
+    },
+    "_fit_loss_row.evaluate": {
+      "decisions": [
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Check stored and physical totals, allow bulk summation roundoff and prefer resolved diameter moments."}
+      ],
+      "calls": {
+        "_get_node_inventory": {"status": "reviewed", "reason": "Read subgroup material sums in native packet order."},
+        "_get_shape_packet": {"status": "reviewed", "reason": "Reconstruct a trial packet at this binary scale."},
+        "_sum_by_group": {"status": "reviewed", "reason": "Reduce the subgroup material inventory to one row."},
+        "any": {"status": "reviewed", "reason": "Detect a nonfinite trial packet field."},
+        "inventory[:, :-1].sum": {"status": "reviewed", "reason": "Recover dry mass for the subgroup diameter moment."},
+        "np.abs": {"status": "reviewed", "reason": "Compare the recovered mass error with the rounding bound."},
+        "np.any": {"status": "reviewed", "reason": "Check for missing diameter targets or incompatible material totals."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test trial counts and moment fields for overflow."},
+        "np.isfinite(candidate[key]).all": {"status": "reviewed", "reason": "Require finite packet fields at this scale."},
+        "np.isfinite(stored).all": {"status": "reviewed", "reason": "Require finite packet fields at this scale."},
+        "np.ldexp": {"status": "reviewed", "reason": "Rescale counts or kilograms by exact powers of two."},
+        "np.where": {"status": "reviewed", "reason": "Require exact recovery when the stored inventory is subnormal."}
+      }
+    },
+    "_diameter_scale": {
+      "decisions": [
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Bisect the range of binary weights to resolve dry diameter moments even when the original moment was subnormal."}
+      ],
+      "calls": {
+        "evaluate": {"status": "reviewed", "reason": "Check candidate weights against count, material and moment requirements."},
+        "int": {"status": "reviewed", "reason": "Use the integer binary exponent."},
+        "max": {"status": "reviewed", "reason": "Limit candidate weight exponents to the normal range."},
+        "np.finfo": {"status": "reviewed", "reason": "Bound normal weights and finite stored counts by the float64 exponent range."},
+        "np.frexp": {"status": "reviewed", "reason": "Find the candidate binary exponent."},
+        "np.ldexp": {"status": "reviewed", "reason": "Return an exact power of two for the chosen weight."},
+        "physical.max": {"status": "reviewed", "reason": "Exclude scales that overflow the largest stored endpoint."},
+        "range": {"status": "reviewed", "reason": "Check intermediate exponents for compatible trace totals."}
+      }
+    },
+    "_first_finite_shift": {
+      "decisions": [
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Bisect the overflow boundary before checking material rounding."}
+      ],
+      "calls": {
+        "evaluate": {"status": "reviewed", "reason": "Test a trial packet for overflow."}
+      }
+    },
+    "_search_loss_scale": {
+      "decisions": [
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Bound binary exponents by the smallest count and the first finite stored moment."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject a row without a compatible binary scale."},
+        "_first_finite_shift": {"status": "reviewed", "reason": "Bound the candidate weights by the first finite packet."},
+        "evaluate": {"status": "reviewed", "reason": "Test the stored packet at one binary exponent."},
+        "np.any": {"status": "reviewed", "reason": "Check for missing diameter targets or incompatible material totals."},
+        "np.finfo": {"status": "reviewed", "reason": "Bound the normal float64 weight range."},
+        "np.ldexp": {"status": "reviewed", "reason": "Rescale counts or kilograms by exact powers of two."},
+        "range": {"status": "reviewed", "reason": "Iterate over materials or candidate binary exponents."}
+      }
+    },
+    "_get_loss_packet": {
+      "decisions": [
+        {"branch": "binary row scale", "status": "no-independent-claim", "reason": "Test binary scales for affected rows, bounding the dry diameter moment and preserving endpoint counts and material."}
+      ],
+      "calls": {
+        "((mass > 0) & (products < floor[:, None, None])).any": {"status": "reviewed", "reason": "Identify contributing material terms at the float64 boundary."},
+        "_fit_loss_row": {"status": "reviewed", "reason": "Refit only rows with extreme counts, materials or moments."},
+        "build": {"status": "reviewed", "reason": "Evaluate packet fields at a trial weight."},
+        "np.bincount": {"status": "reviewed", "reason": "Sum stored dry mass by subgroup before checking the diameter moment."},
+        "np.errstate": {"status": "reviewed", "reason": "Inspect candidate moment overflow and trace underflow before accepting a scale."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Select the affected entries for local reconstruction."},
+        "np.isfinite": {"status": "reviewed", "reason": "Detect nonfinite moments and row inventories after conversion to physical kilograms."},
+        "np.minimum": {"status": "reviewed", "reason": "Bound possible physical and stored trace products."},
+        "products[:, :, :-1].sum": {"status": "reviewed", "reason": "Sum the endpoint dry products on each flank."}
+      }
+    },
+    "_get_loss_packet.build": {
+      "decisions": [
+        {"branch": "candidate packet", "status": "no-independent-claim", "reason": "Reconstruct the same survivor packet at a candidate scale."}
+      ],
+      "calls": {
+        "_get_shape_packet": {"status": "reviewed", "reason": "Compute stored counts, material inventories and dry diameter targets."}
+      }
+    },
+    "_check_loss_inventory": {
+      "decisions": [
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Reject overflow in the represented box water or any dry species before publishing survivors."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject a nonfinite box inventory."},
+        "box.get_row_inventory": {"status": "reviewed", "reason": "Use the public dry inventory reduction for rows near overflow."},
+        "box.get_row_inventory().sum": {"status": "reviewed", "reason": "Check each represented dry species across rows separately."},
+        "np.errstate": {"status": "reviewed", "reason": "Inspect nonfinite totals before accepting the reconstructed box."},
+        "np.finfo": {"status": "reviewed", "reason": "Limit the extra dry species reduction to totals near the float64 limit."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check represented water and dry mass in physical kilograms."},
+        "np.isfinite(dry).all": {"status": "reviewed", "reason": "Require finite kilograms for every dry species."}
+      }
+    },
     "_restore_loss_box": {
       "decisions": [
-        {"branch": "restore loss box", "status": "no-independent-claim", "reason": "Restore unchanged or extinct cohorts directly. Otherwise rebuild surviving flanks with binary row weights, preserving profile proportions and row identity."}
+        {"branch": "restore loss box", "status": "no-independent-claim", "reason": "Restore unchanged or extinct cohorts directly. Start at unit weight where a binary row scale would underflow an occupied survivor endpoint and check the resulting packet scale."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "_check_loss_inventory": {"status": "reviewed", "reason": "Check represented totals after row reconstruction and before publication."},
         "_get_initial_cloud_allocation": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."},
+        "_get_loss_packet": {"status": "reviewed", "reason": "Validate the affected row scales against trace mass and moment constraints."},
         "_get_rebuilt_origins": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."},
-        "_get_shape_packet": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."},
         "deepcopy": {"status": "reviewed", "reason": "Stage local storage without changing the physical law."},
         "fraction.argmin": {"status": "reviewed", "reason": "Reconstruct the smaller endpoint first to preserve small flanks."},
         "fraction.sum": {"status": "reviewed", "reason": "Reconstruct the smaller endpoint first to preserve small flanks."},
@@ -171,12 +348,14 @@
         "np.arange": {"status": "reviewed", "reason": "NumPy arange for local array arithmetic or validation."},
         "np.array_equal": {"status": "reviewed", "reason": "NumPy array_equal for local array arithmetic or validation."},
         "np.empty_like": {"status": "reviewed", "reason": "NumPy empty_like for local array arithmetic or validation."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow underflow in the scale comparison before checking both endpoint floors."},
         "np.frexp": {"status": "reviewed", "reason": "NumPy frexp for local array arithmetic or validation."},
         "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."},
         "np.ldexp": {"status": "reviewed", "reason": "NumPy ldexp for local array arithmetic or validation."},
         "np.maximum.at": {"status": "reviewed", "reason": "NumPy maximum.at for local array arithmetic or validation."},
         "np.ones_like": {"status": "reviewed", "reason": "NumPy ones_like for local array arithmetic or validation."},
         "np.unique": {"status": "reviewed", "reason": "NumPy unique for local array arithmetic or validation."},
+        "np.where": {"status": "reviewed", "reason": "Use the entire flank count when just one endpoint is occupied."},
         "np.zeros": {"status": "reviewed", "reason": "NumPy zeros for local array arithmetic or validation."},
         "restored.validate": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."}
       }
@@ -191,6 +370,8 @@
         "_binomial_survivors": {"status": "reviewed", "reason": "Sample integral member survival using rare-event gaps."},
         "_coefficients": {"status": "reviewed", "reason": "Use the supplied dilution frequency or the selected wet-particle wall law."},
         "_restore_loss_box": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."},
+        "_restore_trace_sink": {"status": "reviewed", "reason": "Accumulate removed physical trace mass before publication."},
+        "_trace_sink_materials": {"status": "reviewed", "reason": "Locate materials with vulnerable per-member means."},
         "all": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
         "boxes.append": {"status": "reviewed", "reason": "Stage local storage without changing the physical law."},
         "charge.astype": {"status": "reviewed", "reason": "Convert checked vectors to double precision."},
@@ -200,6 +381,7 @@
         "get_stream_keys": {"status": "reviewed", "reason": "Manage per-box random state and reserve tickets for integral members."},
         "int": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
         "layout.box_arrays": {"status": "reviewed", "reason": "Read integral mean wet cohorts from statistical storage."},
+        "mass.copy": {"status": "reviewed", "reason": "Exclude trace columns from the preliminary sink reduction without changing physical masses."},
         "np.copyto": {"status": "reviewed", "reason": "NumPy copyto for local array arithmetic or validation."},
         "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
         "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."},

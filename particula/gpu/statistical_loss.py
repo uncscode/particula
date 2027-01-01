@@ -9,6 +9,8 @@ from particula import _cpu_batch
 from particula._citation_guard import seen_marks
 from particula.dynamics.statistical_loss import (
     _restore_loss_box,
+    _restore_trace_sink,
+    _trace_sink_materials,
     empty_sink,
     get_loss_layout,
     get_stream_keys,
@@ -266,22 +268,47 @@ class WarpStatisticalLoss:
         charge = np.zeros(self._shape, dtype=np.int64)
         density = np.r_[particles.density, 1000.0]
         self._survivor_check_floor = np.zeros(self.n_boxes)
+        self._trace_materials = [
+            _trace_sink_materials(packet) for packet in self._layout.packets
+        ]
+        self._trace_boxes = np.array(
+            [bool(m.size) for m in self._trace_materials]
+        )
         for box, (wet, members, charges, _) in enumerate(arrays):
             if members.size:
-                # Bound both the physical endpoint and its packet count after
-                # binary row scaling. Loss can only reduce the largest row.
-                endpoints = self._layout.packets[box]["node_count"]
+                # A whole subgroup can require more moment headroom than
+                # the largest flank. Bound the scale by the combined counts
+                # and include the smallest possible dry diameter factor.
+                packet = self._layout.packets[box]
+                endpoints = packet["node_count"]
+                material = packet["node_mass"]
+                smallest = material[material > 0].min()
                 shares = endpoints / endpoints.sum(1, keepdims=True)
-                with np.errstate(over="ignore", divide="ignore"):
+                with np.errstate(
+                    over="ignore", under="ignore", divide="ignore"
+                ):
+                    diameter = np.cbrt(smallest / packet["rho"].max())
+                    total = members.sum()
                     self._survivor_check_floor[box] = (
                         2
                         * MIN_POSITIVE_COUNT
-                        * max(1.0, members.max())
+                        * max(1.0, total)
                         / shares[endpoints > 0].min()
+                        / min(1.0, smallest)
+                        / min(1.0, diameter)
                     )
+                    # Even a finite sink can leave more physical kg than
+                    # float64 can hold. Require preflight if this bound
+                    # approaches overflow, including reduction roundoff.
+                    if total * material.max() >= np.finfo(float).max / 2:
+                        self._survivor_check_floor[box] = np.inf
             live = slice(0, len(members))
             volumes = (wet / density).sum(axis=1)
             mass[box, live] = wet
+            # Only sink reductions use this buffer. Preflight computes
+            # trace columns from endpoints, avoiding a spurious overflow
+            # from adding rounded products on the device.
+            mass[box, live, self._trace_materials[box]] = 0.0
             radius[box, live] = np.cbrt(volumes * (3 / (4 * np.pi)))
             effective[box, live] = wet.sum(axis=1) / volumes
             count[box, live] = members
@@ -423,6 +450,28 @@ class WarpStatisticalLoss:
                 ):
                     raise ValueError("gas concentration aliases parcel forcing")
         return tfield, pfield
+
+    def _preflight_survivors(self, result, values, elapsed):
+        """Validate extreme packets and their sinks before the buffer swap."""
+        smallest = values[:, -1]
+        at_risk = (smallest > 0) & (smallest <= self._survivor_check_floor)
+        for box in np.flatnonzero(at_risk | self._trace_boxes):
+            mass, initial, charges, _ = self._layout.box_arrays(box)
+            survivors = result[int(box)].numpy()[: len(initial)]
+            _restore_loss_box(
+                self._layout, box, mass, survivors, charges, elapsed
+            )
+            materials = self._trace_materials[box]
+            if materials.size:
+                current = self._count[int(box)].numpy()[: len(initial)]
+                _restore_trace_sink(
+                    self._layout,
+                    box,
+                    initial,
+                    current - survivors,
+                    materials,
+                    values[box, 1:-2],
+                )
 
     def step(  # noqa: C901
         self, process, temperature, pressure, time_step, *, gas_concentration
@@ -680,20 +729,7 @@ class WarpStatisticalLoss:
                 )
             _check_status(status.numpy())
             values = totals.numpy()
-            smallest = values[:, -1]
-            at_risk = np.flatnonzero(
-                (smallest > 0) & (smallest <= self._survivor_check_floor)
-            )
-            for box in at_risk:
-                mass, initial, charges, _ = self._layout.box_arrays(box)
-                _restore_loss_box(
-                    self._layout,
-                    box,
-                    mass,
-                    result[int(box)].numpy()[: len(initial)],
-                    charges,
-                    elapsed,
-                )
+            self._preflight_survivors(result, values, elapsed)
             sink.update(
                 number=values[:, 0].copy(),
                 dry_species_mass=values[:, 1:-3].copy(),
@@ -802,21 +838,7 @@ class WarpStatisticalLoss:
             )
         _check_status(status.numpy())
         values = totals.numpy()
-        smallest = values[:, -1]
-        at_risk = np.flatnonzero(
-            (smallest > 0) & (smallest <= self._survivor_check_floor)
-        )
-        for box in at_risk:
-            # Only extreme counts need the full packet check before committing.
-            mass, initial, charges, _ = self._layout.box_arrays(box)
-            _restore_loss_box(
-                self._layout,
-                box,
-                mass,
-                result[int(box)].numpy()[: len(initial)],
-                charges,
-                elapsed,
-            )
+        self._preflight_survivors(result, values, elapsed)
         sink.update(
             number=values[:, 0].copy(),
             dry_species_mass=values[:, 1:-3].copy(),

@@ -487,6 +487,28 @@ def test_empty_last_target_rejects_before_writes(
     npt.assert_array_equal(particles.masses, mass)
 
 
+@pytest.mark.parametrize("slots", [2, 3])
+@pytest.mark.parametrize("mass", [1e100, 1e101])
+def test_resampling_mass_overflow_rejects_before_writes(slots, mass) -> None:
+    """Reject overflowing sums and products in both accumulation paths."""
+    particles = ParticleData(
+        masses=np.full((1, slots, 1), mass),
+        population=np.full((1, slots), 1e208),
+        charge=np.zeros((1, slots)),
+        density=np.ones(1),
+        volume=np.ones(1),
+    )
+    policy = resolve_exhaustion(
+        _inputs([slots - 1], [0], [slots - 1], [[-1] * slots]),
+        ExhaustionControls(),
+    )
+    with pytest.raises(ValueError, match="resampling mass must be finite"):
+        plan_resampling(particles, policy)
+    npt.assert_array_equal(particles.population, 1e208)
+    npt.assert_array_equal(particles.masses, mass)
+    npt.assert_array_equal(particles.charge, 0.0)
+
+
 def test_resampling_count_overflow_rejects_before_writes() -> None:
     """Finite donor counts can overflow their box total."""
     particles = _resampling_particles()

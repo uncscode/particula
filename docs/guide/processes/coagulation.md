@@ -605,8 +605,11 @@ With `use_direct_kernel=True`, supported charged CPU strategies use the
 original slot properties. Oppositely charged particles can attract even when
 all radii coincide, for example after volatile coatings evaporate. Both CPU
 modes use the largest rate among distinct active slot pairs in each bin pair
-to schedule trials. They scan the pairs in tiles, so the work grows
-quadratically with the active slot count without storing a full slot matrix.
+to schedule trials. The direct selector groups slots using the sorted
+mean radii of occupied bins. If two means round to the same value,
+the selector can still evaluate slot pairs without interpolation.
+Both modes scan pairs in tiles, so the work grows quadratically with
+the active slot count without storing a full slot matrix.
 
 If a bin pair needs more trials than ten times the larger bin's slot count,
 both selectors raise `ValueError` before drawing for that step. Reduce the

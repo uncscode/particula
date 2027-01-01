@@ -1,0 +1,156 @@
+"""Round trip the optional tools over real local stdio."""
+
+import asyncio
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from particula.execution.analysis_io import load_analysis
+from particula.experiments import Experiment, ExperimentPlan
+
+ROOT = Path(__file__).resolve().parents[3]
+DOCUMENT = Path(__file__).parents[1] / "examples" / "brownian.json"
+
+
+def test_stdio(tmp_path, monkeypatch):
+    """Use separate server sessions for planning, execution and recovery."""
+    pytest.importorskip("mcp")
+    monkeypatch.chdir(tmp_path)
+    asyncio.run(_exercise())
+
+
+async def _exercise():
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    server = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "particula.experiments.mcp"],
+        env={"PYTHONPATH": str(ROOT), "OPENBLAS_NUM_THREADS": "1"},
+    )
+    document = json.loads(DOCUMENT.read_bytes())
+    experiment = Experiment.from_json(DOCUMENT.read_bytes())
+    async with (
+        stdio_client(server) as streams,
+        ClientSession(*streams) as session,
+    ):
+        await session.initialize()
+        processes = await session.call_tool("list_processes", {})
+        assert processes.structuredContent == {
+            "processes": ["coagulation.brownian"]
+        }
+        description = await session.call_tool(
+            "describe_process", {"operation": "coagulation.brownian"}
+        )
+        assert description.structuredContent["profile_parameters"] == {
+            "distribution_type": "discrete"
+        }
+        ambiguous = json.loads(DOCUMENT.read_bytes())
+        ambiguous["aerosol"]["parameters"] = {"number_density": "10000 /cm^3"}
+        validation = await session.call_tool(
+            "validate_experiment", {"document": ambiguous}
+        )
+        assert (
+            validation.structuredContent["issues"]
+            == Experiment.from_json(json.dumps(ambiguous)).validate()
+        )
+        for invalid in (
+            ambiguous,
+            {**document, "target": "ssh"},
+            {**document, "script": "a.py"},
+        ):
+            error = await session.call_tool(
+                "plan_experiment", {"document": invalid}
+            )
+            assert error.isError
+        assert not Path(".artifacts").exists()
+        preview = await session.call_tool(
+            "plan_experiment", {"document": document}
+        )
+        assert not preview.isError, preview
+        summary = preview.structuredContent
+        review = {k: summary[k] for k in ("handle", "plan_sha256")}
+        plan = ExperimentPlan(**review)
+        python = experiment.plan()
+        for key in (
+            "assumptions",
+            "scientific_sha256",
+            "aerosol_sha256",
+            "estimates",
+        ):
+            assert summary[key] == python.summary[key]
+        assert (plan.directory / "files/simulation.json").read_bytes() == (
+            python.directory / "files/simulation.json"
+        ).read_bytes()
+        for changes in (
+            {"target": "ssh"},
+            {"path": "../other"},
+            {"handle": "../other"},
+        ):
+            error = await session.call_tool(
+                "run_experiment", {**review, **changes}
+            )
+            assert error.isError
+        stale = await session.call_tool(
+            "run_experiment", {**review, "plan_sha256": "0" * 64}
+        )
+        assert stale.isError
+        assert stale.structuredContent["code"] == "stale_plan"
+        assert not (plan.directory / "runs").exists()
+
+        # Simulate interruption after the claim, before Compute reserved a run.
+        interrupted = experiment.plan()
+        (interrupted.directory / "submitted").touch()
+        error = await session.call_tool(
+            "run_experiment",
+            {
+                "handle": interrupted.handle,
+                "plan_sha256": interrupted.plan_sha256,
+            },
+        )
+        assert error.isError
+        assert error.structuredContent["code"] == "not_found"
+        assert "outcome is unknown" in error.structuredContent["message"]
+        assert "do not resubmit" in error.structuredContent["message"]
+        assert not (interrupted.directory / "runs").exists()
+    async with (
+        stdio_client(server) as streams,
+        ClientSession(*streams) as session,
+    ):
+        await session.initialize()
+        run = await session.call_tool("run_experiment", review)
+        assert not run.isError, run
+        assert run.structuredContent == plan.inspect().summary()
+        assert len(json.dumps(run.structuredContent)) < 2048
+    async with (
+        stdio_client(server) as streams,
+        ClientSession(*streams) as session,
+    ):
+        await session.initialize()
+        result = await session.call_tool("inspect_results", review)
+        assert result.structuredContent == run.structuredContent
+        export = await session.call_tool("export_experiment", review)
+        assert not export.isError, export
+        bundle = plan.directory / export.structuredContent["bundle"]
+        observed = load_analysis(bundle / "history.analysis")
+        expected = python.run().history
+        assert (
+            observed.metadata["source_identity"]
+            == expected.metadata["source_identity"]
+        )
+        assert observed.arrays.keys() == expected.arrays.keys()
+        for key, array in expected.arrays.items():
+            np.testing.assert_array_equal(observed.arrays[key], array)
+
+        # Compute reports a corrupt retained copy with the original IDs.
+        plan.inspect()._path.write_bytes(b"changed")
+        failed = await session.call_tool("inspect_results", review)
+        assert failed.isError
+        assert failed.structuredContent["code"] == "integrity"
+        for field in ("run_id", "attempt"):
+            assert (
+                failed.structuredContent[field] == run.structuredContent[field]
+            )

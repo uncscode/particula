@@ -44,6 +44,7 @@ particula-compute = "particula.remote.__main__:main"
 [project.optional-dependencies]
 # Keep acceleration and external property lookup independent of research tools.
 gpu = ["warp-lang>=1.11"]
+mcp = ["mcp>=1.30,<2"]
 thermo = ["thermo"]
 standard = ["particula[data,aiomfac]", "tqdm"]
 full = ["particula[standard,earthcare,ebas,hrrr,terrain,auth]"]

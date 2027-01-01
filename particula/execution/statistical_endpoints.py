@@ -23,6 +23,7 @@ from particula.particles._statistical.condensation_shape import (
     _get_shape_packet,
     _refine_flanks,
 )
+from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
 from particula.particles.statistical_exchange import (
     _get_exchange_packets,
     _group_products,
@@ -106,6 +107,21 @@ def _get_endpoint_packets(particles, intervals, collision, capacity):
     return packets, capacity
 
 
+def _validate_endpoint_counts(counts, occupied, origins):
+    """Require normal endpoints and finite flank and subgroup totals."""
+    if np.any(occupied & (counts < MIN_POSITIVE_COUNT)):
+        raise ValueError("statistical endpoint count below MIN_POSITIVE_COUNT")
+    with np.errstate(over="ignore"):
+        totals = counts.sum(axis=1)
+        if not np.isfinite(totals).all():
+            raise ValueError("nonfinite statistical flank total")
+        # Snapshot rejoins flanks by origin even after different growth.
+        live = occupied.any(axis=1)
+        groups = np.unique(origins[live], return_inverse=True)[1]
+        if not np.isfinite(np.bincount(groups, weights=totals[live])).all():
+            raise ValueError("nonfinite statistical subgroup total")
+
+
 def build_endpoints(state, growth, collision, capacity):
     """Allocate two physical endpoints per flank with a fixed vacant reserve.
 
@@ -146,9 +162,13 @@ def build_endpoints(state, growth, collision, capacity):
         live[:, 3] = packet["resolution"]
         live[:, 4] = packet["exchange_origin"][groups]
         weights = particles.boxes[index].weight[rows]
-        counts[index, : 2 * size] = (
-            packet["node_count"] * weights[:, None]
-        ).ravel()
+        # Refinement can split a valid flank below the physical count floor.
+        # Use the unscaled mask so underflow to zero cannot retire a live node.
+        relative = packet["node_count"]
+        with np.errstate(under="ignore", over="ignore"):
+            physical = relative * weights[:, None]
+        _validate_endpoint_counts(physical, relative > 0, live[:, 4])
+        counts[index, : 2 * size] = physical.ravel()
         charge[index, : 2 * size] = np.repeat(packet["charge"][groups], 2)
         masses[index, : 2 * size] = packet["node_mass"].reshape(
             2 * size, particles.n_species + 1
@@ -215,12 +235,16 @@ def _restore_box(particles, index, nodes, labels):
     )
     row[original] = local
     row[~original] = destinations[product]
-    # Use a binary row scale, as in the native sink. Dividing by an
-    # arbitrary old weight can turn an integer into a fractional count
-    # on the next binomial draw, even for a single point.
+    # A binary scale preserves integer counts for the next binomial draw.
     largest = np.zeros_like(weights)
     np.maximum.at(largest, row, total)
-    weights = np.ldexp(np.ones_like(largest), np.frexp(largest)[1] - 1)
+    exponent = np.frexp(largest)[1] - 1
+    # A shared row must also keep its smallest active endpoint normal
+    # after division. Bound the scale in exponents to avoid overflow.
+    smallest = np.min(counts, axis=1, where=counts > 0, initial=np.inf)
+    limit = np.frexp(smallest)[1] - np.frexp(MIN_POSITIVE_COUNT)[1]
+    np.minimum.at(exponent, row, limit)
+    weights = np.ldexp(1.0, exponent)
     group[~original] = len(labels) + product
     pairs, first, edges = np.unique(
         np.column_stack((row, group)),
@@ -249,6 +273,15 @@ def _restore_box(particles, index, nodes, labels):
     box.row_ids, box.role, box.weight = ids, roles, weights
 
 
+def _has_completed_cycle(progress, time_step):
+    """Only defer checks after real progress with active device operations."""
+    return (
+        progress.completed_steps > 0
+        and progress.simulated_time > 0
+        and time_step > 0
+    )
+
+
 @dataclass
 class StatisticalPipeline:
     """Binding metadata and device continuation arrays.
@@ -260,6 +293,7 @@ class StatisticalPipeline:
         side: Labels, current pools, RNG keys and counters in box order,
             followed by the next unused network-wide product origin.
         source: Detached birth process for forcing-domain validation.
+        precursor_writer: Whether an earlier stage can change the source gas.
     """
 
     state: Any
@@ -267,6 +301,7 @@ class StatisticalPipeline:
     signature: tuple
     side: tuple
     source: Any
+    precursor_writer: bool
 
     def restore(self, nodes, elapsed):
         """Download only at observation and advance the physical clocks once."""
@@ -362,6 +397,11 @@ class StatisticalPipeline:
             environment,
             domain_only=True,
             defer_saturation=owner._refresh is not None,
+            defer_precursor=(
+                concentration is None
+                and self.precursor_writer
+                and _has_completed_cycle(owner, owner.time_step)
+            ),
         )
 
 

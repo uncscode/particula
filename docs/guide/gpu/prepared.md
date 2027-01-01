@@ -302,6 +302,49 @@ fitted population or `diagnostics()` for bulk concentrations. In this
 shared layout, `active_slots` counts occupied solver endpoints. Several
 endpoints can belong to one statistical row.
 
+Each positive endpoint count must be at least the smallest normal
+float64 value (about 2.23 × 10⁻³⁰⁸ particles). Subdividing a fitted
+flank can put an endpoint below this limit even when the original
+flank is valid. In that case `prepare()` raises `ValueError` before
+upload. Fewer `statistical_flank_intervals` can help if the coarser
+resolution is suitable for your calculation.
+
+At upload, the solver multiplies each relative endpoint count by
+its row weight to store a physical count. When the weight is not a
+power of two, rounding each product can change the endpoint ratio
+slightly. Near the minimum, a loss calculated from the original
+relative counts can therefore give a different result.
+
+Each flank and each subgroup must also have a finite total count.
+Flanks with the same exchange origin belong to one subgroup even
+when different growth histories give them different masses.
+Exchange checks these limits after combining matching flanks.
+Nucleation can add newborns to an existing point. The solver checks
+the resulting subgroup total before updating particles or removing
+gas. New point products and survivors must meet the same limits.
+
+Losses split the rounded surviving flank total between endpoints. At the
+float64 limit this can round differently from multiplying each
+endpoint by the survival fraction independently. The limits apply
+to the stored counts.
+
+Near the minimum, the solver computes both shares in scaled units
+before rounding each to a physical count. For example, let `m` be
+the smallest normal float64 value. If the surviving total is one
+float64 step below `2 * m` and the shares are equal, both round to
+`m` under round-to-nearest, ties-to-even. Their stored sum is then
+`2 * m`, one step above the input to the split.
+
+A violation during a step faults the cycle at synchronization,
+including when `checkpoint()` synchronizes the device. Resume from
+an earlier valid checkpoint. Restart also rejects saved subnormal
+endpoint counts and overflowing flank or subgroup totals.
+
+When small and large populations share a row, `snapshot()` limits
+the row weight so that dividing by it keeps every positive endpoint
+count in the normal range. The weight remains a power of two to
+preserve integer counts for later binomial draws.
+
 ### Choose the fixed workspace
 
 Each occupied slot represents a fitted flank or a point. A flank has two
@@ -352,9 +395,27 @@ Use `update_environment()` and `update_gas()` between run segments.
 A checkpoint saves gas, forcing, clocks, active and idle slots, the
 transfer map, ion pools and the random counter for each physical box.
 Resume the same ordered sequence on the same device. Capture again after
-resume. Capacity exhaustion, invalid event rates or an exceeded work
-budget fault the device owner. Synchronize before relying on a step.
-Resume an earlier successful checkpoint for exact continuation.
+resume.
+
+After a completed cycle, the gas left by nucleation can fall below
+the precursor interval for the next birth. If an earlier process can
+change that gas, `resume()` and `update_environment()` leave the interval
+check to the next nucleation stage. For example, evaporation can return
+vapor before nucleation runs. A saturation refresh alone or a reaction
+with a fixed zero rate cannot defer this check. Fresh `prepare()` and explicit
+`update_gas()` calls check the supplied gas immediately, even when you
+pass the values from a snapshot.
+
+At zero precursor concentration, nucleation skips the interval check
+and forms no particles. If an active source encounters a positive
+precursor concentration outside its validity interval, it adds no
+particles and removes no gas. The next synchronization
+reports a statistical event failure and faults the owner. Earlier stages
+keep their changes, but you cannot take a snapshot or checkpoint of the
+failed run. Resume from an earlier valid checkpoint. Other invalid event
+rates, capacity exhaustion and exceeded work budgets also fault the owner.
+Synchronize before relying on a step.
+
 Changing capacity requires fresh preparation from a fitted state. This
 resets each box's random counter to zero. Reusing the same `root_seed`
 and logical box IDs replays the initial draws, even at a different
