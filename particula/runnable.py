@@ -18,6 +18,7 @@ Examples:
 """
 
 from copy import copy
+from types import MemberDescriptorType
 from typing import TYPE_CHECKING, Any, TypeAlias
 
 import numpy as np
@@ -440,6 +441,40 @@ def _clock_snapshot(clock):
     )
 
 
+def _publication_rollback(particles, gas):
+    """Save the gas and the subclass attributes holding the accepted tuple."""
+    inventory = np.array(gas, copy=True)
+    accepted = particles.boxes
+    attributes = {
+        key: value
+        for key, value in vars(particles).items()
+        if value is accepted
+    }
+    slots = []
+    for cls in type(particles).__mro__:
+        for slot in vars(cls).values():
+            if not isinstance(slot, MemberDescriptorType):
+                continue
+            if slot.__objclass__ is not cls:
+                continue
+            try:
+                if slot.__get__(particles) is accepted:
+                    slots.append(slot)
+            except AttributeError:
+                continue  # Uninitialized slot.
+
+    def restore():
+        # Even object.__setattr__ invokes a property's publication setter.
+        # Restore just the tuple bindings without re-entering validation.
+        vars(particles).update(attributes)
+        for slot in slots:
+            slot.__set__(particles, accepted)
+        if gas.flags.writeable:
+            np.copyto(gas, inventory)
+
+    return restore
+
+
 class _CycleAerosol(Aerosol[StatisticalParticleData]):
     """Bind private interval starts without changing any physical storage."""
 
@@ -458,18 +493,14 @@ class _CycleAerosol(Aerosol[StatisticalParticleData]):
         # Native writers can debit gas just before a custom setter rejects
         # the new tuple. Ordinary particle storage needs no gas backup.
         particles = self.particles
-        accepted = particles.boxes
-        backup = None
+        rollback = None
         if type(particles) is not StatisticalParticleData:
-            backup = np.array(self.gas.concentration, copy=True)
+            rollback = _publication_rollback(particles, self.gas.concentration)
         try:
             result = execute(self, provider, runner, interval, **options)
         except BaseException:
-            if backup is not None and self.gas.concentration.flags.writeable:
-                np.copyto(self.gas.concentration, backup)
-            if particles.boxes is not accepted:
-                # A setter can store the proposal before rejecting it.
-                object.__setattr__(particles, "boxes", accepted)
+            if rollback is not None:
+                rollback()
             raise
         if publish_randomness is not None:
             publish_randomness()

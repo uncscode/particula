@@ -696,6 +696,65 @@ def test_publication_rejection_retains_accepted_inventory(leaf, store_first):
     assert loss.last_statistical_sink is None
 
 
+@pytest.mark.parametrize("storage", ["boxes", "_published", "_slot"])
+@pytest.mark.parametrize("leaf", ["source", "loss"])
+def test_rejected_property_is_not_called_again_during_rollback(storage, leaf):
+    """A failed publication keeps its original exception and accepted tuple."""
+    rejection = ValueError("rejected publication")
+    attempts = []
+
+    class Guard(StatisticalParticleData):
+        __slots__ = ("_slot",)
+
+        @property
+        def boxes(self):
+            if storage == "_slot":
+                return self._slot
+            return vars(self)[storage]
+
+        @boxes.setter
+        def boxes(self, value):
+            reject = self is state.particles and boundary.accepted is not None
+            if reject:
+                attempts.append(value)
+                if value is boundary.accepted:
+                    raise RuntimeError("rollback invoked publication")
+            if storage == "_slot":
+                self._slot = value
+            else:
+                vars(self)[storage] = value
+            if reject:
+                raise rejection
+
+    class Boundary(RunnableABC):
+        accepted = None
+
+        def execute(self, aerosol, time_step, sub_steps=1):
+            self.accepted = aerosol.particles.boxes
+            return aerosol
+
+    state, source, growth = _case(True)
+    boundary = Boundary()
+    state.particles = Guard(**vars(state.particles))
+    state.particles.boxes[0].clock = 20.0
+    state.environment.saturation_ratio[0, 2] = 1.25
+    gas = state.gas.concentration.copy()
+    ratios = state.environment.saturation_ratio.copy()
+    loss = Dilution(DilutionStrategy(np.log(2)))
+    process = source if leaf == "source" else loss
+    with pytest.raises(ValueError) as caught:
+        (growth | boundary | process).execute(state, 1)
+    assert caught.value is rejection
+    assert len(attempts) == 1
+    assert state.particles.boxes is boundary.accepted
+    assert state.particles.boxes[0].clock == 21
+    assert state.particles.population.sum() == 2
+    np.testing.assert_array_equal(state.gas.concentration, gas)
+    np.testing.assert_array_equal(state.environment.saturation_ratio, ratios)
+    assert source.last_statistical_source is None
+    assert loss.last_statistical_sink is None
+
+
 @pytest.mark.parametrize(
     "owner", ["context", "continued", "generator", "legacy"]
 )
