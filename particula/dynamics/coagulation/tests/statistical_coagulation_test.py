@@ -669,7 +669,13 @@ def test_trace_receivers_keep_headroom_for_counts_and_inventory():
     masses = np.array([1e-21, 1.0, 1.0, 1e-21, 1e-21, 1e-21, 1e200])
     with np.errstate(all="raise"):
         _scale_receiving_rows(
-            weights, rows, daughters, counts, masses, np.zeros(4)
+            weights,
+            rows,
+            daughters,
+            counts,
+            masses,
+            np.zeros(4),
+            np.full_like(masses, np.cbrt(np.finfo(float).max)),
         )
         relative = counts / weights[rows]
         np.testing.assert_array_equal(relative * weights[rows], counts)
@@ -785,6 +791,45 @@ def test_trace_daughter_keeps_count_and_diameter(weight, buffer):
     np.testing.assert_allclose(
         packet["target"][1:],
         np.cbrt(12 * mass / np.pi / 1500),
+        rtol=2e-15,
+        atol=0,
+    )
+
+
+def test_trace_daughter_shares_only_row_with_large_spectator():
+    """A much larger spectator still leaves room for the dimer moment."""
+    weight = 2.0**-960
+    mass, trace = 1e-220, 1e-300
+    packet = _get_shape_packet(
+        np.array([7]),
+        np.array([1500.0]),
+        np.zeros(2, dtype=int),
+        np.array([-3, 1]),
+        np.arange(2),
+        np.array([[[0, 0], [1e-21, 0]], [[0, 0], [mass / 2, 0]]]),
+        np.array([[0.0, 1.0], [0.0, 2 * trace]]) / weight,
+        np.ones(2, dtype=int),
+    )
+    assert packet["target"][1] > 0
+    box = StatisticalParticleBox.from_packet(packet, weight=[weight])
+    data = StatisticalParticleData((box,), ("organic",), np.array([1.0]), 1, 0)
+    layout = StatisticalCoagulationLayout.from_particles(data)
+    result = layout.restore_box(
+        0,
+        np.array([[1e-21, 0], [mass, 0]]),
+        np.array([1.0, trace]),
+        np.array([-3, 2]),
+        np.array([0, -1]),
+        elapsed=1.0,
+    )
+    packet = result.packet
+    np.testing.assert_array_equal(packet["row"], [0, 0])
+    np.testing.assert_array_equal(
+        packet["count"] * result.weight[0], [1.0, trace]
+    )
+    np.testing.assert_allclose(
+        packet["target"],
+        np.cbrt(6 / np.pi * np.array([1e-21, mass]) / 1500),
         rtol=2e-15,
         atol=0,
     )

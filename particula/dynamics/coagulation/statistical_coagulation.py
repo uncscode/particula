@@ -150,11 +150,12 @@ def _cohort_scale_limits(masses, counts, density):
     # A moment of at least half the smallest normal number still
     # rounds within one relative float64 epsilon. Water-only cohorts
     # have no dry diameter to protect.
-    return np.where(diameter > 0, np.minimum(limit, moment_limit), limit)
+    upper = np.where(diameter > 0, np.minimum(limit, moment_limit), limit)
+    return upper, diameter
 
 
 def _scale_receiving_rows(
-    weights, rows, daughter_rows, count, wet_mass, limits
+    weights, rows, daughter_rows, count, wet_mass, limits, diameter
 ):
     """Adjust source weights in place before storing daughter counts."""
     receiving = np.zeros(len(weights), dtype=bool)
@@ -166,17 +167,21 @@ def _scale_receiving_rows(
         return
 
     # Bound relative counts and dry mass times diameter by 1/tiny.
-    # Wet mass bounds dry mass, and the cached diameter is a cube root
-    # of a finite float64 volume factor. Form the small factors first.
+    # Each active endpoint holds at least a third of its flank count.
+    # Its volume is at most three times the mean, so twice the cohort
+    # diameter bounds both endpoints. Reserve space for the mass itself
+    # when diameters are below one metre.
     tiny = MIN_POSITIVE_COUNT
-    max_diameter = np.cbrt(np.finfo(float).max)
+    factor = np.maximum(1.0, 2 * diameter)
     with np.errstate(over="ignore", under="ignore"):
         physical_mass = count * wet_mass
         total = np.bincount(rows, weights=count, minlength=len(weights))[trace]
-        inventory = np.bincount(
-            rows, weights=physical_mass, minlength=len(weights)
+        mass_floor = np.bincount(
+            rows,
+            weights=physical_mass * (tiny * factor),
+            minlength=len(weights),
         )[trace]
-        floor = np.maximum(total * tiny, inventory * (tiny * max_diameter))
+        floor = np.maximum(total * tiny, mass_floor)
     # Use the largest binary scale that protects small terms. If that
     # would overflow a row, round the required lower bound upward.
     upper = np.maximum(tiny, limits[trace])
@@ -398,14 +403,13 @@ class StatisticalCoagulationLayout:
             return_inverse=True,
         )
         masses = np.zeros((len(count), 2, member_mass.shape[1]))
-        limits = np.full_like(weights, np.inf)
-        np.minimum.at(
-            limits,
-            rows,
-            _cohort_scale_limits(member_mass, count, packet["rho"]),
+        upper, diameter = _cohort_scale_limits(
+            member_mass, count, packet["rho"]
         )
+        limits = np.full_like(weights, np.inf)
+        np.minimum.at(limits, rows, upper)
         _scale_receiving_rows(
-            weights, rows, daughter_rows, count, wet_mass, limits
+            weights, rows, daughter_rows, count, wet_mass, limits, diameter
         )
         # A split just below twice the physical minimum cannot move to
         # unity. For an unchanged split, try its original weight above
