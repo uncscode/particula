@@ -364,7 +364,12 @@ def _close_floor_counts(group, trial, target, scale):
 
     minimum = float(_stored_minimum(scale))
     original = trial.copy()
-    _close_subgroup_counts(group, trial, target)
+    # A trial weight must fit the independently scaled flank sums before
+    # correction. Refinement of a known parent can instead absorb rounding
+    # in its newly allocated subdivisions.
+    overflow = _close_subgroup_counts(group, trial, target, defer_overflow=True)
+    if overflow.any():
+        raise FloatingPointError("trial flank sum exceeds float64")
     unsafe = ((original > 0) & (trial < minimum)).any(1)
     for parent in np.unique(group[unsafe]):
         edges = group == parent
@@ -866,7 +871,13 @@ class StatisticalParticleTransport:
             physical multiplicities and current allocation. Fragments of
             one parent share a subgroup in its first live row, retaining
             their separate flanks. Empty rows are omitted. Material columns
-            use the common stable registry order.
+            use the common stable registry order. Near float64 count limits,
+            rows may have non-unit weights. Use `population` to read the
+            physical row counts.
+
+        Raises:
+            ValueError: The bounded search finds no common row weight that
+                preserves parent counts and keeps live endpoints normal.
         """
         from particula.particles._statistical.condensation_shape import (
             _get_condensation_shape,

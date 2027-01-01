@@ -92,25 +92,33 @@ def _flank_sum_matches(left, right, required):
 
 
 def _correct_flank_totals(group, counts, totals, flank, changed):
-    """Assign rounding residuals only to groups with finite working sums."""
-    if not np.isfinite(totals).all() or np.any(flank <= 0):
+    """Correct finite flanks even if their initial sum rounds to infinity."""
+    edges = np.flatnonzero(changed[group])
+    if (
+        not np.isfinite(totals).all()
+        or np.any(flank <= 0)
+        or not np.isfinite(flank[edges]).all()
+    ):
         raise ValueError("invalid statistical subgroup or flank count")
 
     # Transport can interleave groups. Keep their internal order, including
     # when a tiny trailing flank is the only carrier of a material.
-    edges = np.flatnonzero(changed[group])
     edges = edges[np.argsort(group[edges], kind="stable")]
     corrected = flank.copy()
     for indices in np.split(edges, np.flatnonzero(np.diff(group[edges])) + 1):
         values = flank[indices]
-        prefix = np.cumsum(values)
+        prefix = None
         largest = np.maximum.accumulate(values)
         required = float(totals[group[indices[0]]])
         for i in range(len(indices) - 1, -1, -1):
             # Put the residual on a largest flank. For smaller trailing
             # flanks, work backwards to the subtotal they need instead.
-            before = prefix[i - 1] if i else 0.0
             if values[i] == largest[i]:
+                # The first such flank in reverse order is the rightmost
+                # maximum. Including it can overflow the uncorrected sum.
+                if prefix is None:
+                    prefix = np.cumsum(values[:i])
+                before = prefix[i - 1] if i else 0.0
                 amount = required - before
                 # Share a downward residual across flanks if concentrating
                 # it here would leave too little for both live endpoints.
