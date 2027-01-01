@@ -8,7 +8,7 @@
     "from fractions import Fraction",
     "from inspect import getattr_static",
     "from itertools import pairwise",
-    "from math import isfinite, sqrt, ulp",
+    "from math import fsum, isfinite, nextafter, prod, sqrt, ulp",
     "from numbers import Real",
     "from particula._citation_guard import seen_marks",
     "from particula.coupling._citations import selected, staged",
@@ -24,7 +24,10 @@
       "decisions": [
         {"branch": "module bindings", "status": "no-independent-claim", "reason": "The source consumes wind samples and a grid clock. Their provenance is independent of the dust law."}
       ],
-      "calls": {}
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Represent the smallest positive float64 kg exactly."},
+        "ulp": {"status": "reviewed", "reason": "Read the float64 spacing at zero."}
+      }
     },
     "DustClass": {
       "decisions": [
@@ -153,11 +156,39 @@
     },
     "_debit": {
       "decisions": [
-        {"branch": "finite inventory", "status": "no-independent-claim", "reason": "Apply the existing stock limit without rounding away small withdrawals. Positive overflow exhausts the bed."}
+        {"branch": "finite inventory", "status": "no-independent-claim", "reason": "Apply the stock limit after multiplying the segment factors. A zero excess withdraws nothing. Retry a product that loses range before limiting it to the stock."}
       ],
       "calls": {
         "_binary_fraction": {"status": "reviewed", "reason": "Keep the computed segment demand at its original precision."},
-        "max": {"status": "reviewed", "reason": "Limit the withdrawal to the available mass."}
+        "map": {"status": "reviewed", "reason": "Convert each supplied factor without narrowing the clock."},
+        "max": {"status": "reviewed", "reason": "Limit the withdrawal to the available mass."},
+        "np.errstate": {"status": "reviewed", "reason": "Detect range loss in the mass product locally."},
+        "np.finfo": {"status": "reviewed", "reason": "Check the normal range of a Python float product."},
+        "prod": {"status": "reviewed", "reason": "Multiply the exact binary factors when a product loses range."}
+      }
+    },
+    "_frame_balance": {
+      "decisions": [
+        {"branch": "minimum mass", "status": "no-independent-claim", "reason": "Round the boundary balance to a whole number of minimum float64 units, retaining exact halfway ties on the bed."}
+      ],
+      "calls": {
+        "divmod": {"status": "reviewed", "reason": "Separate the whole units of kg from the fraction carried across frames."}
+      }
+    },
+    "_limit_frame_totals": {
+      "decisions": [
+        {"branch": "finite addition", "status": "no-independent-claim", "reason": "Constrain a release at the float64 overflow boundary while preserving earlier releases and checking mass closure."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Compare sums and the overflow midpoint exactly."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an unrepresentable positive release or total."},
+        "enumerate": {"status": "reviewed", "reason": "Check delivery chronologically."},
+        "float": {"status": "reviewed", "reason": "Round the delivered mass to float64."},
+        "max": {"status": "reviewed", "reason": "Check the larger of the sequential and exact prefix sums."},
+        "min": {"status": "reviewed", "reason": "Respect the unissued stock and addition limit."},
+        "nextafter": {"status": "reviewed", "reason": "Step below the excluded overflow midpoint."},
+        "np.finfo": {"status": "reviewed", "reason": "Read the largest finite float64."},
+        "ulp": {"status": "reviewed", "reason": "Determine the overflow midpoint from float64 spacing."}
       }
     },
     "_linear_winds": {
@@ -366,13 +397,34 @@
         "_debit": {"status": "reviewed", "reason": "Debit each wind segment against the unrounded balance."},
         "_excess_integral": {"status": "reviewed", "reason": "Integrate independent class excess shear on normalized time."},
         "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "frame_balance": {"status": "reviewed", "reason": "Use a common balance for consecutive frame releases."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
-        "mass.copy": {"status": "reviewed", "reason": "Keep opening balances to compute each frame's release before rounding."},
+        "mass.copy": {"status": "reviewed", "reason": "Preserve the first frame's opening balance."},
         "next": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
         "np.empty": {"status": "reviewed", "reason": "Allocate the required array shape."},
-        "np.zeros": {"status": "reviewed", "reason": "Allocate the required array shape."},
-        "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."}
+        "np.frompyfunc": {"status": "reviewed", "reason": "Apply the same minimum mass unit separately to each patch and class."},
+        "range": {"status": "reviewed", "reason": "Initialize one motion state per patch."},
+        "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},
+        "self._check_delivery": {"status": "reviewed", "reason": "Check representable mass before allocating records."}
+      }
+    },
+    "SurfaceEmission._check_delivery": {
+      "decisions": [
+        {"branch": "delivery range", "status": "no-independent-claim", "reason": "Check that a near-ceiling release schedule can supply the budget and material inventories."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an overflow before publishing the schedule."},
+        "_limit_frame_totals": {"status": "reviewed", "reason": "Protect both accurate and sequential sums."},
+        "float": {"status": "reviewed", "reason": "Use the float64 upper limit."},
+        "fsum": {"status": "reviewed", "reason": "Check accurate summation of the published kg."},
+        "kg.sum": {"status": "reviewed", "reason": "Check the budget reduction."},
+        "len": {"status": "reviewed", "reason": "Count possible rounding steps."},
+        "material.cumsum": {"status": "reviewed", "reason": "Check accumulated material after representation-specific conversion."},
+        "np.argwhere": {"status": "reviewed", "reason": "Select patch and class stocks close to overflow."},
+        "np.errstate": {"status": "reviewed", "reason": "Raise on overflow in published inventory calculations."},
+        "np.finfo": {"status": "reviewed", "reason": "Read the largest finite float64."},
+        "ulp": {"status": "reviewed", "reason": "Bound cumulative rounding near the largest stock."}
       }
     },
     "SurfaceEmission.bind": {

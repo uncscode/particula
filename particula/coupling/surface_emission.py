@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass
 from fractions import Fraction
 from inspect import getattr_static
 from itertools import pairwise
-from math import isfinite, sqrt, ulp
+from math import fsum, isfinite, nextafter, prod, sqrt, ulp
 from numbers import Real
 
 import numpy as np
@@ -15,6 +15,8 @@ from particula._citation_guard import seen_marks
 from particula.coupling._citations import selected, staged
 from particula.coupling.flow_replay import GridReplay, _encode_time
 from particula.dynamics.parcel_motion import Particle
+
+_MASS_UNIT = Fraction(ulp(0.0))
 
 
 @dataclass(frozen=True)
@@ -235,14 +237,58 @@ def _binary_fraction(value):
     return Fraction(*value.as_integer_ratio())
 
 
-def _debit(stock, demand):
-    """Subtract computed kg exactly, capped by the available bed mass."""
-    if not stock or not demand:
+def _debit(stock, area, coefficient, duration, integral):
+    """Subtract the segment demand in kg, capped by the available stock."""
+    if not integral:
         return stock
-    if demand == np.inf:
-        # A positive overflow still exhausts a finite bed.
+    if integral == np.inf:
         return 0
-    return max(0, stock - _binary_fraction(demand))
+    try:
+        # Keep ordinary products on the accepted clock. Python scalar
+        # multiplication can lose range without signaling a NumPy error.
+        with np.errstate(over="raise", under="raise"):
+            scale = area * coefficient
+            if not np.finfo(float).tiny <= scale < np.inf:
+                raise FloatingPointError
+            demand = _binary_fraction(scale * duration * integral)
+    except (FloatingPointError, OverflowError):
+        # Even an overflowing scale can fund only a partial withdrawal.
+        factors = (area, coefficient, duration, integral)
+        demand = prod(map(_binary_fraction, factors))
+    return max(0, stock - demand)
+
+
+def _frame_balance(stock):
+    """Round only fractions of the smallest float64 kg, ties to the bed."""
+    # All demands are dyadic. A fixed unit preserves even a one-unit
+    # withdrawal against a large bed, unlike rounding the stock to float64.
+    if stock.denominator <= _MASS_UNIT.denominator:
+        return stock
+    units, remainder = divmod(stock, _MASS_UNIT)
+    return (units + (2 * remainder >= _MASS_UNIT)) * _MASS_UNIT
+
+
+def _limit_frame_totals(releases, stock):
+    """Keep both exact and sequential sums finite near float64 overflow."""
+    largest = float(np.finfo(float).max)
+    # The midpoint above the largest finite float rounds to infinity.
+    overflow = Fraction(largest) + Fraction(ulp(largest)) / 2
+    total = Fraction(0)
+    running = 0.0
+    for i, value in enumerate(releases):
+        kg = float(value)
+        room = overflow - max(total, Fraction(running))
+        if kg >= room:
+            # Preserve the earlier frames. Spend at most the unissued stock
+            # and stay strictly below the overflow midpoint in both sums.
+            kg = float(min(Fraction(stock) - total, room))
+            if kg >= room:
+                kg = nextafter(kg, 0.0)
+            if kg <= 0 or float(total + Fraction(kg)) != stock:
+                raise ValueError("cannot represent finite surface releases")
+            releases[i] = kg
+        total += Fraction(kg)
+        running += kg
 
 
 def _linear_winds(knots, records, wind, p):
@@ -385,8 +431,14 @@ class SurfaceEmission:
     accepted intervals refines the resulting transport timing. Forcing and
     emission have independent outputs and share the same fixed grid and clock.
     The bed balance for each patch and class retains every computed debit
-    across wind segments. The remaining mass and total release for each
-    frame are reported in kg, rounded to float64.
+    across wind segments. For demands finer than the smallest positive
+    float64 mass, each boundary balance rounds to the nearest multiple of
+    that unit, with ties kept on the bed. The frame releases the difference
+    between those balances. Both outputs are stored as float64 kg.
+    At the float64 ceiling, a release that would overflow the accumulated
+    mass is limited to the unissued stock and finite addition range. If
+    this cannot preserve a positive release and close the budget, schedule
+    construction fails.
 
     For patches with a start threshold, moving[boundary, patch] records
     sand motion at accepted replay times. Other columns are False, and
@@ -636,10 +688,15 @@ class SurfaceEmission:
             dtype=object,
         )
         frame_start = mass.copy()
-        motion = np.zeros(len(self.patches), dtype=bool)
+        frame_balance = np.frompyfunc(_frame_balance, 1, 1)
+        motion = np.array(
+            [
+                next(schedules[p])[1] if p in schedules else False
+                for p in range(len(self.patches))
+            ],
+            dtype=bool,
+        )
         self.moving = None
-        for p in schedules:
-            _, motion[p] = next(schedules[p])
         if schedules:
             self.moving = np.empty(
                 (len(forcing.times), len(motion)), dtype=bool
@@ -650,6 +707,8 @@ class SurfaceEmission:
                 if patch.start_threshold is not None:
                     integral, motion[p] = next(schedules[p])
                 for j, dust in enumerate(self.classes):
+                    if not mass[p, j] or not dust.coefficient:
+                        continue
                     if patch.start_threshold is None:
                         integral = _excess_integral(
                             left[p],
@@ -657,17 +716,54 @@ class SurfaceEmission:
                             dust.threshold,
                             drag_coefficient,
                         )
-                    demand = patch.area * dust.coefficient * duration * integral
-                    mass[p, j] = _debit(mass[p, j], demand)
+                    mass[p, j] = _debit(
+                        mass[p, j],
+                        patch.area,
+                        dust.coefficient,
+                        duration,
+                        integral,
+                    )
             if final:
-                self.emitted[i] = frame_start - mass
-                self.remaining[i + 1] = mass
-                frame_start = mass.copy()
+                # Share one boundary between adjacent releases. Rounding
+                # each subnormal release separately can create or lose kg.
+                closing = frame_balance(mass)
+                self.emitted[i] = frame_start - closing
+                self.remaining[i + 1] = closing
+                frame_start = closing
                 if self.moving is not None:
                     self.moving[i + 1] = motion
 
+        self._check_delivery(initial)
+
         # Capacity and identity checks can still reject this schedule.
         selected("coupling.emission.excess")
+
+    def _check_delivery(self, initial):
+        """Check delivery near the float64 ceiling before allocating slots."""
+        largest = float(np.finfo(float).max)
+        # A release and its addition can each round up by half a spacing.
+        margin = len(self.emitted) * ulp(largest)
+        for p, j in np.argwhere(initial >= largest - margin):
+            kg = self.emitted[:, p, j]
+            _limit_frame_totals(kg, initial[p, j])
+            dust = self.classes[j]
+            try:
+                # The budget can reduce in a different order. Resolved
+                # records also round through grain count before delivery.
+                fsum(kg)
+                with np.errstate(over="raise"):
+                    kg.sum()
+                    count = kg / dust.mass
+                    for fraction in dust.fractions:
+                        if self.representation == "resolved":
+                            material = count * (dust.mass * fraction)
+                        else:
+                            material = kg * fraction
+                        material.cumsum()
+            except (OverflowError, FloatingPointError) as exc:
+                raise ValueError(
+                    "cannot represent finite surface releases"
+                ) from exc
 
     def bind(self, forcing, layout):
         """Check compatibility and construct stable weighted resolved slots."""
