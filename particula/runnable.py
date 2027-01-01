@@ -551,15 +551,31 @@ def _bind_cycle_clocks(aerosol, layout):
     layout._cycle_intervals = aerosol.intervals
 
 
-def _clock_interval(layout, index, default):
-    """Return the start and any endpoint already committed this substep."""
-    intervals = getattr(layout, "_cycle_intervals", None)
-    return (default, None) if intervals is None else intervals[index]
-
-
 def _clock_start(layout, index, default):
     """Read the shared start for split arithmetic, or the native box time."""
-    return _clock_interval(layout, index, default)[0]
+    intervals = getattr(layout, "_cycle_intervals", None)
+    return default if intervals is None else intervals[index][0]
+
+
+def _restore_box_clock(layout, index, box, elapsed, *, in_place):
+    """Set the loss or collision clock and return the interval to validate."""
+    intervals = getattr(layout, "_cycle_intervals", None)
+    if intervals is None:
+        start = layout.template.boxes[index].clock if in_place else box.clock
+    else:
+        start, endpoint = intervals[index]
+        if endpoint is not None:
+            # Retain the current storage precision, even on full retirement.
+            box.clock = _clock_snapshot(box.clock)
+            return start, endpoint
+        if in_place:
+            # A clock array's deepcopy hook can return the caller's storage.
+            box.clock = _clock_snapshot(start)
+    if in_place:
+        box.clock += elapsed
+    else:
+        box.clock = start + elapsed
+    return start, box.clock
 
 
 def _stage_cycle_randomness(process, options):
