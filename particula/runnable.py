@@ -452,6 +452,29 @@ class _CycleAerosol(Aerosol[StatisticalParticleData]):
         self._fields = state.fields
         self.starts = starts
 
+    def execute_leaf(self, execute, provider, process, interval, options):
+        """Keep the current leaf's publication inside its rollback boundary."""
+        runner, publish_randomness = _stage_cycle_randomness(process, options)
+        # Native writers can debit gas just before a custom setter rejects
+        # the new tuple. Ordinary particle storage needs no gas backup.
+        particles = self.particles
+        accepted = particles.boxes
+        backup = None
+        if type(particles) is not StatisticalParticleData:
+            backup = np.array(self.gas.concentration, copy=True)
+        try:
+            result = execute(self, provider, runner, interval, **options)
+        except BaseException:
+            if backup is not None and self.gas.concentration.flags.writeable:
+                np.copyto(self.gas.concentration, backup)
+            if particles.boxes is not accepted:
+                # A setter can store the proposal before rejecting it.
+                object.__setattr__(particles, "boxes", accepted)
+            raise
+        if publish_randomness is not None:
+            publish_randomness()
+        return result
+
 
 def _bind_cycle_clocks(aerosol, layout):
     """Attach arithmetic origins only to a direct leaf's temporary layout."""
@@ -478,6 +501,42 @@ def _clock_start(layout, index, default):
     """Read the shared start for split arithmetic, or the native box time."""
     starts = getattr(layout, "_cycle_starts", None)
     return default if starts is None else starts[index]
+
+
+def _stage_cycle_randomness(process, options):
+    """Keep staggered draws private until the statistical boxes commit."""
+    from particula.dynamics.condensation.condensation_strategies import (
+        CondensationIsothermalStaggered,
+    )
+    from particula.execution.cpu_context import CPUExecutionContext
+
+    strategy = getattr(process, "condensation_strategy", None)
+    if not isinstance(strategy, CondensationIsothermalStaggered):
+        return process, None
+    context = options.get("context")
+    if isinstance(context, CPUExecutionContext):
+        # The inner CPU transaction clones generators before drawing. Give
+        # it a private destination for just this process and these box IDs.
+        staged = CPUExecutionContext(context.root_seed, context.box_ids)
+        for box_id in context.box_ids:
+            key = process._namespace, box_id
+            if key in context._streams:
+                staged._streams[key] = context._streams[key]
+        options["context"] = staged
+        return process, lambda: context._streams.update(staged._streams)
+    if context is None and isinstance(
+        strategy.random_state, (np.random.Generator, np.random.RandomState)
+    ):
+        # Reuse the native worker's detached strategy and publish back into
+        # the same caller-owned generator after the outer publication.
+        worker = process._box_worker(0, 1, None)
+
+        def publish():
+            commit = process._prepare_commit([worker], uses_context=False)
+            commit()
+
+        return worker, publish
+    return process, None
 
 
 def _statistical_cycle_executor(execute_leaf):
@@ -508,20 +567,9 @@ def _statistical_cycle_executor(execute_leaf):
             for key, box in zip(particles.box_ids, particles.boxes, strict=True)
         )
         candidate = _CycleAerosol(state, starts)
-        # Some native writers debit gas just before assigning the box tuple.
-        # A custom setter may reject that assignment. Keep the preceding
-        # inventory in that case, without copying gas on the ordinary path.
-        backup = None
-        if type(particles) is not StatisticalParticleData:
-            backup = state.gas.concentration.copy()
-        try:
-            result = execute_leaf(
-                candidate, provider, process, interval, **options
-            )
-        except BaseException:
-            if backup is not None and state.gas.concentration.flags.writeable:
-                np.copyto(state.gas.concentration, backup)
-            raise
+        result = candidate.execute_leaf(
+            execute_leaf, provider, process, interval, options
+        )
         for key, start, after in zip(
             particles.box_ids, starts, particles.boxes, strict=True
         ):

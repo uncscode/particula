@@ -5,8 +5,13 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
-from particula import Aerosol
-from particula.dynamics import Dilution, DilutionStrategy, WallLoss
+from particula import Aerosol, CPUExecutionContext
+from particula.dynamics import (
+    CondensationIsothermalStaggered,
+    Dilution,
+    DilutionStrategy,
+    WallLoss,
+)
 from particula.dynamics.chemistry.tests.resolved_test import experiment
 from particula.dynamics.chemistry.tests.statistical_test import (
     _fit,
@@ -14,6 +19,9 @@ from particula.dynamics.chemistry.tests.statistical_test import (
 )
 from particula.dynamics.coagulation.tests.statistical_coagulation_test import (
     _process,
+)
+from particula.dynamics.condensation.tests.statistical_condensation_test import (
+    _make_case,
 )
 from particula.dynamics.tests.multibox_runnable_test import batch
 from particula.dynamics.tests.statistical_loss_test import _wall_strategies
@@ -643,16 +651,24 @@ def test_validators_keep_committed_clock_floor(leaf):
         assert state.environment.saturation_ratio[0, 2] == pytest.approx(1.5)
 
 
-@pytest.mark.parametrize("leaf", ["source", "loss"])
-def test_publication_rejection_retains_accepted_inventory(leaf):
-    """A rejected equal-time assignment cannot publish a gas debit or ledger."""
+class _Increasing(StatisticalParticleData):
+    """Require a strictly increasing clock on each publication."""
 
-    class Increasing(StatisticalParticleData):
-        def __setattr__(self, name, value):
-            if name == "boxes" and hasattr(self, "boxes"):
-                if value[0].clock <= self.boxes[0].clock:
-                    raise ValueError("replacement must advance time")
-            super().__setattr__(name, value)
+    store_first = False
+
+    def __setattr__(self, name, value):
+        if name == "boxes" and hasattr(self, "boxes"):
+            if value[0].clock <= self.boxes[0].clock:
+                if self.store_first:
+                    super().__setattr__(name, value)
+                raise ValueError("replacement must advance time")
+        super().__setattr__(name, value)
+
+
+@pytest.mark.parametrize("leaf", ["source", "loss"])
+@pytest.mark.parametrize("store_first", [False, True])
+def test_publication_rejection_retains_accepted_inventory(leaf, store_first):
+    """A rejected equal-time assignment cannot publish a gas debit or ledger."""
 
     class Boundary(RunnableABC):
         def execute(self, aerosol, time_step, sub_steps=1):
@@ -660,7 +676,8 @@ def test_publication_rejection_retains_accepted_inventory(leaf):
             return aerosol
 
     state, source, growth = _case(True)
-    state.particles = Increasing(**vars(state.particles))
+    state.particles = _Increasing(**vars(state.particles))
+    state.particles.store_first = store_first
     state.particles.boxes[0].clock = 20.0
     state.environment.saturation_ratio[0, 2] = 1.25
     gas = state.gas.concentration.copy()
@@ -677,6 +694,81 @@ def test_publication_rejection_retains_accepted_inventory(leaf):
     np.testing.assert_array_equal(state.environment.saturation_ratio, ratios)
     assert source.last_statistical_source is None
     assert loss.last_statistical_sink is None
+
+
+@pytest.mark.parametrize(
+    "owner", ["context", "continued", "generator", "legacy"]
+)
+def test_rejected_staggered_growth_retains_random_continuation(owner):
+    """Retry from the accepted prefix must reproduce a clean growth step."""
+    growth, state, _ = _make_case(CondensationIsothermalStaggered)
+    context = None
+    if owner in ("context", "continued"):
+        context = CPUExecutionContext(42, ("parcel",))
+    else:
+        growth.condensation_strategy.random_state = (
+            np.random.default_rng(42)
+            if owner == "generator"
+            else np.random.RandomState(42)
+        )
+    supplied = growth.condensation_strategy.random_state
+    view = (
+        context.with_box_ids(context.box_ids) if context is not None else None
+    )
+
+    def continuation(process, streams):
+        if streams is not None:
+            return streams._checkpoint()
+        rng = process.condensation_strategy.random_state
+        if isinstance(rng, np.random.Generator):
+            return rng.bit_generator.state
+        return rng.get_state()
+
+    observed = []
+
+    class ObservePublication(_Increasing):
+        def __setattr__(self, name, value):
+            if name == "boxes" and self is state.particles:
+                observed.append(continuation(growth, context))
+            super().__setattr__(name, value)
+
+    state.particles = ObservePublication(**vars(state.particles))
+
+    class Boundary(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1, **kwargs):
+            self.boxes = aerosol.particles.boxes
+            self.reference = deepcopy((aerosol, growth, context))
+            return aerosol
+
+    boundary = Boundary()
+    first = growth if owner == "continued" else Dilution(DilutionStrategy(0))
+    with pytest.raises(ValueError, match="replacement must advance time"):
+        (first | boundary | growth).execute(state, 0.01, context=context)
+    expected, control, streams = boundary.reference
+    assert state.particles.boxes is boundary.boxes
+    assert growth.condensation_strategy.random_state is supplied
+    np.testing.assert_equal(observed[-1], continuation(control, streams))
+    np.testing.assert_array_equal(
+        state.gas.concentration, expected.gas.concentration
+    )
+    np.testing.assert_equal(
+        continuation(growth, context), continuation(control, streams)
+    )
+
+    # Retry through the sequence and compare with one standalone step.
+    (growth | Boundary()).execute(state, 0.01, context=context)
+    control.execute(expected, 0.01, context=streams)
+    assert growth.condensation_strategy.random_state is supplied
+    np.testing.assert_equal(
+        continuation(growth, view), continuation(control, streams)
+    )
+    np.testing.assert_array_equal(
+        state.gas.concentration, expected.gas.concentration
+    )
+    np.testing.assert_array_equal(
+        state.particles.species_mass_inventory,
+        expected.particles.species_mass_inventory,
+    )
 
 
 @pytest.mark.parametrize("alias", ["shared", "cross", "swap"])
