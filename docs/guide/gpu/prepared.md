@@ -317,6 +317,13 @@ float64 limit this can round differently from multiplying each
 endpoint by the survival fraction independently. The limits apply
 to the stored counts.
 
+Near the minimum, the solver computes both shares in scaled units
+before rounding each to a physical count. For example, let `m` be
+the smallest normal float64 value. If the surviving total is one
+float64 step below `2 * m` and the shares are equal, both round to
+`m` under round-to-nearest, ties-to-even. Their stored sum is then
+`2 * m`, one step above the input to the split.
+
 A violation during a step faults the cycle at synchronization,
 including when `checkpoint()` synchronizes the device. Resume from
 an earlier valid checkpoint. Restart also rejects saved subnormal
@@ -325,7 +332,10 @@ endpoint counts and overflowing flank totals.
 When small and large populations share a row, `snapshot()` limits
 the row weight so that dividing by it keeps every positive endpoint
 count in the normal range. The weight remains a power of two to
-preserve integer counts for later binomial draws.
+preserve integer counts for later binomial draws. Native loss also
+uses a power of two but does not cap it this way. Native loss or
+exchange may reject a snapshot with widely separated counts in
+one row.
 
 ### Choose the fixed workspace
 

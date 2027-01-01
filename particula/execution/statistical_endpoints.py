@@ -226,9 +226,8 @@ def _restore_box(particles, index, nodes, labels):
     )
     row[original] = local
     row[~original] = destinations[product]
-    # Use a binary row scale, as in the native sink. Dividing by an
-    # arbitrary old weight can turn an integer into a fractional count
-    # on the next binomial draw, even for a single point.
+    # Native loss also uses a binary scale to preserve integer counts for
+    # the next binomial draw. Only this layout caps it for shared rows.
     largest = np.zeros_like(weights)
     np.maximum.at(largest, row, total)
     exponent = np.frexp(largest)[1] - 1
