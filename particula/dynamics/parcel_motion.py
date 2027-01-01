@@ -172,6 +172,22 @@ def _destination(cluster, cell, axis, sign, x, boxes, periodic=False):
     return min(candidates) if candidates else None, face
 
 
+def _local_positions(state, live, boxes, mesh):
+    """Recover mesh coordinates before checking cell ownership."""
+    offset = mesh * state.time
+    positions = {k: np.asarray(p.position) - offset for k, p in live.items()}
+    for k, axis, sign in state.retained:
+        if k not in live or axis not in range(3) or sign not in (-1, 1):
+            raise ValueError("invalid retained contact in checkpoint")
+        p = live[k]
+        face = boxes[p.cell][int(sign > 0), axis]
+        # Subtracting a large translation can lose the exact local face.
+        # Match the checkpoint writer's rounded world coordinate instead.
+        if p.position[axis] == face + offset[axis]:
+            positions[k][axis] = face
+    return positions
+
+
 @unqualified
 def _initial_motion(
     state, boxes, air_velocity, mesh, capacity, temperature, pressure
@@ -194,9 +210,7 @@ def _initial_motion(
     occupancy = Counter(p.cell for p in live.values())
     if any(k not in boxes or n > limits[k] for k, n in occupancy.items()):
         raise ValueError("initial cell or occupancy invalid")
-    positions = {
-        k: np.asarray(p.position) - mesh * state.time for k, p in live.items()
-    }
+    positions = _local_positions(state, live, boxes, mesh)
     for k, x in positions.items():
         b = boxes[live[k].cell]
         tolerance = (
@@ -784,8 +798,6 @@ def _relative_velocity(air, mesh, settling):
 def _retained_contacts(retained, live, velocity, mesh, speed):
     blocked = {}
     for k, a, sign in retained:
-        if k not in live or a not in range(3) or sign not in (-1, 1):
-            raise ValueError("invalid retained contact in checkpoint")
         rel = _relative_velocity(velocity[live[k].cell], mesh, speed[k])[a]
         if sign * rel > 0:
             blocked[k, a] = sign
@@ -879,7 +891,12 @@ def advance_motion(
     by gravitational acceleration). A shorter step cannot recover the
     initial acceleration.
 
-    Bounds are at time zero. Boundary keys are (cell, axis, sign), with
+    Bounds are at time zero. Checkpoints store world positions in metres.
+    On restart, a retained particle recovers the exact local face coordinate
+    when its stored coordinate equals the translated face in float64.
+    Tangential coordinates still come from the stored position.
+
+    Boundary keys are (cell, axis, sign), with
     axis 0/1/2 and sign −1/+1. Modes are retain, periodic, open and deposit.
     Coincident arrivals are resolved by axis then stable ID. Capacity is per
     destination cell. A rejected call leaves its input checkpoint intact.

@@ -144,6 +144,18 @@
         "np.minimum": {"status": "reviewed", "reason": "Find the upper bounds of the periodic face intersection."}
       }
     },
+    "_local_positions": {
+      "decisions": [
+        {"branch": "checkpoint", "status": "no-independent-claim", "reason": "Convert world positions to mesh coordinates and recover a retained face from its stored world coordinate."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid retained contacts."},
+        "int": {"status": "reviewed", "reason": "Select the lower or upper face."},
+        "live.items": {"status": "reviewed", "reason": "Read the live particle positions by ID."},
+        "np.asarray": {"status": "reviewed", "reason": "Convert world positions for subtraction of the mesh displacement."},
+        "range": {"status": "reviewed", "reason": "Validate the axis of each retained contact."}
+      }
+    },
     "_initial_motion": {
       "decisions": [
         {"branch": "terminal slip", "status": "mapped", "reason": "Use the Stokes speed with Cunningham slip in m/s and negligible buoyancy. Require creeping flow. Mask setup and release the method only after a successful nonempty migration.", "scope": "parcel.motion"}
@@ -151,6 +163,7 @@
       "calls": {
         "Counter": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
         "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_local_positions": {"status": "reviewed", "reason": "Recover local coordinates before checking cell ownership."},
         "_unobserved_viscosity": {"status": "reviewed", "reason": "Air viscosity for the creeping-flow check."},
         "_vector": {"status": "reviewed", "reason": "Delegate to _vector under the enclosing branch decision."},
         "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
@@ -163,7 +176,6 @@
         "live.values": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "np.abs": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
-        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.clip": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.finfo": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.max": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
@@ -436,9 +448,7 @@
         {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
       ],
       "calls": {
-        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
-        "_relative_velocity": {"status": "reviewed", "reason": "Delegate to _relative_velocity under the enclosing branch decision."},
-        "range": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+        "_relative_velocity": {"status": "reviewed", "reason": "Delegate to _relative_velocity under the enclosing branch decision."}
       }
     },
     "_native_motion": {
