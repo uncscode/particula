@@ -273,9 +273,11 @@ or charge in an empty slot still require a rerun from an earlier valid state.
 For very long flushes on native CPU, check the **remaining count**.
 For example, at 0.25 s⁻¹ for 2,984 s, the fraction `exp(-746)` rounds
 to zero in float64. Starting with 10¹⁸ represented particles still leaves
-about 1.0383 × 10⁻³⁰⁶. The CPU calculation applies the decay in factors
+about 1.0383 × 10⁻³⁰⁶. Native CPU dilution applies the decay in stages
 to retain that count and the slot's individual properties. At 3,200 s
-the count itself rounds to zero and the slot becomes free.
+the count itself rounds to zero and the slot becomes free. The Warp
+kernel computes the fraction first, so it can clear the slot earlier.
+This occurred at 2,984 s on Warp CPU. CUDA was not tested for this case.
 
 Dilution preserves density, represented volume, gas names, molar masses,
 partitioning metadata, temperature, pressure and saturation ratios.

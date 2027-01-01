@@ -138,26 +138,20 @@
     },
     "_midpoint_survivors": {
       "decisions": [
-        {"branch": "zero rounding boundary", "status": "no-independent-claim", "reason": "Compare the initial amount with half the smallest subnormal times exp(αΔt). This resolves rounding of the existing dilution law."}
+        {"branch": "subnormal rounding boundaries", "status": "no-independent-claim", "reason": "Evaluate the same decay law at higher precision when rounding can change the surviving amount."}
       ],
       "calls": {
-        "Context": {"status": "reviewed", "reason": "Set cutoff precision, rounding and exponent bounds independently of process defaults."},
-        "Decimal": {"status": "reviewed", "reason": "Represent the binary rounding midpoint at higher precision."},
+        "(-depth).exp": {"status": "reviewed", "reason": "Compute one high-precision decay fraction per rate and duration pair."},
+        "Context": {"status": "reviewed", "reason": "Set precision, rounding and exponent bounds independently of process defaults."},
         "Decimal.from_float": {"status": "reviewed", "reason": "Convert the supplied float64 values exactly."},
-        "depth.exp": {"status": "reviewed", "reason": "Invert the decay fraction to find the limiting initial amount."},
-        "enumerate": {"status": "reviewed", "reason": "Visit each distinct rate and duration pair once."},
-        "float": {"status": "reviewed", "reason": "Convert the limiting amount to float64."},
-        "inverse.ravel": {"status": "reviewed", "reason": "Restore the order of the selected entries."},
-        "len": {"status": "reviewed", "reason": "Size the cutoff array."},
-        "localcontext": {"status": "reviewed", "reason": "Keep decimal arithmetic local to the cutoff calculation."},
+        "enumerate": {"status": "reviewed", "reason": "Match each product to its position."},
+        "float": {"status": "reviewed", "reason": "Round the final product to float64."},
+        "localcontext": {"status": "reviewed", "reason": "Keep decimal arithmetic local to the ambiguous products."},
         "np.all": {"status": "reviewed", "reason": "Detect a common rate and duration."},
-        "np.asarray": {"status": "reviewed", "reason": "Store one shared pair."},
-        "np.column_stack": {"status": "reviewed", "reason": "Pair each rate with its duration."},
-        "np.empty": {"status": "reviewed", "reason": "Allocate one cutoff per pair."},
-        "np.finfo": {"status": "reviewed", "reason": "Select the smallest positive float64."},
-        "np.nextafter": {"status": "reviewed", "reason": "Round the limiting amount toward zero for a strict comparison."},
-        "np.unique": {"status": "reviewed", "reason": "Share the exponential among identical inputs."},
-        "np.where": {"status": "reviewed", "reason": "Select zero or the smallest subnormal for each ambiguous product."}
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "Pair each distinct amount with the shared rate and duration."},
+        "np.empty_like": {"status": "reviewed", "reason": "Allocate float64 results for the selected inputs."},
+        "np.unique": {"status": "reviewed", "reason": "Reuse products for repeated amounts under a common decay."},
+        "zip": {"status": "reviewed", "reason": "Pair rates with their durations."}
       }
     },
     "get_dilution_step": {
@@ -169,14 +163,17 @@
         "_require_finite_result": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
         "_return_scalar_if_appropriate": {"status": "reviewed", "reason": "Preserve scalar versus array return shape."},
         "loss_query": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."},
-        "_midpoint_survivors": {"status": "reviewed", "reason": "Resolve ambiguous zero versus positive products using the original rate and duration."},
-        "np.abs": {"status": "reviewed", "reason": "Measure distance from the scaled rounding midpoint."},
+        "_midpoint_survivors": {"status": "reviewed", "reason": "Resolve ambiguous products using the original rate, duration and amount."},
+        "np.abs": {"status": "reviewed", "reason": "Measure distance from the nearest subnormal rounding midpoint."},
         "np.any": {"status": "reviewed", "reason": "Restrict scaling and high precision to the affected products."},
         "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
         "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy broadcast_arrays for local array arithmetic or validation."},
         "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
         "np.exp": {"status": "reviewed", "reason": "NumPy exp for local array arithmetic or validation."},
         "np.finfo": {"status": "reviewed", "reason": "Identify the smallest normal float64 decay factor."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Select results in or near the subnormal range."},
+        "np.ldexp": {"status": "reviewed", "reason": "Measure the product in units of the smallest subnormal before rounding."},
+        "np.modf": {"status": "reviewed", "reason": "Identify half-integer boundaries in subnormal units."},
         "validate_inputs": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
       }
     },
