@@ -403,10 +403,13 @@ def _recipe(
                 source.read_bytes(),
                 aerosol=aerosol,
                 required_operation=operation,
+                allow_ordered=False,
             )
         )
     except ValueError as error:
         raise _recipe_error(error) from error
+    # Preserve the v1 Compute estimates and plan digest.
+    resolved.pop("wall_slot_steps")
     config = json.loads(resolved.pop("canonical_json"))
     require(
         BACKENDS.get(job["resources"]["backend"]) == config["execution_mode"],

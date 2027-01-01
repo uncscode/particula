@@ -1,4 +1,4 @@
-"""Resolve deterministic single-process recipes and record native runs."""
+"""Resolve deterministic CPU recipes and record native runs."""
 
 import hashlib
 import json
@@ -26,6 +26,12 @@ from particula.execution.analysis_io import (
 from particula.execution.archive import _json_bytes
 from particula.execution.recording import Recorder
 from particula.recipes import _citations
+from particula.recipes._chamber import (
+    ChamberRecorder,
+    bind_chamber,
+    build_wall,
+    include_budget,
+)
 from particula.recipes._condensation import (
     advance_water,
     check_water,
@@ -54,11 +60,12 @@ class ResolvedSimulation:
         state_bytes: Native initial-state array bytes.
         output_bytes: Retained numeric history bytes including times and
             volume. Neither estimate includes solver workspace or copies.
-        total_substeps: Steps times equal substeps per execution call.
+        total_substeps: Steps times the sum of the process substep counts.
         slot_pair_steps: Zero for condensation. For Brownian coagulation this
-            is squared bin count times total substeps. This measures
+            is squared bin count times Brownian substeps. This measures
             dense pair scaling, independent of observation frequency. Actual
             arithmetic depends on the algorithm and state.
+        wall_slot_steps: Bin count times wall updates, zero for v1.
     """
 
     canonical_json: str
@@ -67,12 +74,10 @@ class ResolvedSimulation:
     output_bytes: int
     total_substeps: int
     slot_pair_steps: int
+    wall_slot_steps: int = 0
 
 
-def _process(processes):
-    if not isinstance(processes, list) or len(processes) != 1:
-        raise ValueError("processes must contain exactly one operation")
-    process = processes[0]
+def _bind_first(process):
     _keys(
         process,
         "processes[0]",
@@ -150,7 +155,7 @@ def _observations(obs, steps, operation):
     return indices
 
 
-def _validate(config):
+def _validate(config, *, allow_ordered=False):
     header = {
         "schema_version": "1",
         "kind": "simulation",
@@ -162,10 +167,20 @@ def _validate(config):
         "simulation",
         (*header, "processes", "integration", "observations"),
     )
+    ordered = allow_ordered and config["schema_version"] == "2"
+    if ordered:
+        header["schema_version"] = "2"
+    elif allow_ordered and config["schema_version"] != "1":
+        raise ValueError("schema_version must be 1 or 2")
     for key, expected in header.items():
         if config[key] != expected:
             raise ValueError(f"{key} must be {expected}")
-    _process(config["processes"])
+    processes = config["processes"]
+    if ordered:
+        bind_chamber(processes)
+    elif not isinstance(processes, list) or len(processes) != 1:
+        raise ValueError("processes must contain exactly one operation")
+    _bind_first(processes[0])
     settings = config["integration"]
     _integration(settings, config["processes"][0]["sub_steps"])
     indices = _observations(
@@ -173,6 +188,8 @@ def _validate(config):
         settings["steps"],
         config["processes"][0]["operation"],
     )
+    if ordered:
+        include_budget(config["observations"]["fields"])
     return config, indices
 
 
@@ -207,13 +224,16 @@ def _resolve(
     recipe: str | bytes,
     aerosol: str | Path,
     required_operation: str | None = None,
+    allow_ordered: bool = True,
 ) -> tuple[ResolvedSimulation, Aerosol]:
-    config, indices = _validate(_document(recipe, "simulation"))
-    if (
-        required_operation is not None
-        and config["processes"][0]["operation"] != required_operation
-    ):
-        raise ValueError("unsupported processes[0].operation or version")
+    config, indices = _validate(
+        _document(recipe, "simulation"), allow_ordered=allow_ordered
+    )
+    if required_operation is not None:
+        if len(config["processes"]) != 1:
+            raise ValueError("required_operation excludes ordered recipes")
+        if config["processes"][0]["operation"] != required_operation:
+            raise ValueError("unsupported processes[0].operation or version")
     binding = _read_input(aerosol)
     return _resolve_bound(config, indices, binding), binding[0]
 
@@ -238,6 +258,9 @@ def _resolve_bound(config, indices, binding) -> ResolvedSimulation:
     state, digest, state_bytes = binding
     process = config["processes"][0]
     water = process["operation"] == ISOTHERMAL
+    ordered = config["schema_version"] == "2"
+    if ordered and np.any(state.particles.charge != 0):
+        raise ValueError("aerosol.charge must be zero for neutral wall loss")
     with _collection.suppress():
         if water:
             check_water(state, process["parameters"])
@@ -254,15 +277,17 @@ def _resolve_bound(config, indices, binding) -> ResolvedSimulation:
         "aerosol": {"schema_version": "1", "sha256": digest, "units": _UNITS}
     }
     config["forcing"] = None
-    total_substeps = settings["steps"] * config["processes"][0]["sub_steps"]
+    first_substeps = settings["steps"] * process["sub_steps"]
+    wall_steps = settings["steps"] if ordered else 0
     canonical = _json_bytes(config)
     return ResolvedSimulation(
         canonical.decode(),
         hashlib.sha256(canonical).hexdigest(),
         state_bytes,
         output_bytes,
-        total_substeps,
-        0 if water else slots**2 * total_substeps,
+        first_substeps + wall_steps,
+        0 if water else slots**2 * first_substeps,
+        slots * wall_steps,
     )
 
 
@@ -271,14 +296,17 @@ def resolve_simulation(
     *,
     aerosol: str | Path,
     required_operation: str | None = None,
+    allow_ordered: bool = True,
 ) -> ResolvedSimulation:
     """Validate a simulation and its single named input offline.
 
     Args:
-        recipe: Original v1 JSON text or bytes. Duplicate keys are rejected.
+        recipe: Original v1 or ordered v2 JSON text or bytes. Duplicate
+            keys are rejected.
         aerosol: Path bound to the initial state, outside the recipe.
-        required_operation: Restrict a target to this registered operation
+        required_operation: Restrict a target to a single registered operation
             ID after structural validation and before opening the aerosol.
+        allow_ordered: Set False for consumers restricted to v1 recipes.
 
     Returns:
         Scientific identity, schedule, numeric storage and work estimates.
@@ -287,7 +315,7 @@ def resolve_simulation(
         ValueError: For invalid JSON, unsupported settings or invalid state.
         OSError: If the input file cannot be read.
     """
-    return _resolve(recipe, aerosol, required_operation)[0]
+    return _resolve(recipe, aerosol, required_operation, allow_ordered)[0]
 
 
 def run_simulation(
@@ -301,13 +329,15 @@ def run_simulation(
     """Execute a fixed-step native CPU simulation and reopen its analysis.
 
     Args:
-        recipe: Original v1 JSON text or bytes with step duration in seconds.
+        recipe: Original v1 or ordered v2 JSON text or bytes with step
+            duration in seconds.
         aerosol: Version 1 input path. A detached state is advanced.
         output: Separate analysis path, atomically replaced after recording.
         expected_sha256: Optional resolved simulation digest. Supply the
             planned digest to reject changed inputs before execution.
         citations_path: Optional local destination for observed citations.
             Supply a separate path for each concurrently running case.
+            Ordered recipes reject this option and enclosing collections.
 
     Returns:
         Reopened observations and provenance. Each array starts with time
@@ -330,6 +360,8 @@ def run_simulation(
         _check_output_paths(aerosol, output, citations_path)
         config = json.loads(resolved.canonical_json)
         process = config["processes"][0]
+        if observe and config["schema_version"] == "2":
+            raise ValueError("ordered recipes do not support citation capture")
         evidence = (
             _citations.RecipeEvidence(process["operation"]) if observe else None
         )
@@ -347,8 +379,7 @@ def run_simulation(
                 configuration=config,
                 numerical_settings={
                     **config["integration"],
-                    "algorithm_mode": process["algorithm_mode"],
-                    "sub_steps": process["sub_steps"],
+                    **_solver_settings(config),
                     "backend": "cpu_native",
                     "device": "cpu",
                 },
@@ -369,6 +400,19 @@ def run_simulation(
                 _collection.mark(use)
             accept()
     return result
+
+
+def _solver_settings(config):
+    if config["schema_version"] == "2":
+        return {
+            "processes": config["processes"],
+            "wall_integration": "forward_euler",
+        }
+    process = config["processes"][0]
+    return {
+        "algorithm_mode": process["algorithm_mode"],
+        "sub_steps": process["sub_steps"],
+    }
 
 
 def _check_output_paths(aerosol, output, citations_path):
@@ -397,11 +441,13 @@ def _run_steps(config, output_bytes, state, evidence):
         # This private reference run records a terminal dry observation.
         # advance_water rejects any further substep before another rate.
         runnable.condensation_strategy._allow_terminal_depletion = True
-    recorder = Recorder(
-        obs["fields"],
-        max_records=len(obs["times_s"]),
-        max_bytes=output_bytes,
-    )
+    limits = {"max_records": len(obs["times_s"]), "max_bytes": output_bytes}
+    wall = None
+    if config["schema_version"] == "2":
+        wall = build_wall(config["processes"][1])
+        recorder = ChamberRecorder(obs["fields"], **limits)
+    else:
+        recorder = Recorder(obs["fields"], **limits)
     recorder.record(0.0, state)
     execute = runnable.execute if evidence is None else evidence.wrap(runnable)
     for step in range(1, settings["steps"] + 1):
@@ -422,6 +468,10 @@ def _run_steps(config, output_bytes, state, evidence):
                 abs_tol=0.0,
             ):
                 raise ValueError("closed water inventory changed")
+        if wall is not None:
+            before = state.particles.population.copy()
+            wall.execute(state, time_step=settings["time_step_s"], sub_steps=1)
+            recorder.accumulate(state.particles, before)
         if step % obs["every_steps"] == 0 or step == settings["steps"]:
             recorder.record(step * settings["time_step_s"], state)
     return recorder

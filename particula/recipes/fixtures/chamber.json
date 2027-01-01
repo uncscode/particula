@@ -1,0 +1,33 @@
+{
+  "schema_version": "2",
+  "kind": "simulation",
+  "initial_state": "aerosol",
+  "execution_mode": "cpu_native",
+  "processes": [
+    {
+      "operation": "coagulation.brownian",
+      "version": "1",
+      "parameters": {"distribution_type": "discrete"},
+      "algorithm_mode": "optimized",
+      "sub_steps": 1
+    },
+    {
+      "operation": "wall_loss.spherical",
+      "version": "1",
+      "parameters": {
+        "distribution_type": "discrete",
+        "chamber_radius": "0.5 m",
+        "wall_eddy_diffusivity": "0.001 1/s"
+      },
+      "sub_steps": 1
+    }
+  ],
+  "integration": {"time_step_s": 10, "steps": 2160, "root_seed": null},
+  "observations": {
+    "every_steps": 6,
+    "fields": [
+      "number_density", "particle_mass_density", "volume",
+      "particle_population", "particle_masses"
+    ]
+  }
+}
