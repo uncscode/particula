@@ -2043,6 +2043,56 @@ def test_single_step_inlet_preserves_overflow_signal():
         run.advance()
 
 
+@pytest.mark.parametrize("dtype", [np.float64, np.int64, np.longdouble])
+def test_single_field_grid_inventory(device, dtype):
+    """A single numeric field represents one scalar per inventory lane."""
+    grid, layout, gas, particles = _trace_box(0.25)
+    rows = np.zeros((1, 4), dtype=[("quantity", dtype)])
+    rows["quantity"] = [[1, 1, 1, -0.0]]
+    with np.errstate(all="raise"):
+        stored = layout.validate(rows, 1)
+        run = GridRun(record(grid), layout, rows, inlet=rows, device=device)
+        restored, native = layout.unpack(grid, rows, gas, particles)
+    state = run.snapshot()["state"]
+    inlet = run.inlet.numpy() if run.gpu else run.inlet
+    np.testing.assert_array_equal(stored, [[1, 1, 1, 0]])
+    np.testing.assert_array_equal(state, stored)
+    np.testing.assert_array_equal(inlet[:, 0], stored)
+    np.testing.assert_array_equal(restored.concentration, [[4.0]])
+    np.testing.assert_array_equal(native.masses, [[[1.0, 0.0]]])
+    for value in (state[0, 3], inlet[0, 0, 3], native.masses[0, 0, 1]):
+        assert np.signbit(value) == (dtype is not np.int64)
+
+
+@pytest.mark.skipif(
+    bool(np.finfo(np.longdouble).minexp >= np.finfo(float).minexp),
+    reason="requires a wider exponent range",
+)
+@pytest.mark.parametrize("policy", ["ignore", "warn", "raise"])
+def test_single_field_grid_range(policy):
+    """Check the original field before a trace rounds to zero."""
+    grid, layout, gas, particles = _trace_box(1.0)
+    replay = record(grid)
+    step = np.finfo(float).smallest_subnormal
+    rows = np.ones((1, 4), dtype=[("mass", np.longdouble)])
+    rows["mass"][0, 3] = step
+    with np.errstate(under=policy):
+        run = GridRun(replay, layout, rows, inlet=rows)
+        _, native = layout.unpack(grid, rows, gas, particles)
+        assert run.snapshot()["state"][0, 3] == step
+        assert run.inlet[0, 0, 3] == step
+        assert native.masses[0, 0, 1] == step
+        rows["mass"][0, 3] /= 4
+        stored = layout.validate(rows, 1)
+        assert stored[0, 3] == 0
+        with pytest.raises(ValueError, match="unrepresentable initial"):
+            GridRun(replay, layout, rows)
+        with pytest.raises(ValueError, match="unrepresentable inlet"):
+            GridRun(replay, layout, stored, inlet=rows)
+        with pytest.raises(ValueError, match="unrepresentable.*inventory"):
+            layout.unpack(grid, rows, gas, particles)
+
+
 @pytest.mark.parametrize("dtype", [str, bytes, object])
 @pytest.mark.parametrize("zero", ["0", "-0.0", "0e-40"])
 def test_text_zero_survives_grid_conversion(dtype, zero):

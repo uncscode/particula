@@ -27,6 +27,10 @@ def _lost_nonzero(source, stored):
     """Check whether conversion erased a nonzero inventory or inlet value."""
     if source is stored:
         return False
+    while (names := source.dtype.names) and len(names) == 1:
+        # Compare the field at its original precision. Each record must
+        # supply one scalar per stored lane, even for a size-one subarray.
+        source = source[names[0]].reshape(stored.shape)
     if source.dtype.kind not in "OSUT":
         return np.any((source != 0) & (stored == 0))
 
