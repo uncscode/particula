@@ -416,6 +416,11 @@ window. It has no optimized mode or performance qualification.
 | Native mechanisms | Recompute wet mass, radius and charge for each sampled pair at step entry. Stokes settling uses each member's effective density. |
 | Drag settling, turbulent DNS or arbitrary Python strategies | Unsupported. Supply a table only for a law that depends solely on radius under fixed conditions. |
 
+For mixed-density particles, settling rates can differ from those of the
+NumPy `SedimentationCoagulationStrategy`. That strategy uses the box mean
+effective density for all particles, while the resident solver uses each
+member's effective density.
+
 For native rates import `SuperDropletKernel` from the same module as
 `PreparedSuperDroplets` and replace the table argument with, for example,
 `SuperDropletKernel(("charged_hard_sphere",), 298., 101325., 0.012, 1.17, charged_model="dyachkov2007")`.
@@ -451,7 +456,16 @@ steps remain. This guarantee covers numerical rejection, not device faults.
 A trusted `checkpoint()` preserves exact particle and RNG bytes for
 `restore()` on a matching device, Warp version, layout, forcing, kernel,
 volume, density, collection mode and prepared duration. Restore retains
-existing graph bindings. Use a shorter direct interval after rejection.
+existing graph bindings.
+
+A shorter interval can help when a trial would consume more donors than
+the box contains. It cannot fix a single addition that loses precision.
+For each dry species, water and charge, compare the amount already in the
+collector with the total gain from the batch. When the smaller nonzero
+magnitude is roughly $10^{-9}$ of the larger or less, binary64 rounding
+can violate the recovery tolerance. The exact threshold depends on the
+values. Even one submicron donor joining a millimeter drop can trigger
+this rejection. Check the component magnitudes before retrying.
 
 Run the [large-drop tail study](../../studies/validation/coagulation/native-sampling/resident_super_droplets.py)
 to see how timestep and slot count affect sampling at fixed physical time.
