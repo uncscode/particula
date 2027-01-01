@@ -157,7 +157,7 @@
     },
     "_rounded_material_sum": {
       "decisions": [
-        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Bound accumulated rounding error and use pairwise exact sums only for unresolved midpoints."}
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Use pairwise exact sums when the rounding interval is ambiguous, including at the float64 overflow midpoint."}
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Pad an odd number of exact terms with a zero."},
@@ -245,17 +245,28 @@
     },
     "_diameter_scale": {
       "decisions": [
-        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Test the source and attenuated binary scales to retain dry diameter resolution."}
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Test binary weights between the source and attenuated scales to retain dry diameter resolution."}
       ],
       "calls": {
         "(physical.sum(1) / prior_counts.sum(1)).min": {"status": "reviewed", "reason": "Select the most limiting ratio of survivor count to original stored count."},
+        "_first_finite_shift": {"status": "reviewed", "reason": "Skip intermediate weights that overflow the packet."},
         "evaluate": {"status": "reviewed", "reason": "Check candidate weights against count, material and moment requirements."},
         "int": {"status": "reviewed", "reason": "Use the integer binary exponent."},
         "max": {"status": "reviewed", "reason": "Limit candidate weight exponents to the normal range."},
+        "min": {"status": "reviewed", "reason": "Bound the search by the original and preferred weights."},
         "np.frexp": {"status": "reviewed", "reason": "Find the candidate binary exponent."},
         "np.ldexp": {"status": "reviewed", "reason": "Return an exact power of two for the chosen weight."},
         "physical.sum": {"status": "reviewed", "reason": "Sum surviving endpoints in each flank."},
-        "prior_counts.sum": {"status": "reviewed", "reason": "Recover the original stored count per flank."}
+        "prior_counts.sum": {"status": "reviewed", "reason": "Recover the original stored count per flank."},
+        "range": {"status": "reviewed", "reason": "Check intermediate exponents for compatible trace totals."}
+      }
+    },
+    "_first_finite_shift": {
+      "decisions": [
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Bisect the overflow boundary before checking material rounding."}
+      ],
+      "calls": {
+        "evaluate": {"status": "reviewed", "reason": "Test a trial packet for overflow."}
       }
     },
     "_search_loss_scale": {
@@ -264,6 +275,7 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject a row without a compatible binary scale."},
+        "_first_finite_shift": {"status": "reviewed", "reason": "Bound the candidate weights by the first finite packet."},
         "evaluate": {"status": "reviewed", "reason": "Test the stored packet at one binary exponent."},
         "np.any": {"status": "reviewed", "reason": "Check for missing diameter targets or incompatible material totals."},
         "np.finfo": {"status": "reviewed", "reason": "Bound the normal float64 weight range."},

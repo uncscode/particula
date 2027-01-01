@@ -1069,8 +1069,8 @@ or inflate a trace species or water. This can happen on a single flank
 or with weights below one. For affected materials, reconstruction compares
 the stored row inventory with the sum of physical endpoint contributions
 rounded once. When both totals are normal, the comparison allows for
-roundoff in the sum. For a small dry diameter moment, reconstruction tries
-the original scale and a smaller scale that accounts for attenuation.
+roundoff in the sum. For a small dry diameter moment, reconstruction checks
+binary weights between the original scale and the scale after attenuation.
 A larger weight can keep the sum of dry mass times diameter finite.
 If no tested binary weight satisfies the checks, the substep fails
 before publication. Standalone prepared loss checks affected boxes before

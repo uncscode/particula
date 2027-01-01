@@ -256,7 +256,13 @@ def _rounded_material_sum(terms):
         lower += units
         uncertainty += bool(remainder)
     rounded = lower / scale
-    if rounded == (lower + uncertainty) / scale:
+    try:
+        upper = (lower + uncertainty) / scale
+    except OverflowError:
+        # Only the upper bound crossed the overflow midpoint. The exact
+        # sum may still round to the largest finite float.
+        upper = np.inf
+    if rounded == upper:
         return rounded
     # The interval straddles a rounding midpoint. Combine exact terms in
     # pairs so a long partial sum is never updated one flank at a time.
@@ -410,16 +416,38 @@ def _fit_loss_row(
 
 def _diameter_scale(evaluate, preferred, previous, physical, prior_counts):
     """Prefer a normal moment while keeping every companion flank finite."""
-    # Start at the source weight. If attenuation leaves its moment
-    # subnormal, try restoring the original stored flank counts as well.
+    # Keep the original weight when it still resolves the moment.
+    source = int(np.frexp(max(previous, MIN_POSITIVE_COUNT))[1]) - 1
+    if source < preferred and evaluate(source, resolve_moment=True) is None:
+        return np.ldexp(1.0, source)
+
+    # Restoring the original stored counts can overflow a companion.
+    # Search the interval up to the source scale for a finite packet
+    # with a normal diameter moment and compatible material totals.
     ratio = (physical.sum(1) / prior_counts.sum(1)).min()
-    for reference in (previous, ratio):
-        shift = int(np.frexp(max(reference, MIN_POSITIVE_COUNT))[1]) - 1
-        if shift < preferred and evaluate(shift, resolve_moment=True) is None:
+    lower = int(np.frexp(max(ratio, MIN_POSITIVE_COUNT))[1]) - 1
+    upper = min(source, preferred) - 1
+    lower = _first_finite_shift(evaluate, lower, upper)
+    for shift in range(lower, upper + 1):
+        failure = evaluate(shift, resolve_moment=True)
+        if failure is None:
             return np.ldexp(1.0, shift)
+        if failure == "diameter":
+            break
     if evaluate(preferred) is None:
         return np.ldexp(1.0, preferred)
     return None
+
+
+def _first_finite_shift(evaluate, lower, upper):
+    """Bisect the overflow boundary independently of material rounding."""
+    while lower < upper:
+        middle = (lower + upper) // 2
+        if evaluate(middle) == "moment":
+            lower = middle + 1
+        else:
+            upper = middle
+    return lower
 
 
 def _search_loss_scale(evaluate, expected, upper):
@@ -435,14 +463,7 @@ def _search_loss_scale(evaluate, expected, upper):
 
     # A larger weight can keep a large moment finite. Bisect the overflow
     # boundary, then check combined inventories, which need not be monotone.
-    lower = 1
-    upper_bound = upper
-    while lower < upper_bound:
-        middle = (lower + upper_bound) // 2
-        if evaluate(middle) == "moment":
-            lower = middle + 1
-        else:
-            upper_bound = middle
+    lower = _first_finite_shift(evaluate, 1, upper)
     for exponent in range(lower, upper + 1):
         failure = evaluate(exponent)
         if failure is None:

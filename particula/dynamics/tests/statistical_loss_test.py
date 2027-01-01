@@ -468,6 +468,40 @@ def _run_loss_step(aerosol, process, backend):
 
 
 @loss_backends
+def test_shared_row_retirement_at_float64_limit(backend, mode):
+    """An upper bound can overflow while the exact sink rounds down."""
+    maximum = np.finfo(float).max
+    # Add a geometric sequence to the largest float. Its sum falls short
+    # of the overflow midpoint by just 2**-1214 kg.
+    members = [2.0**512]
+    water = [maximum / members[0]]
+    for exponent in range(970, -1201, -52):
+        shift = exponent // 2 if exponent >= -1000 else exponent + 1022
+        members.append(np.ldexp(1.0, shift))
+        water.append(np.ldexp(1.0 - 2.0**-52, exponent - shift))
+    counts = np.zeros((len(members), 2))
+    counts[:, 1] = members
+    masses = np.zeros((len(members), 2, 2))
+    masses[:, 1, 0] = 1e-12
+    masses[:, 1, 1] = water
+    aerosol = _shared_flanks(counts, masses, 1.0)
+    process = Dilution(DilutionStrategy(1600.0), algorithm_mode=mode)
+    aerosol, sink = _run_loss_step(aerosol, process, backend)
+    assert aerosol.particles.population.sum() == 0
+    assert sink["water_mass"][0] == maximum
+
+
+def test_shared_row_overflow_midpoint_rejects_exact_and_larger_sums():
+    """The midpoint rounds up, even when only the upper bound overflows."""
+    midpoint = Fraction(2**1024 - 2**970)
+    delta = Fraction(1, 2**1214)
+    assert _rounded_material_sum([midpoint - delta]) == np.finfo(float).max
+    for excess in (0, delta):
+        with pytest.raises(OverflowError):
+            _rounded_material_sum([midpoint - delta, delta + excess])
+
+
+@loss_backends
 @pytest.mark.parametrize(
     "left,right,weight,depth,units",
     [
@@ -587,6 +621,15 @@ def test_shared_row_water_just_above_rounding_midpoint():
             (n * np.finfo(float).tiny, 100.0, 1e-12, 2.0**-60, 0.001)
             for n in (10, 11, 12, 20)
         ),
+        # Only the intermediate weight 2**-53 resolves a normal moment
+        # without overflowing the companion count.
+        (
+            24 * np.finfo(float).tiny,
+            1.2e308 * 2.0**-52,
+            1.212700852283463e-12,
+            2.0**-52,
+            -np.log(0.49),
+        ),
         # A smaller weight would overflow the companion flank.
         (11 * np.finfo(float).tiny, 1.1e308 * 2.0**-60, 1e-12, 2.0**-60, 0.001),
         (1e-20, 2.0, 1e-230, 2.0**-80, 0.001),
@@ -635,6 +678,9 @@ def test_shared_row_preserves_small_dry_diameter_moment(
             (1000 * np.finfo(float).tiny, 100.0, 1e-12, 2.0**-50, depth)
             for depth in (4.5, 4.6, 4.8, 5.0, 5.5)
         ),
+        # The source and attenuated scales are seven powers of two apart.
+        # The attenuated scale would overflow the bulk count.
+        (1000 * np.finfo(float).tiny, 1.6e308 * 2.0**-50, 1e-12, 2.0**-50, 4.6),
         *((1.0, 2.0**power, 1e-230, 1.0, 0.1) for power in (50, 52, 53)),
     ],
 )
