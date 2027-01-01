@@ -308,3 +308,35 @@ def test_detached_array_clock_cannot_change_shared_start():
     (growth | EditDetached() | source).execute(state, 1)
     assert original == 40
     assert [box.clock for box in state.particles.boxes] == [21, 8]
+
+
+@pytest.mark.parametrize("array", [False, True])
+@pytest.mark.parametrize(
+    "start, duration, reset",
+    [
+        (20.0, 0.1, np.float16(20.09375)),
+        (20.0, 0.1, np.float32(20.1)),
+        (20.0, 0.1, np.nextafter(np.longdouble(20.1), np.longdouble(21))),
+        (float(2**53 - 2), 2.0, np.int64(2**53 + 1)),
+        (float(2**53 - 2), 2.0, np.uint64(2**53 + 1)),
+    ],
+)
+def test_clock_reset_retains_numeric_precision(start, duration, reset, array):
+    """A nearby reset starts a new interval even if promotion hides it."""
+    state, growth, _ = _two_boxes()
+    state.particles.boxes[0].clock = start
+
+    class Reset(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            aerosol.particles.boxes[0].clock = (
+                np.array(reset) if array else reset
+            )
+            return aerosol
+
+    (growth | Reset() | growth).execute(state, duration)
+    # Advance in the reset clock's own precision. The other box continues.
+    first, second = state.particles.boxes
+    assert (
+        first.clock.as_integer_ratio() == (reset + duration).as_integer_ratio()
+    )
+    assert second.clock == 7.0 + duration
