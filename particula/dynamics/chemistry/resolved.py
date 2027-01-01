@@ -215,5 +215,6 @@ class ResolvedChemistry(BoxProcess):
             time_step,
             self.solver,
             "resolved chemistry",
+            compensate=UPTAKE in self.bound.kinds,
         )
         kinetics.publish(aerosol, final)

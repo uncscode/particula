@@ -15,6 +15,11 @@ from particula.execution.extension_registry import (
 from particula.execution.process_extensions import GPUProcessPlan, GPUStateSpec
 
 
+def _stage_count(kinds):
+    """Uptake needs accepted and trial roundoff for each coupled inventory."""
+    return 8 if UPTAKE in kinds else 6
+
+
 @dataclass(frozen=True)
 class ResolvedChemistryAdapter:
     """Preallocate trial vectors with a common failure latch across boxes.
@@ -45,7 +50,10 @@ class ResolvedChemistryAdapter:
             boxes, slots = boxes * slots, 1
             extra = 8 * boxes * (len(b.gas_names) + 2)
         width = len(b.gas_names) + slots * ns
-        required = extra + 8 * boxes * (6 * width + 2 * slots + len(b.kinds))
+        stages = _stage_count(b.kinds)
+        required = extra + 8 * boxes * (
+            stages * width + 2 * slots + len(b.kinds)
+        )
         algorithm_mode = getattr(process, "algorithm_mode", "optimized")
         if algorithm_mode == "optimized" and slots > 1:
             block_dim = 256
@@ -70,7 +78,7 @@ class ResolvedChemistryAdapter:
                 f"resolved chemistry requires {required} scratch bytes"
             )
         limit = np.iinfo(np.int32).max
-        if max(width, solver.max_trials, boxes * width * 6) > limit or any(
+        if max(width, solver.max_trials, boxes * width * stages) > limit or any(
             abs(n) > limit
             for table in (b.net, b.orders)
             for row in table
@@ -161,7 +169,11 @@ class ResolvedChemistryAdapter:
             boxes, slots = members, 1
         width = gas.shape[1] + slots * ns
         w = kernels.Stages()
-        w.v = wp.zeros((boxes, 6, width), dtype=wp.float64, device=target)
+        w.v = wp.zeros(
+            (boxes, _stage_count(data["kinds"]), width),
+            dtype=wp.float64,
+            device=target,
+        )
         w.reference = wp.zeros((boxes, slots), dtype=wp.float64, device=target)
         w.weights = wp.zeros_like(w.reference)
         w.rates = wp.zeros(
