@@ -124,7 +124,7 @@ D_{50,k} &= D_g\exp(ks^2).
 $$
 
 <a id="theory-3.2.2-p5"></a>
-A peak also depends on the [width used to report the density](size-distributions.md#theory-3.1.2-p2). Per unit diameter the peak is at $D_g\exp[(k-1)s^2]$. The volume curve per micrometre now peaks at 2.61 µm, the same diameter as the surface curve per unit $u$ in the figure. Half the volume still lies below 4.23 µm because changing coordinates preserves the amount in each physical interval. Now suppose that over a range of diameters the number per unit log diameter varies as $D^{-3}$ [[5]](#wh "Wallace & Hobbs (2006) · pp. 175–176, Eq. 5.31 and Figs. 5.9–5.10 · A local inverse-cube number distribution gives constant volume per log diameter for spheres."). Doubling the diameter cuts that number eightfold and raises the volume of each sphere eightfold. Equal log intervals in that range thus contribute equal volumes. They also contribute equal masses if density stays constant.
+A peak also depends on the [width used to report the density](size-distributions.md#theory-3.1.2-p2). Per unit diameter the peak is at $D_g\exp[(k-1)s^2]$. The volume curve per micrometre now peaks at 2.61 µm, the same diameter as the surface curve per unit $u$ in the figure. Half the volume still lies below 4.23 µm because changing coordinates preserves the amount in each physical interval. Now suppose that over a range of diameters the number per unit log diameter varies as $D^{-3}$ [[4]](#wh "Wallace & Hobbs (2006) · pp. 175–176, Eq. 5.31 and Figs. 5.9–5.10 · A local inverse-cube number distribution gives constant volume per log diameter for spheres."). Doubling the diameter cuts that number eightfold and raises the volume of each sphere eightfold. Equal log intervals in that range thus contribute equal volumes. They also contribute equal masses if density stays constant.
 
 <details class="theory-proof">
 <summary>Show full derivation · Complete the square and locate both peaks</summary>
@@ -175,7 +175,7 @@ To see how much volume each mode contributes, take two modes with number medians
 ## 3.2.3 When does the smaller size carry most of the mass?
 
 <a id="theory-3.2.3-p1"></a>
-Return to the original 101 spheres. A particle’s dry mass $m_i$ in kg is the sum of its species masses [[4]](#rw "Riemer & West (2013) · p. 11425, Table 1 · Species masses and total particle mass."). We can also calculate it from its density $\rho_i$ in kg per cubic metre of particle volume. Use $D_i$ in metres and $N_i$ in m⁻³. For exact classes with one density per class, the dry mass concentration $C$ in kg per cubic metre of air is the sum of the class contributions.
+Return to the original 101 spheres. A particle’s dry mass $m_i$ in kg is the sum of its species masses [[5]](#rw "Riemer & West (2013) · p. 11425, Table 1 · Species masses and total particle mass."). We can also calculate it from its density $\rho_i$ in kg per cubic metre of particle volume. Use $D_i$ in metres and $N_i$ in m⁻³. For exact classes with one density per class, the dry mass concentration $C$ in kg per cubic metre of air is the sum of the class contributions.
 
 <a id="theory-3.2.3-eq1"></a>
 [Equation 3.2.3.1](#theory-3.2.3-eq1) · Mass of one sphere and mass per air volume
@@ -257,7 +257,7 @@ Try passing the diameters as radii. Doubling both radii multiplies every mass by
 ## 3.2.4 Can the same bulk composition describe different particles?
 
 <a id="theory-3.2.4-p1"></a>
-Restore the common density of 1,000 kg m⁻³. A bulk measurement tells us that species A accounts for one eleventh of the dry mass. Does the large sphere contain any A? The bulk fraction adds the mass of A across particles and divides by the mass of the whole sample [[4]](#rw "Riemer & West (2013) · p. 11425, Table 1 · Particle and population mass fractions."). That sum loses the identity of the particles carrying A.
+Restore the common density of 1,000 kg m⁻³. A bulk measurement tells us that species A accounts for one eleventh of the dry mass. Does the large sphere contain any A? The bulk fraction adds the mass of A across particles and divides by the mass of the whole sample [[5]](#rw "Riemer & West (2013) · p. 11425, Table 1 · Particle and population mass fractions."). That sum loses the identity of the particles carrying A.
 
 <a id="theory-3.2.4-p2"></a>
 Assume dry species A and B both have this density and their volumes add. We can now redistribute the species while preserving every diameter and particle mass. With unequal species densities, moving A between spheres of fixed sizes could change their masses. An external mixture separates the species into different particles. In a fully internal mixture every particle has the same mass fractions [[3]](#tb "Topping & Bane, eds. (2022) · §1.3, pp. 16–17, Fig. 1.5 · Particle compositions consistent with a shared size distribution.").
@@ -291,8 +291,8 @@ Follow the large sphere once more. When the air starts moving, how do the sphere
 <a id="tb"></a>
 [3] David Topping and Michael Bane, eds. (2022). *Introduction to Aerosol Modelling*. [ISBN 9781119625667](https://books.google.com/books?vid=ISBN9781119625667). §1.3.3, p. 25, Eqs. 1.24–1.25 and §1.3, pp. 16–17, Fig. 1.5. Return to [the full moment](#theory-3.2.2-p4) or [the two mixtures](#theory-3.2.4-p2).
 
-<a id="rw"></a>
-[4] Nicole Riemer and Matthew West (2013). *Quantifying aerosol mixing state with entropy and diversity measures*. Atmospheric Chemistry and Physics 13, 11423–11439. [DOI 10.5194/acp-13-11423-2013](https://doi.org/10.5194/acp-13-11423-2013). §2, p. 11425, Table 1. Return to [particle mass](#theory-3.2.3-p1) or [bulk fraction](#theory-3.2.4-p1).
-
 <a id="wh"></a>
-[5] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 175–176, Eq. 5.31 and Figs. 5.9–5.10. Return to [equal volume per log interval](#theory-3.2.2-p5).
+[4] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 175–176, Eq. 5.31 and Figs. 5.9–5.10. Return to [equal volume per log interval](#theory-3.2.2-p5).
+
+<a id="rw"></a>
+[5] Nicole Riemer and Matthew West (2013). *Quantifying aerosol mixing state with entropy and diversity measures*. Atmospheric Chemistry and Physics 13, 11423–11439. [DOI 10.5194/acp-13-11423-2013](https://doi.org/10.5194/acp-13-11423-2013). §2, p. 11425, Table 1. Return to [particle mass](#theory-3.2.3-p1) or [bulk fraction](#theory-3.2.4-p1).

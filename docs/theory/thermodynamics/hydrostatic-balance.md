@@ -95,7 +95,7 @@ Z_2-Z_1&=\frac{R_\text{dry}}{g_0}\int_{p_2}^{p_1}T_\text{vir}\,\frac{dp}{p}.
 $$
 
 <a id="theory-1.4.1-p6"></a>
-Replace $T_\text{vir}$ by its mean over $\ln p$ and the integral becomes that mean times $\ln(p_1/p_2)$ [[3]](#stull "Stull (2017) · §1.8, p. 17, Eq. 1.26a · Layer thickness from mean virtual temperature.") [[9]](#wh "Wallace & Hobbs (2006) · pp. 69–70, Eqs. 3.24 and 3.28–3.29 · The layer mean weights virtual temperature by the change in log pressure."). For each of the ten Miami layers we approximate the mean by averaging the two ends. The surface to 1000 hPa layer, for example, has a mean of 302.06 K and a thickness of 141.6 m.
+Replace $T_\text{vir}$ by its mean over $\ln p$ and the integral becomes that mean times $\ln(p_1/p_2)$ [[3]](#stull "Stull (2017) · §1.8, p. 17, Eq. 1.26a · Layer thickness from mean virtual temperature.") [[6]](#wh "Wallace & Hobbs (2006) · pp. 69–70, Eqs. 3.24 and 3.28–3.29 · The layer mean weights virtual temperature by the change in log pressure."). For each of the ten Miami layers we approximate the mean by averaging the two ends. The surface to 1000 hPa layer, for example, has a mean of 302.06 K and a thickness of 141.6 m.
 
 </details>
 
@@ -203,7 +203,7 @@ The left side is $e$. At the launch we get it from the dew point, the temperatur
 <summary>Show full derivation · A saturation curve that matches the energy budget</summary>
 
 <a id="theory-1.4.3-p3"></a>
-Warming liquid takes more energy than warming vapor, so the heat needed to evaporate a kilogram falls as temperature rises. Call that heat $L$. With constant heat capacities it is a straight line [[6]](#ambaum "Ambaum (2020) · p. 4254, Eqs. 13–15 · Linear latent heat and the saturation pressure that follows from it. We use our own rounded constants."). The Clausius–Clapeyron relation then fixes the slope of $e_\text{sat}$. Let $T_\text{ref}=273.15$ K, where $L_\text{ref}=2.501\times10^6$ J kg⁻¹ and $e_\text{ref}=611.2$ Pa, and write $\Delta c=c_\text{liq}-c_\text{vap}$.
+Warming liquid takes more energy than warming vapor, so the heat needed to evaporate a kilogram falls as temperature rises. Call that heat $L$. With constant heat capacities it is a straight line [[7]](#ambaum "Ambaum (2020) · p. 4254, Eqs. 13–15 · Linear latent heat and the saturation pressure that follows from it. We use our own rounded constants."). The Clausius–Clapeyron relation then fixes the slope of $e_\text{sat}$. Let $T_\text{ref}=273.15$ K, where $L_\text{ref}=2.501\times10^6$ J kg⁻¹ and $e_\text{ref}=611.2$ Pa, and write $\Delta c=c_\text{liq}-c_\text{vap}$.
 
 <a id="theory-1.4.3-eq2" tabindex="-1"></a>
 [Equation 1.4.3.2](#theory-1.4.3-eq2) · Latent heat and saturation pressure from one set of constants
@@ -261,7 +261,7 @@ Dew point 22.0 °C: onset at 948.4 hPa, 20.87 °C
 ```
 
 <a id="theory-1.4.3-p6"></a>
-The drier parcel must rise farther, until the pressure is about 14 hPa lower, and it is colder when it saturates. The printed digits let you check the arithmetic. The onset itself is less certain. The archive does not identify the surface instrument, so for scale only we borrow the figures for a related radiosonde in flight, a total uncertainty of 0.5 °C and five percentage points of relative humidity [[7]](#vaisala "Vaisala (2013) · RS92-SGP datasheet B210358EN-F · Total uncertainty in sounding, k = 2. A proxy used for scale."). At this launch, five points of humidity are worth about 1 °C of dew point.
+The drier parcel must rise farther, until the pressure is about 14 hPa lower, and it is colder when it saturates. The printed digits let you check the arithmetic. The onset itself is less certain. The archive does not identify the surface instrument, so for scale only we borrow the figures for a related radiosonde in flight, a total uncertainty of 0.5 °C and five percentage points of relative humidity [[8]](#vaisala "Vaisala (2013) · RS92-SGP datasheet B210358EN-F · Total uncertainty in sounding, k = 2. A proxy used for scale."). At this launch, five points of humidity are worth about 1 °C of dew point.
 
 <a id="theory-1.4.3-p7"></a>
 This is saturation over flat, pure water. Real droplets form on particles, whose [curvature and dissolved material](vapor-pressure.md#theory-4.1) shift the balance. [Droplet activation](kappa-kohler-activation.md) treats that step. We assume here that vapor above saturation condenses at once.
@@ -287,7 +287,7 @@ C_\text{removed}&=c_\text{dry}+w_\text{vap}c_\text{vap}.
 $$
 
 <a id="theory-1.4.3-p10"></a>
-The two heat capacities belong to two limiting assumptions. If every drop stays, the path is *reversible*, and bringing the parcel back down would evaporate the liquid again. If each drop leaves as soon as it forms, the path is *pseudoadiabatic*, because the parcel loses mass [[5]](#lohmann "Lohmann & Mahrt (2026) · §3.5.10, p. 111 · Reversible and pseudoadiabatic ascent, with the second described as more common."). The falling water carries energy out too, and a real parcel can keep some of its drops, which puts it between the two limits [[3]](#stull "Stull (2017) · §5.1.2, p. 121 · Falling water removes sensible heat. Real air parcels lie between the two extremes."). Sources differ on which limit comes closer [[8]](#peters "Peters et al. (2022) · Appendix A, p. 834 · Argues that the reversible limit is more relevant to moist convection, with a caution about simulated microphysics."), so we carry both.
+The two heat capacities belong to two limiting assumptions. If every drop stays, the path is *reversible*, and bringing the parcel back down would evaporate the liquid again. If each drop leaves as soon as it forms, the path is *pseudoadiabatic*, because the parcel loses mass [[5]](#lohmann "Lohmann & Mahrt (2026) · §3.5.10, p. 111 · Reversible and pseudoadiabatic ascent, with the second described as more common."). The falling water carries energy out too, and a real parcel can keep some of its drops, which puts it between the two limits [[3]](#stull "Stull (2017) · §5.1.2, p. 121 · Falling water removes sensible heat. Real air parcels lie between the two extremes."). Sources differ on which limit comes closer [[9]](#peters "Peters et al. (2022) · Appendix A, p. 834 · Argues that the reversible limit is more relevant to moist convection, with a caution about simulated microphysics."), so we carry both.
 
 <a id="theory-1.4.3-p11"></a>
 Condensation shows up as a bend. Just before the onset the parcel cools by 0.087 K for each hPa of pressure drop. Just after it, the rate is 0.037. With the liquid kept, it has risen to 0.053 by 700 hPa, even though somewhat more vapor condenses per hPa there than at the onset. Why? As the parcel expands, its volume $V$ grows faster than its heat capacity $C$. At 700 hPa the ratio $V/C$ gives 0.113 K of cooling per hPa if we hold the vapor and liquid amounts fixed at their values there. Condensation offsets just over half of that cooling.
@@ -296,7 +296,7 @@ Condensation shows up as a bend. Just before the onset the parcel cools by 0.087
 <summary>Show full derivation · Both saturated paths in pressure</summary>
 
 <a id="theory-1.4.3-p12"></a>
-Enthalpy is internal energy plus $pV$. Let $U$ be the parcel’s internal energy per kg of dry air. With no heat supplied and no mass exchanged, expansion work gives $dU=-p\,dV$, as in [Equation 1.4.2.3](#theory-1.4.2-eq3). The change in $pV$ is $p\,dV+V\,dp$. Adding the two leaves $d(U+pV)=V\,dp$, so enthalpy changes by volume times the pressure change [[8]](#peters "Peters et al. (2022) · p. 823, Eq. 30, and Appendix A, p. 834, Eqs. A1–A3 · Adiabatic enthalpy balance in pressure, per total mass."). The source works per total mass. We convert to 1 kg of dry air, neglect the volume of the liquid and leave out ice.
+Enthalpy is internal energy plus $pV$. Let $U$ be the parcel’s internal energy per kg of dry air. With no heat supplied and no mass exchanged, expansion work gives $dU=-p\,dV$, as in [Equation 1.4.2.3](#theory-1.4.2-eq3). The change in $pV$ is $p\,dV+V\,dp$. Adding the two leaves $d(U+pV)=V\,dp$, so enthalpy changes by volume times the pressure change [[9]](#peters "Peters et al. (2022) · p. 823, Eq. 30, and Appendix A, p. 834, Eqs. A1–A3 · Adiabatic enthalpy balance in pressure, per total mass."). The source works per total mass. We convert to 1 kg of dry air, neglect the volume of the liquid and leave out ice.
 
 <a id="theory-1.4.3-p13"></a>
 Let $h$ be the enthalpy of one kilogram of a component and $H$ the enthalpy of the whole parcel in J per kg of dry air. Set both dry air and liquid to zero at $T_\text{ref}$. Then $h_\text{dry}=c_\text{dry}(T-T_\text{ref})$, $h_\text{liq}=c_\text{liq}(T-T_\text{ref})$ and $h_\text{vap}=L_\text{ref}+c_\text{vap}(T-T_\text{ref})$. Subtracting confirms that $L=h_\text{vap}-h_\text{liq}$ is the line in [Equation 1.4.3.2](#theory-1.4.3-eq2).
@@ -437,7 +437,7 @@ Condensation warms the parcel and also loads it with liquid. Warming wins easily
 The one that kept its liquid reaches 700 hPa at 10.59 °C and the one that lost it at 10.54 °C. The retained water cools along with the air and gives up its heat, which leaves the first parcel slightly warmer. We would expect the warmer one to be lighter. It also carries 6.1 g of liquid per kg of dry air.
 
 <a id="theory-1.4.3-p23"></a>
-Extend the virtual temperature to include that mass. The *density temperature* $T_\rho$ is the temperature at which dry air would have the parcel’s total density at the same pressure [[8]](#peters "Peters et al. (2022) · Appendix B, p. 834, Eqs. B3–B4 · Density temperature with condensate, per total mass.").
+Extend the virtual temperature to include that mass. The *density temperature* $T_\rho$ is the temperature at which dry air would have the parcel’s total density at the same pressure [[9]](#peters "Peters et al. (2022) · Appendix B, p. 834, Eqs. B3–B4 · Density temperature with condensate, per total mass.").
 
 <a id="theory-1.4.3-eq7"></a>
 [Equation 1.4.3.7](#theory-1.4.3-eq7) · A higher density temperature means lighter air
@@ -456,7 +456,7 @@ $$
 The gas still fills $V=R_\text{dry}(1+w_\text{vap}/\varepsilon)T/p$. The mass in that volume is now $1+w_\text{vap}+w_\text{liq}$. Divide mass by volume to get [Equation 1.4.3.7](#theory-1.4.3-eq7). With no liquid it reduces to the virtual temperature.
 
 <a id="theory-1.4.3-p25"></a>
-A parcel surrounded by air of density $\rho_\text{env}$ at the same pressure feels a net upward acceleration $B$ in m s⁻², before drag or any other force. Substitute the density temperatures [[8]](#peters "Peters et al. (2022) · Appendix B, p. 834, Eq. B6 · Buoyancy from density temperatures at equal pressure.").
+A parcel surrounded by air of density $\rho_\text{env}$ at the same pressure feels a net upward acceleration $B$ in m s⁻², before drag or any other force. Substitute the density temperatures [[9]](#peters "Peters et al. (2022) · Appendix B, p. 834, Eq. B6 · Buoyancy from density temperatures at equal pressure.").
 
 <a id="theory-1.4.3-eq8" tabindex="-1"></a>
 [Equation 1.4.3.8](#theory-1.4.3-eq8) · Buoyant acceleration
@@ -627,14 +627,14 @@ We borrowed the temperature of the surrounding column from a balloon and never e
 <a id="lohmann"></a>
 [5] Ulrike Lohmann and Fabian Mahrt (2026). *An Introduction to Clouds*, 2nd ed. Cambridge University Press. [doi:10.1017/9781009485654](https://doi.org/10.1017/9781009485654). §3.5.4, p. 101, Eqs. 3.94–3.97, §3.5.10, p. 111, §4.3.1, p. 121, Eqs. 4.21–4.23, and §5.2.6, p. 160, Eq. 5.26. Return to [virtual temperature](#theory-1.4.1-p4), [the dry rate](#theory-1.4.2-p9), [the two limits](#theory-1.4.3-p10) or [mixing](#theory-1.4.4-p10).
 
+<a id="wh"></a>
+[6] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 69–70, Eqs. 3.24 and 3.28–3.29. Return to [the layer mean](#theory-1.4.1-p6).
+
 <a id="ambaum"></a>
-[6] Maarten H. P. Ambaum (2020). “Accurate, simple equation for saturated vapour pressure over water and ice.” *Quarterly Journal of the Royal Meteorological Society* 146, 4252–4258. [doi:10.1002/qj.3899](https://doi.org/10.1002/qj.3899), with an [open copy](https://centaur.reading.ac.uk/93718/9/qj.3899.pdf). p. 4254, Eqs. 13–15. The accuracy reported there applies to its own constants. [Return to the saturation curve](#theory-1.4.3-p3).
+[7] Maarten H. P. Ambaum (2020). “Accurate, simple equation for saturated vapour pressure over water and ice.” *Quarterly Journal of the Royal Meteorological Society* 146, 4252–4258. [doi:10.1002/qj.3899](https://doi.org/10.1002/qj.3899), with an [open copy](https://centaur.reading.ac.uk/93718/9/qj.3899.pdf). p. 4254, Eqs. 13–15. The accuracy reported there applies to its own constants. [Return to the saturation curve](#theory-1.4.3-p3).
 
 <a id="vaisala"></a>
-[7] Vaisala (2013). [*Vaisala Radiosonde RS92-SGP*](https://www.bodc.ac.uk/data/documents/nodb/pdf/RS92SGP-Datasheet-B210358EN-F-LOW.pdf), datasheet B210358EN-F. Its limits assume a ground check that we could not confirm for this flight. The [IGRA instrument history](https://www.ncei.noaa.gov/data/integrated-global-radiosonde-archive/doc/wmo-sonde-history.txt) and a [National Weather Service notice](https://www.weather.gov/media/notification/tins/tin13-06vaisala_rs92.pdf) indicate a related model, the RS92-NGP, at Miami from April 2013. [Return to the uncertainty](#theory-1.4.3-p6).
+[8] Vaisala (2013). [*Vaisala Radiosonde RS92-SGP*](https://www.bodc.ac.uk/data/documents/nodb/pdf/RS92SGP-Datasheet-B210358EN-F-LOW.pdf), datasheet B210358EN-F. Its limits assume a ground check that we could not confirm for this flight. The [IGRA instrument history](https://www.ncei.noaa.gov/data/integrated-global-radiosonde-archive/doc/wmo-sonde-history.txt) and a [National Weather Service notice](https://www.weather.gov/media/notification/tins/tin13-06vaisala_rs92.pdf) indicate a related model, the RS92-NGP, at Miami from April 2013. [Return to the uncertainty](#theory-1.4.3-p6).
 
 <a id="peters"></a>
-[8] John M. Peters, Jake P. Mulholland and Daniel R. Chavas (2022). “Generalized Lapse Rate Formulas for Use in Entraining CAPE Calculations.” *Journal of the Atmospheric Sciences* 79, 815–836. [doi:10.1175/JAS-D-21-0118.1](https://doi.org/10.1175/JAS-D-21-0118.1), with an [open copy](https://par.nsf.gov/servlets/purl/10384939). p. 823, Eq. 30, and Appendices A and B, p. 834, Eqs. A1–A3, B3–B4 and B6. The dry-mass forms here are our own conversion. Return to [the two limits](#theory-1.4.3-p10), [the enthalpy balance](#theory-1.4.3-p12), [density temperature](#theory-1.4.3-p23) or [buoyancy](#theory-1.4.3-p25).
-
-<a id="wh"></a>
-[9] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 69–70, Eqs. 3.24 and 3.28–3.29. Return to [the layer mean](#theory-1.4.1-p6).
+[9] John M. Peters, Jake P. Mulholland and Daniel R. Chavas (2022). “Generalized Lapse Rate Formulas for Use in Entraining CAPE Calculations.” *Journal of the Atmospheric Sciences* 79, 815–836. [doi:10.1175/JAS-D-21-0118.1](https://doi.org/10.1175/JAS-D-21-0118.1), with an [open copy](https://par.nsf.gov/servlets/purl/10384939). p. 823, Eq. 30, and Appendices A and B, p. 834, Eqs. A1–A3, B3–B4 and B6. The dry-mass forms here are our own conversion. Return to [the two limits](#theory-1.4.3-p10), [the enthalpy balance](#theory-1.4.3-p12), [density temperature](#theory-1.4.3-p23) or [buoyancy](#theory-1.4.3-p25).

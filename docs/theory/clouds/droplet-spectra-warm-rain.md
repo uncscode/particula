@@ -176,7 +176,7 @@ So the missing water is clear and the kind of mixing is not. A pair of $N$ and $
 Equal drops fall at the same speed, so in still air they never collect one another. A drop of radius $R$ falls faster than a smaller drop of radius $r$ and gains on it. If the air played no part, they would touch whenever their centers passed within $R+r$. But air flows around the large drop and carries small ones aside. [Section 5.2](../dynamics/coagulation-statistics.md#theory-5.2.5-p6) left this correction for later. (We now use radii, and $R$ is no longer the gas constant.)
 
 <a id="theory-6.2.3-p2"></a>
-Let $y_\text{c}$ be the largest sideways offset, measured far ahead of the large drop, that still ends in a hit. The *collision efficiency* $E_\text{c}$ compares the area that is really hit with the full area. The *coalescence efficiency* $E_\text{coal}$ is the fraction of hits that merge. Their product is the *collection efficiency* $E$ [[1]](#lm "Lohmann & Mahrt (2026) · §6.4.1, p. 190, Eq. 6.19, and §8.2.1, p. 257, Eq. 8.35 · Collision efficiency as a ratio of areas, and collection as collision times coalescence."). Wallace and Hobbs use $E_\text{c}$ for the product [[8]](#wh "Wallace & Hobbs (2006) · pp. 225–226, Eq. 6.25 and Fig. 6.20 · Collision efficiency is an area ratio. Multiplying by the fraction of hits that merge gives collection efficiency."). Here $E_\text{c}$ refers to collision alone.
+Let $y_\text{c}$ be the largest sideways offset, measured far ahead of the large drop, that still ends in a hit. The *collision efficiency* $E_\text{c}$ compares the area that is really hit with the full area. The *coalescence efficiency* $E_\text{coal}$ is the fraction of hits that merge. Their product is the *collection efficiency* $E$ [[1]](#lm "Lohmann & Mahrt (2026) · §6.4.1, p. 190, Eq. 6.19, and §8.2.1, p. 257, Eq. 8.35 · Collision efficiency as a ratio of areas, and collection as collision times coalescence."). Wallace and Hobbs use $E_\text{c}$ for the product [[4]](#wh "Wallace & Hobbs (2006) · pp. 225–226, Eq. 6.25 and Fig. 6.20 · Collision efficiency is an area ratio. Multiplying by the fraction of hits that merge gives collection efficiency."). Here $E_\text{c}$ refers to collision alone.
 
 <a id="theory-6.2.3-eq1"></a>
 [Equation 6.2.3.1](#theory-6.2.3-eq1) · Three efficiencies
@@ -198,7 +198,7 @@ K(R,r)=\pi E(R,r)\,(R+r)^2\,|\,v(R)-v(r)\,| .
 $$
 
 <a id="theory-6.2.3-p4"></a>
-The next table gives $E_\text{c}$ for a larger radius $R$ and a smaller $r$, calculated from the flow around the drops. The values are attributed to Hall (1980) and come from a published collision code [[4]](#bott "Bott, coad1d.f · data block labeled “collision efficiencies of hall kernel” · Secondhand source of the 6 by 7 values, a subset of 15 radii by 21 ratios."). We count every hit as a merger, $E_\text{coal}=1$, so $E=E_\text{c}$ in all our calculations.
+The next table gives $E_\text{c}$ for a larger radius $R$ and a smaller $r$, calculated from the flow around the drops. The values are attributed to Hall (1980) and come from a published collision code [[5]](#bott "Bott, coad1d.f · data block labeled “collision efficiencies of hall kernel” · Secondhand source of the 6 by 7 values, a subset of 15 radii by 21 ratios."). We count every hit as a merger, $E_\text{coal}=1$, so $E=E_\text{c}$ in all our calculations.
 
 | $R$ (µm) | $r/R=0.1$ | 0.2 | 0.3 | 0.4 | 0.6 | 0.8 | 0.9 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -210,7 +210,7 @@ The next table gives $E_\text{c}$ for a larger radius $R$ and a smaller $r$, cal
 | 100 | 0.790 | 0.950 | 0.950 | 1.000 | 1.000 | 1.000 | 1.040 |
 
 <a id="theory-6.2.3-p5"></a>
-A 20 µm drop collects about 8% at most of what lies in its path. At 40 µm the share exceeds two thirds once $r/R$ reaches 0.3. Laboratory collectors of 63 to 98 µm gathered 0.60 to 0.70 of the drops in their path, and the authors infer that 63 to 83% of hits merged [[5]](#ochs "Ochs & Beard (1982) · pp. 249–250, Fig. 3 · Measured collection efficiencies for 15 pairs, R = 63–98 µm and r = 11–26 µm, and the inferred coalescence efficiencies."). Counting every hit as a merger should therefore make our drizzle come early. We found no measurement for collectors below 63 µm, where drizzle gets started.
+A 20 µm drop collects about 8% at most of what lies in its path. At 40 µm the share exceeds two thirds once $r/R$ reaches 0.3. Laboratory collectors of 63 to 98 µm gathered 0.60 to 0.70 of the drops in their path, and the authors infer that 63 to 83% of hits merged [[6]](#ochs "Ochs & Beard (1982) · pp. 249–250, Fig. 3 · Measured collection efficiencies for 15 pairs, R = 63–98 µm and r = 11–26 µm, and the inferred coalescence efficiencies."). Counting every hit as a merger should therefore make our drizzle come early. We found no measurement for collectors below 63 µm, where drizzle gets started.
 
 ### When does collection overtake condensation?
 
@@ -267,7 +267,7 @@ For a rough check, let every drop in the path be hit, ignore $r$ and use the Sto
 <summary>Show the calculation · First block, fall speed, efficiency and the crossover</summary>
 
 <a id="theory-6.2.3-p11"></a>
-Particula supplies the swept volume but has no efficiency table for falling drops, so the block turns that option off and multiplies by ours. Fall speeds balance weight against drag, with a formula given for Reynolds numbers $\mathrm{Re}$ from 2 to 500 [[6]](#fs "Flagan & Seinfeld (1988) · p. 293, Eq. 5.9 · Sphere drag coefficient. We also use it below 2, where it approaches Stokes drag."). Here $v_\text{S}$ is the Stokes speed of a drop of radius $r$, and $\rho_\text{air}$ and $\mu$ are the density and viscosity of the air.
+Particula supplies the swept volume but has no efficiency table for falling drops, so the block turns that option off and multiplies by ours. Fall speeds balance weight against drag, with a formula given for Reynolds numbers $\mathrm{Re}$ from 2 to 500 [[7]](#fs "Flagan & Seinfeld (1988) · p. 293, Eq. 5.9 · Sphere drag coefficient. We also use it below 2, where it approaches Stokes drag."). Here $v_\text{S}$ is the Stokes speed of a drop of radius $r$, and $\rho_\text{air}$ and $\mu$ are the density and viscosity of the air.
 
 <a id="theory-6.2.3-eq6" tabindex="-1"></a>
 [Equation 6.2.3.6](#theory-6.2.3-eq6) · Fall speed beyond Stokes drag
@@ -520,7 +520,7 @@ This flight cannot rank the efficiencies, because the two bands disagree. Near 2
 A decisive test would follow one cloud in time, measure its dilution and count the drops near 20 µm, where the two calculations differ by a factor of 2.6.
 
 <a id="theory-6.2.4-p21"></a>
-Over and near the Amazon, aircraft first met warm rain 1660 m above cloud base where the base held about 276 drops per cm³, at 3000 m with 566 and at 3800 m with 666. Five flights with 920 or more found none [[7]](#braga "Braga et al. (2017) · p. 14439, Table 3 · Estimated droplet number at cloud base and depth of the first warm rain, for eight flights."). More drops went with a deeper start, the direction we calculated, but three depths do not test our minutes. The drop numbers are estimates, and the lowest came from a flight over the ocean, where giant sea-salt particles may have helped [[7]](#braga "Braga et al. (2017) · pp. 14439–14440 and 14448 · Flight AC19 over the Atlantic, and the possible role of giant sea-spray particles.").
+Over and near the Amazon, aircraft first met warm rain 1660 m above cloud base where the base held about 276 drops per cm³, at 3000 m with 566 and at 3800 m with 666. Five flights with 920 or more found none [[8]](#braga "Braga et al. (2017) · p. 14439, Table 3 · Estimated droplet number at cloud base and depth of the first warm rain, for eight flights."). More drops went with a deeper start, the direction we calculated, but three depths do not test our minutes. The drop numbers are estimates, and the lowest came from a flight over the ocean, where giant sea-salt particles may have helped [[8]](#braga "Braga et al. (2017) · pp. 14439–14440 and 14448 · Flight AC19 over the Atlantic, and the possible role of giant sea-spray particles.").
 
 ### Try another cloud
 
@@ -689,7 +689,7 @@ Pairs whose combined mass exceeds the largest class are omitted. Counts past 24 
 | Separate solver, Davis's values for small collectors | 15.3 | 105 | other |
 
 <a id="theory-6.2.4-p31"></a>
-Long's formula sets $E=4.5\times10^{-4}R^2(1-3/r)$, with radii in µm, and $E=1$ above 50 µm. We took it from the program that supplied our table and kept $E$ from falling below 0.001. The Davis values come from a second program [[4]](#bott "Bott, coad1d.f · block labeled “long kernel” · Long's formula. libcloudph++, hall_davis_no_waals_efficiencies.hpp · Hall's table with values of Davis for small collectors."). The tagging in the text follows two rules. A merged drop is tagged if either parent was, and the share is tagged water beyond 40 µm divided by all water beyond 40 µm. It is 68% with these classes and 71% with 16 per doubling.
+Long's formula sets $E=4.5\times10^{-4}R^2(1-3/r)$, with radii in µm, and $E=1$ above 50 µm. We took it from the program that supplied our table and kept $E$ from falling below 0.001. The Davis values come from a second program [[5]](#bott "Bott, coad1d.f · block labeled “long kernel” · Long's formula. libcloudph++, hall_davis_no_waals_efficiencies.hpp · Hall's table with values of Davis for small collectors."). The tagging in the text follows two rules. A merged drop is tagged if either parent was, and the share is tagged water beyond 40 µm divided by all water beyond 40 µm. It is 68% with these classes and 71% with 16 per doubling.
 
 </details>
 
@@ -779,17 +779,17 @@ All our drops were liquid. What happens to the vapor they share when ice crystal
 <a id="gerber"></a>
 [3] Hermann E. Gerber, Glendon M. Frick, Jorgen B. Jensen and James G. Hudson (2008). “Entrainment, Mixing, and Microphysics in Trade-Wind Cumulus.” *Journal of the Meteorological Society of Japan* 86A, 87–106. [doi:10.2151/jmsj.86A.87](https://doi.org/10.2151/jmsj.86A.87). p. 88, Tables 2 and 3, p. 91, pp. 93 and 102, and Fig. 14, pp. 98–99. The paper uses radii. Return to [the flight averages](#theory-6.2.2-p9), [the added drops](#theory-6.2.2-p10), [the spectra](#theory-6.2.4-p18) or [the upper level](#theory-6.2.4-p19).
 
+<a id="wh"></a>
+[4] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 225–226, Eq. 6.25 and Fig. 6.20. Return to [the efficiency notation](#theory-6.2.3-p2).
+
 <a id="bott"></a>
-[4] Andreas Bott. `coad1d.f`, a program for the collection equation, in the repository [phaustin/bott_coalescence](https://github.com/phaustin/bott_coalescence), commit be5e58ce. Data block “collision efficiencies of hall kernel”. It attributes the values to Hall's kernel. The original, W. D. Hall (1980), *Journal of the Atmospheric Sciences* 37, 2486, was not available to us. The copy in `hall_efficiencies.hpp` of [igfuw/libcloudphxx](https://github.com/igfuw/libcloudphxx), commit 10e6418d, mostly agrees within 10%. For the smallest partners of collectors up to 30 µm it is lower, by a third at R = 30 µm and r/R = 0.2, and nearly zero at r/R = 0.1 for 10 and 20 µm. The Davis values are in `hall_davis_no_waals_efficiencies.hpp` there. Return to [the efficiency table](#theory-6.2.3-p4) or [the other efficiencies](#theory-6.2.4-p31).
+[5] Andreas Bott. `coad1d.f`, a program for the collection equation, in the repository [phaustin/bott_coalescence](https://github.com/phaustin/bott_coalescence), commit be5e58ce. Data block “collision efficiencies of hall kernel”. It attributes the values to Hall's kernel. The original, W. D. Hall (1980), *Journal of the Atmospheric Sciences* 37, 2486, was not available to us. The copy in `hall_efficiencies.hpp` of [igfuw/libcloudphxx](https://github.com/igfuw/libcloudphxx), commit 10e6418d, mostly agrees within 10%. For the smallest partners of collectors up to 30 µm it is lower, by a third at R = 30 µm and r/R = 0.2, and nearly zero at r/R = 0.1 for 10 and 20 µm. The Davis values are in `hall_davis_no_waals_efficiencies.hpp` there. Return to [the efficiency table](#theory-6.2.3-p4) or [the other efficiencies](#theory-6.2.4-p31).
 
 <a id="ochs"></a>
-[5] Harry T. Ochs III and Kenneth V. Beard (1982). “Drop rebound in clouds and precipitation.” In *Proceedings of the Second International Colloquium on Drops and Bubbles*, Jet Propulsion Laboratory. [NASA NTRS 19820015577](https://ntrs.nasa.gov/citations/19820015577). pp. 249–250, Fig. 3. [Return to the measured efficiencies](#theory-6.2.3-p5).
+[6] Harry T. Ochs III and Kenneth V. Beard (1982). “Drop rebound in clouds and precipitation.” In *Proceedings of the Second International Colloquium on Drops and Bubbles*, Jet Propulsion Laboratory. [NASA NTRS 19820015577](https://ntrs.nasa.gov/citations/19820015577). pp. 249–250, Fig. 3. [Return to the measured efficiencies](#theory-6.2.3-p5).
 
 <a id="fs"></a>
-[6] Richard C. Flagan and John H. Seinfeld (1988). *Fundamentals of Air Pollution Engineering*. Prentice-Hall. ISBN 0133325377. [Caltech record](https://authors.library.caltech.edu/records/ct9b4-4jj24). p. 293, Eq. 5.9. [Return to the drag formula](#theory-6.2.3-p11).
+[7] Richard C. Flagan and John H. Seinfeld (1988). *Fundamentals of Air Pollution Engineering*. Prentice-Hall. ISBN 0133325377. [Caltech record](https://authors.library.caltech.edu/records/ct9b4-4jj24). p. 293, Eq. 5.9. [Return to the drag formula](#theory-6.2.3-p11).
 
 <a id="braga"></a>
-[7] Ramon Campos Braga, Daniel Rosenfeld, Ralf Weigel and others (2017). “Further evidence for CCN aerosol concentrations determining the height of warm rain and ice initiation in convective clouds over the Amazon basin.” *Atmospheric Chemistry and Physics* 17, 14433–14456. [doi:10.5194/acp-17-14433-2017](https://doi.org/10.5194/acp-17-14433-2017). Table 3, pp. 14439–14440, and pp. 14448–14449. [Return to the depth of the first warm rain](#theory-6.2.4-p21).
-
-<a id="wh"></a>
-[8] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 225–226, Eq. 6.25 and Fig. 6.20. Return to [the efficiency notation](#theory-6.2.3-p2).
+[8] Ramon Campos Braga, Daniel Rosenfeld, Ralf Weigel and others (2017). “Further evidence for CCN aerosol concentrations determining the height of warm rain and ice initiation in convective clouds over the Amazon basin.” *Atmospheric Chemistry and Physics* 17, 14433–14456. [doi:10.5194/acp-17-14433-2017](https://doi.org/10.5194/acp-17-14433-2017). Table 3, pp. 14439–14440, and pp. 14448–14449. [Return to the depth of the first warm rain](#theory-6.2.4-p21).
