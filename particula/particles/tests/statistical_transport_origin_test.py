@@ -221,10 +221,16 @@ def test_single_box_detachment_preserves_owned_origins():
     assert_array_equal(np.sort(original), [0, 1])
 
 
-def test_checkpoint_rejects_overlapping_origin_range(tmp_path):
-    """Fresh origins must start above every ID in the restored network."""
+@pytest.mark.parametrize(
+    "split, starts",
+    [(True, [1, 1]), (False, [0, 0]), (False, [2**63 - 1, 0])],
+    ids=["existing", "overlap", "exhausted"],
+)
+def test_checkpoint_rejects_invalid_origin_range(tmp_path, split, starts):
+    """Fresh ID ranges must be disjoint and representable before restore."""
     data = _network()
-    _HALF.apply(data, 1.0)
+    if split:
+        _HALF.apply(data, 1.0)
     session = StatisticalParticleTransport.from_populations(
         data, data, boxes=(0, 1)
     )
@@ -233,7 +239,7 @@ def test_checkpoint_rejects_overlapping_origin_range(tmp_path):
     with np.load(path, allow_pickle=False) as archive:
         fields = dict(archive)
     header = json.loads(fields["header"].item())
-    header["shared_origin_start"] = 1
+    header["shared_origin_starts"] = starts
     np.savez(path, **{**fields, "header": json.dumps(header)})
     with pytest.raises(ValueError, match="shared transport origins"):
         load_statistical_transport(path)
@@ -263,3 +269,69 @@ def test_new_origins_reserve_unselected_boxes(tmp_path):
     assert_array_equal(result.boxes[0].packet["exchange_origin"], [75])
     assert_array_equal(result.boxes[1].packet["exchange_origin"], [74])
     assert all("exchange_origin" not in box.packet for box in source.boxes)
+
+
+@pytest.mark.parametrize(
+    "pairs", [((0, 1), (2, 3)), ((3, 2), (1, 0)), ((0, 2), (1, 3))]
+)
+@pytest.mark.parametrize("mixed", [False, True])
+def test_disjoint_sessions_share_one_network_allocation(tmp_path, pairs, mixed):
+    """Separate pairs of one frozen population must agree on parent IDs."""
+    masses = np.array([1e-18, 2e-18, 1e-15, 2e-15])
+    resolved = ParticleData(
+        masses=masses[:, None, None],
+        population=np.full((4, 1), 2.0),
+        charge=np.zeros((4, 1)),
+        density=np.array([1500.0]),
+        volume=np.ones(4),
+        distribution_type="particle_resolved",
+    )
+    source = StatisticalParticleData.from_resolved(
+        resolved, species=("org",), capacity=4, buffer_capacity=4
+    )
+    source.box_ids = (11, 37, 5, 9)
+    expected = [[2], [3], [0], [1]]
+    if mixed:
+        # Only the donor and receiver have labels after the first transfer.
+        StatisticalExchange(((9, 37, 0.5),)).apply(source, 1.0)
+        expected = [[5], [3, 1], [4], [1]]
+    exchange = StatisticalExchange(((11, 5, 0.5), (5, 11, 0.5)))
+    direct = source.copy()
+    exchange.apply(direct, 1.0)
+    process = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+    for restart in (False, True):
+        boxes = list(source.boxes)
+        for pair in pairs:
+            session = StatisticalParticleTransport.from_populations(
+                source, source, boxes=pair
+            )
+            if restart:
+                path = tmp_path / "pair.npz"
+                save_statistical_transport(path, session)
+                session = load_statistical_transport(path)
+            for parcel, index in enumerate(pair):
+                boxes[index] = session.to_statistical_particles(parcel).boxes[0]
+        result = StatisticalParticleData(
+            tuple(boxes),
+            source.species,
+            source.volume.copy(),
+            4,
+            4,
+            source.box_ids,
+        )
+        exchange.apply(result, 1.0)
+        assert_array_equal(result.population.sum(1), direct.population.sum(1))
+        assert_allclose(
+            result.species_mass_inventory,
+            direct.species_mass_inventory,
+            rtol=2e-15,
+            atol=0,
+        )
+        assert_allclose(
+            process.rate(_build_test_aerosol(result)),
+            process.rate(_build_test_aerosol(direct)),
+            rtol=2e-14,
+            atol=0,
+        )
+        for box, ids in zip(boxes, expected, strict=True):
+            assert_array_equal(box.packet["exchange_origin"], ids)

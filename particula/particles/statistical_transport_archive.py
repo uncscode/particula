@@ -57,10 +57,10 @@ def save_statistical_transport(path, transport):
         diameter_ratio=transport._ratio,
         subgroups_per_row=transport._limit,
     )
-    if transport._shared_origin_start is not None:
+    if transport._shared_origin_starts is not None:
         # Older readers must not silently resume a shared pair as unrelated.
         header.update(
-            version=2, shared_origin_start=transport._shared_origin_start
+            version=2, shared_origin_starts=transport._shared_origin_starts
         )
     _write_statistical_archive(path, header, arrays)
 
@@ -99,7 +99,7 @@ def load_statistical_transport(path):
             subgroups_per_row=header["subgroups_per_row"],
         )
         if version == 2:
-            _restore_shared_origins(transport, header["shared_origin_start"])
+            _restore_shared_origins(transport, header["shared_origin_starts"])
         relabeled = archive["relabeled"]
         weights, starts, applied, mapped = (
             archive[key] for key in ("weights", "starts", "applied", "mapped")
@@ -148,20 +148,31 @@ def load_statistical_transport(path):
     return transport
 
 
-def _restore_shared_origins(transport, start):
+def _restore_shared_origins(transport, starts):
     """Restore the ID space shared by two selected boxes of one network.
 
     Version one stored only separate source boxes. Equal local IDs alone
     cannot establish that those sources shared a population.
     """
-    minimum = _next_exchange_origin(box.packet for box in transport._sources)
     if (
-        type(start) is not int
+        not isinstance(starts, list)
+        or len(starts) != 2
         or len(set(transport._box_ids)) != 2
-        or not minimum <= start <= 2**63
     ):
         raise ValueError("invalid shared transport origins")
-    transport._shared_origin_start = start
+    # Unselected boxes may reserve gaps between the two saved ranges.
+    minimum = _next_exchange_origin(box.packet for box in transport._sources)
+    for index in sorted(range(2), key=transport._box_ids.__getitem__):
+        start = starts[index]
+        if type(start) is not int or not minimum <= start <= 2**63:
+            raise ValueError("invalid shared transport origins")
+        minimum = start
+        packet = transport._sources[index].packet
+        if "exchange_origin" not in packet:
+            minimum += len(packet["row"])
+            if minimum > np.iinfo(np.int64).max:
+                raise ValueError("invalid shared transport origins")
+    transport._shared_origin_starts = tuple(starts)
 
 
 def _validate_restored_rows(transport):

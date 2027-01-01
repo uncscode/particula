@@ -126,6 +126,20 @@
         "np.minimum.at": {"status": "reviewed", "reason": "Accumulate values by group."}
       }
     },
+    "_get_shared_origin_starts": {
+      "decisions": [
+        {"branch": "role", "reason": "Reserve subgroup identifiers across the frozen source network so disjoint sessions cannot alias fresh parents.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "OverflowError": {"status": "reviewed", "reason": "Reject exhaustion of the subgroup ID range."},
+        "_next_exchange_origin": {"status": "reviewed", "reason": "Reserve existing subgroup IDs throughout the source network."},
+        "len": {"status": "reviewed", "reason": "Count unlabelled groups in each box."},
+        "np.iinfo": {"status": "reviewed", "reason": "Check the supported integer range."},
+        "range": {"status": "reviewed", "reason": "Visit every box of the original population."},
+        "sorted": {"status": "reviewed", "reason": "Reserve ranges in physical box ID order."},
+        "tuple": {"status": "reviewed", "reason": "Keep the selected offsets in parcel order."}
+      }
+    },
     "_reunite_origins": {
       "decisions": [
         {"branch": "role", "reason": "Restore a single subgroup per finite parent without changing the individual flanks or running a collision calculation.", "status": "no-independent-claim"}
@@ -151,7 +165,7 @@
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
         "_get_material_map": {"status": "reviewed", "reason": "Align dry species and material identifiers."},
-        "_next_exchange_origin": {"status": "reviewed", "reason": "Reserve existing subgroup IDs throughout the source network."},
+        "_get_shared_origin_starts": {"status": "reviewed", "reason": "Reserve the selected ranges within the source network."},
         "_inspect_source_subgroups": {"status": "reviewed", "reason": "Inspect occupied subgroup properties before admission."},
         "any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
         "cls": {"status": "reviewed", "reason": "Construct and validate the complete result."},
@@ -292,11 +306,9 @@
         {"branch": "role", "reason": "Keep shared network IDs and give independent subgroups distinct identifiers within the session.", "status": "no-independent-claim"}
       ],
       "calls": {
-        "OverflowError": {"status": "reviewed", "reason": "Reject exhaustion of the subgroup ID range."},
         "len": {"status": "reviewed", "reason": "Count source parcels and subgroups."},
         "np.arange": {"status": "reviewed", "reason": "Allocate a distinct ID per fresh subgroup."},
         "np.concatenate": {"status": "reviewed", "reason": "Align parent identifiers with source indices."},
-        "np.iinfo": {"status": "reviewed", "reason": "Check the supported integer range."},
         "range": {"status": "reviewed", "reason": "Enumerate the source parcels."},
         "self._sources[0].packet.get": {"status": "reviewed", "reason": "Read optional origins from a single source."},
         "sorted": {"status": "reviewed", "reason": "Order allocations by physical box ID."}

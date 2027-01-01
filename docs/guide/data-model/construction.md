@@ -430,9 +430,11 @@ dry species by ID. Shared IDs must agree on name and density.
 
 For two boxes of [one closed network](../gpu/support.md#closed-statistical-exchange),
 pass the **same population object** twice and select distinct box indices
-with `boxes=(0, 1)`. To continue the network, detach both parcels from that
-session and put their boxes back together with the matching physical box IDs,
-air volumes and material order before advancing the network. Separate input
+with `boxes=(0, 1)`. You can also select disjoint pairs from the same
+unchanged population. Each session reserves IDs for all unlabelled subgroups
+in physical box ID order, including boxes outside that pair. Detach the
+parcels and put the network back together with the matching physical box IDs,
+air volumes and material order before advancing it. Separate input
 populations, including independent copies, have separate origins even when
 their local subgroup numbers match. Equal numbers across unrelated sessions
 do not establish common ancestry.
