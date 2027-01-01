@@ -18,6 +18,7 @@ def _super_droplet_update_step(
     single_event_counter: NDArray[np.int64],
     small_index: NDArray[np.int64],
     large_index: NDArray[np.int64],
+    collections: NDArray[np.float64] | None = None,
 ) -> Tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.int64]]:
     """Update particle radii and concentrations when two particles coagulate.
 
@@ -33,6 +34,8 @@ def _super_droplet_update_step(
             each particle has experienced in the current iteration.
         small_index: Indices for smaller particles in a coagulation event.
         large_index: Indices for larger particles in a coagulation event.
+        collections: Positive integer collections per product for each
+            accepted pair. Defaults to one. Counters track used slots.
 
     Returns:
         An updated array of particle radii (m) following coagulation.
@@ -52,47 +55,48 @@ def _super_droplet_update_step(
         # Slot 0 retains 25 parents. Slot 2 holds 75 products.
         ```
     """
-    # The common spherical volume factor cancels.
-    small_cubed = np.power(particle_radius[small_index], 3, dtype=np.float64)
-    large_cubed = np.power(particle_radius[large_index], 3, dtype=np.float64)
-    new_radii = np.cbrt(small_cubed + large_cubed)
+    # Multiplicity, not radius, determines which parents supply the batch.
+    first = concentration[small_index] >= concentration[large_index]
+    donor = np.where(first, small_index, large_index)
+    collector = np.where(first, large_index, small_index)
+    products = concentration[collector]
+    rounds = 1 if collections is None else collections
+    debit = rounds * products
+    if collections is not None:
+        # Multiplying a fractional weight can miss exhaustion by one ULP.
+        # Never erase a whole parent or change the one-collection split.
+        available = concentration[donor]
+        exhausted_batch = (
+            (collections > 1)
+            & (products != np.floor(products))
+            & (np.nextafter(debit, available) == available)
+        )
+        debit = np.where(exhausted_batch, available, debit)
+    remaining = concentration[donor] - debit
+    if collections is not None and not np.allclose(
+        concentration[donor] - remaining, debit, rtol=1e-7, atol=0
+    ):
+        raise ValueError("Collection debit cannot be represented accurately.")
 
-    concentration_delta = (
-        concentration[small_index] - concentration[large_index]
-    )
-    more_small = concentration_delta > 0
-    more_large = concentration_delta < 0
-    equal_concentration = concentration_delta == 0
+    # Shima et al. (2009), §5.1.3. The spherical volume factor cancels.
+    donor_volume = np.power(particle_radius[donor], 3, dtype=np.float64)
+    product_volume = np.power(particle_radius[collector], 3, dtype=np.float64)
+    new_radii = np.cbrt(product_volume + rounds * donor_volume)
+    particle_radius[collector] = new_radii
+    concentration[donor] = remaining
 
-    # Shima et al. (2009), Eqs. 16–17. Split whole products as
-    # integers so two unit droplets cannot leave two half-droplets.
-    # Retain the equal split for fractional weights.
-    if np.any(equal_concentration):
-        first = small_index[equal_concentration]
-        second = large_index[equal_concentration]
-        count = concentration[first]
+    # Exhaustion leaves only products. Split whole counts without creating
+    # fractional droplets and clear the empty slot for a unit product.
+    exhausted = remaining == 0
+    if np.any(exhausted):
+        count = products[exhausted]
         half = count / 2
-        concentration[first] = np.where(
-            count == np.floor(count), np.floor(half), half
+        share = np.where(count == np.floor(count), np.floor(half), half)
+        concentration[donor[exhausted]] = share
+        concentration[collector[exhausted]] = count - share
+        particle_radius[donor[exhausted]] = np.where(
+            share > 0, new_radii[exhausted], 0.0
         )
-        concentration[second] = count - concentration[first]
-        particle_radius[first] = np.where(
-            concentration[first] > 0, new_radii[equal_concentration], 0.0
-        )
-        particle_radius[second] = new_radii[equal_concentration]
-
-    # The more numerous group retains the unmerged parents.
-    if np.any(more_large):
-        concentration[large_index[more_large]] = np.abs(
-            concentration_delta[more_large]
-        )
-        particle_radius[small_index[more_large]] = new_radii[more_large]
-
-    if np.any(more_small):
-        concentration[small_index[more_small]] = np.abs(
-            concentration_delta[more_small]
-        )
-        particle_radius[large_index[more_small]] = new_radii[more_small]
 
     # Increment event counters for both small and large particles
     single_event_counter[small_index] += 1
@@ -119,6 +123,8 @@ def _pair_probabilities(
     trials: int,
     time_step: float,
     volume: float,
+    *,
+    multiple_collection: bool = False,
 ) -> NDArray[np.float64]:
     """Scale pair probabilities by the inverse chance of being sampled.
 
@@ -127,8 +133,13 @@ def _pair_probabilities(
     trial count even if some slots already collided in another bin pair.
     See Shima et al. (2009), Eq. 20 and §5.1.3, https://doi.org/10.1002/qj.441.
     """
-    probability = weighted_kernel * (pairs / trials) * time_step / volume
-    if not np.all(np.isfinite(probability)) or np.any(probability > 1):
+    with np.errstate(over="ignore", invalid="ignore"):
+        probability = weighted_kernel * (pairs / trials) * time_step / volume
+    if not np.all(np.isfinite(probability)) or np.any(probability < 0):
+        raise ValueError(
+            "Collision intensities must be finite and nonnegative."
+        )
+    if not multiple_collection and np.any(probability > 1):
         raise ValueError("Collision probability exceeds one. Reduce time_step.")
     return probability
 
@@ -367,6 +378,35 @@ def _coagulation_events(
     return small_index[coagulation_occurs], large_index[coagulation_occurs]
 
 
+def _collection_counts(
+    intensity: NDArray[np.float64],
+    first: NDArray[np.float64],
+    second: NDArray[np.float64],
+    generator: np.random.Generator,
+) -> NDArray[np.float64]:
+    """Round each expected collection count using one uniform ticket.
+
+    Require enough donors for either outcome before drawing. Clipping at
+    exhaustion would bias the expected number loss (Shima et al., §5.1.3).
+    """
+    with np.errstate(over="ignore"):
+        products = np.minimum(first, second)
+        required = np.ceil(intensity) * products
+    available = np.maximum(first, second)
+    rounded_exhaustion = (
+        (products != np.floor(products))
+        & np.isfinite(required)
+        & (np.nextafter(required, available) == available)
+    )
+    if np.any(intensity > 2**53) or np.any(
+        (required > available) & ~rounded_exhaustion
+    ):
+        raise ValueError("Collection exceeds pair capacity. Reduce time_step.")
+    whole = np.floor(intensity)
+    tickets = generator.uniform(low=0, high=1, size=len(intensity))
+    return whole + (tickets < intensity - whole)
+
+
 def _bin_particles(
     particle_radius: NDArray[np.float64],
     radius_bins: NDArray[np.float64],
@@ -446,6 +486,24 @@ def _active_slots(
     return np.flatnonzero((radius > 0) & (count > 0))
 
 
+def _kernel_interpolator(
+    kernel: NDArray[np.float64], kernel_radius: NDArray[np.float64]
+) -> RectBivariateSpline:
+    """Validate the supplied kernel grid and build a bilinear lookup."""
+    if not np.all(np.isfinite(kernel)) or np.any(kernel < 0):
+        raise ValueError("Kernel entries must be finite and nonnegative.")
+    if (
+        kernel_radius.ndim != 1
+        or kernel_radius.size < 2
+        or not np.all(np.isfinite(kernel_radius))
+    ):
+        raise ValueError("Supply at least two finite kernel radii.")
+    if kernel.shape != (kernel_radius.size, kernel_radius.size):
+        raise ValueError("Kernel shape must match the square radius grid.")
+    # Linear basis weights preserve nonnegative rates, even on coarse grids.
+    return RectBivariateSpline(kernel_radius, kernel_radius, kernel, kx=1, ky=1)
+
+
 # pylint: disable=too-many-positional-arguments, too-many-arguments, too-many-locals
 def get_super_droplet_coagulation_step(
     particle_radius: NDArray[np.float64],
@@ -455,13 +513,15 @@ def get_super_droplet_coagulation_step(
     volume: float,
     time_step: float,
     random_generator: np.random.Generator,
+    *,
+    multiple_collection: bool = False,
 ) -> Tuple[NDArray[np.float64], NDArray[np.float64]]:
     """Carry out one time-step of super-droplet-based coagulation.
 
     Randomly match disjoint slots within each pair of radius bins. Scale
     each probability by the larger represented count and by the ratio of
     all possible pairs to sampled pairs. Process bin pairs in random order.
-    At most one collision per slot is allowed across the entire step, so
+    Each slot can participate in only one accepted pair per step, so
     choose short steps where competing encounters are rare.
 
     Only slots with positive radius and count participate. Whole equal
@@ -477,13 +537,18 @@ def get_super_droplet_coagulation_step(
         volume: System volume or domain size in m³.
         time_step: The length of this coagulation iteration in seconds.
         random_generator: Random number generator for sampling collisions.
+        multiple_collection: By default reject probabilities above one.
+            If true, stochastically round the expected collections per
+            member of the less numerous group. The other group must
+            supply even the rounded-up batch without clipping.
 
     Returns:
         Updated radii and represented counts in the original slot order.
         Both input arrays are left unchanged.
 
     Raises:
-        ValueError: For invalid inputs or a sampled probability above one.
+        ValueError: For invalid inputs, unrepresentable updates or a trial
+            exceeding the selected mode capacity.
             Reduce the step in the latter case. Random draws are not undone.
 
     Examples:
@@ -505,6 +570,8 @@ def get_super_droplet_coagulation_step(
         Shima et al. (2009), Eqs. (12)–(20) and §5.1.3,
         https://doi.org/10.1002/qj.441.
     """
+    if not isinstance(multiple_collection, (bool, np.bool_)):
+        raise ValueError("multiple_collection must be a boolean.")
     radius = np.asarray(particle_radius, dtype=np.float64).copy()
     count = np.asarray(particle_concentration, dtype=np.float64).copy()
     active = _active_slots(radius, count)
@@ -520,20 +587,7 @@ def get_super_droplet_coagulation_step(
     if time_step == 0 or active.size < 2:
         return radius, count
 
-    if not np.all(np.isfinite(kernel)) or np.any(kernel < 0):
-        raise ValueError("Kernel entries must be finite and nonnegative.")
-    if (
-        kernel_radius.ndim != 1
-        or kernel_radius.size < 2
-        or not np.all(np.isfinite(kernel_radius))
-    ):
-        raise ValueError("Supply at least two finite kernel radii.")
-    if kernel.shape != (kernel_radius.size, kernel_radius.size):
-        raise ValueError("Kernel shape must match the square radius grid.")
-    # Linear basis weights preserve nonnegative rates, even on coarse grids.
-    interp_kernel = RectBivariateSpline(
-        kernel_radius, kernel_radius, kernel, kx=1, ky=1
-    )
+    interp_kernel = _kernel_interpolator(kernel, kernel_radius)
     slots = active[np.argsort(radius[active])]
     number_in_bins, bin_indices = _bin_particles(radius[slots], kernel_radius)
     pair_indices = _get_bin_pairs(bin_indices)
@@ -561,14 +615,41 @@ def get_super_droplet_coagulation_step(
         if not i.size:
             continue
         kernel_values = interp_kernel.ev(radius[i], radius[j])
+        with np.errstate(over="ignore"):
+            weighted = kernel_values * np.maximum(count[i], count[j])
         probabilities = _pair_probabilities(
-            kernel_values * np.maximum(count[i], count[j]),
+            weighted,
             pairs,
             trials,
             time_step,
             volume,
+            multiple_collection=multiple_collection,
         )
-        i, j = _coagulation_events(i, j, probabilities, random_generator)
-        _super_droplet_update_step(radius, count, single_event_counter, i, j)
+        if multiple_collection:
+            if np.any((kernel_values > 0) & (probabilities == 0)):
+                raise ValueError("Positive collision intensity underflowed.")
+            collections = _collection_counts(
+                probabilities, count[i], count[j], random_generator
+            )
+            accepted = collections > 0
+            try:
+                with np.errstate(over="raise", under="raise", invalid="raise"):
+                    _super_droplet_update_step(
+                        radius,
+                        count,
+                        single_event_counter,
+                        i[accepted],
+                        j[accepted],
+                        collections[accepted],
+                    )
+            except FloatingPointError as error:
+                raise ValueError(
+                    "Unrepresentable collection update."
+                ) from error
+        else:
+            i, j = _coagulation_events(i, j, probabilities, random_generator)
+            _super_droplet_update_step(
+                radius, count, single_event_counter, i, j
+            )
 
     return radius, count

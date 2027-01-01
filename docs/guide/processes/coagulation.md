@@ -272,6 +272,53 @@ shear, turbulent DNS, van der Waals and supported combinations. See the
 [device execution and restart contract](../gpu/support.md#statistical-coagulation)
 for Warp mechanisms and adaptive work limits.
 
+## Multiple collections with a tabulated kernel
+
+For a box described by radii (m) and represented counts per slot, use
+`get_super_droplet_coagulation_step` from
+`particula.dynamics.coagulation.particle_resolved_step.super_droplet_method`.
+This standalone NumPy step returns new arrays. The native statistical
+`Coagulation` samplers above and Warp execution have separate event rules.
+
+The default rejects a sampled probability above one. Set
+`multiple_collection=True` when each member of a small group can collect
+several members of a much more numerous group during one step. Each slot
+still participates in at most one successful pairing. With counts $a \ge b$,
+kernel $K$ (m³/s), box volume $V$ (m³), timestep $h$ (s) and ratio $F$ of
+possible pairs to original trials in this bin pair, the expected collections
+per product are $p = F K a h / V$. A single uniform draw rounds $p$ up
+with probability equal to its fractional part and down otherwise.
+For $p \le 1$ this gives the same decision and generator advancement as
+the default with the same inputs and seed, provided the donor debit
+is representable.
+
+For example, with counts 20 and 3 and $p=2.25$, each of the three collectors
+takes two donors, or three with probability 0.25. The donor slot retains
+14 or 11 parents. Each product gains the volume of the collected donors,
+so total represented volume stays constant while number falls by 6 or 9.
+At exact exhaustion the two slots share the products. Whole counts split
+by integer division and remainder, fractional weights split evenly and
+an empty slot has zero radius.
+
+**Reduce the step if the rounded-up batch could exhaust more donors than
+exist.** The step rejects $\lceil p \rceil b > a$ before drawing that batch.
+It also rejects nonfinite intensities and unrepresentable updates. Input
+arrays remain unchanged on failure, but earlier random draws are consumed.
+Restart with a shorter step across the ensemble. Retrying only rejected
+draws at the same step favors feasible matches. Fractional batch products
+within one floating-point step of exhaustion count as exhausted. The
+realized donor loss must agree with the debit within one part in ten million.
+
+This variant of the [Shima et al. collection rule](https://doi.org/10.1002/qj.441)
+holds the pair kernel and initial multiplicities fixed within a batch.
+It omits collisions within a slot and competing matches after success.
+A slot with many competing bins may miss most of its collections when
+the first match is certain. Keep the combined intensity across competing
+matches small and check convergence even if each batch fits.
+Compare number loss and the size distribution against repeated shorter
+steps, especially when depletion is appreciable or the kernel changes
+rapidly with growth. A feasible batch alone gives no accuracy guarantee.
+
 <span id="native-kernel-and-rate-contract-v030"></span>
 
 ## Native kernel and rate contract
