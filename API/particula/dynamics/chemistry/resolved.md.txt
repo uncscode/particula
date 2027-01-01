@@ -24,7 +24,7 @@ diffusivity (m²/s) limits the combined uptake at each current radius.
 RK23 absolute tolerances use mol/m³ of air for gas
 and mol/m³ of the initial particle volume for each process interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L131-L219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L131-L220)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry._namespace
 
@@ -184,7 +184,7 @@ def advance(aerosol, *, time, time_step, context)
 
 Integrate one simultaneous closed material balance within a box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L209-L219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L209-L220)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.configuration
 

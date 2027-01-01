@@ -30,7 +30,7 @@ independent_bulk: bool = False
 
 Inherited from: `particula.dynamics.chemistry.resolved_adapter.ResolvedChemistryAdapter`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L35-L35)
 
 ### particula.dynamics.chemistry.statistical_adapter._StatisticalAdapter.workspace_bytes
 
@@ -42,7 +42,7 @@ workspace_bytes: int = 256 * 1024 ** 2
 
 Inherited from: `particula.dynamics.chemistry.resolved_adapter.ResolvedChemistryAdapter`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L34-L34)
 
 ### particula.dynamics.chemistry.statistical_adapter._StatisticalAdapter.plan
 
@@ -89,7 +89,7 @@ Inherited from: `particula.dynamics.chemistry.resolved_adapter.ResolvedChemistry
 
 Bind native storage and allocate per-box trial workspace.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L112-L488)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L120-L500)
 
 ## particula.dynamics.chemistry.statistical_adapter.get_chemistry_nodes
 

@@ -21,7 +21,7 @@ Preallocate trial vectors with a common failure latch across boxes.
 - `workspace_bytes` (`int`) (default: `256 * 1024 ** 2`) — Upper bound on temporary solver storage, in bytes.
 - `independent_bulk` (`bool`) (default: `False`) — Give each particle its own adaptive RK23 controller. Requires exclusively bulk reactions. The default uses one controller for the entire box, including any shared reservoir.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L18-L488)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L23-L500)
 
 ### particula.dynamics.chemistry.resolved_adapter.ResolvedChemistryAdapter.independent_bulk
 
@@ -31,7 +31,7 @@ Preallocate trial vectors with a common failure latch across boxes.
 independent_bulk: bool = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L35-L35)
 
 ### particula.dynamics.chemistry.resolved_adapter.ResolvedChemistryAdapter.workspace_bytes
 
@@ -41,7 +41,7 @@ independent_bulk: bool = False
 workspace_bytes: int = 256 * 1024 ** 2
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L34-L34)
 
 ### particula.dynamics.chemistry.resolved_adapter.ResolvedChemistryAdapter.__init__
 
@@ -63,7 +63,7 @@ def plan(process, aerosol)
 
 Validate metadata, index limits and scratch demand before upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L32-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L37-L118)
 
 ### particula.dynamics.chemistry.resolved_adapter.ResolvedChemistryAdapter.prepare
 
@@ -75,4 +75,16 @@ def prepare(plan, context)
 
 Bind native storage and allocate per-box trial workspace.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L112-L488)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L120-L500)
+
+## particula.dynamics.chemistry.resolved_adapter._stage_count
+
+*function*
+
+```python
+def _stage_count(kinds)
+```
+
+Uptake needs accepted and trial roundoff for each coupled inventory.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L18-L20)
