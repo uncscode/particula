@@ -4,6 +4,7 @@
   "catalog": "particula/citations/catalog",
   "topic": "condensation/methods.json",
   "imports": [
+    "from copy import copy",
     "from dataclasses import dataclass",
     "from io import BytesIO",
     "from numbers import Integral",
@@ -14,6 +15,7 @@
     "from particula.box_process import validate_time",
     "from particula.dynamics.condensation.condensation_strategies import CondensationIsothermal, CondensationIsothermalStaggered, CondensationLatentHeat",
     "from particula.dynamics.condensation.condensation_strategies import CondensationIsothermalStaggered",
+    "from particula.dynamics.condensation.condensation_strategies import CondensationLatentHeat",
     "from particula.dynamics.particle_process import MassCondensation",
     "from particula.particles._statistical import packet_ops",
     "from particula.particles._statistical.condensation_shape import _get_condensation_shape, _get_initial_cloud_allocation, _get_shape_packet, _refine_flanks, _validate_shape, compress_shape_packet",
@@ -297,19 +299,35 @@
         "zip": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
       }
     },
+    "_stage_latent_heat": {
+      "decisions": [
+        {"branch": "diagnostic storage", "reason": "Stage the native energy diagnostics until reconstruction succeeds. This selects no new heat or growth law.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "copy": {"status": "reviewed", "reason": "Isolate diagnostic assignments on the runnable and strategy while sharing the existing solver inputs."},
+        "isinstance": {"status": "reviewed", "reason": "Only the latent heat strategy publishes energy."}
+      }
+    },
+    "_stage_latent_heat.publish_energy": {
+      "decisions": [
+        {"branch": "diagnostic publication", "reason": "Publish the native per-box and scalar diagnostics without recalculating heat.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
     "_execute_statistical": {
       "decisions": [
         {"branch": "statistical representation", "reason": "Evaluate growth on positive-count nodes of fitted flanks. Recover weighted row rates or restore shape and retire empty members after fixed updates.", "scope": "condensation.statistical", "status": "pending"}
       ],
       "calls": {
         "_get_node_aerosol": {"status": "reviewed", "reason": "Delegate to _get_node_aerosol within the enclosing branch. No additional independent selection."},
+        "_stage_latent_heat": {"status": "reviewed", "reason": "Keep native diagnostics private until the statistical particles are committed."},
         "_staggered_nodes_coincide": {"status": "reviewed", "reason": "Delegate to _staggered_nodes_coincide within the enclosing branch. No additional independent selection."},
         "_validate_gas_writer": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
         "duration": {"status": "reviewed", "reason": "Delegate to duration within the enclosing branch. No additional independent selection."},
         "np.count_nonzero": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
-        "process.execute": {"status": "reviewed", "reason": "Complete the physical node update or publish a reconstructed statistical population."},
         "publish": {"status": "reviewed", "reason": "Complete the physical node update or publish a reconstructed statistical population."},
         "range": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "runner.execute": {"status": "reviewed", "reason": "Advance the physical nodes with the configured native condensation strategy."},
         "validate_time": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}
       }
     },
@@ -319,7 +337,8 @@
       ],
       "calls": {
         "layout.restore": {"status": "reviewed", "reason": "Complete the physical node update or publish a reconstructed statistical population."},
-        "np.copyto": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+        "np.copyto": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "publish_energy": {"status": "reviewed", "reason": "Publish energy for the latest accepted substep after reconstructing all boxes."}
       }
     }
   }
