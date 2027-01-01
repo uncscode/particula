@@ -510,7 +510,10 @@ def _advance_to_face(
         )
     else:
         first = float(arrivals_host.min())
-        remaining = finish - now
+        # Sum the float64 durations used by displace exactly. Rounding the
+        # epoch after each unrelated exit would change the time left to fly.
+        clock = Fraction(instant)
+        remaining = float(Fraction(float(finish)) - clock)
         tol = 16 * np.spacing(max(abs(now), abs(finish), 1.0))
         if first > remaining + tol or not np.isfinite(first):
             h = remaining
@@ -518,7 +521,7 @@ def _advance_to_face(
         else:
             h = min(first, remaining)
             hits = np.argwhere(arrivals_host <= first + tol).tolist()
-        next_time = finish if h == remaining else now + h
+        next_time = finish if h == remaining else clock + Fraction(h)
         next_time = instant if h == 0 else next_time
     outer_hits = hits
     exact_hits: set[tuple[int, int]] = set()
@@ -904,6 +907,11 @@ def advance_motion(
     round outside the local cell on subtraction. The solver clips that
     coordinate to the face. A flight rounded onto a wall may therefore
     register contact at restart.
+
+    Within a call, ordinary flight durations accumulate without rounding
+    the absolute time at each crossing. Event times and checkpoint times
+    are still float64 seconds. Positions and individual flight durations
+    remain subject to float64 rounding.
 
     Boundary keys are (cell, axis, sign), with
     axis 0/1/2 and sign −1/+1. Modes are retain, periodic, open and deposit.

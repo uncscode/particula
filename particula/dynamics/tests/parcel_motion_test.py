@@ -138,6 +138,76 @@ def test_boundary_ledgers(trace, device, mode):
         )
 
 
+@pytest.mark.parametrize(
+    ("count", "offset"), [(128, -0.375), (128, 0.375), (127, 0.375)]
+)
+def test_open_exits_preserve_flight_time(
+    trace, device, tmp_path, count, offset
+):
+    """Independent departures must not add or subtract travel at a large epoch."""
+    epoch = float(2**30)
+    tick = 2.0**-22
+    cluster = ParcelCluster.custom(
+        {"a": replace(trace, parcel_id="a")},
+        centers={"a": (-1.0, 0.5, 0.5)},
+        bounds={"a": ((-2.0, 0.0, 0.0), (0.0, 1.0, 1.0))},
+    )
+    opts = dict(
+        air_velocity=(1.0, 0.0, 0.0),
+        capacity=count + 1,
+        boundaries={("a", 0, 1): "open"},
+        device=device,
+    )
+    # At 1 m/s all horizontal distances and flight times are binary
+    # fractions. Only the absolute event timestamps need rounding.
+    distance = 1.5 + 32 * tick
+    target = Particle(
+        "target",
+        "a",
+        (-distance, 0.5, 0.5),
+        5e-6,
+        1000.0,
+        5.0,
+        (3e-15, 7e-15),
+        -4.0,
+    )
+    # With 127 exits the last departure falls between clock ticks, so
+    # the final displacement also needs the unrounded time remaining.
+    gap = 2.0**-7 + offset * tick
+    peers = tuple(
+        replace(target, id=str(i), position=(-i * gap, 0.5, 0.5))
+        for i in range(1, count + 1)
+    )
+    initial = MotionState(epoch, (target, *peers))
+    end = advance_motion(cluster, initial, duration=1.5, **opts)
+    assert end.time == epoch + 1.5
+    (survivor,) = end.particles
+    assert survivor.position[0] == -32 * tick
+    assert survivor == replace(target, position=survivor.position)
+    assert [(e.particle, e.time) for e in end.events] == [
+        (p.id, epoch + i * gap) for i, p in enumerate(peers, 1)
+    ]
+
+    end.save(tmp_path / "motion.json")
+    restored = MotionState.load(tmp_path / "motion.json")
+    continued = advance_motion(cluster, restored, duration=64 * tick, **opts)
+    reversed_start = MotionState(epoch, (*reversed(peers), target))
+    full = advance_motion(
+        cluster, reversed_start, duration=1.5 + 64 * tick, **opts
+    )
+    for result in (continued, full):
+        assert not result.particles
+        assert result.events[:-1] == end.events
+        exit_event = result.events[-1]
+        assert exit_event.particle == target.id
+        assert exit_event.kind == "open" and exit_event.destination is None
+        assert exit_event.time == epoch + distance
+        assert exit_event.record.position[0] == 0.0
+        assert exit_event.record == replace(
+            target, position=exit_event.record.position
+        )
+
+
 def test_corner_crosses_adjacent_faces(trace, device):
     """Resolve simultaneous corner events through oriented shared faces."""
     cluster = column(trace, (2, 2, 1))
