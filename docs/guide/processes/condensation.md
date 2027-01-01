@@ -1250,8 +1250,10 @@ box) for changes too small to resolve in the gas concentration.
 
 If the combined gain or loss of those nodes for one material would register
 in kg/m³, zero weights cannot account for that transfer. The CPU solver
-raises `ValueError` before publishing the substep. Earlier successful
-substeps remain visible.
+raises `ValueError` before publishing the substep. Staggered sweeps count
+gains and losses separately even when a member reverses direction. Earlier
+successful substeps remain visible. In a box with such a density underflow,
+the latent heat diagnostic uses the represented counts of all members.
 
 The solver's default material order is the fitted dry species followed by
 water. Set `statistical_water_index` to insert water at a different position.

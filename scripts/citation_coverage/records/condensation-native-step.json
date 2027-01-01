@@ -113,7 +113,7 @@
     },
     "check_underflow_transfer": {
       "decisions": [
-        {"branch": "zero density", "reason": "Recover the count-weighted transfer for the existing heat diagnostic. Reject resolvable gas demand or release omitted by zero density weights.", "status": "no-independent-claim"}
+        {"branch": "zero density", "reason": "Recover the full count-weighted heat of affected boxes. Reject resolvable gas demand or release omitted by zero density weights.", "status": "no-independent-claim"}
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Preserve exact stored operands through the comparison with the half-quantum threshold."},
@@ -124,7 +124,7 @@
         "np.flatnonzero": {"status": "reviewed", "reason": "Restrict exact accounting to occupied nodes with zero density."},
         "np.spacing": {"status": "reviewed", "reason": "Identify the smallest positive float64 increment."},
         "radius_node_widths": {"status": "reviewed", "reason": "Integrate PDF ordinates with the original radius grid."},
-        "zip": {"status": "reviewed", "reason": "Match each selected member with its represented count."}
+        "max": {"status": "reviewed", "reason": "Separate gains and losses on either side of a staggered reversal."}
       }
     },
     "_finalize_species": {
