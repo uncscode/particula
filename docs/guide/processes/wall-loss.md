@@ -1082,7 +1082,12 @@ for every previously positive target. This can require a smaller weight
 than the one that restores the original stored counts, especially if a
 source moment was already subnormal. A companion flank can limit this
 choice if its stored count or moment would overflow. When a normal moment
-is infeasible, a positive target may retain less precision.
+is infeasible, a positive target may retain less precision. If a material
+check rules out a weight below one, reconstruction also checks the dry
+moment before accepting unit weight. A finite stored mass can overflow
+when multiplied by its row weight. If this conversion overflows, reconstruction
+checks the physical endpoint sum for each material and rejects an
+unrepresentable result.
 If no tested binary weight satisfies the checks, the substep fails
 before publication. Standalone prepared loss checks affected boxes before
 committing the step, so the previous checkpoint remains resumable.
@@ -1099,7 +1104,9 @@ each half unit rounds to zero. Full retirement reports one unit of water.
 For ordinary per-member masses, the ledger
 still sums losses by flank. If each individual loss is below half the
 smallest positive float64 mass, the ledger can report zero even when
-the combined loss would be representable. Rescaling cannot recover
+the combined loss would be representable. Near the upper float64 limit,
+adding rounded flank losses can also overflow even when the exact sum
+would round to a finite mass. Rescaling cannot recover
 precision already missing from the initial diameter or inventory.
 
 Binomial mode admits up to 2⁵³ physical members per flank. To bound sampling

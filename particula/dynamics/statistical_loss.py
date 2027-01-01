@@ -382,15 +382,13 @@ def _fit_loss_row(packet, edges, groups, weight, previous, prior_target):
         ):
             return "moment"
         inventory = _get_node_inventory(candidate)
-        if np.any(keep_diameter & (candidate["target"] == 0)):
-            return "diameter"
-        if resolve_moment and np.any(
-            keep_diameter
-            & (
-                candidate["target"] * inventory[:, :-1].sum(1)
-                < MIN_POSITIVE_COUNT
-            )
-        ):
+        target = candidate["target"]
+        unresolved = (
+            target * inventory[:, :-1].sum(1) < MIN_POSITIVE_COUNT
+            if resolve_moment
+            else target == 0
+        )
+        if np.any(keep_diameter & unresolved):
             return "diameter"
         amounts = _sum_by_group(row, inventory, 1)[0]
         # A subnormal stored sum must still recover the exact physical kg.
@@ -407,13 +405,19 @@ def _fit_loss_row(packet, edges, groups, weight, previous, prior_target):
         - int(np.frexp(MIN_POSITIVE_COUNT)[1]),
     )
     preferred = int(np.frexp(weight)[1]) - 1
-    failure = evaluate(preferred, resolve_moment=True)
-    if failure is None:
-        return weight
-    if failure == "diameter":
-        resolved = _diameter_scale(evaluate, preferred, previous, physical)
-        if resolved is not None:
-            return resolved
+    # The inventory search starts at unit weight. If this is coarser
+    # than the preferred scale, it can round a previously normal moment
+    # into the subnormal range. Check both starting points before accepting
+    # that loss of precision. The physical endpoint floor admits weight one.
+    for start in (preferred, 0) if preferred < 0 else (preferred,):
+        failure = evaluate(start, resolve_moment=True)
+        if failure is None:
+            return np.ldexp(1.0, start)
+        if failure == "diameter":
+            resolved = _diameter_scale(evaluate, start, previous, physical)
+            if resolved is not None:
+                return resolved
+            break
 
     return _search_loss_scale(evaluate, expected, upper)
 
@@ -518,7 +522,10 @@ def _get_loss_packet(
         products = mass * count[:, :, None]
         floor = MIN_POSITIVE_COUNT / np.minimum(weights[edge_rows], 1.0)
         trace = ((mass > 0) & (products < floor[:, None, None])).any((1, 2))
-        affected = ~np.isfinite(packet["total"]) | ~np.isfinite(packet["water"])
+        # A finite stored inventory can overflow in physical kilograms.
+        affected = ~np.isfinite(packet["total"] * weights) | ~np.isfinite(
+            packet["water"] * weights
+        )
         affected[edge_rows[trace | at_risk]] = True
         failed = ~np.isfinite(packet["target"]) | ~np.isfinite(packet["count"])
         # The dry mass can be normal while its diameter moment underflows.
