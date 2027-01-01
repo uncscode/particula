@@ -668,7 +668,9 @@ def test_trace_receivers_keep_headroom_for_counts_and_inventory():
     counts = np.array([tiny] * 4 + [1.0, 1e200, 1.0])
     masses = np.array([1e-21, 1.0, 1.0, 1e-21, 1e-21, 1e-21, 1e200])
     with np.errstate(all="raise"):
-        _scale_receiving_rows(weights, rows, daughters, counts, masses)
+        _scale_receiving_rows(
+            weights, rows, daughters, counts, masses, np.arange(4)
+        )
         relative = counts / weights[rows]
         np.testing.assert_array_equal(relative * weights[rows], counts)
         assert np.isfinite(relative * masses).all()
@@ -681,11 +683,15 @@ def test_trace_receivers_keep_headroom_for_counts_and_inventory():
     assert weights[3] == tiny
 
 
-def test_trace_receiver_uses_surviving_counts_after_dilution():
+@pytest.mark.parametrize(
+    "masses, counts",
+    [([0, 4e-18], [0, 1e-150]), ([4e-18, 4e-18], [5e-151, 5e-151])],
+)
+def test_trace_receiver_uses_surviving_counts_after_dilution(masses, counts):
     """A row weight alone does not reveal a tiny surviving subgroup."""
-    # A diluted point has both a small relative count and a small row
+    # A diluted cohort has both a small relative count and a small row
     # weight. A dimer from the other row has the same per-member mass.
-    data = _selective_collision([0, 4e-18], [0, 1e-150], 1e-150, 3)
+    data = _selective_collision(masses, counts, 1e-150, 3)
     box = data.boxes[0]
     packet = box.packet
     np.testing.assert_array_equal(packet["row"], [0, 0, 1])
@@ -698,8 +704,15 @@ def test_trace_receiver_uses_surviving_counts_after_dilution():
     )
 
 
-@pytest.mark.parametrize("mass", [1e-200, 1e118])
-def test_trace_receiver_preserves_diameter_moment(mass):
+@pytest.mark.parametrize(
+    "mass, count",
+    [
+        (1e-200, 1e4 * np.finfo(float).tiny),
+        (1e-200, 1e-100),
+        (1e118, 1e4 * np.finfo(float).tiny),
+    ],
+)
+def test_trace_receiver_preserves_diameter_moment(mass, count):
     """Keep the parent and dimer diameters when their moments span scales."""
 
     class MonomerKernel(_UnitKernel):
@@ -709,7 +722,7 @@ def test_trace_receiver_preserves_diameter_moment(mass):
 
     source = create_resolved_particle_data(
         masses=[mass, 2 * mass],
-        population=[3, 1e4 * np.finfo(float).tiny],
+        population=[3, count],
         density=1500.0,
         charge=[1, -3],
         volume=1.0,

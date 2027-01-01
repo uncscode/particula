@@ -132,20 +132,17 @@ def _parent_wet_means(rows, count, wet_mass):
     return mean
 
 
-def _scale_receiving_rows(weights, rows, daughter_rows, count, wet_mass):
+def _scale_receiving_rows(
+    weights, rows, daughter_rows, count, wet_mass, trace_rows
+):
     """Adjust source weights in place before storing daughter counts."""
     receiving = np.zeros(len(weights), dtype=bool)
     receiving[daughter_rows] = True
     # Unit weight avoids magnifying daughter counts, but can erase a
     # trace parent's mass and dry-diameter moment. For trace rows keep
     # as much of the original scale as the new inventories allow.
-    tiny = MIN_POSITIVE_COUNT
-    with np.errstate(over="ignore", under="ignore"):
-        physical_mass = count * wet_mass
-    # A small subgroup can share a larger row after dilution. Check
-    # individual inventories before combining them with the daughters.
-    trace = weights <= np.sqrt(tiny)
-    trace[rows[physical_mass <= tiny]] = True
+    trace = np.zeros(len(weights), dtype=bool)
+    trace[trace_rows] = True
     trace &= receiving & (weights < 1)
     original = weights[trace]
     weights[receiving] = np.maximum(1.0, weights[receiving])
@@ -155,7 +152,10 @@ def _scale_receiving_rows(weights, rows, daughter_rows, count, wet_mass):
     # Bound relative counts and dry mass times diameter by 1/tiny.
     # Wet mass bounds dry mass, and the cached diameter is a cube root
     # of a finite float64 volume factor. Form the small factors first.
+    tiny = MIN_POSITIVE_COUNT
     max_diameter = np.cbrt(np.finfo(float).max)
+    with np.errstate(over="ignore", under="ignore"):
+        physical_mass = count * wet_mass
     total = np.bincount(rows, weights=count, minlength=len(weights))[trace]
     inventory = np.bincount(
         rows, weights=physical_mass, minlength=len(weights)
@@ -376,7 +376,21 @@ class StatisticalCoagulationLayout:
             return_inverse=True,
         )
         masses = np.zeros((len(count), 2, member_mass.shape[1]))
-        _scale_receiving_rows(weights, rows, daughter_rows, count, wet_mass)
+        # At unit weight even a normal dry inventory can lose its
+        # diameter moment. Check each survivor before adding daughters.
+        with np.errstate(over="ignore", under="ignore"):
+            dry = member_mass[parent, :-1].sum(axis=1)
+            inventory = parent_count * dry
+            moment = inventory * packet["target"][original_group]
+        # A point has one diameter. For split flanks the group target
+        # only estimates the flank moment. Preserve their endpoint scale
+        # rules below unless the inventory or moment vanishes.
+        point = (packet["node_count"][source] == 0).any(axis=1)
+        at_risk = (moment == 0) | (point & (moment < MIN_POSITIVE_COUNT))
+        trace_rows = parent_row[(dry > 0) & at_risk]
+        _scale_receiving_rows(
+            weights, rows, daughter_rows, count, wet_mass, trace_rows
+        )
         # A split just below twice the physical minimum cannot move to
         # unity. For an unchanged split, try its original weight above
         # half first. Lowering it can overflow other counts or cached mass.
