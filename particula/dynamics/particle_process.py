@@ -8,6 +8,7 @@ from contextlib import nullcontext
 from copy import copy, deepcopy
 from dataclasses import dataclass, fields, replace
 from functools import partial
+from inspect import getattr_static
 from numbers import Integral
 from typing import Any, Protocol, cast
 
@@ -633,6 +634,55 @@ class Nucleation(_NativeBatchRunnable):
         return aerosol
 
 
+_FIXED_CONDENSATION_LAWS = (
+    CondensationIsothermal,
+    CondensationIsothermalStaggered,
+    CondensationLatentHeat,
+)
+
+
+def _inherits_condensation_hooks(owner, base, *hooks):
+    """Check inherited execution without invoking custom descriptors."""
+    if type(owner) is base:
+        return True
+    return issubclass(type(owner), base) and all(
+        getattr_static(owner, name, None) is getattr_static(base, name, None)
+        for name in ("__copy__", *hooks)
+    )
+
+
+def _uses_condensation_carry(process):
+    """Keep custom execution and copy hooks on their original owners."""
+    if not _inherits_condensation_hooks(
+        process,
+        MassCondensation,
+        "execute",
+        "_execute_steps",
+        "_use_fast_cpu_rates",
+        "_writer_fields",
+        "_validate_batch",
+        "_validate_gas_schema",
+        "_is_stochastic",
+        "_box_worker",
+        "_advance_box",
+        "_execute_box",
+        "_prepare_commit",
+        "_publish_batch",
+    ):
+        return False
+    strategy = process.condensation_strategy
+    return type(strategy) in _FIXED_CONDENSATION_LAWS or any(
+        _inherits_condensation_hooks(
+            strategy,
+            law,
+            "step",
+            "_native_single_step",
+            "_native_staggered_step",
+        )
+        for law in _FIXED_CONDENSATION_LAWS
+    )
+
+
 class MassCondensation(_NativeBatchRunnable):
     """Handles the mass condensation process for aerosols.
 
@@ -729,17 +779,12 @@ class MassCondensation(_NativeBatchRunnable):
         """
         # A private runner shares the strategy (including its RNG) but
         # keeps numerical scratch out of subsequent calls and checkpoints.
+        # Inherited steps need the carry even on the reference fallback.
         if (
-            type(self) is MassCondensation
-            and isinstance(sub_steps, Integral)
+            isinstance(sub_steps, Integral)
             and sub_steps > 1
             and isinstance(aerosol, Aerosol)
-            and type(self.condensation_strategy)
-            in (
-                CondensationIsothermal,
-                CondensationIsothermalStaggered,
-                CondensationLatentHeat,
-            )
+            and _uses_condensation_carry(self)
             and self.condensation_strategy.update_gases
         ):
             runner = copy(self)
