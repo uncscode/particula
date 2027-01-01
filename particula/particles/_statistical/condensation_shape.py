@@ -81,6 +81,16 @@ def _close_subgroup_counts(group, counts, totals, *, defer_overflow=False):
     return overflow
 
 
+def _flank_sum_matches(left, right, required):
+    """Check whether a trial sum rounds to the finite parent or subtotal.
+
+    At the float64 ceiling a halfway tie can round to infinity. Use Python
+    floats only for this comparison so that the trial fails the equality
+    check and reaches the one-spacing correction even under NumPy's raise mode.
+    """
+    return float(left) + float(right) == required
+
+
 def _correct_flank_totals(group, counts, totals, flank, changed):
     """Assign rounding residuals only to groups with finite working sums."""
     if not np.isfinite(totals).all() or np.any(flank <= 0):
@@ -113,12 +123,12 @@ def _correct_flank_totals(group, counts, totals, flank, changed):
                         required -= minimum
                         continue
                 corrected[indices[i]] = amount
-                if before + amount == required:
+                if _flank_sum_matches(before, amount, required):
                     break
                 required = np.nextafter(before, required - amount)
             else:
                 subtotal = required - values[i]
-                if subtotal + values[i] != required:
+                if not _flank_sum_matches(subtotal, values[i], required):
                     # Halfway tie: move the smaller addend one spacing
                     # toward the exact complement of the rounded subtotal.
                     corrected[indices[i]] = np.nextafter(
