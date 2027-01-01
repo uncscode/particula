@@ -562,6 +562,97 @@ def test_subnormal_scaled_volume_bills_normal_weights(scale, supported):
     assert state.gas.concentration[0, 1] == before[0, 1]
 
 
+def _tiny_volume_source(capacity):
+    """Scale a normal count into a volume where count times mass loses bits."""
+    volume = 4.940656458412465e-308
+    scale = 4.438987246681563e-5
+    potential = 1.6011055696722776e25
+    state, process = _case(5.140150141613545, capacity, (volume,))
+    process.source_config = replace(process.source_config, precursor_index=1)
+    state.gas.concentration[0, [0, 2]] = [
+        1.0634793396441817,
+        5.317396698220908,
+    ]
+    assert process.rate(state)[0] == potential
+    process.commit_config = replace(
+        process.commit_config,
+        maximum_slot_weight=2 * potential * volume * scale,
+        exhaustion_controls=ExhaustionControls(False, True),
+        minimum_volume=np.array([volume * scale / 2]),
+        requested_scale=np.array([scale]),
+        minimum_scale=np.array([scale]),
+    )
+    return state, process
+
+
+@pytest.mark.parametrize("direct", [False, True])
+def test_conservation_avoids_rounding_extensive_mass(direct):
+    """Stored births conserve density despite subnormal extensive mass."""
+    state, process = _tiny_volume_source(1)
+    before = state.gas.concentration.copy()
+    if direct:
+        records = source.finalize_particle_source(
+            source.PotentialEventData(process.rate(state), 1.0),
+            process.source_config.strategy.injection_composition,
+            state.gas,
+        )
+        config = source.ParticleSourceCommitConfig(
+            **vars(process.commit_config),
+            species_map=process.source_config.species_map,
+        )
+        result = source.commit_particle_source(
+            *records, state.particles, state.gas, config
+        )
+    else:
+        process.execute(state, 1.0)
+    p = state.particles
+    assert p.population[0, 0] == 3.511466442804344e-287
+    assert 0 < p.volume[0] < np.finfo(float).tiny
+    with localcontext() as context:
+        context.prec = 400
+        for lane, material in ((0, 1), (2, 0)):
+            gain = _birth_mass(state, material)
+            assert state.gas.concentration[0, lane] == float(
+                Decimal(before[0, lane]) - gain
+            )
+            if direct:
+                assert result.gas_mass_removed[0, lane] == float(gain)
+                assert abs(result.conservation_residual[0, material]) <= (
+                    np.spacing(before[0, lane])
+                )
+    assert state.gas.concentration[0, 1] == before[0, 1]
+
+
+@pytest.mark.parametrize("corrupt", [False, True])
+def test_tiny_volume_still_checks_existing_particles(monkeypatch, corrupt):
+    """An existing slot can have finite mass density but overflow count/V."""
+    state, process = _tiny_volume_source(2)
+    p = state.particles
+    p.population[0, 0] = 1e10
+    p.masses[0, 0, 0] = 1e-30
+    if not corrupt:
+        process.execute(state, 1.0)
+        assert p.population[0, 1] > 0
+        assert p.masses[0, 0, 0] == 1e-30
+        return
+    original = source.activate_slots
+
+    def change_existing_mass(staged, *args):
+        counts = original(staged, *args)
+        staged.masses[0, 0, 0] *= 1.01
+        return counts
+
+    monkeypatch.setattr(source, "activate_slots", change_existing_mass)
+    before = p.copy()
+    gas_before = state.gas.concentration.copy()
+    with pytest.raises(ValueError, match="must conserve mass"):
+        process.execute(state, 1.0)
+    np.testing.assert_array_equal(p.volume, before.volume)
+    np.testing.assert_array_equal(p.population, before.population)
+    np.testing.assert_array_equal(p.masses, before.masses)
+    np.testing.assert_array_equal(state.gas.concentration, gas_before)
+
+
 def _birth_mass(state, material=1):
     """Compute realized kg/m³ of a material from stored counts."""
     p = state.particles

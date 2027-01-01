@@ -327,6 +327,12 @@ gas. If the admitted density or the stored counts cannot represent the
 transfer within tolerance, the substep fails before publishing particles
 or gas.
 
+The conservation check independently sums particle mass density before
+and after the transfer, including particles already in the box. In very
+small volumes it combines the binary exponents of count, mass and
+volume so that rounding the mass in the box to zero cannot hide a
+measurable mass density.
+
 Event densities, slot counts and published concentrations still use
 float64. A new call starts from the stored gas alone, so a transfer below
 half a spacing can still leave that concentration unchanged.
