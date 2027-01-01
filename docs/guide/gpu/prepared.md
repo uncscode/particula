@@ -401,16 +401,19 @@ After a completed cycle, the gas left by nucleation can fall below
 the precursor interval for the next birth. If an earlier process can
 change that gas, `resume()` and `update_environment()` leave the interval
 check to the next nucleation stage. For example, evaporation can return
-vapor before nucleation runs. A process that only refreshes saturation
-cannot defer the concentration check. Fresh `prepare()` and explicit
+vapor before nucleation runs. A saturation refresh alone or a reaction
+with a fixed zero rate cannot defer this check. Fresh `prepare()` and explicit
 `update_gas()` calls check the supplied gas immediately, even when you
 pass the values from a snapshot.
 
-If the source rejects the gas at evaluation, it adds no particles and
-removes no gas. Earlier stages keep their changes. Invalid event rates,
-capacity exhaustion and exceeded work budgets fault the device owner.
+If the precursor is still outside the rate law's domain at evaluation,
+the source adds no particles and removes no gas. The next synchronization
+reports a statistical event failure and faults the owner. Earlier stages
+keep their changes, but you cannot take a snapshot or checkpoint of the
+failed run. Resume from an earlier valid checkpoint. Other invalid event
+rates, capacity exhaustion and exceeded work budgets also fault the owner.
 Synchronize before relying on a step.
-Resume an earlier successful checkpoint for exact continuation.
+
 Changing capacity requires fresh preparation from a fitted state. This
 resets each box's random counter to zero. Reusing the same `root_seed`
 and logical box IDs replays the initial draws, even at a different

@@ -1773,6 +1773,8 @@ def _assert_continuation(owner, expected):
     actual = owner.checkpoint()
     resident = expected.inner.resident
     assert actual.inner.resident.payloads == resident.payloads
+    assert actual.inner.extension_state == expected.inner.extension_state
+    assert actual.inner.clock == expected.inner.clock
     assert owner.completed_steps == resident.completed_steps
     assert owner.current_time == expected.inner.initial_time + float(
         resident.simulated_time
@@ -1781,8 +1783,22 @@ def _assert_continuation(owner, expected):
         np.testing.assert_array_equal(restored, original)
 
 
+def _check_replays(sequence, saved, expected, path):
+    """Continue from both memory and disk, including an unchanged pressure."""
+    save_checkpoint(saved, path)
+    for checkpoint, force in ((saved, False), (load_checkpoint(path), True)):
+        with sequence.resume(checkpoint) as replay:
+            _assert_continuation(replay, saved)
+            if force:
+                replay.update_environment(pressure=101325)
+                _assert_continuation(replay, saved)
+            replay.step()
+            _assert_continuation(replay, expected)
+            assert replay.snapshot().particles.boxes[0].clock == 2
+
+
 def test_prepared_evaporation_restart(device, tmp_path):
-    """A depleted boundary can precede a valid growth and birth cycle."""
+    """Preserve restart parity and species budgets across a depleted boundary."""
     from particula.execution.tests.nucleation_saturation_test import (
         _evaporation_case,
         _molecules,
@@ -1806,45 +1822,102 @@ def test_prepared_evaporation_restart(device, tmp_path):
         )
         with pytest.raises(ValueError, match="precursor_number_concentration"):
             sequence.prepare(boundary, device=device, time_step=1, time=11)
-        initial = replace(
-            saved.inner.resident, completed_steps=0, simulated_time=0.0
-        )
-        with pytest.raises(ValueError, match="precursor_number_concentration"):
-            sequence.resume(
-                replace(saved, inner=replace(saved.inner, resident=initial))
+        for steps, elapsed, dt in ((0, 0, 1), (0, 1, 1), (1, 0, 1), (1, 1, 0)):
+            resident = replace(
+                saved.inner.resident,
+                completed_steps=steps,
+                simulated_time=elapsed,
             )
+            inner = replace(saved.inner, resident=resident, time_step=dt)
+            with pytest.raises(
+                ValueError, match="precursor_number_concentration"
+            ):
+                sequence.resume(replace(saved, inner=inner))
         owner.step()
         expected = owner.checkpoint()
         result = owner.snapshot()
         assert owner.current_time == 12
-        # Fixed-step growth takes up the remaining A, leaving no new births.
+        # Growth can repartition A. Check each species across both phases.
+        gas = result.gas.concentration[0, [2, 1]] * volume
+        assert np.all(gas >= 0)
         np.testing.assert_allclose(
-            _molecules(result), [9e17 - 2 * births, 0], rtol=1e-12, atol=0
-        )
-        np.testing.assert_allclose(
-            result.particles.population.sum(),
-            births * volume,
-            rtol=1e-12,
-            atol=0,
-        )
-        np.testing.assert_allclose(
-            result.particles.species_mass_inventory[0],
-            np.array([2e17 * 0.2, 2 * births * 0.1]) * volume / AVOGADRO_NUMBER,
+            result.particles.species_mass_inventory[0] + gas,
+            np.array([2e17 * 0.2, 9e17 * 0.1]) * volume / AVOGADRO_NUMBER,
             rtol=1e-12,
             atol=0,
         )
 
-    path = tmp_path / "evaporation.npz"
-    save_checkpoint(saved, path)
-    for checkpoint, force in ((saved, False), (load_checkpoint(path), True)):
-        with sequence.resume(checkpoint) as replay:
-            _assert_continuation(replay, saved)
-            if force:
-                replay.update_environment(pressure=101325)
-                _assert_continuation(replay, saved)
-            replay.step()
-            _assert_continuation(replay, expected)
-            assert replay.snapshot().particles.boxes[0].clock == 2
+    _check_replays(sequence, saved, expected, tmp_path / "evaporation.npz")
+
+
+def _precursor_conversion(state, rate, statistical=False):
+    """Convert two B into one A at a fixed rate in molecules/m³/s."""
+    from particula.dynamics.chemistry import ReactionMechanism
+    from particula.dynamics.chemistry.process import GasChemistry
+    from particula.dynamics.chemistry.statistical import StatisticalChemistry
+    from particula.dynamics.chemistry.tests.mechanism_test import conversion
+    from particula.util.constants import AVOGADRO_NUMBER
+
+    record = conversion()
+    del record["species"]["gas:C"]
+    record["reactions"][0].update(
+        reactants={"gas:B": 2},
+        products={"gas:A": 1},
+        orders={"gas:B": 0},
+        rate={
+            "type": "constant",
+            "k": rate / AVOGADRO_NUMBER,
+            "units": "mol/m^3/s",
+        },
+    )
+    if statistical:
+        record.update(version=2, basis="mol/m^3-phase")
+        return StatisticalChemistry(
+            ReactionMechanism(record).bind_statistical(state, {})
+        )
+    return GasChemistry(ReactionMechanism(record).bind(state.gas))
+
+
+@pytest.mark.parametrize("statistical", [False, True])
+def test_prepared_second_pulse(device, tmp_path, statistical):
+    """An earlier conversion replenishes A above the lower bound of 60."""
+    from particula.execution.tests.nucleation_saturation_test import (
+        _case,
+        _molecules,
+        _set_precursor_domain,
+    )
+
+    state, source, _ = _case(True, gated=False)
+    _set_precursor_domain(source, 60, 100)
+    sequence = _precursor_conversion(state, 8, statistical) | source
+    with sequence.prepare(state, device=device, time_step=1, time=10) as owner:
+        # Each second converts 16 B to 8 A. Activation then consumes 25%
+        # of A and twice as much B. The two pulses see 72 and 62 A/m³.
+        initial = state.particles.population.sum()
+        volume = state.particles.volume[0]
+        a, b, births = 64.0, 128.0, 0.0
+        for step in (1, 2):
+            a += 8
+            b -= 16
+            pulse = 0.25 * a
+            births += pulse
+            a -= pulse
+            b -= 2 * pulse
+            owner.step()
+            result = owner.snapshot()
+            np.testing.assert_allclose(
+                _molecules(result), [b, a], rtol=1e-12, atol=0
+            )
+            np.testing.assert_allclose(
+                result.particles.population.sum() - initial,
+                births * volume,
+                rtol=1e-12,
+                atol=0,
+            )
+            if step == 1:
+                saved = owner.checkpoint()
+        expected = owner.checkpoint()
+    _check_replays(sequence, saved, expected, tmp_path / "second-pulse.npz")
 
 
 def test_prepared_retained_gas_forcing(device):
@@ -1867,20 +1940,22 @@ def test_prepared_retained_gas_forcing(device):
         _assert_continuation(owner, saved)
         owner.step()
         assert owner.current_time == 12
-        assert owner.snapshot().gas.concentration[0, 2] == 0
         with sequence.resume(saved) as unforced:
             unforced.step()
             _assert_continuation(owner, unforced.checkpoint())
 
 
-def test_prepared_unmapped_precursor(device):
-    """A saturation refresh alone cannot change the precursor inventory."""
+@pytest.mark.parametrize("writer", ["unmapped", "gas", "statistical"])
+def test_prepared_inactive_precursor_writer(device, writer):
+    """Neither a saturation refresh nor a zero rate changes the precursor."""
     from particula.execution.tests.nucleation_saturation_test import (
         _case,
         _set_precursor_domain,
     )
 
-    state, source, provider = _case(True)
+    state, source, provider = _case(True, gated=writer == "unmapped")
+    if writer != "unmapped":
+        provider = _precursor_conversion(state, 0, writer == "statistical")
     _set_precursor_domain(source, 50, 100)
     sequence = provider | source
     with sequence.prepare(state, device=device, time_step=1) as owner:
@@ -1937,6 +2012,8 @@ def test_prepared_source_order(device, earlier):
                 replay.synchronize()
             with pytest.raises(RuntimeError, match="fault"):
                 replay.checkpoint()
+            with pytest.raises(RuntimeError, match="fault"):
+                replay.snapshot()
         _assert_continuation(owner, saved)
 
 

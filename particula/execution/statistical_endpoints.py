@@ -270,6 +270,15 @@ def _restore_box(particles, index, nodes, labels):
     box.row_ids, box.role, box.weight = ids, roles, weights
 
 
+def _has_completed_cycle(progress, time_step):
+    """Only defer checks after real progress with active device operations."""
+    return (
+        progress.completed_steps > 0
+        and progress.simulated_time > 0
+        and time_step > 0
+    )
+
+
 @dataclass
 class StatisticalPipeline:
     """Binding metadata and device continuation arrays.
@@ -388,8 +397,7 @@ class StatisticalPipeline:
             defer_precursor=(
                 concentration is None
                 and self.precursor_writer
-                and owner.completed_steps > 0
-                and owner.time_step > 0
+                and _has_completed_cycle(owner, owner.time_step)
             ),
         )
 
