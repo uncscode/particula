@@ -569,6 +569,7 @@
         "np.arange": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.array": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.array_equal": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Check updated gas with the same plain float64 molar masses and temperatures used to prepare rates."},
         "move_empty_pdf_pivots": {"status": "reviewed", "reason": "Extend the staged volume map between occupied PDF nodes after transfer accounting."},
         "np.copyto": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.dot": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
