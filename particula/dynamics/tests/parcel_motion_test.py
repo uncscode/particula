@@ -2905,6 +2905,95 @@ def test_contact_can_change_a_deferred_patch(trace, device, contact):
     ] == [("s", None, 0.25), ("p", "a", 0.75), ("p", "c", 0.75)]
 
 
+@pytest.mark.parametrize(
+    ("wall", "occupied"),
+    [("open", False), ("deposit", False), ("cross", False), ("cross", True)],
+)
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("capacity", [1, 2])
+def test_retain_resolves_deferred_face(
+    trace, device, wall, occupied, sign, capacity
+):
+    """A wrap exposes a wall on x. Once x retains, y can proceed."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    u = math.ulp(1.0)
+    gap = 2.0**-55
+    bounds = {
+        "a": ((11, 0, 0), (15.25, 2, 1)),
+        "b": ((15.25, 0, 0.5), (19, 2, 1)),
+    }
+    rules = {("a", 2, 1): "periodic", ("b", 0, sign): "open"}
+    if wall == "cross":
+        bounds["c"] = ((11, 2, 0), (15.25, 4, 1))
+    else:
+        rules["a", 1, 1] = wall
+    if sign < 0:
+        bounds = {
+            k: ((-hi[0], *lo[1:]), (-lo[0], *hi[1:]))
+            for k, (lo, hi) in bounds.items()
+        }
+    cluster = _motion_cluster(trace, bounds)
+    p = tracer("p", "a", (sign * 15, 1 - 8 * u, 2 * u))
+    r = tracer("r", "b", (sign * (np.longdouble(19) - gap), 1, 0.75))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {k: (0, 0, slip) for k in bounds}
+    wind["a"] = (sign * 0.25 * (1 - 4 * u), 1, slip + 1)
+    wind["b"] = (sign * gap / (1 + 3 * u), 0, slip)
+    opts = dict(
+        air_velocity=wind, boundaries=rules, capacity=capacity, device=device
+    )
+    residents = (tracer("s", "c", (sign * 12, 3, 0.25)),) if occupied else ()
+    state = MotionState(0.0, (p, r, *residents))
+    wrap = 1 - 2 * u
+    strict = advance_motion(cluster, state, duration=np.longdouble(1), **opts)
+    assert [(e.kind, e.time) for e in strict.events] == [("periodic", wrap)]
+    # Extending the receiving patch down to z = 0 leaves x blocked.
+    # The wrap alone must not release y.
+    lo, hi = bounds["b"]
+    full = {**bounds, "b": ((lo[0], 0, 0), hi)}
+    blocked = advance_motion(
+        _motion_cluster(trace, full), state, duration=1.0, **opts
+    )
+    assert [(e.kind, e.time) for e in blocked.events] == [("periodic", wrap)]
+    # Restart just after the wrap, with no pending route to the upper
+    # patch. The lower patch retains x and leaves the y event eligible.
+    restart = MotionState(
+        wrap,
+        (
+            replace(p, position=(sign * 15.25, 2 - 10 * u, 0.0)),
+            replace(r, position=(sign * 17, 1, 0.75)),
+            *residents,
+        ),
+    )
+    retained = replace(restart, retained=(("p", 0, sign),))
+    if occupied and capacity == 1:
+        for initial, dt in ((retained, 2 * u), (restart, 2 * u), (state, 1.0)):
+            before = replace(initial)
+            with pytest.raises(ValueError, match="capacity"):
+                advance_motion(cluster, initial, duration=dt, **opts)
+            assert initial == before
+        return
+    control = advance_motion(cluster, restart, duration=2 * u, **opts)
+    assert [(e.kind, e.axis, e.time) for e in control.events] == [
+        ("retain", 0, wrap),
+        (wall, 1, 1.0),
+    ]
+    resumed = advance_motion(cluster, retained, duration=2 * u, **opts)
+    assert resumed.events == control.events[1:]
+    result = advance_motion(cluster, state, duration=1.0, **opts)
+    assert [(e.kind, e.axis, e.time) for e in result.events[:1]] == [
+        ("periodic", 2, wrap)
+    ]
+    assert result.events[1:] == control.events
+    expected = ["c", "b"] if wall == "cross" else ["b"]
+    if occupied:
+        expected.append("c")
+    assert [row.cell for row in result.particles] == expected
+
+
 @pytest.mark.parametrize("arrival", [None, 1.0, 1.25])
 @pytest.mark.parametrize("sign", [-1, 1])
 def test_deferred_checkpoint_finishes_flights(trace, device, sign, arrival):
