@@ -376,8 +376,9 @@ def test_buffer_activation_preserves_cloud_controller_per_box(device):
 
 
 @pytest.mark.parametrize("device", DEVICES)
-def test_mutated_box_sums_existing_flank_budgets(device):
-    """The point rebuilt for each subgroup inherits its exact draw budget."""
+@pytest.mark.parametrize("overflow", [False, True])
+def test_mutated_box_sums_existing_flank_budgets(device, overflow):
+    """Keep the exact draw budget even when one point cannot store it."""
     _skip_if_no_cuda(device)
     packet = _get_shape_packet(
         np.array([7]),
@@ -387,7 +388,9 @@ def test_mutated_box_sums_existing_flank_budgets(device):
         np.array([0, 0]),
         np.array([[[1, 0], [2, 0]], [[2, 0], [3, 0]]]) * 1e-21,
         np.array([[1.0, 2.0], [2.0, 1.0]]),
-        np.array([2**62, 2**62 + 1], dtype=np.int64),
+        np.array([2**63, 2**63], dtype=np.uint64)
+        if overflow
+        else np.array([2**62, 2**62 + 1], dtype=np.int64),
     )
     box = StatisticalParticleBox.from_packet(packet, weight=[1.0])
     data = StatisticalParticleData((box,), ("org",), np.array([1.0]), 1, 2)
@@ -408,10 +411,21 @@ def test_mutated_box_sums_existing_flank_budgets(device):
         )
         if slot == 1:
             restored = from_warp_statistical_particles(carrier).boxes[0]
+            expected = [2**63, 2**63, 1] if overflow else [2**63 + 1, 1]
             np.testing.assert_array_equal(
-                restored.packet["draws"],
-                np.array([2**63 + 1, 1], dtype=np.uint64),
+                restored.packet["draws"], np.array(expected, dtype=np.uint64)
             )
+            np.testing.assert_array_equal(restored.packet["count"], [6, 1])
+            if overflow:
+                for field in (
+                    "node_mass",
+                    "node_count",
+                    "edge_group",
+                    "resolution",
+                ):
+                    np.testing.assert_array_equal(
+                        restored.packet[field][:-1], packet[field]
+                    )
         else:
             # The unsigned sum must not hide an invalid signed cast for
             # an activated slot with no existing budget.

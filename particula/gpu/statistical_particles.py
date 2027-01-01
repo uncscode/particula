@@ -591,33 +591,67 @@ def _restore_mutated_box(
         per_member = np.column_stack((sg_dry, sg_water)) / sg_count[:, None]
         node_mass[:, 1, :] = per_member
         node_count[:, 1] = sg_count
-    # Shape packets carry a diagnostic sample budget independent of the
-    # row weight. A single daughter can have a relative count above int64.
-    # Project its existing flanks onto the rebuilt point by original slot.
     source = template_box.packet
-    budgets = np.empty(0, dtype=np.int64)
-    if packet_ops.is_shape_packet(source):
-        budgets = _sum_draw_budgets(
-            source["draws"], source["edge_group"], len(source["count"])
-        )
-    existing = sg_slots < len(budgets)
-    draws = np.empty(n_groups, dtype=budgets.dtype)
-    draws[existing] = budgets[sg_slots[existing]]
+    saved = len(source["count"]) if packet_ops.is_shape_packet(source) else 0
+    added = sg_slots >= saved
     # Newly activated slots and fitted packets have no flank budgets.
-    inferred = np.maximum(1, np.rint(sg_count[~existing]))
+    inferred = np.maximum(1, np.rint(sg_count[added]))
     if np.any(inferred >= 2**63):
         raise ValueError("inferred diagnostic draw budget exceeds int64")
-    draws[~existing] = inferred.astype(np.int64)
+    edge_group = np.arange(n_groups, dtype=np.int64)
+    resolution = None
+    draws = inferred.astype(np.int64)
+    if saved:
+        # Diagnostic draws are independent of the row weight. A single
+        # daughter can have a relative count above int64.
+        try:
+            budgets = _sum_draw_budgets(
+                source["draws"], source["edge_group"], saved
+            )
+        except OverflowError:
+            # Activation appends slots. Keep the original flanks when their
+            # combined budget cannot fit in one point, but never substitute
+            # archived geometry for changed resident inventories.
+            dry, water = packet_ops.get_subgroup_inventory(source)
+            if not (
+                np.array_equal(sg_slots[:saved], np.arange(saved))
+                and np.array_equal(sg_count[:saved], source["count"])
+                and np.array_equal(sg_dry[:saved], dry)
+                and np.array_equal(sg_water[:saved], water)
+            ):
+                raise
+            edge_group = np.concatenate(
+                (source["edge_group"].astype(np.int64), edge_group[added])
+            )
+            node_mass = np.concatenate((source["node_mass"], node_mass[added]))
+            node_count = np.concatenate(
+                (source["node_count"], node_count[added])
+            )
+            resolution = np.concatenate(
+                (
+                    source["resolution"],
+                    np.ones(len(draws), dtype=source["resolution"].dtype),
+                )
+            )
+            draws = np.concatenate(
+                (source["draws"].astype(np.uint64), draws.astype(np.uint64))
+            )
+        else:
+            combined = np.empty(n_groups, dtype=budgets.dtype)
+            combined[~added] = budgets[sg_slots[~added]]
+            combined[added] = draws
+            draws = combined
     packet = _get_shape_packet(
         registry,
         density,
         sg_new_row,
         sg_charge,
-        np.arange(n_groups, dtype=np.int64),
+        edge_group,
         node_mass,
         node_count,
         draws,
-        controller=bool(template_box.packet.get("controller", False)),
+        resolution=resolution,
+        controller=bool(source.get("controller", False)),
         exchange_origin=_get_rebuilt_origins(template, box_index, sg_slots),
     )
     return StatisticalParticleBox(
@@ -639,8 +673,9 @@ def from_warp_statistical_particles(data: WarpStatisticalParticleData):
     Unmutated boxes are restored bit-for-bit from detached archive fields; any
     box mutated on device (for example via ``activate_buffer_slot``) is
     reconstructed directly from the live fixed-capacity resident buffers.
-    Existing shape subgroups retain their diagnostic draw budgets summed
-    across flanks, even when a row weight changes the stored count.
+    Existing shape subgroups retain their diagnostic draw budgets across
+    changes in row weight. If a sum exceeds uint64, the original flanks
+    are retained for unchanged inventories.
 
     Args:
         data: Warp statistical population with resident buffers and metadata.
