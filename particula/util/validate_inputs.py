@@ -145,6 +145,8 @@ def _valid_small_vector(value, rule):
     """Recognize valid short double vectors without allocating two masks."""
     # Keep the normal checks for failures so a bad sign anywhere still
     # takes precedence over nonfinite values elsewhere in the vector.
+    if rule == "finite":
+        return all(map(math.isfinite, value.tolist()))
     if rule not in ("positive", "nonnegative"):
         return False
     positive = rule == "positive"
@@ -156,10 +158,17 @@ def _valid_small_vector(value, rule):
 
 def _validate_constraint(value, name, comp):
     """Check the sign before finiteness for every constrained argument."""
+    # The common scalar rules need neither NumPy nor a mask reduction.
+    # Fall through on failure to preserve the usual error priority.
+    if type(value) is float and math.isfinite(value):
+        if (comp == "positive" and value > 0) or (
+            comp == "nonnegative" and value >= 0
+        ):
+            return
     if (
         type(value) is np.ndarray
         and value.ndim == 1
-        and value.size <= 8
+        and value.size <= 16
         and value.dtype.type is np.float64
         and _valid_small_vector(value, comp)
     ):
