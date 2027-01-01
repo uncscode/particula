@@ -33,6 +33,37 @@ def _knot_or_neighbor(knot, other, wind, opposite):
     return knot if round(root / tick) == a / tick else neighbor
 
 
+def _short_frame_profile(profile, levels, reversals, times, threshold):
+    """Retain the mean wind in layers near a reversal on a short frame."""
+    a, b, start, stop = (Fraction(*t.as_integer_ratio()) for t in times)
+    # For linear wind the mean equals the value at the exact midpoint.
+    # Use the same layer winds as the root search. Rounding the mean at
+    # profile knots before vertical interpolation can also erase it.
+    weight = (start + stop - 2 * a) / (2 * (b - a))
+    z = profile.height
+    means = {}
+    for field, (flip, left, right, roots) in reversals.items():
+        centers = levels[flip]
+        for j in np.flatnonzero(np.abs(roots - times[2]) <= threshold):
+            level = centers[j]
+            if z[0] <= level <= z[-1]:
+                u = Fraction(*left[j].as_integer_ratio())
+                v = Fraction(*right[j].as_integer_ratio())
+                means[field, level] = float(u + (v - u) * weight)
+    if not means:
+        return profile
+    heights = np.union1d(z, [level for _, level in means])
+    wind = {
+        field: np.interp(heights, z, getattr(profile, field))
+        for field in ("east", "north")
+    }
+    for (field, level), mean in means.items():
+        wind[field][np.searchsorted(heights, level)] = mean
+    return Sounding(
+        heights, *profile.thermodynamics(heights), wind["east"], wind["north"]
+    )
+
+
 @dataclass(frozen=True)
 class ChangingSoundingFlow(SpatialFlow):
     """Interpolate atmospheric profiles over level ground or a fixed dune."""
@@ -180,6 +211,7 @@ class ChangingSoundingFlow(SpatialFlow):
         levels = (grid.edges[2][:-1] + grid.edges[2][1:]) / 2
         stop = min(b, end)
         unresolved_end = False
+        reversals = {}
         for axis, field in enumerate(("east", "north")):
             sides = grid.boundaries[2 * axis : 2 * axis + 2]
             if grid.shape[axis] == 1 and all(
@@ -207,6 +239,7 @@ class ChangingSoundingFlow(SpatialFlow):
                 roots[j] = _knot_or_neighbor(a, b, left[j], right[j])
             for j in np.flatnonzero(roots >= np.nextafter(b, a)):
                 roots[j] = _knot_or_neighbor(b, a, right[j], left[j])
+            reversals[field] = flip, left, right, roots
             if start == a and np.any(roots <= a):
                 raise ValueError("clock cannot resolve wind reversal")
             unresolved_end |= np.any(roots >= b)
@@ -221,5 +254,16 @@ class ChangingSoundingFlow(SpatialFlow):
         profile = self.sequence._interpolate(
             i, fraction, from_right=after < before
         )
+        # Near a reversal, a frame this short can lose at least half the
+        # significant bits of the mean to cancellation.
+        threshold = np.sqrt(np.finfo(float).eps) * (b - a)
+        if reversals and stop - start <= threshold:
+            profile = _short_frame_profile(
+                profile,
+                levels,
+                reversals,
+                (a, b, clock(start), clock(stop)),
+                threshold,
+            )
         provider = self._provider(profile)
         return provider.interval(grid, start, stop, mixing, device=device)
