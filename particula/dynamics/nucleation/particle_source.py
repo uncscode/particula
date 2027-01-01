@@ -1042,23 +1042,14 @@ def _stage_small_debits(
         event_mass = Fraction(mass[lane])
         debit = density * event_mass
         remaining = available - debit
-        # Resolve near-cancellation and ambiguous boundaries from the slots.
-        # An exact zero must replace any residue from the rounded density.
-        if (
-            lane not in balances
-            and admitted >= np.finfo(float).tiny
-            and debit >= _NORMAL_SPACING
-            and abs(remaining) >= _NORMAL_SPACING
-        ):
-            continue
         limit = available / event_mass
         target = min(target, limit)
-        # At a true gas limit, tolerate negative packaging roundoff and
-        # avoid a phantom slot for noise that rounds to zero. A positive
-        # representable remainder still belongs to the next substep.
+        # Admission can step down from the rounded gas limit before the
+        # slot weights round back up. Tolerate only a small overdraw or
+        # noise that rounds to zero. Keep any representable positive gas.
         if (
             limit <= potential
-            and admitted == float(limit)
+            and admitted <= float(limit)
             and float(remaining) <= 0
             and abs(remaining) <= available / 10**12
         ):
@@ -1314,7 +1305,8 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
     if native and diagnostics.gas_admitted_event_count[0] > 0:
         # Screen both the debit and the balance. Allow twice the 1e-12
         # slot tolerance for packaging and intermediate float64 rounding.
-        # A rounded zero balance can conceal a positive realized remainder.
+        # Near exhaustion, rounding the density can even change the sign
+        # of the remaining gas, at any scale. Bill those slots exactly.
         debit = gas_mass_removed[0]
         with np.errstate(under="ignore"):
             bound = _NORMAL_SPACING + 2e-12 * debit
