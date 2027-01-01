@@ -20,20 +20,27 @@ from particula.flow.sounding import (
 )
 
 
-def _knot_or_neighbor(knot, other, wind, opposite):
-    """Decide exactly whether a near-knot reversal rounds onto the knot."""
-    neighbor = np.nextafter(knot, other)
-    a, b, u, v, adjacent = (
+def _rounded_reversal(knot, other, wind, opposite):
+    """Round a cancellation-prone reversal once on the requested clock."""
+    a, b, u, v = (
         Fraction(*value.as_integer_ratio())
-        for value in (knot, other, wind, opposite, neighbor)
+        for value in (knot, other, wind, opposite)
     )
-    tick = adjacent - a
     root = a + (b - a) * u / (u - v)
-    # Round the absolute tick index, since the knot itself may be odd.
-    return knot if round(root / tick) == a / tick else neighbor
+    clock = type(knot)
+    if not root:
+        return clock(0)
+    # Locate the binary exponent without rounding through float64. Round
+    # the absolute tick index with ties to even, also for subnormal times.
+    info = np.finfo(clock)
+    exponent = root.numerator.bit_length() - root.denominator.bit_length()
+    if abs(root) < Fraction(2) ** exponent:
+        exponent -= 1
+    shift = max(exponent, info.minexp) - info.nmant
+    return np.ldexp(clock(round(root / Fraction(2) ** shift)), shift)
 
 
-def _short_frame_profile(profile, levels, reversals, times, threshold):
+def _short_frame_profile(profile, profiles, levels, times):
     """Retain the mean wind in layers near a reversal on a short frame."""
     a, b, start, stop = (Fraction(*t.as_integer_ratio()) for t in times)
     # For linear wind the mean equals the value at the exact midpoint.
@@ -41,24 +48,23 @@ def _short_frame_profile(profile, levels, reversals, times, threshold):
     # profile knots before vertical interpolation can also erase it.
     weight = (start + stop - 2 * a) / (2 * (b - a))
     z = profile.height
-    means = {}
-    for field, (flip, left, right, roots) in reversals.items():
-        centers = levels[flip]
-        for j in np.flatnonzero(np.abs(roots - times[2]) <= threshold):
-            level = centers[j]
-            if z[0] <= level <= z[-1]:
-                u = Fraction(*left[j].as_integer_ratio())
-                v = Fraction(*right[j].as_integer_ratio())
-                means[field, level] = float(u + (v - u) * weight)
-    if not means:
-        return profile
-    heights = np.union1d(z, [level for _, level in means])
-    wind = {
-        field: np.interp(heights, z, getattr(profile, field))
-        for field in ("east", "north")
-    }
-    for (field, level), mean in means.items():
-        wind[field][np.searchsorted(heights, level)] = mean
+    # Insert every covered center so correcting one layer cannot change
+    # the interpolated wind in its neighbors. Keep the original coverage.
+    heights = np.union1d(z, levels[(levels >= z[0]) & (levels <= z[-1])])
+    wind = {}
+    for field in ("east", "north"):
+        left, right = (
+            np.interp(heights, p.height, getattr(p, field)) for p in profiles
+        )
+        mean = left * float(1 - weight) + right * float(weight)
+        mean[left == right] = left[left == right]
+        scale = np.maximum(np.abs(left), np.abs(right))
+        small = np.abs(mean) <= 2 * np.sqrt(np.finfo(float).eps) * scale
+        for j in np.flatnonzero(small & (left != right)):
+            u = Fraction(*left[j].as_integer_ratio())
+            v = Fraction(*right[j].as_integer_ratio())
+            mean[j] = float(u + (v - u) * weight)
+        wind[field] = mean
     return Sounding(
         heights, *profile.thermodynamics(heights), wind["east"], wind["north"]
     )
@@ -211,7 +217,8 @@ class ChangingSoundingFlow(SpatialFlow):
         levels = (grid.edges[2][:-1] + grid.edges[2][1:]) / 2
         stop = min(b, end)
         unresolved_end = False
-        reversals = {}
+        threshold = np.sqrt(np.finfo(float).eps) * (b - a)
+        reversals = []
         for axis, field in enumerate(("east", "north")):
             sides = grid.boundaries[2 * axis : 2 * axis + 2]
             if grid.shape[axis] == 1 and all(
@@ -234,12 +241,16 @@ class ChangingSoundingFlow(SpatialFlow):
             roots = np.where(near_left, a, b) + (b - a) * offset
             # Rounding the offset before adding it to the knot can move a
             # crossing across the half-tick boundary in either direction.
-            # The two inward tick sizes can differ at a power of two.
-            for j in np.flatnonzero(roots <= np.nextafter(a, b)):
-                roots[j] = _knot_or_neighbor(a, b, left[j], right[j])
-            for j in np.flatnonzero(roots >= np.nextafter(b, a)):
-                roots[j] = _knot_or_neighbor(b, a, right[j], left[j])
-            reversals[field] = flip, left, right, roots
+            # A nearly cancelling knot and offset can also erase the
+            # crossing in a short request around the time origin.
+            exact = (roots <= np.nextafter(a, b)) | (
+                roots >= np.nextafter(b, a)
+            )
+            if a < 0 < b:
+                exact |= np.abs(roots) <= threshold
+            for j in np.flatnonzero(exact):
+                roots[j] = _rounded_reversal(a, b, left[j], right[j])
+            reversals.append(roots)
             if start == a and np.any(roots <= a):
                 raise ValueError("clock cannot resolve wind reversal")
             unresolved_end |= np.any(roots >= b)
@@ -256,14 +267,14 @@ class ChangingSoundingFlow(SpatialFlow):
         )
         # Near a reversal, a frame this short can lose at least half the
         # significant bits of the mean to cancellation.
-        threshold = np.sqrt(np.finfo(float).eps) * (b - a)
-        if reversals and stop - start <= threshold:
+        if stop - start <= threshold and any(
+            np.any(np.abs(roots - start) <= threshold) for roots in reversals
+        ):
             profile = _short_frame_profile(
                 profile,
+                self.sequence.profiles[i : i + 2],
                 levels,
-                reversals,
                 (a, b, clock(start), clock(stop)),
-                threshold,
             )
         provider = self._provider(profile)
         return provider.interval(grid, start, stop, mixing, device=device)

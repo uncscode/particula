@@ -294,15 +294,18 @@ def test_reversal_at_clock_spacing_change():
 def test_short_frames_either_side_of_reversal(clock, ticks, sign):
     """A linear ramp transfers half its slope times the squared duration."""
     grid = FlowGrid(
-        (1, 1, 1),
-        ((0, 1),) * 3,
-        ("open", "open", *("closed",) * 4),
+        (1, 1, 2),
+        ((0, 1), (0, 1), (0, 2)),
+        (*("open",) * 4, "closed", "closed"),
     )
     turn = clock(0.25)
-    # At the layer center the wind goes from -1 to 3 (or the reverse).
+    # The lower layer reverses. The upper layer remains still along x.
     flow = changing(
         (0, 1),
-        (profile(u=(-2 * sign, 0)), profile(u=(2 * sign, 4 * sign))),
+        (
+            profile((0, 2), u=(-1.5 * sign, 0.5 * sign), v=(1, 5)),
+            profile((0, 2), u=(4.5 * sign, -1.5 * sign), v=(1, 5), q=0.01),
+        ),
     )
     for side in (-1, 1):
         step = np.nextafter(turn, clock(side)) - turn
@@ -312,22 +315,86 @@ def test_short_frames_either_side_of_reversal(clock, ticks, sign):
         np.testing.assert_allclose(
             frame.transfer[0, :2], [-volume, volume], rtol=1e-14, atol=0
         )
+        np.testing.assert_array_equal(frame.transfer[1, :2], [0, 0])
+        np.testing.assert_array_equal(
+            frame.transfer[:, 2:4] / (end - start), [[-2, 2], [-4, 4]]
+        )
+        np.testing.assert_allclose(
+            frame.air[:, 3:],
+            [[289.995, 99994, 0.007], [289.985, 99982, 0.007]],
+            rtol=1e-14,
+            atol=0,
+        )
 
 
-def test_adjacent_layer_reversals(device):
-    """Two exact successive turns leave a one-tick frame with both donors."""
+@pytest.mark.parametrize("clock", [np.float64, np.longdouble])
+@pytest.mark.parametrize("knots", [(-18, 7), (-29, 15), (-12, 7)])
+@pytest.mark.parametrize("sign", [1, -1])
+def test_reversal_across_time_origin(clock, knots, sign):
+    """For u(t) = ±t, a narrow window contains two equal triangles."""
     grid = FlowGrid(
-        (1, 1, 2),
-        ((0, 1), (0, 1), (0, 2)),
+        (1, 1, 1),
+        ((0, 1),) * 3,
         ("open", "open", *("closed",) * 4),
     )
-    heights = (0, 0.5, 1.5, 2)
+    flow = changing(knots, tuple(profile(u=sign * t) for t in knots))
+    h = clock(2.0**-62 if knots == (-12, 7) else 2.0**-51)
+    record = GridReplay.record(grid, flow, [-h, h], provenance="linear wind")
+    np.testing.assert_array_equal(record.times, [-h, 0, h])
+    np.testing.assert_array_equal(
+        [f.transfer[0, :2] for f in record.frames],
+        np.array([[1, -1], [-1, 1]]) * sign * h**2 / 2,
+    )
+
+
+def test_near_origin_reversals_remain_distinct():
+    """Keep two small, nonzero reversal times on opposite sides of zero."""
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1),) * 3,
+        (*("open",) * 4, "closed", "closed"),
+    )
+    shift = 2.0**-44
+    knots = (-18, 7)
+    flow = changing(
+        knots, tuple(profile(u=t + shift, v=t - shift) for t in knots)
+    )
+    record = GridReplay.record(
+        grid, flow, [-2 * shift, 2 * shift], provenance="two turns"
+    )
+    np.testing.assert_array_equal(
+        record.times, [-2 * shift, -shift, shift, 2 * shift]
+    )
+    np.testing.assert_array_equal(
+        record.frames[1].transfer[0, :4], np.array([-2, 2, 2, -2]) * shift**2
+    )
+
+
+@pytest.mark.parametrize("stationary_layer", [False, True])
+def test_adjacent_layer_reversals(device, stationary_layer):
+    """Two exact successive turns leave a one-tick frame with both donors."""
+    count = 3 if stationary_layer else 2
+    grid = FlowGrid(
+        (1, 1, count),
+        ((0, 1), (0, 1), (0, count)),
+        ("open", "open", *("closed",) * 4),
+    )
+    if stationary_layer:
+        heights = (0, 2, 2.5, 3)
+        lower = (-1.5, 0.5)
+        expected = [[-1, 1], [0, 0], [1, -1]]
+    else:
+        heights = (0, 0.5, 1.5, 2)
+        lower = (-1, -1)
+        expected = [[-1, 1], [1, -1]]
     tick = np.spacing(0.5)
     flow = changing(
         (0, 1),
         (
-            profile(heights, u=(-1, -1, -1 - 2 * tick, -1 - 2 * tick)),
-            profile(heights, u=(1, 1, 1 - 2 * tick, 1 - 2 * tick)),
+            profile(heights, u=(*lower, -1 - 2 * tick, -1 - 2 * tick)),
+            profile(
+                heights, u=(-lower[0], -lower[1], 1 - 2 * tick, 1 - 2 * tick)
+            ),
         ),
     )
     record = GridReplay.record(
@@ -336,7 +403,7 @@ def test_adjacent_layer_reversals(device):
     np.testing.assert_array_equal(record.times, [0, 0.5, 0.5 + tick, 1])
     np.testing.assert_allclose(
         record.frames[1].transfer[:, :2],
-        np.array([[-1, 1], [1, -1]]) * tick**2,
+        np.array(expected) * tick**2,
         rtol=1e-14,
         atol=0,
     )
