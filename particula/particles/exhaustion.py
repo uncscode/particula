@@ -36,6 +36,7 @@ runnable.
 
 from dataclasses import dataclass
 from fractions import Fraction
+from itertools import chain
 from math import fsum, isfinite, nextafter
 from typing import Any, cast
 
@@ -837,13 +838,26 @@ def _resampling_count(counts: NDArray[np.float64]) -> np.float64:
 
 
 def _fit_survivor_mass_range(
-    means: NDArray[np.float64], count: np.float64
+    means: NDArray[np.float64],
+    count: np.float64,
+    last_terms: list[tuple[int, np.float64]],
 ) -> None:
-    """Round staged means downward only if their species ledger overflows."""
+    """Handle rounding overflow in the staged means and their ledger."""
     # At least one target must carry half the average at the binary64
     # ceiling. Skip the extra reductions for ordinary masses.
     threshold = (np.finfo(float).max / 2) / len(means)
     maximum = float(np.max(means))
+    if maximum == float("inf") and 0 < count < 1:
+        # A convex mean cannot exceed max, but rounded donor products can
+        # push the quotient to infinity. Only the last target takes extra
+        # weight. Even all-max donors round to max or less if that excess
+        # is at most 2^-54 of count (half a spacing at the upper limit).
+        if np.isposinf(means[-1]).any():
+            excess = fsum(chain((-count,), (w for _, w in last_terms)))
+            if excess * 2**54 > count:
+                raise ValueError("resampling mass must be finite")
+        maximum = float(np.finfo(float).max)
+        np.minimum(means, maximum, out=means)
     if not isfinite(maximum):
         raise ValueError("resampling mass must be finite")
     if maximum * float(count) < threshold:
@@ -1057,8 +1071,13 @@ def _build_box_remap(  # noqa: C901
     replacement_concentrations = np.full(
         retained_count, equal_concentration, dtype=np.float64
     )
-    replacement_masses /= equal_concentration
-    _fit_survivor_mass_range(replacement_masses, equal_concentration)
+    # Numerators were checked above. Inspect division overflow separately
+    # using the final target's overlap weights, including signed residuals.
+    with np.errstate(over="ignore"):
+        replacement_masses /= equal_concentration
+    _fit_survivor_mass_range(
+        replacement_masses, equal_concentration, mass_terms
+    )
     # Subnormal count rounding can exhaust donors early. Even with donors,
     # all count-mass products can underflow inside the absolute tolerance.
     material_volume = np.sum(

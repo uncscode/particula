@@ -36,7 +36,7 @@ def device(request):
     return device
 
 
-def _remap(device, weights, masses, release, overflow):
+def _remap(device, weights, masses, release, overflow, density=(1e307,)):
     """Run direct exhaustion and verify rollback for a rejected source."""
     outcome = (
         pytest.raises(ValueError, match="resampling")
@@ -44,10 +44,10 @@ def _remap(device, weights, masses, release, overflow):
         else nullcontext()
     )
     source = ParticleData(
-        masses=masses[None, :, None].copy(),
+        masses=masses.reshape(1, len(weights), -1).copy(),
         population=np.array([weights], dtype=float),
         charge=np.zeros((1, len(weights))),
-        density=np.array([1e307]),
+        density=np.array(density),
         volume=np.ones(1),
         distribution_type="particle_resolved",
     )
@@ -77,10 +77,11 @@ def _remap(device, weights, masses, release, overflow):
             particles.masses.numpy(),
             particles.population.numpy(),
         )
+    result = result.reshape(masses.shape)
     if overflow:
-        np.testing.assert_array_equal(result[0, :, 0], masses)
+        np.testing.assert_array_equal(result, masses)
         np.testing.assert_array_equal(population[0], weights)
-    return result[0, :, 0], population[0]
+    return result, population[0]
 
 
 @pytest.mark.parametrize(
@@ -112,6 +113,52 @@ def test_survivor_mass_range(device, weights, values):
     assert isfinite(expected * count)
     np.testing.assert_array_equal(population, [count] + [0] * release)
     np.testing.assert_array_equal(result, [expected] + [0] * release)
+
+
+@pytest.mark.parametrize("divisor", [31, 243])
+def test_subunit_maximum_mass(device, divisor):
+    """Product rounding must not push a representable mean to infinity."""
+    count = 1 / divisor
+    first = count / 3
+    weights = [first, count - first]
+    if divisor == 243:
+        weights = [count / 5, first, count - count / 5 - first]
+    maximum = np.finfo(float).max
+    total = sum(map(Fraction, weights)) * Fraction(maximum)
+    assert float(total / Fraction(count)) == maximum
+    release = len(weights) - 1
+    result, population = _remap(
+        device, weights, np.full(len(weights), maximum), release, False
+    )
+    np.testing.assert_array_equal(population, [count] + [0] * release)
+    np.testing.assert_array_equal(result, [maximum] + [0] * release)
+
+
+def test_last_survivor_mean_overflow(device):
+    """Rounding one third down leaves too much mass for the last target."""
+    maximum = np.finfo(float).max
+    count = Fraction(1 / 3)
+    with pytest.raises(OverflowError):
+        float((1 - 2 * count) * Fraction(maximum) / count)
+    masses = np.array([1e-10, 1e-10, maximum, maximum])
+    _remap(device, [0.25] * 4, masses, 1, True)
+
+
+def test_box_range_adjustment_is_species_local(device):
+    """Only the first species overflows when the two groups recombine."""
+    values = ["0x1.1p+969", "0x1p+1021", "0x1.7fffffffffffep+1022"]
+    group = list(map(float.fromhex, values))
+    inventory = sum(map(Fraction, group))
+    assert 2 * inventory < np.finfo(float).max
+    masses = np.array([[x, y] for y in (0, 1e200) for x in group])
+    result, population = _remap(
+        device, [1] * 6, masses, 4, False, density=(1e307, 1e198)
+    )
+    np.testing.assert_array_equal(population, [3, 3, 0, 0, 0, 0])
+    np.testing.assert_array_equal(result[:, 1], [0, 1e200, 0, 0, 0, 0])
+    represented = result[:, 0] * population
+    assert np.isfinite(represented.sum())
+    np.testing.assert_allclose(represented[:2], float(inventory), rtol=1e-15)
 
 
 @pytest.mark.parametrize(
