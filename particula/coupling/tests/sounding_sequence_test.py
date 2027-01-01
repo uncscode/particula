@@ -1,5 +1,7 @@
 """Analytical controls for time-dependent grid and parcel forcing."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 import warp as wp
@@ -483,6 +485,12 @@ def test_sparse_proportional_winds(clock, unequal, device):
     h = np.spacing(turn)
     slope = (1 + (np.arange(n) + 0.5) / 5001) / 900
     for start, end in ((clock(0), clock(3600)), (turn - h, turn + h)):
+        if unequal and start > 0:
+            # Reusing the aligned column must retain the original segment,
+            # including the unrounded wind of -4/3 at 1667 m.
+            flow = replace(
+                flow, sequence=replace(flow.sequence, provenance="renamed")
+            )
         run = GridReplay.record(
             grid, flow, [start, end], provenance="shear", device=device
         )
@@ -599,6 +607,125 @@ def test_wide_point_wind_cancellation(span):
     flow = changing((-span, span), (profile(u=-span), profile(u=span)))
     for t in (-1.0, 1.0):
         assert flow.sample([[0, 0, 0.5]], t)[0, 0] == t
+
+
+@pytest.mark.parametrize("insert_height", [False, True])
+def test_vertical_cancellation_survives_alignment(insert_height, device):
+    """An extra measurement height must not change the sign of a donor."""
+    end = 2.0**56
+    weak = 2.0**-54
+    first = profile((0, 2), u=(-1, np.nextafter(1.0, 0.0)))
+    last = profile((0, 1, 2) if insert_height else (0, 2), u=weak)
+    flow = changing((0, end), (first, last))
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1), (0, 1), (0.5, 1.5)),
+        ("open", "open", *("closed",) * 4),
+    )
+    seq = flow.sequence
+    for variant in (
+        seq,
+        replace(seq, provenance="renamed"),
+        SoundingSequence(seq.times, seq.profiles, "start", "rebuilt"),
+    ):
+        provider = replace(flow, sequence=variant)
+        for t, expected in ((0, -weak), (end / 4, -weak / 2), (end / 2, 0)):
+            sample = provider.sample([[0, 0, 1]], t, device=device)
+            assert sample[0, 0] == expected
+        for before, after in ((end / 2, end / 2), (4.0, 8.0)):
+            turn = end / 2
+            run = GridReplay.record(
+                grid,
+                provider,
+                [turn - before, turn + after],
+                provenance="weak wind",
+                device=device,
+            )
+            np.testing.assert_array_equal(
+                run.times, [turn - before, turn, turn + after]
+            )
+            # The center wind has slope 2 * weak / end.
+            np.testing.assert_array_equal(
+                [f.transfer[0, 0] for f in run.frames],
+                [weak * before**2 / end, -weak * after**2 / end],
+            )
+    edited = replace(seq.profiles[0], east=np.ones_like(seq.profiles[0].east))
+    updated = replace(seq, profiles=(edited, last))
+    assert updated.at(0).east[0] == 1
+    run = GridReplay.record(
+        grid, replace(flow, sequence=updated), [0, end], provenance="edit"
+    )
+    np.testing.assert_array_equal(run.times, [0, end])
+
+
+def test_underflowing_height_weight(device):
+    """The vertical weight can vanish even when the layer wind is normal."""
+    height, h, t = 2.0**900, 2.0**-200, 2.0**400
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1), (0, 1), (0, 2 * h)),
+        ("open", "open", *("closed",) * 4),
+    )
+    profiles = tuple(
+        Sounding([0, height], [290] * 2, [1e5] * 2, [0.005] * 2, [0, u], [0, 0])
+        for u in (-height, height)
+    )
+    flow = changing((-t, t), profiles)
+    for times in ([-t, t], [-t, 0, t]):
+        run = GridReplay.record(
+            grid, flow, times, device=device, provenance="scale"
+        )
+        np.testing.assert_array_equal(run.times, [-t, 0, t])
+        # A triangle has width t, peak speed h and face area 2h.
+        np.testing.assert_array_equal(
+            [f.transfer[0, 0] for f in run.frames], [1, -1]
+        )
+
+
+def test_parcel_thermodynamics_ignore_unused_winds():
+    """A tiny upper-level wind has no effect on a stationary parcel."""
+    flow = changing(
+        (0, 2), (profile(u=0), profile(u=(0, np.nextafter(0.0, 1.0)), q=0.01))
+    )
+    aerosol = ParcelInitialState(
+        np.array([7e-8]), np.array([1e7]), 0.5, 1e5, 290, 0.006
+    )
+    track, trace = flow.parcel_trace(
+        "parcel", [0, 0, 0], [0, 0.5, 2], aerosol, provenance="calm"
+    )
+    np.testing.assert_array_equal(track.xyz, 0)
+    np.testing.assert_allclose(trace.vapor, [0.006, 0.007, 0.010])
+
+
+def test_scalar_array_time_at_reversal():
+    """A zero-dimensional clock retains the precision of its scalar."""
+    sequence = changing((0, 2), (profile(u=-1), profile(u=1))).sequence
+    for clock in (np.float64, np.longdouble):
+        for time in (clock(1), np.nextafter(clock(1), clock(2))):
+            np.testing.assert_array_equal(
+                sequence.at(np.array(time)).east, time - 1
+            )
+
+
+@pytest.mark.parametrize("side", [-1, 1])
+def test_reversal_at_sounding_coverage_tolerance(side, device):
+    """Use the same clamped height as the point sampler at either edge."""
+    edge = 1 if side < 0 else 2
+    center = edge + side * np.spacing(float(edge))
+    half = 2.0**-36
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1), (0, 1), (center - half, center + half)),
+        ("open", "open", *("closed",) * 4),
+    )
+    flow = changing((0, 2), (profile((1, 2), u=-1), profile((1, 2), u=1)))
+    run = GridReplay.record(
+        grid, flow, [0, 2], device=device, provenance="edge"
+    )
+    np.testing.assert_array_equal(run.times, [0, 1, 2])
+    np.testing.assert_array_equal(
+        [frame.transfer[0, 0] for frame in run.frames], [half, -half]
+    )
 
 
 def test_distinct_turns_with_equal_rounded_wind_ratios():

@@ -9,6 +9,7 @@ from scipy.special import erf
 
 from particula.coupling.flows import DuneFlowStrategy, SoundingFlow, SpatialFlow
 from particula.coupling.prescribed import DuneFlow
+from particula.flow.fields import _points
 from particula.flow.sounding import (
     SOUNDING_COLUMNS as SOUNDING_COLUMNS,
 )
@@ -90,7 +91,7 @@ def _interpolated_ratios(sequence, i, field, heights, segments):
 
 
 def _reversal_candidates(sequence, i, field, levels, a, b, boundary):
-    """Find candidate crossings and flag subnormal layer speeds."""
+    """Find candidate crossings without losing small layer speeds."""
     indices = []
     winds = []
     measured = np.ones(len(levels), dtype=bool)
@@ -107,8 +108,14 @@ def _reversal_candidates(sequence, i, field, levels, a, b, boundary):
         # Form the height fraction first. A tiny wind divided by the
         # source spacing can vanish even when the layer speed is nonzero.
         width = z[upper] - z[lower]
-        low = wind[lower] * ((z[upper] - levels) / width)
-        high = wind[upper] * ((levels - z[lower]) / width)
+        low_weight = (z[upper] - levels) / width
+        high_weight = (levels - z[lower]) / width
+        low = wind[lower] * low_weight
+        high = wind[upper] * high_weight
+        # An underflowing height fraction can multiply a very large wind.
+        # Include these layers even when the estimated wind vanishes.
+        uncertain |= (levels != z[upper]) & (low_weight < np.finfo(float).tiny)
+        uncertain |= (levels != z[lower]) & (high_weight < np.finfo(float).tiny)
         values = low + high
         # Cancellation amplifies relative error in the sampled wind.
         # Widen the search proportionally. Bypass the screen entirely
@@ -151,35 +158,24 @@ def _reversal_candidates(sequence, i, field, levels, a, b, boundary):
             np.column_stack(indices)[between],
         )
         roots.extend(_rounded_reversal(a, b, r, -1) for r in ratios)
-    return np.array(roots, dtype=type(a)), subnormal
+    return np.array(roots, dtype=type(a))
 
 
-def _short_frame_profile(profile, sequence, i, levels, times):
-    """Retain the mean wind in layers near a reversal on a short frame."""
+def _layer_profile(profile, sequence, i, levels, times):
+    """Resolve wind at sampled heights before handing off to the provider."""
+    if np.all(profile.east == profile.east[0]) and np.all(
+        profile.north == profile.north[0]
+    ):
+        return profile
     z = profile.height
     heights = np.union1d(z, levels[(levels >= z[0]) & (levels <= z[-1])])
-    upper = np.searchsorted(z, heights).clip(1, len(z) - 1)
-    lower = upper - 1
-    fraction = (heights - z[lower]) / (z[upper] - z[lower])
-    tolerance = 2 * np.sqrt(np.finfo(float).eps)
-    wind = {}
-    for field in ("east", "north"):
-        # Blend the mean winds directly. Computing a slope first can
-        # underflow even when the mean at the layer is representable.
-        mean = getattr(profile, field)
-        values = mean[lower] * (1 - fraction) + mean[upper] * fraction
-        scale = np.maximum(np.abs(mean[lower]), np.abs(mean[upper]))
-        fragile = (np.abs(values) <= tolerance * scale) | (
-            np.abs(values) < np.finfo(float).tiny
-        )
-        fragile &= (scale > 0) & (heights != z[upper]) & (heights != z[lower])
-        if np.any(fragile):
-            weight = sequence._exact_weight(i, times)
-            for j in np.flatnonzero(fragile):
-                values[j] = sequence._mean_wind(i, field, heights[j], weight)
-        wind[field] = values
+    if len(heights) == len(z):
+        return profile
     return Sounding(
-        heights, *profile.thermodynamics(heights), wind["east"], wind["north"]
+        heights,
+        *profile.thermodynamics(heights),
+        sequence._vertical_wind(i, profile, "east", heights, times),
+        sequence._vertical_wind(i, profile, "north", heights, times),
     )
 
 
@@ -204,15 +200,32 @@ class ChangingSoundingFlow(SpatialFlow):
 
     def sample(self, xyz, time, *, device="cpu"):
         """Sample world positions within the common profile coverage."""
-        return self._provider(self.sequence.at(time)).sample(
-            xyz, time, device=device
+        points = _points(xyz, time)
+        profile = self.sequence.at(time)
+        levels = points[:, 2]
+        if self.terrain is not None:
+            dune = self._provider(profile).dune
+            bed = dune.ground(points[:, 0])
+            levels = (levels - bed) / (1 - bed / dune.lid)
+        profile = _layer_profile(
+            profile,
+            self.sequence,
+            self.sequence.bracket(time),
+            levels,
+            (time, time),
         )
+        return self._provider(profile).sample(points, time, device=device)
 
     def reference_air(self, grid, coord, time, device):
         """Sample pointwise atmosphere on the fixed grid geometry."""
-        return self._provider(self.sequence.at(time)).reference_air(
-            grid, coord, time, device
+        profile = _layer_profile(
+            self.sequence.at(time),
+            self.sequence,
+            self.sequence.bracket(time),
+            coord[:, 2],
+            (time, time),
         )
+        return self._provider(profile).reference_air(grid, coord, time, device)
 
     def parcel_trace(self, parcel_id, xyz, time, aerosol, *, provenance):
         """Integrate each linear time segment and retain the profile knots.
@@ -294,7 +307,7 @@ class ChangingSoundingFlow(SpatialFlow):
         track = Track(samples, np.column_stack((xy, z)), None)
         fields = np.array(
             [
-                self.sequence.at(t).thermodynamics(h)
+                self.sequence._thermodynamics(t, h)
                 for t, h in zip(samples, z, strict=True)
             ]
         )
@@ -322,8 +335,8 @@ class ChangingSoundingFlow(SpatialFlow):
         Use a local time origin or a wider clock to improve resolution.
         A finite frame can lie between knots whose difference overflows.
         In that case only the time fractions use scaled seconds.
-        A nonzero short-frame mean wind that rounds to zero in the
-        float64 profile raises ValueError before computing transfers.
+        A nonzero mean wind that rounds to zero in the float64 profile
+        raises ValueError before computing transfers.
         """
         i = self.sequence.bracket(start)
         self.sequence.bracket(end)
@@ -350,20 +363,20 @@ class ChangingSoundingFlow(SpatialFlow):
             following = np.nextafter(clock(start), b)
             next_offset = following * scale - a * scale
             boundary = (before / span + next_offset / span) / 2
-        subnormal = False
         z = self.sequence.profiles[i].height
-        if levels[0] < z[0] or levels[-1] > z[-1]:
+        # Match the point sampler's 1e-10 m tolerance and edge values.
+        if levels[0] < z[0] - 1e-10 or levels[-1] > z[-1] + 1e-10:
             raise ValueError("height outside sounding")
+        levels = np.clip(levels, z[0], z[-1])
         for axis, field in enumerate(("east", "north")):
             sides = grid.boundaries[2 * axis : 2 * axis + 2]
             if grid.shape[axis] == 1 and all(
                 mode in ("closed", "deposit") for mode in sides
             ):
                 continue
-            roots, tiny = _reversal_candidates(
+            roots = _reversal_candidates(
                 self.sequence, i, field, levels, a, b, boundary
             )
-            subnormal |= tiny
             if start == a and np.any(roots <= a):
                 raise ValueError("clock cannot resolve wind reversal")
             unresolved_end |= np.any(roots >= b)
@@ -377,17 +390,11 @@ class ChangingSoundingFlow(SpatialFlow):
         after = b * scale - scaled_stop
         duration = scaled_stop - scaled_start
         fraction = (min(before, after) + duration / 2) / span
-        # A frame this short can lose half the significant bits of its
-        # mean, even when vertical interpolation gives zero at a knot
-        # without a sign change.
-        short = duration <= np.sqrt(np.finfo(float).eps) * span
-        times = (clock(start), clock(stop)) if short or subnormal else None
+        # Vertical cancellation can erase a donor even on a long frame.
+        times = (clock(start), clock(stop))
         profile = self.sequence._interpolate(
             i, fraction, from_right=after < before, times=times
         )
-        if times is not None:
-            profile = _short_frame_profile(
-                profile, self.sequence, i, levels, times
-            )
+        profile = _layer_profile(profile, self.sequence, i, levels, times)
         provider = self._provider(profile)
         return provider.interval(grid, start, stop, mixing, device=device)

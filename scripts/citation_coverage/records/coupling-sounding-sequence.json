@@ -9,6 +9,7 @@
     "from particula.coupling.flows import DuneFlowStrategy, SoundingFlow, SpatialFlow",
     "from particula.coupling.prescribed import DuneFlow",
     "from particula.coupling.prescribed import Track, make_parcel_trace",
+    "from particula.flow.fields import _points",
     "from particula.flow.sounding import SOUNDING_COLUMNS as SOUNDING_COLUMNS",
     "from particula.flow.sounding import Sounding as Sounding",
     "from particula.flow.sounding import SoundingSequence as SoundingSequence",
@@ -120,26 +121,17 @@
         "winds.append": {"status": "reviewed", "reason": "Collect the two estimated layer winds."}
       }
     },
-    "_short_frame_profile": {
+    "_layer_profile": {
       "decisions": [
-        {"branch": "short frame mean", "status": "no-independent-claim", "reason": "Evaluate the same linear time average at the layer centers used to find reversals, retaining the small residual before rounding."}
+        {"branch": "layer interpolation", "status": "no-independent-claim", "reason": "Resolve the wind at covered sample heights before spatial sampling."}
       ],
       "calls": {
-        "Sounding": {"status": "reviewed", "reason": "Store the layer winds in a validated column."},
-        "getattr": {"status": "reviewed", "reason": "Read a horizontal wind component."},
-        "len": {"status": "reviewed", "reason": "Bound vertical indices."},
-        "np.abs": {"status": "reviewed", "reason": "Compare mean and endpoint speed magnitudes."},
-        "np.any": {"status": "reviewed", "reason": "Identify layers needing exact interpolation."},
-        "np.finfo": {"status": "reviewed", "reason": "Use the wind profile precision."},
-        "np.flatnonzero": {"status": "reviewed", "reason": "Select cancellation-prone components."},
-        "np.maximum": {"status": "reviewed", "reason": "Select the larger endpoint magnitude."},
-        "np.searchsorted": {"status": "reviewed", "reason": "Locate the bracketing source heights."},
-        "np.searchsorted(z, heights).clip": {"status": "reviewed", "reason": "Stay within the covered column."},
-        "np.sqrt": {"status": "reviewed", "reason": "Identify possible loss of half the significant bits."},
-        "np.union1d": {"status": "reviewed", "reason": "Insert covered layer centers without removing profile knots."},
-        "profile.thermodynamics": {"status": "reviewed", "reason": "Retain temperature, pressure and vapor on the combined height grid."},
-        "sequence._exact_weight": {"status": "reviewed", "reason": "Preserve the exact midpoint of the short frame."},
-        "sequence._mean_wind": {"status": "reviewed", "reason": "Evaluate small winds directly at layer centers."}
+        "Sounding": {"status": "reviewed", "reason": "Keep all sampled fields in one validated column."},
+        "len": {"status": "reviewed", "reason": "Check whether new heights were added."},
+        "np.all": {"status": "reviewed", "reason": "Skip uniformly moving columns."},
+        "np.union1d": {"status": "reviewed", "reason": "Keep both profile and sampling heights."},
+        "profile.thermodynamics": {"status": "reviewed", "reason": "Retain the thermodynamic fields on the combined grid."},
+        "sequence._vertical_wind": {"status": "reviewed", "reason": "Resolve vertical cancellation at point and grid heights."}
       }
     },
     "ChangingSoundingFlow": {
@@ -175,9 +167,13 @@
         {"branch": "sample", "status": "no-independent-claim", "reason": "Interpolate the profile at time and call the upstream point sampler."}
       ],
       "calls": {
+        "_layer_profile": {"status": "reviewed", "reason": "Resolve sensitive winds at point heights."},
+        "_points": {"status": "reviewed", "reason": "Validate finite world coordinates and time."},
+        "dune.ground": {"status": "reviewed", "reason": "Find the reference height on a dune."},
         "self._provider": {"status": "reviewed", "reason": "Choose a flat or terrain-following provider."},
-        "self._provider(self.sequence.at(time)).sample": {"status": "reviewed", "reason": "Sample the time-interpolated spatial provider."},
-        "self.sequence.at": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."}
+        "self._provider(profile).sample": {"status": "reviewed", "reason": "Sample the profile on the selected device."},
+        "self.sequence.at": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
+        "self.sequence.bracket": {"status": "reviewed", "reason": "Identify the enclosing time interval."}
       }
     },
     "ChangingSoundingFlow.reference_air": {
@@ -185,9 +181,11 @@
         {"branch": "reference air", "status": "no-independent-claim", "reason": "Interpolate the profile and delegate reference sampling, including calls from emission."}
       ],
       "calls": {
+        "_layer_profile": {"status": "reviewed", "reason": "Resolve wind at the requested reference heights."},
         "self._provider": {"status": "reviewed", "reason": "Choose a flat or terrain-following provider."},
-        "self._provider(self.sequence.at(time)).reference_air": {"status": "reviewed", "reason": "Sample the time-interpolated spatial provider."},
-        "self.sequence.at": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."}
+        "self._provider(profile).reference_air": {"status": "reviewed", "reason": "Sample the requested reference air."},
+        "self.sequence.at": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
+        "self.sequence.bracket": {"status": "reviewed", "reason": "Identify the enclosing time interval."}
       }
     },
     "ChangingSoundingFlow.parcel_trace": {
@@ -220,8 +218,7 @@
         "np.zeros": {"status": "reviewed", "reason": "Allocate the required array shape."},
         "primitive": {"status": "reviewed", "reason": "Evaluate the integrated terrain Jacobian."},
         "self._provider": {"status": "reviewed", "reason": "Choose a flat or terrain-following provider."},
-        "self.sequence.at": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
-        "self.sequence.at(t).thermodynamics": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
+        "self.sequence._thermodynamics": {"status": "reviewed", "reason": "Sample the thermodynamic fields without sampling unrelated wind."},
         "self.sequence.bracket": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
         "self.sequence.profiles[0].thermodynamics": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
         "zip": {"status": "reviewed", "reason": "Iterate through ordered elements."}
@@ -241,19 +238,18 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_layer_profile": {"status": "reviewed", "reason": "Preserve small layer winds regardless of the frame duration."},
         "_reversal_candidates": {"status": "reviewed", "reason": "Find crossings that can limit the next frame."},
-        "_short_frame_profile": {"status": "reviewed", "reason": "Retain the mean wind on short frames, including layers calm at a knot."},
         "all": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "clock": {"status": "reviewed", "reason": "Use the precision of the requested interval."},
         "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "map": {"status": "reviewed", "reason": "Convert both sounding times to the interval clock."},
         "min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
         "np.any": {"status": "reviewed", "reason": "Detect sign changes and reversals that round to a knot."},
-        "np.finfo": {"status": "reviewed", "reason": "Use the floating point resolution of the profile."},
+        "np.clip": {"status": "reviewed", "reason": "Match the point sampler at the edges of the sounding."},
         "np.min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
         "np.nextafter": {"status": "reviewed", "reason": "Locate the first clock tick after the accepted start."},
         "np.result_type": {"status": "reviewed", "reason": "Retain the wider endpoint precision with a float64 minimum."},
-        "np.sqrt": {"status": "reviewed", "reason": "Detect time scales where cancellation can cost half the significant bits."},
         "provider.interval": {"status": "unindexed", "reason": "Dynamic provider owns wind sampling, time partition and face quadrature."},
         "self._provider": {"status": "reviewed", "reason": "Choose a flat or terrain-following provider."},
         "self.sequence._interpolate": {"status": "reviewed", "reason": "Evaluate the midpoint column using the local time fraction."},
