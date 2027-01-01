@@ -430,6 +430,14 @@ def _plan_particle_source(  # noqa: C901
     if not np.all(np.isfinite(admitted)):
         raise ValueError("gas_admitted_event_count must be finite")
 
+    # Carried inventories already limit admission in events. Their rounded
+    # debit can exceed the published gas by one spacing. The staged commit
+    # checks those lanes against the exact balance using the stored counts.
+    rounded_lanes = participating
+    if balances:
+        rounded_lanes = participating[
+            [lane not in balances for lane in participating]
+        ]
     for _ in range(4):
         with np.errstate(over="raise", invalid="raise"):
             try:
@@ -437,7 +445,7 @@ def _plan_particle_source(  # noqa: C901
             except FloatingPointError as error:
                 raise ValueError("gas_mass_removed must be finite") from error
         overshot = np.any(
-            demand[:, participating] > concentration[:, participating], axis=1
+            demand[:, rounded_lanes] > concentration[:, rounded_lanes], axis=1
         )
         if not np.any(overshot):
             break
@@ -447,7 +455,7 @@ def _plan_particle_source(  # noqa: C901
             demand = admitted[:, None] * per_event_mass[None, :]
         except FloatingPointError as error:
             raise ValueError("gas_mass_removed must be finite") from error
-    if np.any(demand[:, participating] > concentration[:, participating]):
+    if np.any(demand[:, rounded_lanes] > concentration[:, rounded_lanes]):
         raise ValueError("gas demand remains out of inventory after correction")
     if not np.all(np.isfinite(demand)) or np.any(demand < 0.0):
         raise ValueError("gas_mass_removed must be finite and nonnegative")
