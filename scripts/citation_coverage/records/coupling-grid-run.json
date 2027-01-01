@@ -453,9 +453,9 @@
         "dict": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
         "save_archive": {"status": "reviewed", "reason": "Write recorded fields and metadata atomically."},
         "self._history_id": {"status": "reviewed", "reason": "Identify the accepted forcing history."},
+        "self._pending_mass": {"status": "reviewed", "reason": "Include material held for future launches."},
         "self.bed_residual.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
         "self.dispersion.configuration": {"status": "reviewed", "reason": "Read the restart contract without sampling."},
-        "self.payload[data['status'] == 0, 2:].sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
         "self.snapshot": {"status": "reviewed", "reason": "Detach arrays for inspection."}
       }
     },
@@ -496,6 +496,19 @@
         "np.array_equal": {"status": "reviewed", "reason": "Check exact array agreement."}
       }
     },
+    "GridRun._pending_mass": {
+      "decisions": [
+        {"branch": "reserved inventory", "status": "no-independent-claim", "reason": "Retain finite checkpoint sums and retry overflowing sums of pending resolved surface material with fsum."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject a pending inventory beyond the float64 range."},
+        "kg.sum": {"status": "reviewed", "reason": "Preserve the existing finite reduction."},
+        "np.apply_along_axis": {"status": "reviewed", "reason": "Accurately sum each material across pending records."},
+        "np.errstate": {"status": "reviewed", "reason": "Detect overflow independently of caller warning settings."},
+        "np.isinf": {"status": "reviewed", "reason": "Identify a reduction that overflowed."},
+        "np.isinf(total).any": {"status": "reviewed", "reason": "Check every material lane."}
+      }
+    },
     "GridRun._check_checkpoint_particles": {
       "decisions": [
         {"branch": "check checkpoint particles", "status": "no-independent-claim", "reason": "Check record states, cell containment, event times and remaining reserves against the launch phase."}
@@ -511,8 +524,8 @@
         "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
         "np.stack": {"status": "reviewed", "reason": "Assemble arrays along the required axis."},
         "np.unravel_index": {"status": "reviewed", "reason": "Convert between flat and Cartesian cell indices."},
-        "self.bed_residual.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
-        "self.payload[pending, 2:].sum": {"status": "reviewed", "reason": "Sum over the selected array axes."}
+        "self._pending_mass": {"status": "reviewed", "reason": "Use the same pending materials as the checkpoint writer."},
+        "self.bed_residual.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."}
       }
     }
   }

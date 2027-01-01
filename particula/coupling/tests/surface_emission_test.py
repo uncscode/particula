@@ -598,7 +598,7 @@ def test_resolved_closing_release_can_move_down_one_spacing():
 
 
 @pytest.mark.parametrize("mode", ["binned", "resolved"])
-def test_largest_prefix_independent_of_trailing_empty_frame(mode):
+def test_largest_prefix_independent_of_trailing_empty_frame(mode, tmp_path):
     """Pairwise summation overflows on 15 frames but fits on 16."""
     if np.finfo(np.longdouble).nmant < 62:
         pytest.skip("requires extended precision")
@@ -630,6 +630,12 @@ def test_largest_prefix_independent_of_trailing_empty_frame(mode):
         run = GridRun(
             forcing, layout, np.zeros((1, layout.width)), surface=surf
         )
+        # The same 15 releases make up the entire pending bed at index zero.
+        path = tmp_path / "ceiling.npz"
+        run.checkpoint(path)
+        with np.load(path) as saved:
+            assert saved["bed_mass"][0] == (stock if mode == "resolved" else 0)
+        run.restore(path)
         for i in range(len(clock)):
             budget = run.budget()
             assert budget["surface_emitted_kg"][0, 0] == fsum(
