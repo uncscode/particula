@@ -961,13 +961,23 @@ def test_partial_pressure_overflow_rejects_whole_cycle(mode, boxes, box):
     )
 
 
-def _unmapped_pressure_boundary():
+def _unmapped_pressure_boundary(boxes=4, row=-1):
     """Build an unmapped gas whose partial pressure overflows at 350 K."""
-    state, strategy = _multivapor_fixture(boxes=4, slots=1, n_mat=2, n_vol=2)
+    state, strategy = _multivapor_fixture(
+        boxes=boxes, slots=1, n_mat=2, n_vol=2
+    )
     strategy.species_map = CondensationSpeciesMap(("G0", "G1"), ((1, 0),))
-    state.environment.temperature[:] = [250, 300, 300, 350]
-    # 1.2e303 kg/m³ with M=0.018 kg/mol overflows at 350 K only.
-    state.gas.concentration[-1, 0] = 1.2e303
+    state.environment.temperature[:] = 300
+    state.environment.temperature[[0, -1]] = [250, 350]
+    state.gas.concentration[row, 0] = 1.2e303
+    # Solve cRT/M = max_float for T without overflowing the oracle.
+    limit = (
+        np.finfo(float).max
+        / state.gas.concentration[row, 0]
+        * state.gas.molar_mass[0]
+        / GAS_CONSTANT
+    )
+    assert 250 < limit < 350
     return state, strategy
 
 
@@ -1007,9 +1017,11 @@ def test_partial_pressure_uses_own_temperature_before_mapping(mode):
     )
 
 
-def test_forced_ode_partial_pressure_uses_stage_temperature():
+@pytest.mark.parametrize("boxes", [3, 4])
+@pytest.mark.parametrize("row", [0, -1])
+def test_forced_ode_partial_pressure_uses_stage_temperature(boxes, row):
     """Stored temperatures need not be the temperatures used by RK23."""
-    state, strategy = _unmapped_pressure_boundary()
+    state, strategy = _unmapped_pressure_boundary(boxes, row)
     calls = []
 
     def forcing(time):
@@ -1044,15 +1056,113 @@ def test_forced_ode_partial_pressure_uses_stage_temperature():
         )
 
 
-def test_ode_partial_pressure_retains_initial_cache_check():
-    """The adaptive cache still checks the first gas row on construction."""
-    state, strategy = _unmapped_pressure_boundary()
-    state.gas.concentration[0, 0] = 1e305
+@pytest.mark.parametrize("boxes", [3, 4])
+@pytest.mark.parametrize("row", [0, -1])
+def test_forced_ode_partial_pressure_rejects_at_first_callback(boxes, row):
+    """Hot forcing invalidates either row, even if stored cold."""
+    state, strategy = _unmapped_pressure_boundary(boxes, row)
+    calls = []
+
+    def forcing(time):
+        calls.append(time)
+        return 350.0, 101325.0
+
+    with pytest.raises(ValueError, match="partial gas pressure"):
+        CondensationODE(state, strategy, time=2.0, forcing=forcing)
+    assert calls == [2.0]
+
+
+@pytest.mark.parametrize("row", [0, -1])
+def test_unforced_ode_partial_pressure_uses_own_box(row):
+    """Check every gas row against only its own stored temperature."""
+    state, strategy = _unmapped_pressure_boundary(row=row)
+    state.environment.temperature[:] = 350
+    state.environment.temperature[row] = 250
+    state.gas.concentration[row, 0] = 1e305
     with (
         np.errstate(over="ignore"),
         pytest.raises(ValueError, match="partial gas pressure must be finite"),
     ):
         CondensationODE(state, strategy, algorithm_mode="optimized")
+
+    state.gas.concentration[row, 0] = 1.2e303
+    results = []
+    for mode in ("reference", "optimized"):
+        ode = CondensationODE(state, strategy, algorithm_mode=mode)
+        assert ode.step(0.001) == 0.001
+        results.append(arrays(ode.snapshot()))
+    for field in ("particles.masses", "gas.concentration"):
+        np.testing.assert_allclose(
+            results[1][field], results[0][field], rtol=1e-13, atol=0
+        )
+
+
+@pytest.mark.parametrize("method", ["rk23", "ros2", "ros3"])
+@pytest.mark.parametrize("boxes", [3, 4])
+def test_ode_partial_pressure_failure_preserves_state_for_retry(method, boxes):
+    """A hot endpoint in one box cannot publish any part of the trial."""
+    state, strategy = _unmapped_pressure_boundary(boxes)
+    state.environment.temperature[:] = 250
+    calls = []
+    dt = 1e-4
+
+    def forcing(time):
+        calls.append(time)
+        temperatures = np.full(boxes, 250.0)
+        if time == 2 * dt:
+            temperatures[-1] = 350.0
+        return temperatures, 101325.0
+
+    ode = CondensationODE(state, strategy, method=method, forcing=forcing)
+    assert ode.step(dt) == dt
+    before = arrays(ode.snapshot())
+    calls.clear()
+    with (
+        citations.collect() as run,
+        pytest.raises(ValueError, match="partial gas pressure"),
+    ):
+        ode.step(2 * dt)
+    assert not run.cite().snapshots()
+    assert calls[-1] == 2 * dt
+    if method == "rk23":
+        assert calls == [dt, dt + dt / 2, dt + 0.75 * dt, 2 * dt]
+    assert ode.time == dt
+    assert ode.solver.statistics.accepted == 1
+    for name, value in arrays(ode.snapshot()).items():
+        np.testing.assert_array_equal(value, before[name], err_msg=name)
+    assert ode.step(1.5 * dt) == 1.5 * dt
+
+
+def test_ode_partial_pressure_uses_trial_gas():
+    """Both a rate and the ROS3 endpoint must read changed gas coordinates."""
+    state, strategy = _unmapped_pressure_boundary()
+    state.gas.concentration[:] = 1.0
+    ode = CondensationODE(
+        state, strategy, method="ros3", forcing=lambda t: (350.0, 101325.0)
+    )
+    # Gas coordinates have unit scale. Only the last mapped gas overflows.
+    trial = ode.solver.state
+    trial[-1] = 1e305
+    with pytest.raises(ValueError, match="partial gas pressure"):
+        ode.problem.rate(0.0, trial)
+    with pytest.raises(ValueError, match="partial gas pressure"):
+        ode.problem.validate_candidate(0.0, trial)
+
+
+def test_ode_partial_pressure_respects_custom_law():
+    """A custom law can return a finite pressure outside the ideal domain."""
+
+    class FixedPressure(par.gas.ConstantVaporPressureStrategy):
+        def partial_pressure(self, **kwargs):
+            return 1.0
+
+    state, strategy = _unmapped_pressure_boundary()
+    strategy.vapor_pressure_strategy = [
+        FixedPressure(0.01),
+        par.gas.ConstantVaporPressureStrategy(0.08),
+    ]
+    ode = CondensationODE(state, strategy, forcing=lambda t: (350.0, 101325.0))
+    assert ode.step(1e-4) == 1e-4
 
 
 def test_batched_nonfinite_delta_preserves_other_transfers():

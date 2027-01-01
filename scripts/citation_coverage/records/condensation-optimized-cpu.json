@@ -194,7 +194,7 @@
         "_broadcast_species": {"status": "reviewed", "reason": "Delegate to _broadcast_species within the enclosing branch. No additional independent selection."},
         "_cpu_batch.box_view": {"status": "reviewed", "reason": "Delegate to _cpu_batch.box_view within the enclosing branch. No additional independent selection."},
         "_native_gas_pressures": {"status": "reviewed", "reason": "Delegate to _native_gas_pressures within the enclosing branch. No additional independent selection."},
-        "_native_pure_pressures": {"status": "reviewed", "reason": "For rates and fixed steps, validate the full pure pressure vector once per distinct temperature."},
+        "_native_pure_pressures": {"status": "reviewed", "reason": "Validate full pure pressures per box or cached temperature. Adaptive ambient pressures depend on stage concentrations and temperatures."},
         "_region_tuple": {"status": "reviewed", "reason": "Delegate to _region_tuple within the enclosing branch. No additional independent selection."},
         "_vapor_path": {"status": "reviewed", "reason": "Delegate to _vapor_path within the enclosing branch. No additional independent selection."},
         "acc0[sources].astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},

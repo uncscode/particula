@@ -26,6 +26,7 @@ from particula.dynamics.condensation.species_mapping import (
 from particula.execution.forcing import _EnvironmentSegment, forcing_interval
 from particula.execution.ode import AdaptiveSolver, ODEProblem, TrialDomainError
 from particula.particles import StatisticalParticleData
+from particula.util.constants import GAS_CONSTANT
 
 
 class CondensationODE:
@@ -345,13 +346,17 @@ class CondensationODE:
             out.append(np.broadcast_to(arr, target_shape))
         return out[0], out[1]
 
-    def _unpack(self, time, values):
-        candidate = _cpu_batch.detached(self._base)
+    def _physical_values(self, values):
         physical = values * self._scale
         # An unchanged coordinate must survive a scale/unscale round trip
         # exactly. Changed coordinates retain their ordinary physical value.
         unchanged = values == self._initial_scaled
         physical[unchanged] = self._initial_physical[unchanged]
+        return physical
+
+    def _unpack(self, time, values):
+        candidate = _cpu_batch.detached(self._base)
+        physical = self._physical_values(values)
         if self.algorithm_mode == "optimized":
             candidate.particles.masses[
                 self._mass_b, self._mass_n, self._mass_t
@@ -396,6 +401,28 @@ class CondensationODE:
         active = self._base.particles.population > 0
         return bool(np.all(masses.sum(axis=2)[active] > 0))
 
+    def _load_fast_gas(self, physical, temperatures):
+        """Restore all stage concentrations and check ambient pressures (Pa)."""
+        gas = self._base.gas
+        np.copyto(self._work_gas, gas.concentration)
+        if self._gas_b.size:
+            self._work_gas[self._gas_b, self._gas_s] = physical[
+                self._mass_count :
+            ]
+        if temperatures is None:
+            temperatures = self._base.environment.temperature
+        # Fast plans admit only the ideal law. Keep get_partial_pressure's
+        # operation order and check even the gases omitted from transfer.
+        with np.errstate(over="ignore"):
+            partial = (
+                self._work_gas
+                * GAS_CONSTANT
+                * temperatures[:, None]
+                / gas.molar_mass
+            )
+        if not np.isfinite(partial).all():
+            raise ValueError("partial gas pressure must be finite")
+
     def _validate_forced_pressures(self, time, values):
         """Check endpoint pressures on the current forcing segment."""
         temperatures, _ = self._eval_forcing(time)
@@ -410,6 +437,8 @@ class CondensationODE:
         else:
             for temperature in temperatures:
                 _native_pure_pressures(vapor, n_gas, temperature)
+        if self._fast_plan is not None:
+            self._load_fast_gas(self._physical_values(values), temperatures)
         return values
 
     def _rate(self, time, values):
@@ -428,22 +457,16 @@ class CondensationODE:
                 evaluate_fast_box_rates,
             )
 
-            physical = values * self._scale
-            unchanged = values == self._initial_scaled
-            physical[unchanged] = self._initial_physical[unchanged]
+            physical = self._physical_values(values)
             np.copyto(self._work_masses, self._base.particles.masses)
             self._work_masses[self._mass_b, self._mass_n, self._mass_t] = (
                 physical[: self._mass_count]
             )
-            np.copyto(self._work_gas, self._base.gas.concentration)
-            if self._gas_b.size:
-                self._work_gas[self._gas_b, self._gas_s] = physical[
-                    self._mass_count :
-                ]
             temps = None
             press = None
             if self._forcing is not None:
                 temps, press = self._eval_forcing(time)
+            self._load_fast_gas(physical, temps)
             self._work_mass_rate.fill(0.0)
             self._work_gas_rate.fill(0.0)
             if (

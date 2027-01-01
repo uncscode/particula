@@ -3,7 +3,7 @@
   "module": "particula/execution/condensation_ode.py",
   "catalog": "particula/citations/catalog",
   "topic": "numerical-integration/methods.json",
-  "imports": ["from copy import copy, deepcopy", "from particula import _cpu_batch", "from particula._citation_guard import seen_marks, unqualified", "from particula.aerosol import Aerosol", "from particula.citations._collection import note_gap", "from particula.dynamics.condensation import statistical_condensation", "from particula.dynamics.condensation._optimized_cpu import _batched_box_thermo, _evaluate_batched_3d_rates", "from particula.dynamics.condensation._optimized_cpu import _batched_pure_pressures", "from particula.dynamics.condensation._optimized_cpu import _can_batch_multibox_cpu, build_fast_cpu_plan, supports_fast_cpu_condensation", "from particula.dynamics.condensation._optimized_cpu import evaluate_fast_box_rates", "from particula.dynamics.condensation.condensation_strategies import CondensationIsothermal, CondensationIsothermalStaggered, _native_pure_pressures", "from particula.dynamics.condensation.species_mapping import condensation_population_weights, validate_condensation_state", "from particula.execution._condensation_cpu_ros3 import make_cpu_arrowhead_linear_solver, supports_cpu_analytic_arrowhead", "from particula.execution._condensation_jacobian import coordinate_steps, sparse_jacobian, supports_local_rates", "from particula.execution.forcing import _EnvironmentSegment, forcing_interval", "from particula.execution.ode import AdaptiveSolver, ODEProblem, TrialDomainError", "from particula.particles import StatisticalParticleData", "import numpy as np"],
+  "imports": ["from copy import copy, deepcopy", "from particula import _cpu_batch", "from particula._citation_guard import seen_marks, unqualified", "from particula.aerosol import Aerosol", "from particula.citations._collection import note_gap", "from particula.dynamics.condensation import statistical_condensation", "from particula.dynamics.condensation._optimized_cpu import _batched_box_thermo, _evaluate_batched_3d_rates", "from particula.dynamics.condensation._optimized_cpu import _batched_pure_pressures", "from particula.dynamics.condensation._optimized_cpu import _can_batch_multibox_cpu, build_fast_cpu_plan, supports_fast_cpu_condensation", "from particula.dynamics.condensation._optimized_cpu import evaluate_fast_box_rates", "from particula.dynamics.condensation.condensation_strategies import CondensationIsothermal, CondensationIsothermalStaggered, _native_pure_pressures", "from particula.dynamics.condensation.species_mapping import condensation_population_weights, validate_condensation_state", "from particula.execution._condensation_cpu_ros3 import make_cpu_arrowhead_linear_solver, supports_cpu_analytic_arrowhead", "from particula.execution._condensation_jacobian import coordinate_steps, sparse_jacobian, supports_local_rates", "from particula.execution.forcing import _EnvironmentSegment, forcing_interval", "from particula.execution.ode import AdaptiveSolver, ODEProblem, TrialDomainError", "from particula.particles import StatisticalParticleData", "from particula.util.constants import GAS_CONSTANT", "import numpy as np"],
   "symbols": {
     "<module>": {
       "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "CPU adapter only. Prepared fixed substeps are a different execution path."}],
@@ -97,11 +97,16 @@
         "self._forcing": {"status": "unindexed", "reason": "Condensation physics or provider selection outside the numerical method claim."}
       }
     },
+    "CondensationODE._physical_values": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Restore physical coordinates while retaining exact unchanged inputs."}],
+      "calls": {}
+    },
     "CondensationODE._unpack": {
       "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Recover physical coordinates, preserving unchanged entries, and apply supplied forcing."}],
       "calls": {
         "_cpu_batch.detached": {"status": "reviewed", "reason": "Native box layout, detachment or input validation."},
         "self._eval_forcing": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self._physical_values": {"status": "reviewed", "reason": "Recover the detached state's physical coordinates."},
         "zip": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
       }
     },
@@ -119,13 +124,25 @@
         "zip": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
       }
     },
+    "CondensationODE._load_fast_gas": {
+      "decisions": [{"branch": "optimized ideal gas", "status": "no-independent-claim", "reason": "Check ambient pressures in all boxes before transfer or endpoint acceptance. Validation alone establishes no integration."}],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject nonfinite partial pressure."},
+        "np.copyto": {"status": "reviewed", "reason": "Restore unchanged gas lanes in scratch storage."},
+        "np.errstate": {"status": "reviewed", "reason": "Handle overflow as invalid pressure before the controller can retry."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check each gas lane."},
+        "np.isfinite(partial).all": {"status": "reviewed", "reason": "Require every box and gas to pass."}
+      }
+    },
     "CondensationODE._validate_forced_pressures": {
-      "decisions": [{"branch": "ROS3 endpoint", "status": "no-independent-claim", "reason": "Check pure pressure inputs before publication. This probe is not a rate stage."}],
+      "decisions": [{"branch": "ROS3 endpoint", "status": "no-independent-claim", "reason": "Check pure pressures and optimized ideal gas partial pressures before publication. This probe is not a rate stage."}],
       "calls": {
         "_batched_pure_pressures": {"status": "reviewed", "reason": "Check every gas and box on the active forcing segment."},
         "_native_pure_pressures": {"status": "reviewed", "reason": "Check each box in full gas order."},
         "len": {"status": "reviewed", "reason": "Read the full gas width."},
-        "self._eval_forcing": {"status": "reviewed", "reason": "Use the clamped time on the current forcing segment."}
+        "self._eval_forcing": {"status": "reviewed", "reason": "Use the clamped time on the current forcing segment."},
+        "self._load_fast_gas": {"status": "reviewed", "reason": "Validate the candidate at the endpoint temperature."},
+        "self._physical_values": {"status": "reviewed", "reason": "Recover endpoint concentrations."}
       }
     },
     "CondensationODE._rate": {
@@ -153,6 +170,8 @@
         "np.zeros_like": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
         "self._admissible": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
         "self._eval_forcing": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self._load_fast_gas": {"status": "reviewed", "reason": "Validate full stage pressures before selecting mapped gas lanes."},
+        "self._physical_values": {"status": "reviewed", "reason": "Restore masses and gas concentrations for the rate."},
         "self._unpack": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
         "self._work_gas_rate.fill": {"status": "reviewed", "reason": "Update scratch storage or detach an array."},
         "self._work_mass_rate.fill": {"status": "reviewed", "reason": "Update scratch storage or detach an array."},

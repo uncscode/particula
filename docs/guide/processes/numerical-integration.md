@@ -91,6 +91,14 @@ result = simulation.snapshot()
 Construction detaches the input state and strategy. Mutating the input or a
 snapshot does not modify the simulation.
 
+At each rate evaluation, CPU `CondensationODE` checks ambient partial
+pressures for every gas in every box, including unmapped gases. The built-in
+law uses the current concentration (kg/m³) and the box temperature (K) to
+calculate the pressure (Pa). Forcing supplies that temperature from the
+first evaluation onward. Without forcing, each box uses its stored temperature.
+The optimized ideal gas path raises `ValueError` on a nonfinite partial
+pressure before advancing the clock or publishing the trial state.
+
 With temperature forcing, CPU `CondensationODE` checks pure vapor pressures
 at the rate stages and the trial endpoint, including for ROS3. At a step
 forcing jump, the endpoint check uses the segment being integrated. The

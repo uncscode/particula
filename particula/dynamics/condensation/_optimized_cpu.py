@@ -409,7 +409,11 @@ def build_fast_cpu_plan(  # noqa: C901
     *,
     fixed_step: bool = False,
 ) -> FastCPUPlan:
-    """Prepare transport for fixed steps or the adaptive solver."""
+    """Prepare transport for fixed steps or the adaptive solver.
+
+    With fixed_step=True, validate ambient pressures for a rate query or
+    fixed step here. Adaptive rates check the full gas at each stage instead.
+    """
     particles = aerosol.particles
     # Shared transport can skip per-box admission. Adaptive trials have
     # their own mass domain check in CondensationODE._admissible.
@@ -586,8 +590,6 @@ def build_fast_cpu_plan(  # noqa: C901
         )
         strategy._resolve_strategies()
         if fixed_step:
-            # Rates and fixed steps use the stored temperatures. Adaptive
-            # forcing can replace them before the first rate evaluation.
             with np.errstate(over="ignore"):
                 partial = get_partial_pressure(
                     concentrations, molar0, temps_all[:, None]
@@ -614,16 +616,10 @@ def build_fast_cpu_plan(  # noqa: C901
             temp = float(temps_all[box])
             cached = temp_cache.get(temp)
             if cached is None:
-                vapor = strategy.vapor_pressure_strategy
-                if fixed_step:
-                    pure_vp_full = _native_pure_pressures(
-                        vapor, len(view0.gas.name), temp
-                    )
-                else:
-                    # Preserve the adaptive plan's original cache admission.
-                    pure_vp_full, _ = _native_gas_pressures(
-                        vapor, view0.gas, temp
-                    )
+                # Only pure pressures are shared across boxes at the same T.
+                pure_vp_full = _native_pure_pressures(
+                    strategy.vapor_pressure_strategy, len(view0.gas.name), temp
+                )
                 heat_full = strategy._native_latent_heat_values(view0.gas, temp)
                 heat_vol = (
                     None if heat_full is None else heat_full[sources].copy()
@@ -671,9 +667,14 @@ def build_fast_cpu_plan(  # noqa: C901
                 )
             )
             strategy._resolve_strategies()
-            pure_vp_full, _ = _native_gas_pressures(
-                strategy.vapor_pressure_strategy, view.gas, temp
-            )
+            if fixed_step:
+                pure_vp_full, _ = _native_gas_pressures(
+                    strategy.vapor_pressure_strategy, view.gas, temp
+                )
+            else:
+                pure_vp_full = _native_pure_pressures(
+                    strategy.vapor_pressure_strategy, len(view.gas.name), temp
+                )
             factors = strategy._native_heat_factors(view.gas)
             heat_factors = None if factors is None else factors[sources]
             heat_full = strategy._native_latent_heat_values(view.gas, temp)
