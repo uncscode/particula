@@ -275,6 +275,12 @@ two diagnostic slots after detachment and a water increase with <code dir="auto"
 or <code dir="auto">row</code> quadrature. Compression adds the draw budgets of the flanks it
 combines. Retaining more chemistry ranks or refining flanks can increase
 the sample size, even at the same physical number.</p>
+<p>When growth leaves all members alive, projecting to one point per
+subgroup preserves each subgroup’s physical count, including fractional
+counts. This also applies after detaching a parcel without exchange.
+Individual flanks can still have fractional counts even when their subgroup
+total is integral. <a href="/guide/processes/dilution/#dilution-of-a-statistical-parcel">Binomial dilution</a>
+requires a whole count in every participating flank.</p>
 <p>Compression raises <code dir="auto">OverflowError</code> if one combined budget exceeds the
 unsigned 64-bit range. Separate budgets can still fit in storage even when
 their sum exceeds the NumPy index range. In that case <code dir="auto">materialize</code> raises
@@ -406,6 +412,28 @@ to endpoint masses can move a large jump across an inclusive cutoff.</p>
 smallest normal float64 value, about 2.23 × 10⁻³⁰⁸. A compact fit can meet
 this limit for a subgroup but fall below it when split among ranks and
 flanks. In that case <code dir="auto">from_populations</code> raises <code dir="auto">ValueError</code>.</p>
+<p>Refining a flank also requires every live endpoint to meet this limit
+both in storage and after applying the row weight. For example, a uniform
+flank with three times the minimum count cannot supply four equal
+endpoints. Coagulation can now raise <code dir="auto">ValueError</code> when computing the rate
+or starting a step, before it changes the population. Try a smaller
+<code dir="auto">statistical_flank_intervals</code> value if a coarser resolution is suitable.</p>
+<p>Even when the subgroup total is sufficient, an individual subdivision
+can fall one float64 spacing below its required stored count. Refinement
+rejects that subdivision. Taking count from another flank could change
+the represented composition.</p>
+<p>At this limit, two endpoint counts can each round to the smallest normal
+value while their weighted subgroup total rounds just below twice that
+value. Detachment can retain a non-unit row weight to preserve both the
+endpoints and the total. Use <code dir="auto">population</code> to read the physical row counts.</p>
+<p>Each detached row needs one weight for all its subgroups. At the float64
+limit, separately weighted subgroups can have incompatible rounded totals
+even after a successful exchange. The sum of stored counts must also be
+finite before applying the row weight, because population readers sum
+subgroups first. If the bounded search finds no common weight that keeps
+this sum finite, preserves the totals and keeps active endpoints normal,
+<code dir="auto">to_statistical_particles</code> raises <code dir="auto">ValueError</code>. The transport session
+remains available with its original weights.</p>
 <p>Even when each subgroup fits separately, the receiver’s total count and
 number density (count divided by its air volume in m³) must remain finite.
 If either overflows or an endpoint in either parcel falls below the limit,
