@@ -413,6 +413,29 @@ def _cycle_options(process, owner, start, stop):
     return {"time": start}
 
 
+def _statistical_cycle_executor(particles, execute_leaf):
+    """Give split particle operators the same per-box starting clocks."""
+    starts = tuple(box.clock for box in particles.boxes)
+
+    def execute(state, provider, process, interval, **options):
+        # Native particle steps publish new boxes. Temporarily rewind only
+        # the input clocks, keeping their accepted values on rejection or
+        # when a gas-only step leaves those boxes in place.
+        saved = []
+        try:
+            if state.particles is particles:
+                for box, start in zip(particles.boxes, starts, strict=True):
+                    if box.clock != start:
+                        saved.append((box, box.clock))
+                        box.clock = start
+            return execute_leaf(state, provider, process, interval, **options)
+        finally:
+            for box, clock in saved:
+                box.clock = clock
+
+    return execute
+
+
 class RunnableSequence:
     """A sequence of Runnable processes executed in order.
 
@@ -480,13 +503,21 @@ class RunnableSequence:
 
         Each Runnable in the sequence modifies the Aerosol and passes
         it to the next Runnable until all have been executed. A full cycle is
-        performed over each sub-step of the time step.
+        performed over each sub-step of the time step. Native statistical
+        particle processes share each box's starting clock and advance it
+        once per sub-step. Gas-only chemistry leaves particle clocks alone.
+        If a process fails, earlier processes retain their committed state
+        and elapsed time.
 
         Args:
             aerosol: The Aerosol instance to be updated.
-            time_step: The time step size in seconds for each process.
+            time_step: Total duration in seconds shared by all processes.
             sub_steps: Number of sub-steps to subdivide the time step,
                 default 1.
+            context (CPUExecutionContext | None): Optional random streams
+                for the logical boxes.
+            time: Initial scheduler time in seconds. Each statistical box
+                retains its own elapsed time across calls.
 
         Returns:
             - Aerosol : The resulting Aerosol after all processes run.
@@ -506,6 +537,9 @@ class RunnableSequence:
             execute_sequence_leaf,
             nucleation_provider,
             refresh_saturation,
+        )
+        from particula.particles.statistical_particle_data import (
+            StatisticalParticleData,
         )
 
         time = validate_time(time)
@@ -541,8 +575,16 @@ class RunnableSequence:
                 else time + (substep + 1) * sub_step_time_step
             )
             interval = stop - start if owner is not None else sub_step_time_step
+            execute_leaf = execute_sequence_leaf
+            particles = getattr(aerosol, "particles", None)
+            if len(processes) > 1 and isinstance(
+                particles, StatisticalParticleData
+            ):
+                execute_leaf = _statistical_cycle_executor(
+                    particles, execute_sequence_leaf
+                )
             for process in processes:
-                aerosol = execute_sequence_leaf(
+                aerosol = execute_leaf(
                     aerosol,
                     provider,
                     process,

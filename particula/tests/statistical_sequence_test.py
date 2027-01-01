@@ -1,0 +1,143 @@
+"""Direct split cycles share elapsed time across statistical particle steps."""
+
+from dataclasses import replace
+
+import numpy as np
+import pytest
+from particula.dynamics import Dilution, DilutionStrategy
+from particula.dynamics.chemistry.tests.statistical_test import _get_gas_growth
+from particula.dynamics.tests.multibox_runnable_test import batch
+from particula.execution.cpu_simulation import CPUSimulation
+from particula.execution.tests.nucleation_saturation_test import _case
+from particula.particles import StatisticalParticleData
+from particula.particles.statistical_archive import (
+    load_statistical_particles,
+    save_statistical_particles,
+)
+from particula.runnable import RunnableSequence
+
+
+def _two_boxes():
+    """One growing population and one depleted box below the source gate."""
+    single, source, growth = _case(False, transfer=True)
+    state = batch(single)
+    particles = state.particles
+    particles.masses[1] = 0
+    particles.population[1] = 0
+    state.particles = StatisticalParticleData.from_resolved(
+        particles,
+        species=("A", "B"),
+        water_index=2,
+        capacity=16,
+        buffer_capacity=8,
+    )
+    state.particles.boxes[0].clock = 20.0
+    state.particles.boxes[1].clock = 7.0
+    source.commit_config = replace(
+        source.commit_config,
+        requested_scale=np.ones(2),
+        minimum_scale=np.ones(2),
+        minimum_volume=np.full(2, 0.001),
+    )
+    return state, growth, source
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("steps, dt", [(1, 1.0), (4, 2.0**-10)])
+def test_split_clock_and_archive_continuation(tmp_path, reverse, steps, dt):
+    """Each box advances from its own clock, even across an archive reload."""
+    state, growth, source = _two_boxes()
+    sequence = source | growth if reverse else growth | source
+    owner = CPUSimulation(state, sequence, time=20.0, time_step=dt)
+    gas = state.gas.concentration.copy()
+    initial_count = state.particles.population[0].sum()
+    for segment in range(2):
+        if segment:
+            path = tmp_path / "particles.npz"
+            save_statistical_particles(path, state.particles)
+            state.particles = load_statistical_particles(path)
+        elapsed = (segment + 1) * steps * dt
+        sequence.execute(state, steps * dt, sub_steps=steps, time=owner.time)
+        for _ in range(steps):
+            owner.step(20.0 + elapsed)
+        managed = owner.snapshot()
+        assert owner.time == 20.0 + elapsed
+        for result in (managed, state):
+            assert [box.clock for box in result.particles.boxes] == [
+                20.0 + elapsed,
+                7.0 + elapsed,
+            ]
+        np.testing.assert_array_equal(
+            state.gas.concentration, managed.gas.concentration
+        )
+        np.testing.assert_array_equal(
+            state.environment.saturation_ratio,
+            managed.environment.saturation_ratio,
+        )
+        np.testing.assert_array_equal(
+            state.particles.population, managed.particles.population
+        )
+        if reverse and steps == 1 and segment == 0:
+            # 64 molecules/m³ × 0.25/s × 1 s × 0.25 m³ gives four births.
+            assert state.particles.population[0].sum() == initial_count + 4
+        mass = state.particles.species_mass_inventory
+        np.testing.assert_array_equal(
+            mass, managed.particles.species_mass_inventory
+        )
+        assert state.particles.population[1].sum() == 0
+        np.testing.assert_array_equal(state.gas.concentration[1], gas[1])
+        # A starts entirely in the gas. Account for transfer and births in kg.
+        assert mass[0, 0] > 0
+        np.testing.assert_allclose(
+            mass[0, 0],
+            (gas[0, 2] - state.gas.concentration[0, 2]) * 0.25,
+            rtol=1e-12,
+            atol=0,
+        )
+
+
+def test_standalone_and_zero_duration():
+    """Separate calls cover separate intervals. Zero time preserves boxes."""
+    state, source, growth = _case(True)
+    growth.execute(state, 1)
+    assert state.particles.boxes[0].clock == 1
+    source.execute(state, 1)
+    boxes = state.particles.boxes
+    assert boxes[0].clock == 2
+    assert state.particles.population.sum() == pytest.approx(6)
+    (growth | source).execute(state, 0)
+    assert state.particles.boxes is boxes
+    assert boxes[0].clock == 2
+
+
+@pytest.mark.parametrize("first", [False, True])
+def test_rejected_source_keeps_only_committed_time(first):
+    """A rejected gate retains earlier dilution and growth in this substep."""
+    state, source, growth = _case(True)
+    state.gas.concentration[:, 2] *= 4
+    dilution = Dilution(DilutionStrategy(np.log(2)))
+    sequence = source | growth if first else dilution | (growth | source)
+    with pytest.raises(ValueError, match="saturation outside validity domain"):
+        sequence.execute(state, 2, sub_steps=2)
+    assert state.particles.boxes[0].clock == (0 if first else 1)
+    assert state.particles.population.sum() == pytest.approx(2 if first else 1)
+    assert state.environment.saturation_ratio[0, 2] == 2
+
+
+def test_gas_only_leaves_preserve_particle_time():
+    """Gas kinetics alone leave clocks untouched, including after growth."""
+    state, chemistry, growth = _get_gas_growth()
+    (RunnableSequence() | chemistry).execute(state, 0.01)
+    assert state.particles.boxes[0].clock == 0
+    (growth | chemistry).execute(state, 0.01)
+    assert state.particles.boxes[0].clock == 0.01
+
+
+def test_last_representable_unit_step():
+    """Both leaves can advance one second only from the shared start."""
+    state, source, growth = _case(True)
+    state.particles.boxes[0].clock = float(2**53 - 1)
+    (growth | source).execute(state, 1)
+    assert state.particles.boxes[0].clock == 2**53
+    with pytest.raises(ValueError, match="source clock cannot advance"):
+        (source | growth).execute(state, 1)
