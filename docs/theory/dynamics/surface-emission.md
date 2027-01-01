@@ -64,13 +64,12 @@ between successive balances funds the release. For example, two half-unit
 requests together fund one unit in the second interval. The stored release
 and remaining mass each have float64 precision.
 
-The surface budget sums completed releases for each patch and class.
-For initial stocks of $2^{1023}$ kg or more, it uses accurate summation
-at every boundary because ordinary addition can overflow even when the
-exact total fits. It also switches to accurate summation when a positive
-release is at most $2^{-52}$ times the starting stock. This keeps a series
-of small releases visible after a large one. Later releases leave earlier
-prefixes unchanged. Only the release
+For each patch and class, the surface budget adds the stored releases
+as integer multiples of $2^{-1074}$ kg. The schedule stores one rounded
+float64 total per boundary. A small release can leave that total unchanged
+but cannot decrease it. Appending a frame leaves earlier totals unchanged.
+
+Near the largest finite float64 mass, only the release
 that empties a bed can be limited to the unissued stock and the amount
 that can still be added. If sequential rounding leaves less room than the
 unissued stock, the shortfall must fit both of these bounds.
@@ -120,9 +119,18 @@ they are representable.
 For example, a 30/70 split of 2,024 minimum units gives 607 and 1,417
 units. Both shares round to the nearest available amount and their sum
 closes exactly. When a share misses the usual relative tolerance of
-$10^{-14}$, the schedule checks that the split closes and the share
-rounds to its nearest amount. The accumulated error of these coarse
-shares must stay within half a minimum unit per material and class.
+$10^{-14}$, it must round to its nearest amount. The shares must still
+sum to the release within that relative tolerance, with exact closure
+for subnormal releases.
+
+At each frame boundary, the accumulated error of these coarse shares
+must stay within half a minimum unit per material and class. This limit
+applies both to the class total and locally to each binned cell or
+resolved patch. The check includes all simultaneous contributions before
+testing each limit. For example, 30% of four units rounds down to one
+and 30% of six rounds up to two. If different cells repeat these releases,
+their opposite errors cancel in the total but exceed the local limit by
+the third frame. The schedule rejects that sequence before delivery.
 
 Conversion checks apply only to positive releases. All reserved resolved
 counts must fit together across patches and classes. Binned counts in a

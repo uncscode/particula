@@ -668,6 +668,137 @@ def test_conserving_splits_cannot_accumulate_material_drift(mode):
         )
 
 
+def _coarse_schedule(mode, cells, units, frames):
+    """Emit the requested number of minimum mass units per second."""
+    grid = FlowGrid((2, 1, 1), ((0, 2), (0, 1), (0, 1)), ("closed",) * 6)
+    patches = [
+        BedPatch(str(i), cell, n / 20, (n * frames * ulp(0.0),))
+        for i, (cell, n) in enumerate(zip(cells, units, strict=True))
+    ]
+    return _ceiling_schedule(
+        mode,
+        range(frames + 1),
+        grid=grid,
+        patches=patches,
+        rate=20 * ulp(0.0),
+        density=6 / np.pi,
+        fractions=(0.3, 0.7),
+    )
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+def test_opposite_material_errors_cannot_cancel_across_lanes(mode):
+    """Each lane drifts by 20 units even though the total would close."""
+    for cells in [(0, 1), (1, 0)]:
+        with pytest.raises(ValueError, match="surface material"):
+            _coarse_schedule(mode, cells, (4, 6), 100)
+    if mode == "resolved":
+        with pytest.raises(ValueError, match="surface material"):
+            _coarse_schedule(mode, (0, 0), (4, 6), 100)
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+def test_partition_checks_completed_frame_independent_of_patch_order(mode):
+    """The four direct splits total 5 and 13 units in either order."""
+    for units in [(4, 4, 4, 6), (6, 4, 4, 4)]:
+        forcing, layout, surf = _coarse_schedule(mode, (0,) * 4, units, 1)
+        assert not surf._grouped
+        run = GridRun(
+            forcing, layout, np.zeros((2, layout.width)), surface=surf
+        )
+        run.advance()
+        delivered = run.budget()["state" if mode == "binned" else "airborne"]
+        np.testing.assert_array_equal(
+            delivered[-2:], np.array([5, 13]) * ulp(0.0)
+        )
+
+
+def test_partition_checks_class_total_after_local_pooling():
+    """Pooling 12 units gives +0.4 and the other cell adds +0.2 units."""
+    for cells in [(0, 0, 0, 1), (1, 1, 1, 0)]:
+        with pytest.raises(ValueError, match="surface material"):
+            _coarse_schedule("binned", cells, (4, 4, 4, 6), 1)
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+def test_normal_release_with_coarse_trace(mode):
+    """A one-spacing error in ordinary shares leaves a real trace intact."""
+    q = ulp(0.0)
+    forcing, layout, surf = _ceiling_schedule(
+        mode,
+        [0.0, 0.8],
+        stock=1.0,
+        rate=1.0,
+        density=6 / np.pi,
+        fractions=(0.3, 0.7, q),
+    )
+    run = GridRun(forcing, layout, np.zeros((1, layout.width)), surface=surf)
+    run.advance()
+    delivered = run.budget()["state" if mode == "binned" else "airborne"]
+    np.testing.assert_array_equal(delivered[-3:], [0.8 * 0.3, 0.8 * 0.7, q])
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+def test_normalized_trace_drift_is_bounded_across_frames(mode):
+    """Each of four trace materials rounds 0.75 up to one minimum unit."""
+    q = ulp(0.0)
+    # Telescoping dyadic differences leave exactly four units for the traces.
+    edges = [2.0**-i for i in range(0, 1072, 52)] + [4 * q]
+    fractions = (
+        tuple(a - b for a, b in zip(edges[:-1], edges[1:], strict=True))
+        + (q,) * 4
+    )
+
+    def schedule(n):
+        return _ceiling_schedule(
+            mode,
+            np.arange(n + 1.0),
+            stock=3.0,
+            rate=0.75,
+            density=6 / np.pi,
+            fractions=fractions,
+        )
+
+    forcing, layout, surf = schedule(2)
+    run = GridRun(forcing, layout, np.zeros((1, layout.width)), surface=surf)
+    for i in (1, 2):
+        run.advance()
+        delivered = run.budget()["state" if mode == "binned" else "airborne"]
+        np.testing.assert_array_equal(delivered[-4:], i * q)
+    for n in (3, 4):
+        with pytest.raises(ValueError, match="surface material"):
+            schedule(n)
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+def test_monotone_emitted_budget_with_appended_tiny_frame(mode):
+    """The tiny positive tail must not change the earlier summation rule."""
+    steps = np.random.default_rng(5).uniform(0.05, 0.15, size=12)
+    times = [*(-np.cumsum(steps)[::-1]), 0.0]
+    histories = []
+    for clock in (times, [*times, 1e-20]):
+        forcing, layout, surf = _ceiling_schedule(
+            mode,
+            clock,
+            stock=100.0,
+            rate=1.0,
+            density=6 / np.pi,
+            speed=(2.0, 0.0, 0.0),
+        )
+        run = GridRun(
+            forcing, layout, np.zeros((1, layout.width)), surface=surf
+        )
+        history = []
+        for _ in forcing.frames:
+            run.advance()
+            history.append(run.budget()["surface_emitted_kg"][0, 0])
+            assert history[-1] == fsum(surf.emitted[: run.index, 0, 0])
+        histories.append(history)
+    assert surf.emitted[-1, 0, 0] > 0
+    assert histories[0] == histories[1][:-1]
+    assert np.all(np.diff(histories[1]) >= 0)
+
+
 def test_emitted_budget_retains_small_releases_after_a_large_one():
     """Each of eight tiny withdrawals adds an eighth of a spacing to 1 kg."""
     times = [-1.0, *(i * 2.0**-55 for i in range(9))]

@@ -787,15 +787,9 @@ class GridRun:
         if self.surface is not None:
             remaining = self.surface.remaining[self.index]
             result["surface_bed_kg"] = remaining.copy()
-            # Keep the vectorized reduction except where small releases
-            # could disappear or an intermediate sum could overflow.
-            releases = self.surface.emitted[: self.index]
-            with np.errstate(over="ignore"):
-                emitted = releases.sum(axis=0)
-            sensitive = self.surface._accurate_from <= self.index
-            for p, j in np.argwhere(sensitive | ~np.isfinite(emitted)):
-                emitted[p, j] = surface_emission._surface_sum(releases[:, p, j])
-            result["surface_emitted_kg"] = emitted
+            result["surface_emitted_kg"] = self.surface._cumulative[
+                self.index
+            ].copy()
             fractions = np.array([d.fractions for d in self.surface.classes])
             with np.errstate(over="ignore"):
                 totals = remaining.sum(axis=0)
