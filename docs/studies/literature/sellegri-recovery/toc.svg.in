@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
 <title id="title">Nitrate recovery at Puy de Dôme</title>
 <desc id="desc">Relative to cloud water at 100 percent, the residue held 31 percent of nitrate in event 2 and 33 percent in event 5.</desc>
-<rect width="300" height="300" fill="#f1f7f8"/>
+<rect width="300" height="300" fill="#FBF2E3"/>
 <path fill="#c3dfe5" d="M0 69 Q42 55 72 64 Q127 84 150 49 Q157 40 166 40 H187 Q196 40 206 54 Q229 82 300 61 V98 H0Z"/>
 <path fill="#387180" d="M0 87 Q84 95 148 58 Q175 43 202 61 Q241 82 300 77 V98 H0Z"/>
 <path stroke="#15334c" stroke-width="3" d="M177 52V12 M170 25H184 M173 18H181"/>
