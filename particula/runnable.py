@@ -17,6 +17,7 @@ Examples:
     ```
 """
 
+import operator
 from copy import copy
 from types import MemberDescriptorType
 from typing import TYPE_CHECKING, Any, TypeAlias
@@ -418,20 +419,19 @@ def _cycle_options(process, owner, start, stop):
     return {"time": start}
 
 
-def _same_clock(current, accepted):
+def _compare_clocks(left, right, relation):
     """Compare represented times without rounding either into the other."""
-    if type(current) is type(accepted) and type(current) in (float, np.float64):
-        return current == accepted
-    # NumPy can round a Python scalar to the other operand's precision.
-    # item() unwraps integer and 0-D clocks without narrowing longdouble.
+    if type(left) is type(right) and type(left) in (float, np.float64):
+        return relation(left, right)
+    # NumPy promotion can round an integer above 2**53 to its endpoint.
+    # Compare exact ratios using Python integers, retaining longdouble bits.
     try:
-        return (
-            np.asarray(current).item().as_integer_ratio()
-            == np.asarray(accepted).item().as_integer_ratio()
-        )
+        left_num, left_den = np.asarray(left).item().as_integer_ratio()
+        right_num, right_den = np.asarray(right).item().as_integer_ratio()
     except (AttributeError, OverflowError, ValueError):
-        # Leave unsupported or nonfinite clocks to native validation.
+        # An unsupported clock cannot establish continuity or advancement.
         return False
+    return relation(left_num * right_den, right_num * left_den)
 
 
 def _clock_snapshot(clock):
@@ -554,7 +554,7 @@ def _bind_cycle_clocks(aerosol, layout, process):
         (
             clock,
             key in aerosol.accepted
-            and _same_clock(clock, aerosol.accepted[key]),
+            and _compare_clocks(clock, aerosol.accepted[key], operator.eq),
         )
         for key, clock in zip(original.box_ids, aerosol.clocks, strict=True)
     )
@@ -577,7 +577,9 @@ def _cycle_clock(layout, index, elapsed, *, in_place=False):
         updated += elapsed
     else:
         updated = start + elapsed
-    if not np.isfinite(updated) or (elapsed > 0 and updated <= start):
+    if not np.isfinite(updated) or (
+        elapsed > 0 and not _compare_clocks(updated, start, operator.gt)
+    ):
         raise ValueError(
             f"statistical {layout._cycle_process} clock cannot advance"
         )
