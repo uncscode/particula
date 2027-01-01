@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 import warp as wp
 from particula.coupling.flow_replay import GridReplay
+from particula.coupling.flows import UniformFlow
 from particula.coupling.grid import FlowGrid
 from particula.coupling.grid_inventory import InventoryLayout
 from particula.coupling.grid_run import GridRun
@@ -178,6 +179,83 @@ def test_shear_tangent_at_midpoint():
     for history in (forcing, coarse):
         surf = source(history, flow, "binned")
         np.testing.assert_allclose(surf.emitted.sum(axis=0), 2.0 / 3.0)
+
+
+@pytest.mark.parametrize("start", [None, 1.5])
+def test_later_clock_does_not_reopen_an_exhausted_bed(start, tmp_path):
+    """At 3 kg/s the first float64 interval debits exactly 1 kg."""
+    flow = UniformFlow((2.0, 0.0, 0.0), 290.0, 1e5, 0.005)
+    patch = BedPatch("bed", 0, 1.0, (1.0, 0.0), start_threshold=start)
+    identities = set()
+    for last in (1.0, np.longdouble(1), np.longdouble(1) + 2.0**-60):
+        forcing = GridReplay.record(
+            GRID, flow, [0.0, 1 / 3, 0.5, last], provenance="steady"
+        )
+        surf = source(forcing, flow, "resolved", patches=[patch])
+        np.testing.assert_array_equal(surf.emitted[:, 0, 0], [1, 0, 0])
+        np.testing.assert_array_equal(surf.remaining[:, 0, 0], [1, 0, 0, 0])
+        np.testing.assert_array_equal(surf.records, [[0, 0, 0]])
+        if start is not None:
+            np.testing.assert_array_equal(surf.moving, True)
+        path = tmp_path / "forcing.npz"
+        forcing.save(path)
+        loaded = GridReplay.load(path)
+        rebuilt = source(loaded, flow, "resolved", patches=[patch], capacity=1)
+        assert rebuilt.identity == surf.identity
+        identities.add(surf.identity)
+    if np.finfo(np.longdouble).nmant >= 60:
+        assert len(identities) == 3
+
+
+def test_extended_frame_keeps_a_real_second_release():
+    """A wide start leaves 2⁻⁵⁴ kg, which needs its own slot."""
+    if np.finfo(np.longdouble).nmant < 60:
+        pytest.skip("requires extended precision")
+    flow = UniformFlow((2.0, 0.0, 0.0), 290.0, 1e5, 0.005)
+    patch = BedPatch("bed", 0, 1.0, (4.0, 0.0))
+    forcing = GridReplay.record(
+        GRID, flow, [-1.0, 0.0, 1 / 3, 0.5], provenance="steady"
+    )
+    # The same zero is float64 on the left and longdouble on the right.
+    first, second, third = forcing.frames
+    wide = GridReplay(
+        GRID, [first, replace(second, start=np.longdouble(0)), third], "wide"
+    )
+    assert wide.identity != forcing.identity
+    surf = source(wide, flow, "resolved", patches=[patch], capacity=3)
+    assert surf.remaining[2, 0, 0] == surf.emitted[2, 0, 0] == 2.0**-54
+    np.testing.assert_array_equal(surf.records[:, 0], [0, 1, 2])
+    with pytest.raises(ValueError, match="capacity"):
+        source(wide, flow, "resolved", patches=[patch], capacity=2)
+
+
+def test_sub_float64_wind_interval():
+    """A 2⁻⁶⁰ s interval over 2 m² supplies 6 × 2⁻⁶⁰ kg per class."""
+    dt = 2.0**-60
+    end = np.longdouble(1) + dt
+    if end == 1:
+        pytest.skip("requires extended precision")
+    flow = UniformFlow((2.0, 0.0, 0.0), 290.0, 1e5, 0.005)
+    forcing = GridReplay.record(GRID, flow, [1.0, end], provenance="short")
+    surf = source(forcing, flow, "binned")
+    np.testing.assert_array_equal(surf.wind_times, [1.0, end])
+    np.testing.assert_array_equal(surf.emitted[0, 0], [6 * dt, 6 * dt])
+
+
+def test_later_clock_preserves_interpolated_wind_and_interior_knot():
+    """Keep the float64 ramp sample at 1/3 s and the split at 1 s."""
+    _, flow = setup([2, 4, 2], [0, 1, 2])
+    schedules = []
+    for last in (2.0, np.longdouble(2)):
+        forcing, _ = setup([0] * 4, [0.0, 1 / 3, 1.5, last])
+        schedules.append(source(forcing, flow, "binned"))
+    plain, mixed = schedules
+    np.testing.assert_array_equal(mixed.wind_times, [0, 1 / 3, 1, 1.5, 2])
+    np.testing.assert_array_equal(
+        mixed.friction_velocity, plain.friction_velocity
+    )
+    np.testing.assert_array_equal(mixed.emitted[:2], plain.emitted[:2])
+    np.testing.assert_array_equal(mixed.remaining[:3], plain.remaining[:3])
 
 
 def test_extended_wind_knots_bind_surface_restart(tmp_path, monkeypatch):
