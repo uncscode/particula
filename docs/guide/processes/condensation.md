@@ -1238,6 +1238,18 @@ identical, so batch order and random draws follow the live population. Each
 new call reads the current parcel, including changes from regrouping and
 exchange. If a later substep fails, the completed substeps remain visible.
 
+Fixed-step CPU condensation uses the represented count to decide whether
+a node is occupied. In a very large box, a positive count divided by the
+air volume can round to zero in float64. The member can still grow or
+evaporate in kg per particle. Its contribution to the bulk rate (kg/m³/s)
+and gas change (kg/m³) can be zero. Check `water_mass_inventory` (kg per
+box) for changes too small to resolve in the gas concentration.
+
+If the combined gain or loss of those nodes for one material would register
+in kg/m³, zero weights cannot account for that transfer. The CPU solver
+raises `ValueError` before publishing the substep. Earlier successful
+substeps remain visible.
+
 The solver's default material order is the fitted dry species followed by
 water. Set `statistical_water_index` to insert water at a different position.
 Use the same order in the activity, surface and gas-to-particle material

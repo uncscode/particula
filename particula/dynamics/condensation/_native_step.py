@@ -5,7 +5,7 @@ number densities, including radius quadrature for PDFs. Gas stays in its full
 ordered kg/m3 storage. No helper here mutates caller-owned arrays.
 """
 
-from math import fsum
+from math import frexp, fsum, ldexp
 from numbers import Real
 
 import numpy as np
@@ -13,6 +13,7 @@ from numpy.typing import NDArray
 
 from particula.dynamics.condensation import _citations
 from particula.gas.gas_data import GasData
+from particula.particles._population import radius_node_widths
 from particula.particles.particle_data import ParticleData
 
 
@@ -216,14 +217,63 @@ def debit_gas(gas, transferred, residual, index):
     return corrected
 
 
+def check_underflow_transfer(
+    particle: ParticleData,
+    box: int,
+    weights: NDArray[np.float64],
+    staged: NDArray[np.float64],
+    targets: NDArray[np.intp],
+    heat: NDArray[np.float64] | None = None,
+) -> float:
+    """Check zero-density transfers and return their latent energy in J.
+
+    Use pre-step counts, including members about to retire. Sum gains and
+    losses separately in kg before dividing by air volume. If either is
+    representable in kg/m³, zero weights cannot enforce the gas budget.
+    """
+    population = particle.population[box]
+    missing = (population > 0) & (weights == 0)
+    if not np.any(missing):
+        return 0.0
+    # Scale both sides by the same power of two. A subnormal count times
+    # kg per member could otherwise disappear before the box sum. Keep
+    # the scaled volume below overflow and undo the scaling for joules.
+    volume = float(particle.volume[box])
+    shift = max(0, 1022 - frexp(volume)[1])
+    volume = ldexp(volume, shift)
+    counts = population[missing]
+    if particle.radius_grid is None:
+        counts = np.ldexp(counts, shift)
+    else:
+        widths = radius_node_widths(particle.radius_grid)[missing]
+        fraction, exponent = np.frexp(counts)
+        width, power = np.frexp(widths)
+        counts = np.ldexp(fraction * width, exponent + power + shift)
+    energy = 0.0
+    for lane, target in enumerate(targets):
+        delta = staged[missing, target] - particle.masses[box, missing, target]
+        changes = delta * counts
+        gain = fsum(changes[changes > 0])
+        loss = fsum(changes[changes < 0])
+        if gain / volume or loss / volume:
+            raise ValueError(
+                "number density rounded to zero for a representable "
+                "condensation transfer"
+            )
+        if heat is not None:
+            energy += ldexp((gain + loss) * float(heat[lane]), -shift)
+    return energy
+
+
 def _finalize_species(
     masses: NDArray[np.float64],
     weights: NDArray[np.float64],
     proposal: NDArray[np.float64],
     gas_concentration: float,
+    occupied: NDArray[np.bool_],
 ) -> tuple[NDArray[np.float64], float]:
     """Limit evaporation first, then uptake against gas plus actual release."""
-    delta = np.where(weights > 0, np.maximum(proposal, -masses), 0.0)
+    delta = np.where(occupied, np.maximum(proposal, -masses), 0.0)
     evaporating = delta < 0
     evaporated_mass = np.where(
         evaporating, np.maximum(masses + delta, 0), masses
@@ -264,12 +314,13 @@ def finalize_native_transfer(
     sources: NDArray[np.intp],
     targets: NDArray[np.intp],
     *,
+    occupied: NDArray[np.bool_] | None = None,
     residual: NDArray[np.float64] | None = None,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     """Return staged particle/gas states for a validated explicit lane map.
 
     Each proposal is per-particle mass change in kg, already multiplied by
-    its local timestep. Zero-weight nodes, unmapped particle material, and all
+    its local timestep. Unoccupied nodes, unmapped particle material, and all
     unmapped gas remain unchanged. Actual per-particle evaporation is clipped
     before its release is made available to uptake. This avoids crediting a
     request to evaporate more mass than a particle owns.
@@ -281,6 +332,8 @@ def finalize_native_transfer(
         proposal: Finite per-particle changes with exactly the mass-array shape.
         sources: Participating full-gas indices from native state admission.
         targets: Matching unique particle indices from native state admission.
+        occupied: Nodes with positive population before volume normalization.
+            Defaults to positive weights for standalone inventory calculations.
         residual: Optional private gas roundoff scratch (kg/m³), updated
             in place in full gas order across batches and substeps.
 
@@ -294,6 +347,8 @@ def finalize_native_transfer(
     """
     if proposal.shape != masses.shape or not np.all(np.isfinite(proposal)):
         raise ValueError("native mass proposal must have finite particle shape")
+    if occupied is None:
+        occupied = weights > 0
     new_masses = masses.copy()
     new_gas = gas_concentration.copy()
     for source, target in zip(sources, targets, strict=True):
@@ -305,6 +360,7 @@ def finalize_native_transfer(
                     weights,
                     proposal[:, target],
                     gas_limit(gas, residual, source),
+                    occupied,
                 )
                 new_gas[source] = debit_gas(gas, transferred, residual, source)
         except FloatingPointError as error:

@@ -4,11 +4,12 @@
   "catalog": "particula/citations/catalog",
   "topic": "condensation/methods.json",
   "imports": [
-    "from math import fsum",
+    "from math import frexp, fsum, ldexp",
     "from numbers import Real",
     "from numpy.typing import NDArray",
     "from particula.dynamics.condensation import _citations",
     "from particula.gas.gas_data import GasData",
+    "from particula.particles._population import radius_node_widths",
     "from particula.particles.particle_data import ParticleData",
     "from particula.particles.statistical_particle_data import _reject_statistical_dynamics",
     "import numpy as np"
@@ -107,6 +108,24 @@
         "ValueError": {"status": "reviewed", "reason": "Reject invalid corrected gas before publication."},
         "np.all": {"status": "reviewed", "reason": "Check every staged lane."},
         "np.isfinite": {"status": "reviewed", "reason": "Check corrected concentrations."}
+      }
+    },
+    "check_underflow_transfer": {
+      "decisions": [
+        {"branch": "zero density", "reason": "Recover the count-weighted transfer for the existing heat diagnostic. Reject resolvable gas demand or release omitted by zero density weights.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an unaccounted bulk transfer before publication."},
+        "enumerate": {"status": "reviewed", "reason": "Pair each material with its mapped heat value."},
+        "float": {"status": "reviewed", "reason": "Convert scalar volumes and heat values."},
+        "frexp": {"status": "reviewed", "reason": "Find the binary exponent of the represented volume."},
+        "fsum": {"status": "reviewed", "reason": "Sum gains and losses separately before volume normalization."},
+        "ldexp": {"status": "reviewed", "reason": "Scale the volume and restore extensive heat in joules."},
+        "max": {"status": "reviewed", "reason": "Avoid scaling down counts in a large box."},
+        "np.frexp": {"status": "reviewed", "reason": "Separate PDF ordinates and quadrature widths into mantissas and exponents."},
+        "np.ldexp": {"status": "reviewed", "reason": "Scale represented counts consistently with the air volume."},
+        "np.any": {"status": "reviewed", "reason": "Check for positive counts with zero density."},
+        "radius_node_widths": {"status": "reviewed", "reason": "Integrate PDF ordinates with the original radius grid."}
       }
     },
     "_finalize_species": {
