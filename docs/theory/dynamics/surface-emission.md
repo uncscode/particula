@@ -64,10 +64,13 @@ between successive balances funds the release. For example, two half-unit
 requests together fund one unit in the second interval. The stored release
 and remaining mass each have float64 precision.
 
-The surface budget sums completed releases accurately for each patch and
-class. Appending an empty interval leaves every earlier total unchanged.
-Near the largest finite float64 mass, sequential addition can overflow even
-when the exact total fits. Earlier releases stay fixed. Only the release
+The surface budget sums completed releases for each patch and class.
+For initial stocks of $2^{1023}$ kg or more, it uses accurate summation
+at every boundary because ordinary addition can overflow even when the
+exact total fits. It also switches to accurate summation when a positive
+release is at most $2^{-52}$ times the starting stock. This keeps a series
+of small releases visible after a large one. Later releases leave earlier
+prefixes unchanged. Only the release
 that empties a bed can be limited to the unissued stock and the amount
 that can still be added. If sequential rounding leaves less room than the
 unissued stock, the shortfall must fit both of these bounds.
@@ -94,15 +97,32 @@ For a spherical emitted grain of diameter $d_i$ and density $\rho_i$, its dry ma
 
 In binned mode the bottom cell receives represented count and dry mass by material. The prescribed field flow then transports those inventories. In resolved mode the same dry mass funds a weighted record at a specified physical height above the bed, with a prescribed downward slip speed. Its subsequent fate can be airborne, deposited or escaped. Deposited grains remain in a separate reservoir. With no other sources, local mass exchange or imports, initial dry bed kg of each class equal current bed, airborne, deposited and exported kg summed together. [Fixed-grid and parcel guide](../../guide/processes/parcels.md)
 
+In both modes, the bed budget uses the current patch balances. Future
+surface records already draw on those balances. Adding their pending mass
+to the separately rounded final balance could overflow even at the initial
+boundary. Manual reservations remain separate.
+
 At the lower float64 limit, splitting a release between materials can lose
 a positive share. For example, two patches can each supply one minimum mass
 unit of a 50/50 mixture in the same interval. A shared bin receives one unit
 of each material because the calculation combines the class mass in that
 cell before splitting it. Separate resolved slots cannot each hold half
 a unit per material. The schedule rejects such a partition before reserving
-records. Conversion checks apply only to positive releases. All reserved
-resolved counts must fit together. Binned counts must fit until the first
-opportunity for outward transport. The grid checks the transported fields.
+records. The binned calculation keeps direct patch contributions whenever
+they are representable.
+
+For example, a 30/70 split of 2,024 minimum units gives 607 and 1,417
+units. Both shares round to the nearest available amount and their sum
+closes exactly. When a share misses the usual relative tolerance of
+$10^{-14}$, the schedule checks that the split closes and the share
+rounds to its nearest amount. The accumulated error of these coarse
+shares must stay within half a minimum unit per material and class.
+
+Conversion checks apply only to positive releases. All reserved resolved
+counts must fit together across patches and classes. Binned counts in a
+cell and class must fit until the first opportunity for outward transport.
+A periodic face returning to the same cell frees no capacity. The grid
+checks the transported fields.
 
 Rebuild schedules from the original forcing after changing the accounting
 method. Even ordinary withdrawals can change the last bits of a balance and
