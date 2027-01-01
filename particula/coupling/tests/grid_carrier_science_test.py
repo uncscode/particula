@@ -243,6 +243,7 @@ def test_grid_uptake_resolves_weak_first_order_transfer():
         (2.0**-600, 2.0**-500, 2.0**26),  # Smallest stored product.
         (2.0**-600, 2.0**-500, 2.0**24),  # Below storage precision.
         (2.0**-1050, 2.0**-1047, 2.0**1023),
+        (2.0**-1074, 2.0**-1074, 1e308),  # No finite gas can transfer.
         (2.0**-1074, 1.5, 1e308),  # Multiplying gas by time first overflows.
         (1.5, 2.0**-1074, 1e308),
     ],
@@ -284,25 +285,181 @@ def test_weak_uptake_product(device, clock, rate, seconds, gas):
     np.testing.assert_allclose(direct.numpy(), state, rtol=ROUNDOFF, atol=0)
 
 
-def test_weak_uptake_per_particle_underflow_rolls_back(device):
-    """A stored product that vanishes per particle rejects the live frame."""
+@pytest.mark.parametrize(
+    "rate, seconds, gas",
+    [
+        (2.0**-600, 1.04 * 2.0**-500, float.fromhex("0x1.ec4ec4ec4ec4fp+24")),
+        # Rounding rate * seconds first puts gas on the wrong side.
+        (
+            1.04 * 2.0**-600,
+            1.99 * 2.0**-500,
+            float.fromhex("0x1.eec816f536b91p+23"),
+        ),
+        (
+            1.04 * 2.0**-600,
+            1.99 * 2.0**-460,  # Positive subnormal exposure in float64.
+            float.fromhex("0x1.eec816f536b91p-17"),
+        ),
+        (
+            1.2 * 2.0**-600,
+            1.8 * 2.0**-500,
+            float.fromhex("0x1.da12f684bda13p+23"),
+        ),
+        (2.0**-600, 2.0**-500, 2.0**25),  # Linear transfer exactly halfway.
+        (2.0**-600, 2.0**-500, 3 * 2.0**25),  # Round 1.5 units down.
+        (2.0**-600, 1.2 * 2.0**-500, float.fromhex("0x1.4p+26")),
+        (2.0**-600, 1.2 * 2.0**-500, float.fromhex("0x1.0aaaaaaaaaaabp+27")),
+        # An intermediate rounds up to the first change in mass spacing.
+        (
+            1.2 * 2.0**-600,
+            1.3 * 2.0**-500,
+            float.fromhex("0x1.4834834834833p+78"),
+        ),
+        (
+            1.04 * 2.0**-600,
+            1.99 * 2.0**-500,
+            float.fromhex("0x1.eec816f536b91p+75"),
+        ),
+        (
+            2.0**-600,
+            np.nextafter(np.longdouble(2.0**-500), np.longdouble(1)),
+            2.0**25,
+        ),
+        (
+            2.0**-600,
+            np.nextafter(np.longdouble(2.0**-422), np.longdouble(1)),
+            2.0**-53,
+        ),
+    ],
+)
+def test_weak_uptake_midpoints(device, rate, seconds, gas):
+    """Resolve subnormal product kg even when scaled mass rounds to a tie."""
+    grid = FlowGrid((3, 1, 1), ((0, 3), (0, 1), (0, 1)), ("closed",) * 6)
+    masses = [math.nextafter(gas, 0), gas, math.nextafter(gas, math.inf)]
+    initial = np.array([[mass, 1, 1, 0] for mass in masses])
+    frame = replace(_still_interval(grid), end=seconds)
+    run = GridRun(
+        GridReplay(grid, [frame], "first product"),
+        InventoryLayout(("gas",), ("fine",), ("seed", "product")),
+        initial,
+        uptake=Uptake("gas", "fine", "product", rate),
+        device=device,
+    )
+    # Resolve even the quadratic correction at a linear half-unit tie.
+    with localcontext() as context:
+        context.prec = 720
+        numerator, denominator = seconds.as_integer_ratio()
+        x = Decimal(rate) * numerator / denominator
+        fraction = 1 - (-x).exp()
+        expected = initial.copy()
+        expected[:, 3] = [float(Decimal(m) * fraction) for m in masses]
+    with np.errstate(all="raise"):
+        run.advance()
+    np.testing.assert_array_equal(run.snapshot()["state"], expected)
+    direct = _array(initial.copy(), device)
+    wp.launch(
+        grid_warp._uptake_occupied,
+        3,
+        [direct, 0, 1, 3, *_uptake_factors(rate, seconds), 2, 4],
+        device=device,
+    )
+    np.testing.assert_array_equal(direct.numpy(), expected)
+
+
+@pytest.mark.parametrize(
+    "count, gas, rejected, accepted",
+    [
+        (3, float.fromhex("0x1.4p+26"), 1, 2),
+        (5, float.fromhex("0x1.0aaaaaaaaaaabp+27"), 0.5, 1),
+    ],
+)
+def test_weak_uptake_live_retry(device, count, gas, rejected, accepted):
+    """Reject lost per-particle mass, then accept three stored units."""
     grid = _two_cells()
-    live = LiveGrid(grid, 0, "weak uptake")
+    live = LiveGrid(grid, 0, "subnormal product")
     run = GridRun(
         live,
         InventoryLayout(("gas",), ("fine",), ("seed", "product")),
-        [[1e300, 1, 1, 0], [2.0**26, 4, 1, 0]],
+        [[1e300, 1, 1, 0], [gas, count, 1, 0]],
         uptake=Uptake("gas", "fine", "product", 2.0**-600),
         device=device,
     )
+    # In this duration the first case transfers just below 1.5 units and
+    # the second just above 2.5. Two units would reverse both decisions.
+    seconds = 1.2 * 2.0**-500
+    frame = _still_interval(grid)
+    before = run.snapshot()
+    with np.errstate(all="raise"):
+        with pytest.raises(ValueError, match="unrepresentable per-particle"):
+            run.advance_interval(replace(frame, end=seconds * rejected))
+        assert run.index == 0 and not live.frames
+        after = run.snapshot()
+        for key, value in before.items():
+            np.testing.assert_array_equal(after[key], value)
+        run.advance_interval(replace(frame, end=seconds * accepted))
+    assert run.index == len(live.frames) == 1
+    assert run.snapshot()["state"][1, 3] == 3 * 2.0**-1074
+
+
+@pytest.mark.parametrize(
+    "gas, rate, seconds",
+    [
+        (2.0**26, 2.0**-600, 2.0**-500),
+        (float.fromhex("0x1.ec4ec4ec4ec4fp+24"), 2.0**-600, 1.04 * 2.0**-500),
+        # The exact exposure lies just above the smallest normal but
+        # rounds to it on the device and with an ordinary clock.
+        *[
+            (
+                2.0**-53,
+                (1 + 2.0**-52) * 2.0**-500,
+                clock((1 - 2.0**-53) * 2.0**-522),
+            )
+            for clock in (float, np.longdouble)
+        ],
+        pytest.param(
+            1.0,
+            2.0**-540,
+            np.longdouble(2.0**-535) + np.longdouble(2.0**-595),
+            marks=pytest.mark.skipif(
+                np.finfo(np.longdouble).nmant < 60,
+                reason="requires a clock retaining the 60th fraction bit",
+            ),
+        ),
+    ],
+)
+def test_weak_uptake_per_particle_underflow_rolls_back(
+    device, gas, rate, seconds
+):
+    """A stored product that vanishes per particle rejects the live frame."""
+    grid = _two_cells()
+    live = LiveGrid(grid, 0, "weak uptake")
+    initial = [[1e300, 1, 1, 0], [gas, 4, 1, 0]]
+    run = GridRun(
+        live,
+        InventoryLayout(("gas",), ("fine",), ("seed", "product")),
+        initial,
+        uptake=Uptake("gas", "fine", "product", rate),
+        device=device,
+    )
+    direct = _array(np.array(initial), device)
+    wp.launch(
+        grid_warp._uptake_occupied,
+        2,
+        [direct, 0, 1, 3, *_uptake_factors(rate, seconds), 2, 4],
+        device=device,
+    )
+    assert direct.numpy()[1, 3] == 2.0**-1074
     before = run.snapshot()
     with np.errstate(under="raise"):
         with pytest.raises(ValueError, match="unrepresentable per-particle"):
-            run.advance_interval(replace(_still_interval(grid), end=2.0**-500))
+            run.advance_interval(replace(_still_interval(grid), end=seconds))
     assert run.index == 0 and not live.frames
     after = run.snapshot()
     for key, value in before.items():
         np.testing.assert_array_equal(after[key], value)
+    run.advance_interval(replace(_still_interval(grid), end=seconds / 4))
+    assert run.index == len(live.frames) == 1
+    assert run.snapshot()["state"][1, 3] == 0
 
 
 def test_weak_uptake_mixed_clock_restart(device, tmp_path):
@@ -1213,7 +1370,7 @@ def test_warp_uptake_requires_material_in_the_receiving_bin(device, retain):
     wp.launch(
         grid_warp._uptake_occupied,
         len(initial),
-        [state, 1, 3, 8, retain, 0.25, 1.0, 7, 9],
+        [state, 1, 3, 8, retain, 0.25, 1.0, grid_warp._Exposure(), 7, 9],
         device=device,
     )
     np.testing.assert_array_equal(state.numpy(), expected)

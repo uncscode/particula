@@ -21,6 +21,7 @@
         "wp.array2d": {"status": "reviewed", "reason": "Declare or allocate typed Warp arrays."},
         "wp.constant": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
         "wp.float64": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
+        "wp.types.vector": {"status": "reviewed", "reason": "Declare fixed storage for weak exposure digits and product columns."},
         "wp.uint64": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."}
       }
     },
@@ -99,13 +100,26 @@
         "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
       }
     },
+    "_subnormal_product": {
+      "decisions": [
+        {"branch": "subnormal transfer", "status": "no-independent-claim", "reason": "Round the scaled transfer in float64 mass units. The exponential correction puts exact linear midpoints below the tie."}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Preserve float64 constants."},
+        "_Columns": {"status": "reviewed", "reason": "Store exact digit products locally on the selected device."},
+        "range": {"status": "reviewed", "reason": "Traverse fixed digits and carry fractional columns."},
+        "wp.ceil": {"status": "reviewed", "reason": "Carry the fractional remainder upward after subtracting half a unit."},
+        "wp.floor": {"status": "reviewed", "reason": "Extract each gas digit without rounding up."}
+      }
+    },
     "_uptake_occupied": {
       "decisions": [
         {"branch": "occupied bin", "status": "pending", "scope": "coupling.grid.uptake", "reason": "Compute surviving gas or transfer directly only for positive number and existing material in the same bin. Move equal kg from gas to the selected material. No source established for this splitting choice."}
       ],
       "calls": {
         "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
-        "_deposit": {"status": "reviewed", "reason": "Apply ordinary transfer fractions directly. Subnormal exposures use a scaled mass calculation in the kernel."},
+        "_deposit": {"status": "reviewed", "reason": "Apply ordinary transfer fractions directly."},
+        "_subnormal_product": {"status": "reviewed", "reason": "Resolve the stored transfer near and below the normal mass boundary."},
         "range": {"status": "reviewed", "reason": "Scan only the receiving bin's material lanes."},
         "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
       }

@@ -24,18 +24,45 @@ from particula.coupling.grid_inventory import _host_field, _lost_nonzero
 from particula.dynamics.parcel_motion import Particle
 
 
+def _uptake_units(rate, dt):
+    """Return exact linear transfer per kg in units of 2**-1074 kg."""
+    return (
+        Fraction(*rate.as_integer_ratio())
+        * Fraction(*dt.as_integer_ratio())
+        * (1 << 1074)
+    )
+
+
 def _uptake_factors(rate, dt):
-    """Return (retain, fraction, scale) for the smaller mass share.
+    """Return retain, fraction, scale and exact weak exposure for Warp.
 
     For survival (retain=True), apply scale after multiplying the gas
-    by fraction. For transfer, apply scale both before and after.
+    by fraction. For scaled transfer, apply scale both before and after.
     """
+    digits = kernels._Exposure()
     # Compute the smaller component directly to avoid cancellation. An
     # overflowing exposure is saturated, with no surviving gas.
     with np.errstate(over="ignore", under="ignore"):
         exposure = rate * dt
     with np.errstate(under="ignore"):
-        if exposure < np.finfo(float).tiny and rate > 0:
+        # Include exposures that round to the smallest normal on device.
+        if float(exposure) <= np.finfo(float).tiny and rate > 0 and dt > 0:
+            # Pack the exposure in subnormal mass units as a power of
+            # two times a binary fraction in [0.5, 1). Eight 24-bit
+            # digits cover even a float64 rate and a 113-bit clock.
+            units = _uptake_units(rate, dt)
+            bits = units.numerator.bit_length()
+            exponent = bits - units.denominator.bit_length() + 1
+            if exponent < -1024:
+                # Even the largest finite gas transfers less than half
+                # the smallest positive float64 mass.
+                return False, 0.0, 1.0, digits
+            digits[0] = 2.0**exponent
+            packed = units.numerator << (192 - bits)
+            for i in range(8):
+                digits[8 - i] = packed & 0xFFFFFF
+                packed >>= 24
+
             # For x = rate * dt this small, replacing 1 - exp(-x) by x
             # costs at most x/2 relative to x. Scale x by 2**1080 so
             # even 2**-2099 (half a subnormal unit / 2**1024) is normal.
@@ -43,16 +70,16 @@ def _uptake_factors(rate, dt):
             # to avoid overflow. Keep wide seconds until after scaling.
             mantissa, exponent = np.frexp(rate)
             scaled = mantissa * np.ldexp(dt, exponent + 1080)
-            return False, scaled, 2.0**-540
+            return False, scaled, 2.0**-540, digits
         if exposure <= np.log(2.0):
-            return False, -np.expm1(-exposure), 1.0
+            return False, -np.expm1(-exposure), 1.0, digits
         survival = np.exp(-exposure)
         if survival < np.finfo(float).tiny:
             # A large inventory can leave a representable gas mass even
             # when the survival fraction alone would underflow.
             half = np.exp(-exposure / 2)
-            return True, half, half
-        return True, survival, 1.0
+            return True, half, half, digits
+        return True, survival, 1.0, digits
 
 
 def _particle_clocks(start, end, steps):
@@ -740,7 +767,7 @@ class GridRun:
             occupied = (self.state[:, num] > 0) & np.any(
                 self.state[:, first:stop] > 0, axis=1
             )
-            retain, fraction, scale = factors
+            retain, fraction, scale, _ = factors
             initial = self.state[occupied, gas]
             with np.errstate(under="ignore"):
                 # A wider clock can defer underflow until storage. Round
@@ -752,6 +779,20 @@ class GridRun:
                 if scale != 1.0:
                     small *= scale
                 small = np.asarray(small, dtype=initial.dtype)
+            if not retain and scale != 1.0:
+                # Revisit masses where float64 spacing is one subnormal
+                # unit, including those rounded up to the next binade.
+                # A spurious tie can change per-particle validity.
+                units = _uptake_units(self.uptake.rate, dt)
+                for i in np.flatnonzero(
+                    (initial > 0) & (small <= 2 * np.finfo(float).tiny)
+                ):
+                    exact = units * Fraction(float(initial[i]))
+                    # Round to nearest, breaking exact linear ties down.
+                    # The exponential correction is negative and smaller
+                    # than any nonzero gap (at most 219 product bits).
+                    n, d = exact.as_integer_ratio()
+                    small[i] = ((2 * n + d - 1) // (2 * d)) * 2.0**-1074
             large = initial - small
             self.state[occupied, gas] = small if retain else large
             self.state[occupied, mat] += large if retain else small
