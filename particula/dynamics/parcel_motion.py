@@ -682,12 +682,12 @@ def _restore_durations(times, starts, bounds, velocity):
 
 
 def _ordinary_batch(times, remaining, tol):
-    """Group finite flight durations within the ordinary timing window."""
+    """Return the ordinary batch and its finite cutoff for competing exits."""
     first = float(times.min())
     if first > remaining + tol or not np.isfinite(first):
-        return []
+        return [], None
     cutoff = min(first + tol, float(np.finfo(float).max))
-    return np.argwhere(times <= cutoff).tolist()
+    return np.argwhere(times <= cutoff).tolist(), cutoff
 
 
 def _wide_arrivals(rows, bounds, velocity):
@@ -721,7 +721,7 @@ def _ordinary_step(
         )
     tol = 16 * math.ulp(max(abs(epoch[0]), abs(float(endpoint)), 1.0))
     remaining = _remaining_flight_time(instant, endpoint)
-    hits = _ordinary_batch(left, remaining, tol)
+    hits, cutoff = _ordinary_batch(left, remaining, tol)
     next_time = endpoint
     for i, axis in hits:
         arrival = arrivals.get((i, axis))
@@ -732,15 +732,13 @@ def _ordinary_step(
     # Only a corrected contact within this batch can compete with a
     # late ordinary entry. Routing needs the device displacement below.
     excluded = {}
-    if hits and arrivals:
-        cutoff = float(left.min()) + tol
-        if remaining <= cutoff:
-            excluded = {
-                index: arrival
-                for index, arrival in arrivals.items()
-                if _float64_instant(arrival) > endpoint
-                and _remaining_flight_time(instant, arrival) <= cutoff
-            }
+    if arrivals and cutoff is not None and remaining <= cutoff:
+        excluded = {
+            index: arrival
+            for index, arrival in arrivals.items()
+            if _float64_instant(arrival) > endpoint
+            and _remaining_flight_time(instant, arrival) <= cutoff
+        }
     next_time = max(instant, next_time)
     h = float(next_time - (common[2] if common is not None else instant))
     return next_time, hits, h, excluded
