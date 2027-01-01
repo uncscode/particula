@@ -1487,6 +1487,62 @@ def test_ode_partial_pressure_preserves_error_source(
     assert calls.count(2 * dt) == 1
 
 
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("method", ["rk23", "ros2", "ros3"])
+@pytest.mark.parametrize("chain", ["implicit", "explicit", "suppressed"])
+def test_ode_partial_pressure_preserves_exception_chain(mode, method, chain):
+    """Keep the pressure traceback intact even inside a caller's handler."""
+
+    class LimitError(ValueError):
+        pass
+
+    class Activity(par.particles.ActivityIdealMass):
+        prepared_provider_version = 1 if method == "ros3" else None
+        trial_failure_types = (LimitError,)
+
+    caller = RuntimeError("caller")
+    missing = KeyError("pressure data")
+    cause = LookupError("explicit cause") if chain == "explicit" else None
+    original = LimitError("pressure range")
+
+    class Pressure(par.gas.ConstantVaporPressureStrategy):
+        def partial_pressure(self, temperature, **kwargs):
+            if temperature == 350:
+                try:
+                    raise missing
+                except KeyError:
+                    if chain == "implicit":
+                        raise original  # noqa: B904 - test implicit chaining
+                    raise original from cause
+            return np.array([1.0, 0.01])
+
+    state, strategy = _unmapped_pressure_boundary()
+    strategy.activity_strategy = Activity()
+    strategy.vapor_pressure_strategy = Pressure(np.array([0.01, 0.08]))
+    dt = 1e-4
+    ode = CondensationODE(
+        state,
+        strategy,
+        method=method,
+        algorithm_mode=mode,
+        forcing=lambda t: (350.0 if t == dt else 250.0, 101325.0),
+    )
+    before = ode.solver.state
+    try:
+        raise caller
+    except RuntimeError:
+        with pytest.raises(LimitError) as caught:
+            ode.step(dt)
+    assert caught.value is original
+    assert original.__context__ is missing
+    assert missing.__context__ is caller
+    assert original.__cause__ is cause
+    assert original.__suppress_context__ == (chain != "implicit")
+    assert ode.time == 0
+    assert ode.solver.statistics.domain_rejected == 0
+    np.testing.assert_array_equal(ode.solver.state, before)
+
+
 def test_ode_partial_pressure_keeps_other_overflow_policies():
     """Activity overflow still retries and a fixed rate honors caller traps."""
 
