@@ -832,8 +832,8 @@ def test_refined_count_rejected_before_upload(monkeypatch, rounded_zero):
         # Isolate rounding to zero at the row-weight multiplication.
         refine = statistical_endpoints._refine_flanks
 
-        def tiny_share(packet, intervals):
-            refined = refine(packet, intervals)
+        def tiny_share(packet, intervals, *, row_weights):
+            refined = refine(packet, intervals, row_weights=row_weights)
             refined["node_count"][0] *= 2.0**-60
             assert np.all(refined["node_count"][0] > 0)
             assert np.all(refined["node_count"][0] * weight == 0)
@@ -845,7 +845,12 @@ def test_refined_count_rejected_before_upload(monkeypatch, rounded_zero):
         pytest.fail("uploaded unsupported refined endpoint counts")
 
     monkeypatch.setattr(PreparedSimulation, "_upload", reject)
-    with pytest.raises(ValueError, match="statistical endpoint count"):
+    message = (
+        "statistical endpoint count below MIN_POSITIVE_COUNT"
+        if rounded_zero
+        else "insufficient count for refined statistical endpoints"
+    )
+    with pytest.raises(ValueError, match=f"^{message}$"):
         process.prepare(
             state,
             device="cpu",
