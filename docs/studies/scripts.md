@@ -162,6 +162,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Mean Free Path](examples/gas-transport/mean-free-path.py)
 - [Measured CUDA scaling on an RTX 5060](benchmarks/prepared-scaling/gpu_scaling_results.py)
 - [Multibox resident timesteps and continuation](tutorials/working-with-gpu/resident/gpu_resident_multi_timestep.py)
+- [Multiple collection and the large-drop tail](validation/coagulation/native-sampling/resident_super_droplets.py)
 - [Native coagulation work budgets](validation/coagulation/native-sampling/scalable_coagulation.py)
 - [Particula infers 102 nm from the mobility of a 100.7 nm PSL standard](literature/dry-psl-mobility/psl_mobility.py)
 - [Qualify CUDA optics before interpreting a cloud spectrum](validation/material-properties/cuda-optics/cuda_optics.py)

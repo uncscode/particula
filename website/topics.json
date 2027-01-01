@@ -2093,6 +2093,29 @@
       }
     },
     {
+      "source": "docs/studies/validation/coagulation/native-sampling/resident_super_droplets.py",
+      "title": "Multiple collection and the large-drop tail",
+      "topic": "brownian-resolved",
+      "also": [
+        "gpu-direct"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "resident-super-droplets",
+        "runs": [
+          "resident-super-droplets"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/guide/processes/coagulation.md",
+            "label": "How to use this"
+          }
+        ]
+      }
+    },
+    {
       "source": "docs/studies/validation/coagulation/direct-coagulation/gpu_coagulation_direct.py",
       "title": "Direct Brownian coagulation on CUDA",
       "topic": "gpu-direct",

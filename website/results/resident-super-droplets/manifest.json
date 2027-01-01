@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 4.773849887074903,
+  "package_source_sha256": "8d7e8bd0da5e659dad5df334038e59a90114d630bce9f5f2f4fa5e0f447347b8",
+  "scientific_source_sha256": "e9abbe238708ca91bf29dccd75679c3bf6a6fe514e7c25e1e07da550614a2f6e",
+  "input_sha256": {},
+  "example": "resident-super-droplets",
+  "fingerprint": "6ee38464b294e36feffe8e1e0835142f1c9bac65b7419ed59bae916872dbf7f7",
+  "source": "docs/studies/validation/coagulation/native-sampling/resident_super_droplets.py",
+  "revision": "5ff266a150751e519fc05655ea5379fd5981b69d",
+  "package_dirty": false,
+  "executed_at": "2027-01-01T18:26:40.882571+00:00",
+  "device": "cuda:0: NVIDIA GeForce RTX 5060",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.6.0",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [
+      {
+        "text": "Warp 1.11.1 initialized:\n   CUDA Toolkit 12.9, Driver 13.5\n   Devices:\n     \"cpu\"      : \"CPU\"\n     \"cuda:0\"   : \"NVIDIA GeForce RTX 5060\" (8 GiB, sm_120, mempool enabled)\n   Kernel cache:\n     ~/.cache/warp/1.11.1\nWarp 1.11.1 NVIDIA GeForce RTX 5060\nModule particula.gpu.kernels._super_droplet_reference 43b89fd load on device 'cuda:0' took 2.67 ms  (cached)\n16 slots, max drift 4.44e-16\n  1 steps  survival 0.75000 \u00b1 0.00000  tail 0.00000 \u00b1 0.00000\n  4 steps  survival 0.77242 \u00b1 0.00100  tail 0.00000 \u00b1 0.00000\n 16 steps  survival 0.77759 \u00b1 0.00254  tail 0.00049 \u00b1 0.00098\n 32 steps  survival 0.77844 \u00b1 0.00283  tail 0.00342 \u00b1 0.00255\n128 steps  survival 0.77965 \u00b1 0.00327  tail 0.01172 \u00b1 0.00456\n"
+      },
+      {
+        "text": "64 slots, max drift 4.44e-16\n  1 steps  survival 0.75000 \u00b1 0.00000  tail 0.00000 \u00b1 0.00000\n  4 steps  survival 0.77242 \u00b1 0.00047  tail 0.00000 \u00b1 0.00000\n 16 steps  survival 0.77671 \u00b1 0.00121  tail 0.00061 \u00b1 0.00054\n 32 steps  survival 0.77803 \u00b1 0.00155  tail 0.00488 \u00b1 0.00146\n128 steps  survival 0.77810 \u00b1 0.00149  tail 0.01172 \u00b1 0.00245\n"
+      },
+      {
+        "text": "256 slots, max drift 7.77e-16\n  1 steps  survival 0.75000 \u00b1 0.00000  tail 0.00000 \u00b1 0.00000\n  4 steps  survival 0.77265 \u00b1 0.00026  tail 0.00000 \u00b1 0.00000\n 16 steps  survival 0.77736 \u00b1 0.00064  tail 0.00049 \u00b1 0.00027\n 32 steps  survival 0.77729 \u00b1 0.00075  tail 0.00589 \u00b1 0.00087\n128 steps  survival 0.77902 \u00b1 0.00083  tail 0.01141 \u00b1 0.00110\n"
+      },
+      {
+        "image": "figure-4-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "9cb65f170fe0c4dc04e473cc59cff4f50e4bf37d110229c44975318bc0d31b51",
+    "figure-4-1.png": "9e664e52d5708e245230648d88984f955d93a6cb514cec0d60922eace450fd1e"
+  }
+}
