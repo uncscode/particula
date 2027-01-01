@@ -23,7 +23,16 @@ Gorkowski and colleagues used BAT to relate the composition of an organic–wate
 | All published records | 30 | −0.008854 | 0.054836 | 0.799443 | 0.657540 |
 | Authors’ validation subset (x) | 16 | −0.007371 | 0.060729 | 0.783789 | 0.480584 |
 
-Pinic acid has the largest absolute discrepancy (BAT 0.1141, measured 0.2480). For phthalic acid the sign reverses (BAT 0.1552, measured 0.0510). The tabulated asymmetric errors place pinic acid at 0.158–0.418 and phthalic acid at 0.022–0.147. Even the closest ends of these reported ranges preserve the measured ordering. Only phthalic acid is in the authors’ marked validation subset. The 30-record mean describes the full compilation. The all-record slope and RMSE reproduce the paper's rounded 0.799 and 0.055. Its reported 0.66 is reproduced by computing 1 − SSE/SST for the constrained fit with modeled κ as the response. Squaring the Pearson correlation of the two columns gives 0.6952. The worksheet footer lists subset RMSE 0.060701, slightly below 0.060729 recomputed from the 16 marked records. The reason for that difference is unresolved. The comparison uses the authors’ BAT outputs.
+Use workbook rows **15 and 17** to check the reversal. Select the exact chemical names before filtering the validation column. Keeping only rows marked `x` would drop pinic acid. Subtract measured κ from BAT for each record, then subtract the lower error and add the upper error to the measured value to recover its reported range.
+
+| Workbook row | Measured κ | Reported range | BAT κ | BAT minus measured κ |
+| --- | ---: | ---: | ---: | ---: |
+| 15 · Pinic acid | 0.2480 | 0.158–0.418 | 0.1141 | −0.1339 |
+| 17 · Phthalic acid | 0.0510 | 0.022–0.147 | 0.1552 | +0.1042 |
+
+Pinic acid has the largest absolute discrepancy in the compilation. Even its lower measured limit exceeds the upper limit for phthalic acid by 0.011. A common offset cancels when taking the difference between compounds, so correcting the mean bias cannot repair the reversal.
+
+The all-record slope and RMSE reproduce the paper's rounded 0.799 and 0.055. Its reported 0.66 is reproduced by computing 1 − SSE/SST for the constrained fit with modeled κ as the response. Squaring the Pearson correlation of the two columns gives 0.6952. The worksheet footer lists subset RMSE 0.060701, slightly below 0.060729 recomputed from the 16 marked records. The reason for that difference is unresolved. The comparison uses the authors’ BAT outputs.
 
 ![Published BAT and measured CCN hygroscopicities. Horizontal bars show reported measurement errors where available.](../../../images/thermodynamics/bat-ccn-figure12.png)
 
