@@ -329,7 +329,7 @@ other pins where possible.
 ```bash
 uv pip compile pyproject.toml .github/ci.in --python 3.12 \
   --extra dev --extra data --extra terrain --extra gpu --extra thermo \
-  --extra hrrr --extra ebas --extra earthcare --no-header --no-annotate \
+  --extra hrrr --extra ebas --extra earthcare --extra mcp --no-header --no-annotate \
   --upgrade-package numpy --output-file .github/ci-constraints.txt
 git diff -- .github/ci-constraints.txt
 ```

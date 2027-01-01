@@ -253,6 +253,7 @@ def test_ci_constraints_cover_test_dependencies():
         "hrrr",
         "ebas",
         "earthcare",
+        "mcp",
     ):
         requirements.extend(project["optional-dependencies"][extra])
     requirements.extend((ci / "ci.in").read_text().splitlines())
@@ -299,6 +300,7 @@ def test_latest_dependencies_are_independent(workflows):
     jobs = latest["jobs"]
     resolver = jobs["resolve"]["steps"][-1]["run"]
     assert "--upgrade" in resolver and "--no-build" in resolver
+    assert "--extra mcp" in resolver
     assert ".github/ci-constraints.txt" not in resolver.split("diff -u")[0]
     propose = jobs["propose"]
     assert set(propose["needs"]) == {"resolve", "tests", "mypy"}
@@ -331,6 +333,8 @@ def test_latest_dependencies_are_independent(workflows):
         assert 'pip install -c "$RUNNER_TEMP/latest.txt"' in script
         assert "pip check" in script
         assert command in script
+        if key == "tests":
+            assert re.search(r"\.\[[^\]]*\bmcp\b[^\]]*\]", script)
 
 
 def test_queue_runs_on_trusted_code_after_checks_or_review(workflows):

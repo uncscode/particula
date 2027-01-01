@@ -434,9 +434,10 @@ are capped at this example's 2,250,000 bin-pair steps and 26,752 numeric
 history bytes. A six-hour plan exceeds both. Compute applies a 60 s
 foreground deadline. CPU and memory requests are advisory.
 
-The `runnable` flag checks resource limits only. Dense populations can
-coagulate too quickly for the fixed 0.1 s step and fail during integration.
-Use a [simulation recipe](simulation-recipes.md) to choose a smaller step
+The `runnable` flag checks resource limits only. For dense populations, the
+fixed 0.1 s step can lose accuracy even when integration succeeds. Faster
+coagulation can also cause the calculation to fail. Use a
+[simulation recipe](simulation-recipes.md) to choose a smaller step
 and check convergence. Even planning must fit the recipe's 64 MiB numeric
 history limit, including the final observation at a partial second.
 
@@ -456,11 +457,13 @@ results.save("brownian-bundle")
 Keep `.artifacts/experiments/<handle>/` private and in place. After a lost
 response, use `plan.inspect()` or reconstruct the plan in the same directory
 with `particula.experiments.ExperimentPlan(handle, plan_sha256)`. Once a
-submission starts, repeated calls only look up the same attempt. Investigate
-an unknown or missing outcome before considering a new plan. Keep the
+submission starts, repeated calls only look up the same attempt. If lookup
+returns `not_found` after a submission claim, the outcome is unknown.
+Inspect the same plan later and do not resubmit. Keep the
 exported `simulation.json` and `initial.aerosol` together for
-[recipe replay](simulation-recipes.md). The review includes expanded
-assumptions and a separate scientific digest.
+[recipe replay](simulation-recipes.md). The SHA-256 of the exported
+`review.json` equals `plan_sha256`. The review includes expanded assumptions
+and a separate scientific digest.
 
 ### Optional stdio client
 
