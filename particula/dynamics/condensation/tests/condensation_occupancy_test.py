@@ -1,0 +1,237 @@
+"""Fixed-step growth with positive counts below air-density resolution."""
+
+from fractions import Fraction
+
+import numpy as np
+import pytest
+from particula import Aerosol, CPUExecutionContext
+from particula.dynamics import (
+    CondensationIsothermal,
+    CondensationIsothermalStaggered,
+    CondensationLatentHeat,
+    MassCondensation,
+)
+from particula.dynamics.condensation.species_mapping import (
+    CondensationSpeciesMap,
+)
+from particula.gas import EnvironmentData, GasData
+from particula.gas.vapor_pressure_strategies import (
+    ConstantVaporPressureStrategy,
+)
+from particula.particles import ParticleData, StatisticalParticleData
+from particula.particles.activity_strategies import ActivityIdealMolar
+from particula.particles.surface_strategies import SurfaceStrategyVolume
+
+
+def _case(particles, kind, mode):
+    """Map water vapor to the second material, keeping an inert dry core."""
+    options = {}
+    if kind is CondensationIsothermalStaggered:
+        options = dict(theta_mode="half", num_batches=2, random_state=359)
+    elif kind is CondensationLatentHeat:
+        options = dict(latent_heat=2.4e6)
+    molar = np.array([0.01801528])
+    strategy = kind(
+        molar_mass=molar.copy(),
+        diffusion_coefficient=np.array([2.4e-5]),
+        accommodation_coefficient=np.ones(1),
+        activity_strategy=ActivityIdealMolar(np.array([0.150, molar[0]])),
+        surface_strategy=SurfaceStrategyVolume(
+            surface_tension=0.072, density=1000.0
+        ),
+        vapor_pressure_strategy=ConstantVaporPressureStrategy(2330.0),
+        species_map=CondensationSpeciesMap(("water",), ((0, 1),)),
+        update_gases=True,
+        **options,
+    )
+    size = particles.n_boxes
+    return MassCondensation(strategy, algorithm_mode=mode), Aerosol(
+        particles=particles,
+        gas=GasData(
+            name=["water"],
+            molar_mass=molar,
+            concentration=np.full((size, 1), 0.025),
+            partitioning=np.array([True]),
+        ),
+        environment=EnvironmentData(
+            temperature=np.full(size, 295.0),
+            pressure=np.full(size, 101325.0),
+            saturation_ratio=np.ones((size, 1)),
+        ),
+    )
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize(
+    "kind",
+    [
+        CondensationIsothermal,
+        CondensationIsothermalStaggered,
+        CondensationLatentHeat,
+    ],
+)
+def test_statistical_growth_survives_density_underflow(kind, mode):
+    """Compare each endpoint and box inventory across four sample volumes."""
+    diameter = np.geomspace(2e-6, 2.16e-6, 10)
+    dry = np.pi / 6 * diameter**3 * 1500.0
+    count = 720 * np.finfo(float).tiny
+    resolved = ParticleData(
+        masses=np.tile(dry[:, None], (4, 1, 1)),
+        population=np.full((4, 10), count / 10),
+        charge=np.zeros((4, 10)),
+        density=np.array([1500.0]),
+        volume=np.array([0.5, 2e18, 1.0, 8e19]),
+        distribution_type="particle_resolved",
+    )
+    fit = StatisticalParticleData.from_resolved(
+        resolved, species=("organic",), capacity=1, buffer_capacity=1
+    )
+    process, state = _case(fit, kind, mode)
+    # Bulk kg/m³/s can round to zero with positive counts and finite kg/s.
+    rates = process.rate(state)
+    assert rates[0, 0, 1] > 0
+    np.testing.assert_array_equal(rates[[1, 3]], 0)
+    population = fit.population.copy()
+    context = CPUExecutionContext(392, ("4", "1", "7", "2"))
+    process.execute(state, 0.01, sub_steps=4, context=context)
+    water = fit.water_mass_inventory
+    assert water[0] > 0
+    np.testing.assert_array_equal(water, water[0])
+    if kind is CondensationIsothermal and mode != "mixed_precision":
+        np.testing.assert_allclose(
+            water, 8.6684e-319, rtol=0, atol=2 * np.spacing(0.0)
+        )
+    control = fit.boxes[0].packet["node_mass"]
+    assert np.all(control[..., 1] > 0)
+    for box in fit.boxes:
+        np.testing.assert_allclose(
+            box.packet["node_mass"], control, rtol=2e-13, atol=0
+        )
+    np.testing.assert_array_equal(fit.population, population)
+    np.testing.assert_array_equal(state.gas.concentration, 0.025)
+    if kind is CondensationLatentHeat:
+        energy = process.last_latent_heat_energy
+        assert energy[0] > 0
+        np.testing.assert_allclose(energy, energy[0], rtol=5e-4, atol=0)
+
+    state.gas.concentration.fill(0)
+    process.execute(state, 1e-4, context=context)
+    assert 0 < fit.water_mass_inventory[0] < water[0]
+    np.testing.assert_array_equal(
+        fit.water_mass_inventory, fit.water_mass_inventory[0]
+    )
+    np.testing.assert_array_equal(state.gas.concentration[[1, 3]], 0)
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize("density", [1e9, 1e14])
+def test_dilute_and_ordinary_members_share_gas_limit(mode, density):
+    """Only ordinary counts debit measurable vapor, and free slots stay free."""
+    volume = 8e19
+    particles = ParticleData(
+        masses=np.array([[[6e-15, 0], [6e-15, 0], [0, 0]]]),
+        population=np.array([[np.finfo(float).tiny, density * volume, 0]]),
+        charge=np.zeros((1, 3)),
+        density=np.array([1500.0, 1000.0]),
+        volume=np.array([volume]),
+        distribution_type="particle_resolved",
+    )
+    process, state = _case(particles, CondensationIsothermal, mode)
+    rate = process.rate(state)[0, :, 1]
+    np.testing.assert_array_equal(rate[[0, 2]], 0)
+    duration = 0.01
+    demand = rate[1] * duration
+    assert (demand > 0.025) == (density == 1e14)
+    process.execute(state, duration)
+    water = particles.masses[0, :, 1]
+    expected = min(demand, 0.025)
+    np.testing.assert_allclose(
+        water[:2], expected / density, rtol=2e-14, atol=0
+    )
+    np.testing.assert_array_equal(particles.masses[0, 2], 0)
+    remaining = state.gas.concentration[0, 0]
+    assert remaining >= 0
+    np.testing.assert_allclose(0.025 - remaining, expected, rtol=2e-13, atol=0)
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize(
+    "kind", [CondensationIsothermal, CondensationIsothermalStaggered]
+)
+@pytest.mark.parametrize(
+    "size,water,count,volume",
+    [
+        (1, 1000.0, 1e-20, 1e305),
+        (3, 10.0, 1e-20, 1e305),
+        (5, 0.375, np.spacing(0.0), 3.0),
+    ],
+)
+def test_resolvable_release_from_zero_density_rejects_atomically(
+    mode, kind, size, water, count, volume
+):
+    """A bulk release can survive even when every member density vanished."""
+    release = Fraction(count) * Fraction(water) / Fraction(volume)
+    assert count / volume == 0
+    assert float(release * size) > 0
+    if size > 1:
+        assert float(release) == 0
+    particles = ParticleData(
+        masses=np.tile([1.0, water], (2, size, 1)),
+        population=np.full((2, size), count),
+        charge=np.zeros((2, size)),
+        density=np.array([1500.0, 1000.0]),
+        volume=np.array([0.125, volume]),
+        distribution_type="particle_resolved",
+    )
+    process, state = _case(particles, kind, mode)
+    state.gas.concentration.fill(0)
+    context = CPUExecutionContext(88, ("first", "second"))
+    before = particles.masses.copy()
+    with pytest.raises(ValueError, match="number density.*zero"):
+        process.execute(state, 1e20, context=context)
+    np.testing.assert_array_equal(particles.masses, before)
+    np.testing.assert_array_equal(particles.population, count)
+    np.testing.assert_array_equal(state.gas.concentration, 0)
+    particles.volume[1] = 0.125
+    process.execute(state, 1e20, context=context)
+    np.testing.assert_array_equal(particles.masses[..., 1], 0)
+    np.testing.assert_allclose(
+        state.gas.concentration,
+        size * (count / 0.125 * water),
+        rtol=1e-14,
+        atol=0,
+    )
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize(
+    "kind", ["particle_resolved", "discrete", "continuous_pdf"]
+)
+def test_latent_energy_uses_count_when_density_vanishes(mode, kind):
+    """Check signed J independently of the zero gas debit in kg/m³."""
+    count = 1e-20
+    pdf = kind == "continuous_pdf"
+    widths = np.array([0.5e-6, 1.5e-6, 1e-6]) if pdf else np.ones(3)
+    particles = ParticleData(
+        masses=np.tile([6e-15, 0.0], (1, 3, 1)),
+        population=np.full((1, 3), count),
+        charge=np.zeros((1, 3)),
+        density=np.array([1500.0, 1000.0]),
+        volume=np.array([1e305]),
+        distribution_type=kind,
+        radius_grid=np.array([1e-6, 2e-6, 4e-6]) if pdf else None,
+    )
+    process, state = _case(particles, CondensationLatentHeat, mode)
+    for vapor, sign in [(0.025, 1), (0.0, -1)]:
+        state.gas.concentration.fill(vapor)
+        before = particles.masses[0, :, 1].copy()
+        process.execute(state, 1e-3)
+        delta = particles.masses[0, :, 1] - before
+        assert np.all(sign * delta > 0)
+        np.testing.assert_array_equal(state.gas.concentration, vapor)
+        np.testing.assert_allclose(
+            process.last_latent_heat_energy,
+            np.dot(delta, widths) * count * 2.4e6,
+            rtol=2e-15,
+            atol=0,
+        )

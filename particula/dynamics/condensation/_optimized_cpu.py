@@ -25,6 +25,7 @@ from particula._citation_guard import unqualified
 from particula.aerosol import Aerosol
 from particula.dynamics.condensation._citations import record_fast
 from particula.dynamics.condensation._native_step import (
+    check_underflow_transfer,
     debit_gas,
     gas_limit,
     move_empty_pdf_pivots,
@@ -293,7 +294,7 @@ def execute_staggered_box_cpu(  # noqa: C901
     # Preserve exact RNG draw order from CondensationIsothermalStaggered.
     theta = strategy._get_theta_values(n_particles)
     batches = strategy._make_batches(n_particles)
-    weights = bp.weights.copy()
+    occupied = particles.population[0] > 0.0
     working_masses = particles.masses[0].copy()
     working_gas = gas.concentration[0].copy()
     residual = strategy._gas_roundoff
@@ -304,7 +305,7 @@ def execute_staggered_box_cpu(  # noqa: C901
 
     for duration in (theta * time_step, (1.0 - theta) * time_step):
         for batch in batches:
-            indices = batch[(duration[batch] > 0.0) & (weights[batch] > 0.0)]
+            indices = batch[(duration[batch] > 0.0) & occupied[batch]]
             if indices.size == 0:
                 continue
             partial_gas = working_gas[bp.sources] * rt_over_m
@@ -321,7 +322,7 @@ def execute_staggered_box_cpu(  # noqa: C901
                 ) from error
             if not np.all(np.isfinite(proposals)):
                 raise ValueError("native staggered proposal overflow")
-            w_batch = weights[indices]
+            w_batch = bp.weights[indices]
             m_batch = working_masses[indices]
             batch_evap = False
             for lane in range(bp.targets.size):
@@ -344,12 +345,15 @@ def execute_staggered_box_cpu(  # noqa: C901
                     )
             working_masses[indices] = m_batch
             if batch_evap and not is_resolved:
-                validate_bin_mass(m_batch, w_batch)
+                validate_bin_mass(m_batch, particles.population[0, indices])
             if is_resolved and batch_evap:
                 empty = np.all(m_batch == 0.0, axis=1)
                 if np.any(empty):
-                    weights[indices[empty]] = 0.0
+                    occupied[indices[empty]] = False
 
+    check_underflow_transfer(
+        particles, 0, bp.weights, working_masses, bp.targets
+    )
     move_empty_pdf_pivots(particles, working_masses)
     np.copyto(particles.masses[0], working_masses)
     if strategy.update_gases:
@@ -1290,11 +1294,9 @@ def _finalize_species_fast(  # noqa: C901
             "native condensation transfer is not representable conservatively"
         )
 
-    delta = (
-        np.maximum(proposal_s, -masses_s)
-        if all_positive_weights
-        else np.where(weights > 0.0, np.maximum(proposal_s, -masses_s), 0.0)
-    )
+    # Fast rates already zero unoccupied slots. A density rounded to zero
+    # still permits a finite per-member change at an occupied node.
+    delta = np.maximum(proposal_s, -masses_s)
     evap_mask = delta < 0.0
     any_evap = bool(np.any(evap_mask))
     if any_evap:
@@ -1851,6 +1853,15 @@ def execute_mass_condensation_cpu(  # noqa: C901
                             residual,
                             (box, s_idx),
                         )
+                if not all_pos:
+                    energy_box += check_underflow_transfer(
+                        aerosol.particles,
+                        box,
+                        weights,
+                        m_box,
+                        bp0.targets,
+                        None if b_heat is None else b_heat[box],
+                    )
                 if b_heat is not None and not math.isfinite(energy_box):
                     raise ValueError(
                         "native latent heat energy must remain finite"
@@ -1973,6 +1984,15 @@ def execute_mass_condensation_cpu(  # noqa: C901
                             residual,
                             (box, s_idx),
                         )
+                if not all_pos:
+                    energy_box += check_underflow_transfer(
+                        aerosol.particles,
+                        box,
+                        weights,
+                        m_box,
+                        bp.targets,
+                        bp.latent_heat,
+                    )
                 if bp.latent_heat is not None and not math.isfinite(energy_box):
                     raise ValueError(
                         "native latent heat energy must remain finite"
@@ -2013,6 +2033,7 @@ _RATE_BINDINGS = {
         "rate_mass_condensation_cpu",
         "execute_mass_condensation_cpu",
         "execute_staggered_box_cpu",
+        "check_underflow_transfer",
         "move_empty_pdf_pivots",
         "_finalize_species_fast",
         "debit_gas",

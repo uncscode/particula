@@ -34,6 +34,7 @@ from numpy.typing import NDArray
 from particula._citation_guard import unqualified
 from particula.dynamics.condensation import _citations
 from particula.dynamics.condensation._native_step import (
+    check_underflow_transfer,
     finalize_native_transfer,
     move_empty_pdf_pivots,
     retire_evaporated_slots,
@@ -721,6 +722,7 @@ class CondensationStrategy(ABC):
             proposal,
             sources,
             targets,
+            occupied=particle.population[0] > 0,
             residual=self._gas_roundoff,
         )
         if particle.distribution_type != "particle_resolved" and not (
@@ -742,9 +744,16 @@ class CondensationStrategy(ABC):
                 new_masses, temperature, targets, active
             )
         heat = self._native_latent_heat_values(gas, temperature)
-        energy = 0.0
+        energy = check_underflow_transfer(
+            particle,
+            0,
+            weights,
+            new_masses,
+            targets,
+            None if heat is None else heat[sources],
+        )
         if heat is not None:
-            energy = fsum(
+            energy += fsum(
                 fsum(
                     (new_masses[:, target] - particle.masses[0, :, target])
                     * weights
@@ -1595,6 +1604,7 @@ class CondensationIsothermalStaggered(CondensationStrategy):
         if time_step == 0 or n_particles == 0 or sources.size == 0:
             return particle, gas
         radius = np.maximum(particle.radii[0], MIN_PARTICLE_RADIUS_M)
+        occupied = particle.population[0] > 0
         theta = self._get_theta_values(n_particles)
         batches = self._make_batches(n_particles)
         working_masses = particle.masses[0].copy()
@@ -1604,7 +1614,7 @@ class CondensationIsothermalStaggered(CondensationStrategy):
             residual = np.zeros_like(working_gas.concentration[0])
         for duration in (theta * time_step, (1 - theta) * time_step):
             for batch in batches:
-                indices = batch[(duration[batch] > 0) & (weights[batch] > 0)]
+                indices = batch[(duration[batch] > 0) & occupied[batch]]
                 if indices.size == 0:
                     continue
                 # A material-only slice, not a separately interpreted PDF.
@@ -1638,15 +1648,17 @@ class CondensationIsothermalStaggered(CondensationStrategy):
                     proposal,
                     sources,
                     targets,
+                    occupied=occupied[indices],
                     residual=residual,
                 )
                 working_masses[indices] = updated
                 if particle.distribution_type == "particle_resolved":
-                    weights[indices[np.all(updated == 0, axis=1)]] = 0
+                    occupied[indices[np.all(updated == 0, axis=1)]] = False
                 else:
-                    validate_bin_mass(updated, weights[indices])
+                    validate_bin_mass(updated, particle.population[0, indices])
                 if self.update_gases:
                     working_gas.concentration[0] = remaining
+        check_underflow_transfer(particle, 0, weights, working_masses, targets)
         move_empty_pdf_pivots(particle, working_masses)
         np.copyto(particle.masses[0], working_masses)
         if self.update_gases:
@@ -2083,6 +2095,7 @@ _RATE_BINDINGS = {
     for name in (
         "_vapor_path",
         "finalize_native_transfer",
+        "check_underflow_transfer",
         "move_empty_pdf_pivots",
         "_viscosity_path",
         "get_vapor_transition_correction",
