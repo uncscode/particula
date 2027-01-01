@@ -419,6 +419,15 @@ def test_masked_inputs_cannot_supply_hidden_values():
         _project(particles)
 
 
+@pytest.mark.parametrize("field", ["masses", "charge", "volume", "density"])
+def test_reject_masked_native_fields(field):
+    """A hidden native value cannot establish a complete inventory."""
+    particles = _drops()
+    setattr(particles, field, np.ma.array(getattr(particles, field), mask=True))
+    with pytest.raises(ValueError, match="masked"):
+        _project(particles)
+
+
 def test_empty_discrete_bin_may_keep_dry_material():
     """Unused grid material does not require an activation decision."""
     particles = _drops("discrete")
@@ -455,17 +464,24 @@ def test_narrow_native_lognormal_preserves_total_water():
         number_concentration=[1e8],
         density=1000.0,
     )
-    products = [
-        float(count) * float(mass)
-        for count, mass in zip(
-            particles.population[0], particles.masses[0, :, 0], strict=True
-        )
-    ]
+    # The generated bins can vary slightly with NumPy's CPU dispatch.
+    # Independently sum the sample actually supplied to the projection.
+    counts = particles.population[0].tolist()
+    masses = particles.masses[0, :, 0].tolist()
+    products = [w * x for w, x in zip(counts, masses, strict=True)]
     assert any(0 < x < np.finfo(float).tiny for x in products)
     fields = _project(particles, dry_air_mass=np.ones(1)).values
     total = fields["mass", "cloud"] + fields["mass", "rain"]
     npt.assert_allclose(total, [fsum(products)], rtol=_RTOL, atol=0)
-    npt.assert_allclose(total, [4.363568103266245e-4], rtol=_RTOL, atol=0)
+    cloud = [i for i, mass in enumerate(masses) if mass < _CUTOFF]
+    rain = [i for i, mass in enumerate(masses) if mass >= _CUTOFF]
+    for category, bins in (("cloud", cloud), ("rain", rain)):
+        for field, amounts in (("number", counts), ("mass", products)):
+            expected = fsum(amounts[i] for i in bins)
+            assert expected > 0
+            npt.assert_allclose(
+                fields[field, category], [expected], rtol=_RTOL, atol=0
+            )
 
 
 @pytest.mark.parametrize("md", [1.0, 2.0**-1000, 3.0 * 2.0**25])
@@ -498,6 +514,16 @@ def test_negligible_product_does_not_invalidate_a_populated_category():
     fields = _project(particles).values
     npt.assert_array_equal(fields["mass", "cloud"], [_CUTOFF / 4])
     npt.assert_array_equal(fields["number", "cloud"], [0.5])
+
+
+def test_single_drop_rounds_only_after_dry_air_normalization():
+    """The unnormalized product rounds to zero even without a second drop."""
+    particles = _drops()
+    particles.population[0] = [2.0**-1000, 0.0]
+    particles.masses[0, :, 0] = [2.0**-75, 0.0]
+    fields = _project(particles, dry_air_mass=np.array([2.0**-1000])).values
+    npt.assert_array_equal(fields["number", "cloud"], [1.0])
+    npt.assert_array_equal(fields["mass", "cloud"], [2.0**-75])
 
 
 @pytest.mark.parametrize("md", [1.0, 2.0**-1000])
