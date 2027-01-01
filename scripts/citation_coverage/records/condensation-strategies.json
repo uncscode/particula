@@ -9,7 +9,7 @@
     "from numpy.typing import NDArray",
     "from particula._citation_guard import unqualified",
     "from particula.dynamics.condensation import _citations",
-    "from particula.dynamics.condensation._native_step import UnderflowTransfer, finalize_native_transfer, move_empty_pdf_pivots, retire_evaporated_slots, validate_bin_mass, validate_native_step_storage, validate_native_time_step",
+    "from particula.dynamics.condensation._native_step import UnderflowCarry, UnderflowTransfer, finalize_native_transfer, move_empty_pdf_pivots, retire_evaporated_slots, validate_bin_mass, validate_native_step_storage, validate_native_time_step",
     "from particula.dynamics.condensation.mass_transfer import _transition_factor, _ventilation_factor, get_first_order_mass_transport_k, get_mass_transfer_rate, get_mass_transfer_rate_latent_heat",
     "from particula.dynamics.condensation.species_mapping import CondensationSpeciesMap, condensation_population_weights, validate_condensation_state",
     "from particula.gas import get_molecule_mean_free_path",

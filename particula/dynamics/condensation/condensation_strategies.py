@@ -34,6 +34,7 @@ from numpy.typing import NDArray
 from particula._citation_guard import unqualified
 from particula.dynamics.condensation import _citations
 from particula.dynamics.condensation._native_step import (
+    UnderflowCarry,
     UnderflowTransfer,
     finalize_native_transfer,
     move_empty_pdf_pivots,
@@ -312,6 +313,7 @@ class CondensationStrategy(ABC):
 
     # Only a private single-box worker binds a carry across native steps.
     _gas_roundoff: NDArray[np.float64] | None = None
+    _underflow_carry: UnderflowCarry | None = None
 
     # pylint: disable=R0913, R0917
     @validate_inputs(
@@ -745,13 +747,16 @@ class CondensationStrategy(ABC):
             )
         heat = self._native_latent_heat_values(gas, temperature)
         energy = 0.0
-        if np.any((particle.population[0] > 0) & (weights == 0)):
+        if self._underflow_carry or np.any(
+            (particle.population[0] > 0) & (weights == 0)
+        ):
             transfer = UnderflowTransfer(
                 particle,
                 0,
                 weights,
                 targets,
                 gas.concentration[0, sources] if self.update_gases else None,
+                self._underflow_carry,
             )
             energy = transfer.check(
                 new_masses,
@@ -1627,8 +1632,9 @@ class CondensationIsothermalStaggered(CondensationStrategy):
                 weights,
                 targets,
                 gas.concentration[0, sources] if self.update_gases else None,
+                self._underflow_carry,
             )
-            if np.any(occupied & (weights == 0))
+            if self._underflow_carry or np.any(occupied & (weights == 0))
             else None
         )
         for duration in (theta * time_step, (1 - theta) * time_step):

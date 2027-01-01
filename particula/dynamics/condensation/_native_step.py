@@ -218,11 +218,31 @@ def debit_gas(gas, transferred, residual, index):
     return corrected
 
 
+def _integer_units(
+    values: NDArray[np.float64],
+) -> tuple[NDArray[np.object_], int]:
+    """Express finite float64 values as integers times a common power of two.
+
+    Each binary mantissa fits in 53 bits. Convert to Python integers before
+    alignment so shifts, products and reductions retain every bit, including
+    for subnormal counts. Only the reduced totals need Fraction arithmetic.
+    """
+    mantissa, exponent = np.frexp(values)
+    base = int(exponent.min())
+    integers = np.ldexp(mantissa, 53).astype(np.int64).astype(object)
+    return integers << (exponent - base), base - 53
+
+
+# Mapped material -> initial gas (kg/m³), omitted gains and losses (kg),
+# and signed uptake by positive-density members (kg).
+UnderflowCarry = dict[int, tuple[float, Fraction, Fraction, Fraction]]
+
+
 class UnderflowTransfer:
     """Check staged transfers when a positive population has zero density.
 
-    Keep exact kg totals only for affected boxes. Staggered batches share
-    these totals so a later reversal cannot hide a missed gas update.
+    Keep exact kg totals only for affected boxes. Batches and substeps
+    share one call's gas balance. Heat belongs to the current step alone.
     Gas arrays and heat values follow the mapped target order.
     """
 
@@ -233,6 +253,7 @@ class UnderflowTransfer:
         weights: NDArray[np.float64],
         targets: NDArray[np.intp],
         gas: NDArray[np.float64] | None,
+        carry: UnderflowCarry | None = None,
     ) -> None:
         """Capture pre-step counts, including members about to retire."""
         self.volume = Fraction(float(particle.volume[box]))
@@ -242,28 +263,41 @@ class UnderflowTransfer:
         self.previous = particle.masses[box].copy()
         self.missing = weights == 0
         self.occupied = np.flatnonzero(particle.population[box] > 0)
-        self.counts = [Fraction(float(n)) for n in particle.population[box]]
-        if particle.radius_grid is not None:
-            widths = radius_node_widths(particle.radius_grid)
-            for i in self.occupied:
-                self.counts[i] *= Fraction(float(widths[i]))
-        self.gains = [Fraction()] * len(targets)
-        self.losses = [Fraction()] * len(targets)
-        self.ordinary = [Fraction()] * len(targets)
+        self.counts = particle.population[box]
+        self.widths = (
+            None
+            if particle.radius_grid is None
+            else radius_node_widths(particle.radius_grid)
+        )
+        self.carry = {} if carry is None else carry
 
-    def _check_gas(self, lane: int, staged: float) -> Fraction:
-        """Reject resolvable omissions and return signed total uptake in kg."""
-        gain, loss = self.gains[lane], self.losses[lane]
-        ordinary = self.ordinary[lane]
+    def _check_gas(
+        self,
+        lane: int,
+        staged: float,
+        gain: Fraction,
+        loss: Fraction,
+        ordinary: Fraction,
+    ) -> None:
+        """Check the cumulative gas store before publishing this batch."""
+        target = int(self.targets[lane])
+        if target in self.carry:
+            initial, gains, losses, other = self.carry[target]
+            gain += gains
+            loss += losses
+            ordinary += other
+        else:
+            initial = 0.0 if self.gas is None else float(self.gas[lane])
+        self.carry[target] = initial, gain, loss, ordinary
         total = ordinary + gain - loss
         reject = gain > self.limit or loss > self.limit
         if not reject and self.gas is not None and gain != loss:
             # Even half a quantum can change an odd gas store. Include the
             # other nodes before rounding and leave ordinary roundoff alone.
-            initial = Fraction(float(self.gas[lane]))
+            start = Fraction(initial)
             try:
-                full = float(initial - total / self.volume)
-                baseline = float(initial - ordinary / self.volume)
+                full = float(start - total / self.volume)
+                baseline = float(start - ordinary / self.volume)
             except OverflowError as error:
                 raise ValueError("native gas must remain finite") from error
             reject = full != baseline and full != staged
@@ -272,7 +306,40 @@ class UnderflowTransfer:
                 "number density rounded to zero for a representable "
                 "condensation transfer"
             )
-        return total
+
+    def _change(
+        self,
+        staged: NDArray[np.float64],
+        target: int,
+        indices: NDArray[np.intp],
+    ) -> Fraction:
+        """Sum one group of realized kg changes before rounding."""
+        if not indices.size:
+            return Fraction()
+        counts = self.counts[indices]
+        masses = np.stack(
+            (self.previous[indices, target], staged[indices, target])
+        )
+        # Identical resolved members can share one exact product. Keep PDF
+        # quadrature separate because the bin widths can differ.
+        if (
+            self.widths is None
+            and np.all(counts == counts[0])
+            and np.all(masses == masses[:, :1])
+        ):
+            return (
+                (Fraction(float(masses[1, 0])) - Fraction(float(masses[0, 0])))
+                * Fraction(float(counts[0]))
+                * indices.size
+            )
+        members, power = _integer_units(counts)
+        if self.widths is not None:
+            widths, scale = _integer_units(self.widths[indices])
+            members *= widths
+            power += scale
+        units, scale = _integer_units(masses)
+        total = int((units[1] - units[0]) @ members)
+        return total * Fraction(2) ** (power + scale)
 
     def check(
         self,
@@ -284,21 +351,19 @@ class UnderflowTransfer:
     ) -> float:
         """Check each staged batch and round only the final signed heat in J."""
         indices = self.occupied if batch is None else batch
+        missing = self.missing[indices]
+        omitted = indices[missing]
+        regular = indices[~missing]
         energy = Fraction()
         for lane, target in enumerate(self.targets):
-            for i in indices:
-                old = Fraction(float(self.previous[i, target]))
-                new = Fraction(float(staged[i, target]))
-                change = (new - old) * self.counts[i]
-                if not self.missing[i]:
-                    self.ordinary[lane] += change
-                elif change > 0:
-                    self.gains[lane] += change
-                else:
-                    self.losses[lane] -= change
-            total = self._check_gas(lane, float(gas[lane]))
+            old = self.previous[omitted, target]
+            new = staged[omitted, target]
+            gain = self._change(staged, target, omitted[new > old])
+            loss = -self._change(staged, target, omitted[new < old])
+            ordinary = self._change(staged, target, regular)
+            self._check_gas(lane, float(gas[lane]), gain, loss, ordinary)
             if heat is not None:
-                energy += total * Fraction(float(heat[lane]))
+                energy += (ordinary + gain - loss) * Fraction(float(heat[lane]))
         if batch is not None:
             self.previous[batch] = staged[batch]
         try:

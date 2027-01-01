@@ -310,8 +310,9 @@ def execute_staggered_box_cpu(  # noqa: C901
             bp.weights,
             bp.targets,
             gas.concentration[0, bp.sources] if strategy.update_gases else None,
+            strategy._underflow_carry,
         )
-        if np.any(occupied & (bp.weights == 0))
+        if strategy._underflow_carry or np.any(occupied & (bp.weights == 0))
         else None
     )
     for duration in (theta * time_step, (1.0 - theta) * time_step):
@@ -1690,6 +1691,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
     next_masses = aerosol.particles.masses.copy()
     next_gas = aerosol.gas.concentration.copy()
     residual = process._gas_roundoff
+    carries = process._underflow_carry
     next_pop = (
         aerosol.particles.population.copy()
         if plan.is_resolved
@@ -1702,7 +1704,9 @@ def execute_mass_condensation_cpu(  # noqa: C901
     )
     energies = np.empty(n_boxes, dtype=np.float64)
     all_pos_by_box = [
-        bool(np.all(plan.boxes[b].weights > 0.0)) for b in range(n_boxes)
+        bool(np.all(plan.boxes[b].weights > 0.0))
+        and not (carries is not None and carries[b])
+        for b in range(n_boxes)
     ]
     use_batched_3d = _can_batch_multibox_cpu(plan)
     if use_batched_3d:
@@ -1837,7 +1841,10 @@ def execute_mass_condensation_cpu(  # noqa: C901
                 box_evap = False
                 energy_box = 0.0
                 all_pos = all_pos_by_box[box]
-                underflow = not all_pos and np.any((p_box > 0) & (weights == 0))
+                carry = None if carries is None else carries[box]
+                underflow = not all_pos and (
+                    bool(carry) or np.any((p_box > 0) & (weights == 0))
+                )
                 for lane in range(bp0.targets.size):
                     s_idx = int(bp0.sources[lane])
                     t_idx = int(bp0.targets[lane])
@@ -1874,6 +1881,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
                         aerosol.gas.concentration[box, bp0.sources]
                         if plan.update_gases
                         else None,
+                        carry,
                     )
                     energy_box = transfer.check(
                         m_box,
@@ -1975,7 +1983,10 @@ def execute_mass_condensation_cpu(  # noqa: C901
                             energies[box] = energy_box
                             continue
 
-                underflow = not all_pos and np.any((p_box > 0) & (weights == 0))
+                carry = None if carries is None else carries[box]
+                underflow = not all_pos and (
+                    bool(carry) or np.any((p_box > 0) & (weights == 0))
+                )
                 for lane in range(bp.targets.size):
                     s_idx = int(bp.sources[lane])
                     t_idx = int(bp.targets[lane])
@@ -2012,6 +2023,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
                         aerosol.gas.concentration[box, bp.sources]
                         if plan.update_gases
                         else None,
+                        carry,
                     )
                     energy_box = transfer.check(
                         m_box,

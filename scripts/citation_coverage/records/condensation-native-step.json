@@ -111,9 +111,22 @@
         "np.isfinite": {"status": "reviewed", "reason": "Check corrected concentrations."}
       }
     },
+    "_integer_units": {
+      "decisions": [
+        {"branch": "zero density", "reason": "Express stored binary64 values exactly on a common integer scale.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "exponent.min": {"status": "reviewed", "reason": "Select the common binary exponent."},
+        "int": {"status": "reviewed", "reason": "Read the minimum exponent."},
+        "np.frexp": {"status": "reviewed", "reason": "Separate mantissas and exponents."},
+        "np.ldexp": {"status": "reviewed", "reason": "Shift all 53 significant bits to integer positions."},
+        "np.ldexp(mantissa, 53).astype": {"status": "reviewed", "reason": "Convert each scaled mantissa to an integer."},
+        "np.ldexp(mantissa, 53).astype(np.int64).astype": {"status": "reviewed", "reason": "Use arbitrary precision for shifts and products."}
+      }
+    },
     "UnderflowTransfer": {
       "decisions": [
-        {"branch": "storage", "reason": "Private exact accounting for one staged substep. No additional model selection.", "status": "no-independent-claim"}
+        {"branch": "storage", "reason": "Private exact accounting for one box within an execution call. No additional model selection.", "status": "no-independent-claim"}
       ],
       "calls": {}
     },
@@ -124,7 +137,6 @@
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Preserve represented counts, volume and the threshold exactly."},
         "float": {"status": "reviewed", "reason": "Read stored operands as float64."},
-        "len": {"status": "reviewed", "reason": "Allocate cumulative totals per mapped material."},
         "np.flatnonzero": {"status": "reviewed", "reason": "Select the occupied nodes."},
         "np.spacing": {"status": "reviewed", "reason": "Identify the smallest positive float64 increment."},
         "particle.masses[box].copy": {"status": "reviewed", "reason": "Preserve starting masses through staged batches."},
@@ -137,8 +149,22 @@
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Represent the initial gas store exactly."},
+        "int": {"status": "reviewed", "reason": "Key the per-box carry by mapped material across substeps."},
         "ValueError": {"status": "reviewed", "reason": "Reject an unaccounted gas transfer or nonfinite store before publication."},
         "float": {"status": "reviewed", "reason": "Compare the rounded gas with and without the omitted transfer."}
+      }
+    },
+    "UnderflowTransfer._change": {
+      "decisions": [
+        {"branch": "zero density", "reason": "Sum the realized mass changes with exact count and PDF weights.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Represent the reduced kg total without intermediate rounding."},
+        "float": {"status": "reviewed", "reason": "Read a common stored mass or count."},
+        "int": {"status": "reviewed", "reason": "Convert the exact product sum."},
+        "_integer_units": {"status": "reviewed", "reason": "Align the binary operands before subtracting or multiplying."},
+        "np.all": {"status": "reviewed", "reason": "Identify a group with identical operands."},
+        "np.stack": {"status": "reviewed", "reason": "Use a common scale for both endpoint masses."}
       }
     },
     "UnderflowTransfer.check": {
@@ -150,7 +176,8 @@
         "ValueError": {"status": "reviewed", "reason": "Reject heat outside float64 range before publication."},
         "enumerate": {"status": "reviewed", "reason": "Pair target materials with the corresponding heat and gas values."},
         "float": {"status": "reviewed", "reason": "Read stored operands and round the resulting energy to float64."},
-        "self._check_gas": {"status": "reviewed", "reason": "Check each mapped material against its staged reservoir."}
+        "self._change": {"status": "reviewed", "reason": "Reduce gains, losses and ordinary transfers separately."},
+        "self._check_gas": {"status": "reviewed", "reason": "Check cumulative transfers against the staged reservoir."}
       }
     },
     "_finalize_species": {

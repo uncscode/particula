@@ -66,6 +66,7 @@ from .coagulation.statistical_coagulation import (
     DEFAULT_MAX_PAIR_EVALUATIONS,
 )
 from .condensation import _citations as growth
+from .condensation._native_step import UnderflowCarry
 from .condensation.condensation_strategies import (
     CondensationIsothermal,
     CondensationIsothermalStaggered,
@@ -667,6 +668,7 @@ class MassCondensation(_NativeBatchRunnable):
     _strategy_attribute = "condensation_strategy"
     _namespace = "condensation"
     _gas_roundoff: NDArray[np.float64] | None = None
+    _underflow_carry: list[UnderflowCarry] | None = None
 
     def __init__(
         self,
@@ -742,6 +744,7 @@ class MassCondensation(_NativeBatchRunnable):
         ):
             runner = copy(self)
             runner._gas_roundoff = np.zeros_like(aerosol.gas.concentration)
+            runner._underflow_carry = [{} for _ in runner._gas_roundoff]
             try:
                 return runner._execute_steps(
                     aerosol, time_step, sub_steps, context, time
@@ -792,6 +795,10 @@ class MassCondensation(_NativeBatchRunnable):
         worker = super()._box_worker(box, boxes, transaction)
         if self._gas_roundoff is not None:
             worker.condensation_strategy._gas_roundoff = self._gas_roundoff[box]
+        if self._underflow_carry is not None:
+            worker.condensation_strategy._underflow_carry = (
+                self._underflow_carry[box]
+            )
         return worker
 
     def _use_fast_cpu_rates(self, aerosol: Aerosol) -> bool:
