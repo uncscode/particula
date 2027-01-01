@@ -29,9 +29,9 @@ from particula.particles.surface_strategies import SurfaceStrategyVolume
 def _case(particles, kind, mode):
     """Map water vapor to the second material, keeping an inert dry core."""
     options = {}
-    if kind is CondensationIsothermalStaggered:
+    if issubclass(kind, CondensationIsothermalStaggered):
         options = dict(theta_mode="half", num_batches=2, random_state=359)
-    elif kind is CondensationLatentHeat:
+    elif issubclass(kind, CondensationLatentHeat):
         options = dict(latent_heat=2.4e6)
     molar = np.array([0.01801528])
     strategy = kind(
@@ -736,3 +736,112 @@ def test_nonuniform_exact_reduction_preserves_small_heat_after_cancellation():
         for n, dm in zip(counts, delta, strict=True)
     )
     assert transfer.check(staged, gas, np.array([2.4e6])) == float(expected) > 0
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize(
+    "kind",
+    [
+        CondensationIsothermal,
+        CondensationIsothermalStaggered,
+        CondensationLatentHeat,
+    ],
+)
+@pytest.mark.parametrize("derived", ["process", "strategy", "both"])
+def test_inherited_steps_retain_call_local_gas_carry(mode, kind, derived):
+    """An inherited step must stop at the same first unaccounted release."""
+
+    class InheritedProcess(MassCondensation):
+        pass
+
+    class InheritedLaw(kind):
+        pass
+
+    law = kind if derived == "process" else InheritedLaw
+    runner = MassCondensation if derived == "strategy" else InheritedProcess
+    duration = 7163523.7 * (3 if kind is CondensationLatentHeat else 1)
+
+    def make_case():
+        configured, state, _ = _split_case(law, mode, 1)
+        return runner(
+            configured.condensation_strategy, algorithm_mode=mode
+        ), state
+
+    process, state = make_case()
+    control, expected = make_case()
+    control.execute(expected, duration / 2)
+    with pytest.raises(ValueError, match="number density.*zero"):
+        process.execute(state, duration, sub_steps=2)
+    np.testing.assert_array_equal(
+        state.particles.masses, expected.particles.masses
+    )
+    np.testing.assert_array_equal(state.gas.concentration, 0.0)
+    if kind is CondensationLatentHeat:
+        np.testing.assert_array_equal(
+            process.last_latent_heat_energy, control.last_latent_heat_energy
+        )
+    for owner in (process, process.condensation_strategy):
+        assert owner._gas_roundoff is None
+        assert owner._underflow_carry is None
+    process.execute(state, duration / 2)
+    control.execute(expected, duration / 2)
+    np.testing.assert_array_equal(
+        state.particles.masses, expected.particles.masses
+    )
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_custom_condensation_hooks_keep_their_state_and_rollback(mode):
+    """Custom hooks retain dispatch, caller state and substep transactions."""
+    calls = []
+
+    class CustomLaw(CondensationIsothermal):
+        def step(self, particle, gas_species, **kwargs):
+            assert self._underflow_carry is self._gas_roundoff is None
+            calls.append(gas_species.concentration.item())
+            gas_species.concentration[0, 0] += 1
+            if len(calls) == 2:
+                raise ValueError("custom step rejected")
+            return particle, gas_species
+
+    class CustomProcess(MassCondensation):
+        attempts = 0
+
+        def _execute_steps(self, *args, **kwargs):
+            self.attempts += 1
+            return super()._execute_steps(*args, **kwargs)
+
+    process, state, _ = _split_case(CustomLaw, mode, 1)
+    with pytest.raises(ValueError, match="custom step rejected"):
+        process.execute(state, 1.0, sub_steps=2)
+    assert calls == [0.0, 1.0]
+    np.testing.assert_array_equal(state.gas.concentration, 1.0)
+    base, state, _ = _split_case(CondensationIsothermal, mode, 1)
+    custom = CustomProcess(base.condensation_strategy, algorithm_mode=mode)
+    assert custom.execute(state, 1.0, sub_steps=2) is state
+    assert custom.attempts == 1
+    assert custom._underflow_carry is custom._gas_roundoff is None
+
+
+def test_custom_shallow_copy_cannot_expose_private_carry():
+    """Sharing a custom owner cannot bind transient buffers to the caller."""
+
+    class SharedProcess(MassCondensation):
+        def __copy__(self):
+            return self
+
+    class SharedLaw(CondensationIsothermal):
+        def __copy__(self):
+            return self
+
+    for runner, law in [
+        (SharedProcess, CondensationIsothermal),
+        (MassCondensation, SharedLaw),
+    ]:
+        configured, state, _ = _split_case(law, "reference", 1)
+        strategy = configured.condensation_strategy
+        process = runner(strategy, algorithm_mode="reference")
+        process.execute(state, 1.0, sub_steps=2)
+        for owner in (process, strategy):
+            assert owner._gas_roundoff is None
+            assert owner._underflow_carry is None
