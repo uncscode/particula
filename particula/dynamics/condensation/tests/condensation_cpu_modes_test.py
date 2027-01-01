@@ -1307,6 +1307,108 @@ def test_ode_partial_pressure_checks_returned_value(
     assert calls == [2 * dt]
 
 
+@pytest.mark.skipif(
+    np.finfo(np.longdouble).maxexp <= np.finfo(np.float64).maxexp,
+    reason="longdouble has no wider exponent range on this platform",
+)
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("method", ["rk23", "ros2", "ros3"])
+@pytest.mark.parametrize("per_gas", [True, False])
+def test_ode_partial_pressure_requires_finite_float64(mode, method, per_gas):
+    """Reject finite wider returns that overflow only on conversion."""
+    state, strategy = _unmapped_pressure_boundary()
+    state.environment.temperature[:] = 250
+    dt = 1e-4
+    wide = np.longdouble("1e309")
+    assert np.isfinite(wide) and wide > np.finfo(float).max
+    calls = []
+
+    class WidePressure(par.gas.ConstantVaporPressureStrategy):
+        def partial_pressure(self, temperature, **kwargs):
+            value = wide if temperature == 350 else np.longdouble(1.0)
+            return value if per_gas else np.array([value, 0.01])
+
+    def forcing(time):
+        calls.append(time)
+        return (350.0 if time == 2 * dt else 250.0), 101325.0
+
+    strategy.vapor_pressure_strategy = (
+        [WidePressure(0.01), par.gas.ConstantVaporPressureStrategy(0.08)]
+        if per_gas
+        else WidePressure(np.array([0.01, 0.08]))
+    )
+    ode = CondensationODE(
+        state, strategy, method=method, algorithm_mode=mode, forcing=forcing
+    )
+    assert ode.step(dt) == dt
+    before = ode.solver.state
+    with pytest.raises(ValueError, match="partial gas pressure"):
+        ode.step(2 * dt)
+    assert calls.count(2 * dt) == 1
+    assert ode.time == dt
+    np.testing.assert_array_equal(ode.solver.state, before)
+    assert ode.solver.statistics.domain_rejected == 0
+    calls.clear()
+    with (
+        np.errstate(over="raise"),
+        pytest.raises(ValueError, match="partial gas pressure"),
+    ):
+        CondensationODE(
+            state, strategy, time=2 * dt, algorithm_mode=mode, forcing=forcing
+        )
+    assert calls == [2 * dt]
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("method", ["rk23", "ros2"])
+@pytest.mark.parametrize("failure", ["ideal", "custom", "shape", "activity"])
+def test_ode_partial_pressure_precedes_activity_retry(mode, method, failure):
+    """An activity retry declaration cannot reclassify pressure errors."""
+
+    class Activity(par.particles.ActivityIdealMass):
+        trial_failure_types = (ValueError,)
+
+        def neutral_activities(self, masses, temperature, targets, active):
+            if temperature == 350 and failure == "activity":
+                raise ValueError("retry activity")
+            return super().neutral_activities(
+                masses, temperature, targets, active
+            )
+
+    class CustomPressure(par.gas.ConstantVaporPressureStrategy):
+        def partial_pressure(self, temperature, **kwargs):
+            if temperature == 350:
+                if failure == "custom":
+                    raise ValueError("custom pressure failure")
+                if failure == "shape":
+                    return np.ones(3)
+            return np.array([1.0, 0.01])
+
+    state, strategy = _unmapped_pressure_boundary()
+    state.environment.temperature[:] = 250
+    strategy.activity_strategy = Activity()
+    if failure != "ideal":
+        strategy.vapor_pressure_strategy = CustomPressure(
+            np.array([0.01, 0.08])
+        )
+    dt = 1e-4
+    ode = CondensationODE(
+        state,
+        strategy,
+        method=method,
+        algorithm_mode=mode,
+        forcing=lambda t: (350.0 if t == dt else 250.0, 101325.0),
+    )
+    if failure == "activity":
+        assert ode.step(dt) == dt / 2
+        assert ode.solver.statistics.domain_rejected == 1
+    else:
+        with pytest.raises(ValueError, match="pressure"):
+            ode.step(dt)
+        assert ode.time == 0
+        assert ode.solver.statistics.domain_rejected == 0
+
+
 def test_ode_partial_pressure_keeps_other_overflow_policies():
     """Activity overflow still retries and a fixed rate honors caller traps."""
 

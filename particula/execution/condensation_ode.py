@@ -31,11 +31,16 @@ from particula.particles import StatisticalParticleData
 from particula.util.constants import GAS_CONSTANT
 
 
+class _PartialPressureError(ValueError):
+    """A pressure failure that an activity provider cannot retry."""
+
+
 class _AdaptivePressureLaw:
     """Let native validation check the final partial pressure of a trial."""
 
-    def __init__(self, law):
+    def __init__(self, law, guard_activity_retry):
         self._law = law
+        self._guard_activity_retry = guard_activity_retry
 
     def pure_vapor_pressure(self, temperature):
         return self._law.pure_vapor_pressure(temperature)
@@ -45,19 +50,41 @@ class _AdaptivePressureLaw:
         # Let the law finish before native validation checks its result.
         try:
             with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
-                return self._law.partial_pressure(**kwargs)
+                # Narrow wider returns here too. Overflow during conversion
+                # must reach the same finite check as a returned infinity.
+                pressure = np.asarray(
+                    self._law.partial_pressure(**kwargs), dtype=np.float64
+                )
         except (FloatingPointError, ZeroDivisionError, OverflowError) as error:
-            # A pressure law that fails outright cannot supply a trial rate.
-            raise ValueError("undefined partial gas pressure") from error
+            raise _PartialPressureError(
+                "undefined partial gas pressure"
+            ) from error
+        except ValueError as error:
+            if self._guard_activity_retry:
+                raise _PartialPressureError(str(error)) from error
+            raise
+        # Native validation checks the assembled gas row. Only precheck
+        # individual returns when a blanket activity retry would mask it.
+        if self._guard_activity_retry:
+            if pressure.shape != np.shape(kwargs["concentration"]):
+                raise _PartialPressureError(
+                    "partial pressure must follow full gas order"
+                )
+            if not np.isfinite(pressure).all():
+                raise _PartialPressureError(
+                    "partial gas pressure must be finite"
+                )
+        return pressure
 
 
-def _adaptive_vapor(vapor):
+def _adaptive_vapor(vapor, retry_types=()):
     """Preserve scalar per-gas dispatch and full-vector pressure laws."""
     if vapor is None:
         return None
+    guard = issubclass(ValueError, retry_types)
     if isinstance(vapor, Sequence):
-        return tuple(_AdaptivePressureLaw(law) for law in vapor)
-    return _AdaptivePressureLaw(vapor)
+        return tuple(_AdaptivePressureLaw(law, guard) for law in vapor)
+    return _AdaptivePressureLaw(vapor, guard)
 
 
 class CondensationODE:
@@ -597,8 +624,11 @@ class CondensationODE:
         state = self._unpack(time, values)
         # Keep the original configuration intact for checkpoint identity.
         strategy = copy(strategy)
+        retry_types = getattr(
+            strategy.activity_strategy, "trial_failure_types", ()
+        )
         strategy.vapor_pressure_strategy = _adaptive_vapor(
-            strategy.vapor_pressure_strategy
+            strategy.vapor_pressure_strategy, retry_types
         )
         mass_rate = np.zeros_like(state.particles.masses)
         gas_rate = np.zeros_like(state.gas.concentration)
@@ -614,9 +644,9 @@ class CondensationODE:
                     if self._viscosity is None
                     else float(self._viscosity[box]),
                 )
-            except getattr(
-                strategy.activity_strategy, "trial_failure_types", ()
-            ) as error:
+            except _PartialPressureError:
+                raise
+            except retry_types as error:
                 raise TrialDomainError(
                     f"condensation activity at box {box}, "
                     f"rate at t={time:g}: {error}"
