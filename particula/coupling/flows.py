@@ -108,7 +108,15 @@ class SpatialFlow(FlowStrategy, ABC):
 
     @staged
     def interval(self, grid, start, end, mixing, *, device="cpu"):
-        """Integrate steady face volume flux and mixing across one interval."""
+        """Integrate steady face volume flux and mixing across one interval.
+
+        On each unblocked face, the outward-positive transfer (m³) is the
+        midpoint normal wind (m/s) times face area (m²) times duration (s).
+        Scaling the three factors together allows the volume to fit in
+        float64 even when the intermediate rate (m³/s) would underflow or
+        overflow. The wind and area must already be representable. Flow
+        along terrain layers gives zero transfer across their interfaces.
+        """
         if not np.isfinite([start, end]).all() or not end > start:
             raise ValueError("require increasing finite seconds")
         dt = _interval_duration(start, end)
@@ -120,18 +128,28 @@ class SpatialFlow(FlowStrategy, ABC):
         if grid.bed:
             # Layers follow the prescribed dune streamlines.
             speed[:, 2] = 0
-        q = np.empty((len(air), 6))
+        q = np.zeros((len(air), 6))
         mix = np.zeros_like(q)
+        time_frac, time_exp = np.frexp(dt)
         for side in range(6):
             axis = side // 2
             ref, area = grid.face_geometry(side)
             face = self.reference_air(grid, ref, mid, device)
-            q[:, side] = np.einsum("ij,ij->i", face[:, :3], area) * dt
-            if grid.bed and axis == 2:
-                q[:, side] = 0
             neighbor = grid.neighbors[:, side]
-            if grid.boundaries[side] != "open":
-                q[neighbor < 0, side] = 0
+            # Only terrain layer faces are tilted, and they carry no flow.
+            # Combine exponents last so neither rate nor displacement
+            # needs to be representable on its own.
+            if not (grid.bed and axis == 2):
+                wind_frac, wind_exp = np.frexp(face[:, axis])
+                area_frac, area_exp = np.frexp(area[:, axis])
+                # Preserve the dot product's +0 for still air in replay IDs.
+                active = (neighbor >= 0) | (grid.boundaries[side] == "open")
+                np.ldexp(
+                    wind_frac * area_frac * time_frac,
+                    wind_exp + area_exp + time_exp,
+                    out=q[:, side],
+                    where=active & (wind_frac != 0),
+                )
             # Directional diffusion along grid lines. The transmissibility
             # uses face area projected perpendicular to the center spacing.
             k = mixing.coefficient(self, grid, ref, axis)
