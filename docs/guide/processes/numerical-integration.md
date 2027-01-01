@@ -96,8 +96,10 @@ pressures for every gas in every box, including unmapped gases. The built-in
 law uses the current concentration (kg/m³) and the box temperature (K) to
 calculate the pressure (Pa). Forcing supplies that temperature from the
 first evaluation onward. Without forcing, each box uses its stored temperature.
-The optimized ideal gas path raises `ValueError` on a nonfinite partial
-pressure before advancing the clock or publishing the trial state.
+Both CPU modes also check ambient pressures at the forced ROS3 endpoint,
+using the trial concentrations and the active forcing segment. Custom
+pressure laws supply their own values. A nonfinite partial pressure raises
+`ValueError` before the trial can change the accepted state or time.
 
 With temperature forcing, CPU `CondensationODE` checks pure vapor pressures
 at the rate stages and the trial endpoint, including for ROS3. At a step

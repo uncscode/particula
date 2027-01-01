@@ -10,6 +10,7 @@ from particula.dynamics.condensation.species_mapping import (
 )
 from particula.execution.condensation_ode import CondensationODE
 from particula.execution.cpu_simulation import CPUSimulation
+from particula.execution.forcing import EnvironmentForcing
 from particula.util.constants import GAS_CONSTANT
 
 
@@ -1058,7 +1059,10 @@ def test_forced_ode_partial_pressure_uses_stage_temperature(boxes, row):
 
 @pytest.mark.parametrize("boxes", [3, 4])
 @pytest.mark.parametrize("row", [0, -1])
-def test_forced_ode_partial_pressure_rejects_at_first_callback(boxes, row):
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_forced_ode_partial_pressure_rejects_at_first_callback(
+    boxes, row, mode
+):
     """Hot forcing invalidates either row, even if stored cold."""
     state, strategy = _unmapped_pressure_boundary(boxes, row)
     calls = []
@@ -1068,7 +1072,9 @@ def test_forced_ode_partial_pressure_rejects_at_first_callback(boxes, row):
         return 350.0, 101325.0
 
     with pytest.raises(ValueError, match="partial gas pressure"):
-        CondensationODE(state, strategy, time=2.0, forcing=forcing)
+        CondensationODE(
+            state, strategy, time=2.0, forcing=forcing, algorithm_mode=mode
+        )
     assert calls == [2.0]
 
 
@@ -1099,7 +1105,10 @@ def test_unforced_ode_partial_pressure_uses_own_box(row):
 
 @pytest.mark.parametrize("method", ["rk23", "ros2", "ros3"])
 @pytest.mark.parametrize("boxes", [3, 4])
-def test_ode_partial_pressure_failure_preserves_state_for_retry(method, boxes):
+@pytest.mark.parametrize("mode", ["optimized", "reference", "staggered"])
+def test_ode_partial_pressure_failure_preserves_state_for_retry(
+    method, boxes, mode
+):
     """A hot endpoint in one box cannot publish any part of the trial."""
     state, strategy = _unmapped_pressure_boundary(boxes)
     state.environment.temperature[:] = 250
@@ -1113,7 +1122,20 @@ def test_ode_partial_pressure_failure_preserves_state_for_retry(method, boxes):
             temperatures[-1] = 350.0
         return temperatures, 101325.0
 
-    ode = CondensationODE(state, strategy, method=method, forcing=forcing)
+    if mode == "staggered":
+        strategy = par.dynamics.CondensationIsothermalStaggered(
+            molar_mass=strategy.molar_mass,
+            diffusion_coefficient=strategy.diffusion_coefficient,
+            accommodation_coefficient=strategy.accommodation_coefficient,
+            activity_strategy=strategy.activity_strategy,
+            surface_strategy=strategy.surface_strategy,
+            vapor_pressure_strategy=strategy.vapor_pressure_strategy,
+            species_map=strategy.species_map,
+        )
+        mode = "optimized"
+    ode = CondensationODE(
+        state, strategy, method=method, forcing=forcing, algorithm_mode=mode
+    )
     assert ode.step(dt) == dt
     before = arrays(ode.snapshot())
     calls.clear()
@@ -1123,22 +1145,28 @@ def test_ode_partial_pressure_failure_preserves_state_for_retry(method, boxes):
     ):
         ode.step(2 * dt)
     assert not run.cite().snapshots()
-    assert calls[-1] == 2 * dt
+    assert calls[-1] == 2 * dt and calls.count(2 * dt) == 1
     if method == "rk23":
         assert calls == [dt, dt + dt / 2, dt + 0.75 * dt, 2 * dt]
     assert ode.time == dt
     assert ode.solver.statistics.accepted == 1
+    assert ode.solver.statistics.domain_rejected == 0
     for name, value in arrays(ode.snapshot()).items():
         np.testing.assert_array_equal(value, before[name], err_msg=name)
     assert ode.step(1.5 * dt) == 1.5 * dt
 
 
-def test_ode_partial_pressure_uses_trial_gas():
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_ode_partial_pressure_uses_trial_gas(mode):
     """Both a rate and the ROS3 endpoint must read changed gas coordinates."""
     state, strategy = _unmapped_pressure_boundary()
     state.gas.concentration[:] = 1.0
     ode = CondensationODE(
-        state, strategy, method="ros3", forcing=lambda t: (350.0, 101325.0)
+        state,
+        strategy,
+        method="ros3",
+        forcing=lambda t: (350.0, 101325.0),
+        algorithm_mode=mode,
     )
     # Gas coordinates have unit scale. Only the last mapped gas overflows.
     trial = ode.solver.state
@@ -1149,11 +1177,16 @@ def test_ode_partial_pressure_uses_trial_gas():
         ode.problem.validate_candidate(0.0, trial)
 
 
-def test_ode_partial_pressure_respects_custom_law():
-    """A custom law can return a finite pressure outside the ideal domain."""
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_ode_partial_pressure_respects_custom_law(mode):
+    """A custom law alone defines the valid range for its gas at the endpoint."""
+    hot_calls = []
 
     class FixedPressure(par.gas.ConstantVaporPressureStrategy):
-        def partial_pressure(self, **kwargs):
+        def partial_pressure(self, temperature, **kwargs):
+            if temperature > 350.0:
+                hot_calls.append(temperature)
+                return np.inf
             return 1.0
 
     state, strategy = _unmapped_pressure_boundary()
@@ -1161,8 +1194,38 @@ def test_ode_partial_pressure_respects_custom_law():
         FixedPressure(0.01),
         par.gas.ConstantVaporPressureStrategy(0.08),
     ]
-    ode = CondensationODE(state, strategy, forcing=lambda t: (350.0, 101325.0))
-    assert ode.step(1e-4) == 1e-4
+    dt = 1e-4
+    ode = CondensationODE(
+        state,
+        strategy,
+        method="ros3",
+        algorithm_mode=mode,
+        forcing=lambda t: (351.0 if t == 2 * dt else 350.0, 101325.0),
+    )
+    assert ode.step(dt) == dt
+    with pytest.raises(ValueError, match="partial gas pressure"):
+        ode.step(2 * dt)
+    assert hot_calls == [351.0]
+    assert ode.time == dt
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_ode_partial_pressure_uses_active_forcing_segment(mode):
+    """At a step knot the new temperature applies to the next trial."""
+    state, strategy = _unmapped_pressure_boundary()
+    dt = 1e-4
+    ode = CondensationODE(
+        state,
+        strategy,
+        method="ros3",
+        algorithm_mode=mode,
+        forcing=EnvironmentForcing([0, dt], [250, 350], 101325, mode="step"),
+    )
+    assert ode.step(2 * dt) == dt
+    np.testing.assert_array_equal(ode.snapshot().environment.temperature, 350)
+    with pytest.raises(ValueError, match="partial gas pressure"):
+        ode.step(2 * dt)
+    assert ode.time == dt
 
 
 def test_batched_nonfinite_delta_preserves_other_transfers():
