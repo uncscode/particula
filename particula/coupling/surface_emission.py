@@ -12,7 +12,7 @@ import numpy as np
 
 from particula._citation_guard import seen_marks
 from particula.coupling._citations import selected, staged
-from particula.coupling.flow_replay import GridReplay
+from particula.coupling.flow_replay import GridReplay, _encode_time
 from particula.dynamics.parcel_motion import Particle
 
 
@@ -144,6 +144,13 @@ def _excess_integral(u0, u1, threshold, cd):
     return result / threshold**2
 
 
+def _time_fraction(time):
+    """Keep the full binary timestamp when locating a threshold crossing."""
+    if isinstance(time, np.integer):
+        return Fraction(int(time))
+    return Fraction(*time.as_integer_ratio())
+
+
 def _linear_winds(knots, records, wind):
     """Interpolate the original binary inputs without rounding contacts."""
     i = 0
@@ -154,8 +161,8 @@ def _linear_winds(knots, records, wind):
             row = wind[i if time == records[i] else i + 1]
             yield tuple(Fraction(float(v)) for v in row)
         else:
-            a, b = map(Fraction, map(float, records[i : i + 2]))
-            weight = (Fraction(float(time)) - a) / (b - a)
+            a, b = map(_time_fraction, records[i : i + 2])
+            weight = (_time_fraction(time) - a) / (b - a)
             yield tuple(
                 (1 - weight) * Fraction(float(u)) + weight * Fraction(float(v))
                 for u, v in zip(wind[i], wind[i + 1], strict=True)
@@ -349,7 +356,11 @@ class SurfaceEmission:
             self.friction_velocity,
             self.records,
         ):
-            digest.update(a.tobytes())
+            if a is self.wind_times and a.dtype.itemsize > 8:
+                # Include interior sounding knots, excluding longdouble padding.
+                digest.update(json.dumps([_encode_time(t) for t in a]).encode())
+            else:
+                digest.update(a.tobytes())
             a.setflags(write=False)
         self.identity = digest.hexdigest()
 

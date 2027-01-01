@@ -952,10 +952,12 @@ their existing format and identity. If you supply a wider NumPy
 mantissa width and exponent range. Loading on an incompatible host raises
 `ValueError`. Supply integer seconds only when they fit exactly in float64.
 
-Older archives saved only float64 times. If you recorded a wider clock
-with an older writer, compare the saved boundaries with the original host
-times before replay or restart. A matching identity cannot recover lost
-precision. Recreate affected forcing and checkpoints from the original run.
+Older archives saved only float64 times and discarded the precision used
+for each endpoint. Even when the boundary values and forcing identity
+match, subtracting them in float64 can change the duration and a particle's
+fate. If you used a wider clock with an older writer, recreate the forcing
+and checkpoints using the original endpoint values at their original
+precision before replay or restart.
 
 `forcing.save(path)` writes versioned gridded forcing for
 `FlowFactory().get_strategy("grid_replay", {"path": path})`. It retains
