@@ -314,7 +314,7 @@ def _check_drift(errors):
         raise ValueError("cannot represent surface material partition")
 
 
-def _check_partition(kg, dust, resolved, drift):
+def _check_partition(kg, dust, resolved, drift, *, pooled=None):
     """Carry coarse rounding of material shares across releases."""
     kg = kg[:, None]
     fractions = np.asarray(dust.fractions)
@@ -337,6 +337,14 @@ def _check_partition(kg, dust, resolved, drift):
     share, share_exp = np.frexp(fractions)
     scaled = np.ldexp(material, -mass_exp - share_exp)
     coarse = ~np.isclose(scaled, mass * share, rtol=1e-14, atol=0)
+    if pooled is not None:
+        # Delivery uses the rounded cell mass, but its error is relative
+        # to the exact sum of all original patch releases.
+        targets = [pooled * _binary_fraction(f) for f in fractions]
+        coarse[0] = [
+            abs(_binary_fraction(value) - target) > Fraction(1e-14) * target
+            for value, target in zip(material[0], targets, strict=True)
+        ]
     # A nearest subnormal split may close exactly in kg yet miss the
     # relative tolerance. Allow half a minimum unit per material across
     # the entire sequence, never a new allowance on every frame.
@@ -349,7 +357,11 @@ def _check_partition(kg, dust, resolved, drift):
         if abs(_surface_sum(material[i]) - amount) > tolerance:
             raise ValueError("cannot represent surface material partition")
         for j in np.flatnonzero(coarse[i]):
-            target = _binary_fraction(amount) * _binary_fraction(fractions[j])
+            target = (
+                targets[j]
+                if pooled is not None
+                else _binary_fraction(amount) * _binary_fraction(fractions[j])
+            )
             actual = material[i, j]
             drift[j] = drift.get(j, 0) + _binary_fraction(actual) - target
             if actual != float(target):
@@ -391,9 +403,13 @@ def _partition_frames(kg, dust, cells, resolved):
             except ValueError:
                 if resolved:
                     raise
-                total = _surface_sum(kg[i, here])
+                contributions = kg[i, here]
                 current = _check_partition(
-                    np.array([total]), dust, False, previous
+                    np.array([_surface_sum(contributions)]),
+                    dust,
+                    False,
+                    previous,
+                    pooled=sum(map(Fraction, contributions)),
                 )
                 pooled.append(lane)
             local[lane] = current

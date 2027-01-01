@@ -38,6 +38,29 @@
         "start.as_integer_ratio": {"status": "reviewed", "reason": "Retain the accepted start time at its supplied precision."}
       }
     },
+    "_exact_totals": {
+      "decisions": [
+        {"branch": "inventory sums", "status": "no-independent-claim", "reason": "Preserve unrounded values in finite columns before combining material and reservation totals."}
+      ],
+      "calls": {
+        "FloatingPointError": {"status": "reviewed", "reason": "Reject a nonfinite source before conversion."},
+        "Fraction": {"status": "reviewed", "reason": "Start every column at exact zero, including an empty reservation list."},
+        "map": {"status": "reviewed", "reason": "Convert each binary inventory value to a rational."},
+        "np.array": {"status": "reviewed", "reason": "Keep one exact total per inventory column."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check individual inventory values."},
+        "np.isfinite(rows).all": {"status": "reviewed", "reason": "Require every input to be finite."},
+        "sum": {"status": "reviewed", "reason": "Accumulate each column without intermediate rounding."}
+      }
+    },
+    "_rounded": {
+      "decisions": [
+        {"branch": "inventory range", "status": "no-independent-claim", "reason": "Convert the completed inventory to float64 once."}
+      ],
+      "calls": {
+        "FloatingPointError": {"status": "reviewed", "reason": "Report overflow in the named inventory."},
+        "np.asarray": {"status": "reviewed", "reason": "Round each accumulated inventory value to float64."}
+      }
+    },
     "_face_amount": {
       "decisions": [
         {"branch": "donor fraction", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Multiply each extensive donor lane by the transferred carrier fraction. Rescale subnormal fractions by powers of two to preserve representable transfers."}
@@ -77,7 +100,6 @@
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "a.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
-        "arr.tobytes": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "asdict": {"status": "reviewed", "reason": "Read or copy dataclass fields."},
         "cfg.update": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
         "dict": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
@@ -87,15 +109,20 @@
         "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
         "hashlib.sha256": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "inlet.copy": {"status": "reviewed", "reason": "Keep a writable NumPy inlet table for the CPU gather."},
+        "inlet.tobytes": {"status": "reviewed", "reason": "Identify inlet values for restart."},
         "json.dumps": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "json.dumps(cfg, sort_keys=True, allow_nan=False).encode": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "layout.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "np.zeros_like": {"status": "reviewed", "reason": "Allocate the required array shape."},
         "self._device_array": {"status": "reviewed", "reason": "Copy to the selected Warp device."},
+        "self._exact_free.tolist": {"status": "reviewed", "reason": "Include unrounded free stock for extreme manual reservations."},
         "self._init_particles": {"status": "reviewed", "reason": "Bind initial and scheduled particle records."},
         "self._prepare_inlet": {"status": "reviewed", "reason": "Validate and broadcast incoming carrier values."},
+        "self.bed_residual.tobytes": {"status": "reviewed", "reason": "Identify the independent residual bed for restart."},
         "setattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "str": {"status": "reviewed", "reason": "Represent exact balances deterministically."},
+        "str(self._exact_free.tolist()).encode": {"status": "reviewed", "reason": "Distinguish different manual beds with the same rounded residual."},
         "surface.bind": {"status": "reviewed", "reason": "Resolve previously computed schedule records."},
         "tuple": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
         "uptake.bind": {"status": "reviewed", "reason": "Select destination lanes without evaluating the sink."},
@@ -124,6 +151,27 @@
         "wp.array": {"status": "reviewed", "reason": "Declare or allocate typed Warp arrays."}
       }
     },
+    "GridRun._reserve_bed": {
+      "decisions": [
+        {"branch": "manual bed", "status": "no-independent-claim", "reason": "Keep manual stock separate from surface patches and retain its unrounded residual near the float64 ceiling."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or insufficient stock."},
+        "_exact_totals": {"status": "reviewed", "reason": "Reserve the exact sum of scheduled manual payloads."},
+        "_rounded": {"status": "reviewed", "reason": "Check representability of the reservation and residual."},
+        "bed.max": {"status": "reviewed", "reason": "Check declared stock before reducing."},
+        "list": {"status": "reviewed", "reason": "Materialize the exact declared stock."},
+        "manual.max": {"status": "reviewed", "reason": "Check individual scheduled payloads before reducing."},
+        "manual.sum": {"status": "reviewed", "reason": "Total reservations in the ordinary range."},
+        "map": {"status": "reviewed", "reason": "Preserve the declared stock as binary rationals."},
+        "np.any": {"status": "reviewed", "reason": "Detect insufficient stock in any material."},
+        "np.array": {"status": "reviewed", "reason": "Read stock by material."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check the independent stock for nonfinite values."},
+        "np.isfinite(bed).all": {"status": "reviewed", "reason": "Require finite stock in every material."},
+        "np.maximum": {"status": "reviewed", "reason": "Assign no free mass when the reservation rounds down to the available stock."},
+        "stock.max": {"status": "reviewed", "reason": "Check individual patch balances before reducing."}
+      }
+    },
     "GridRun._init_particles": {
       "decisions": [
         {"branch": "init particles", "status": "no-independent-claim", "reason": "Check release identity, geometry, material width and reserves, allocate fixed arrays and key random streams. No trajectory evaluated."}
@@ -143,14 +191,13 @@
         "np.clip": {"status": "reviewed", "reason": "Apply elementwise bounds."},
         "np.full": {"status": "reviewed", "reason": "Allocate the required array shape."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
-        "np.isfinite(bed).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
         "np.multiply": {"status": "reviewed", "reason": "Form products of scaled quantities."},
         "np.unravel_index": {"status": "reviewed", "reason": "Convert between flat and Cartesian cell indices."},
         "np.zeros": {"status": "reviewed", "reason": "Allocate the required array shape."},
         "positions.append": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
         "self._device_array": {"status": "reviewed", "reason": "Copy to the selected Warp device."},
+        "self._reserve_bed": {"status": "reviewed", "reason": "Fund scheduled manual particles independently of generated releases."},
         "self.dispersion.keys": {"status": "reviewed", "reason": "Initialize stream identities without evaluating the walk."},
-        "self.payload[:self.manual_records, 2:][status[:self.manual_records] == 0].sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
         "set": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
         "type": {"status": "reviewed", "reason": "Check the input type or native implementation."}
       }
@@ -415,26 +462,22 @@
         {"branch": "budget", "status": "no-independent-claim", "reason": "Separate airborne, deposited, escaped and pending records. Avoid counting reserved future surface mass twice."}
       ],
       "calls": {
-        "FloatingPointError": {"status": "reviewed", "reason": "Report a material total that exceeds float64 after exact aggregation."},
+        "_exact_totals": {"status": "reviewed", "reason": "Sum current patch and pending record values without intermediate rounding."},
+        "_rounded": {"status": "reviewed", "reason": "Round the independent diagnostics after combining all their terms."},
         "device_total.numpy": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
-        "exact": {"status": "reviewed", "reason": "Preserve the material fractions and independent bed subtotal before combining them."},
+        "exact": {"status": "reviewed", "reason": "Preserve each material fraction before multiplying."},
         "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
-        "map": {"status": "reviewed", "reason": "Read exact patch kg."},
         "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
         "np.asarray": {"status": "reviewed", "reason": "Store final material totals as float64."},
-        "np.errstate": {"status": "reviewed", "reason": "Inspect reductions for overflow before retrying."},
-        "np.frompyfunc": {"status": "reviewed", "reason": "Apply the binary conversion to the fractions and independent bed."},
+        "np.frompyfunc": {"status": "reviewed", "reason": "Apply the binary conversion to each material fraction."},
         "np.zeros": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "pending.sum": {"status": "reviewed", "reason": "Sum only manual reservations outside the extreme range."},
         "remaining.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
         "remaining.sum": {"status": "reviewed", "reason": "Sum current patch balances, including mass reserved for future slots."},
-        "result['bed_mass'].sum": {"status": "reviewed", "reason": "Include the independent bed in the upper bound on material mass."},
         "self._device_array": {"status": "reviewed", "reason": "Copy to the selected Warp device."},
         "self._field_total": {"status": "reviewed", "reason": "Reduce extensive lanes for budget checks."},
         "self._require_consistent": {"status": "reviewed", "reason": "Guard against partial numerical state."},
-        "self.payload[:self.manual_records, 2:][[r.interval >= self.index for r in manual]].sum": {"status": "reviewed", "reason": "Add only manual reservations to the current surface bed."},
         "self.surface._cumulative[self.index].copy": {"status": "reviewed", "reason": "Return an independent copy of the completed release totals at this boundary."},
-        "sum": {"status": "reviewed", "reason": "Add current patch balances without intermediate rounding."},
-        "totals.sum": {"status": "reviewed", "reason": "Bound every nonnegative material lane before projecting class totals."},
         "wp.launch": {"status": "reviewed", "reason": "Reduce payload by particle status."},
         "zip": {"status": "reviewed", "reason": "Iterate through ordered elements."}
       }
@@ -463,7 +506,7 @@
         "dict": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
         "save_archive": {"status": "reviewed", "reason": "Write recorded fields and metadata atomically."},
         "self._history_id": {"status": "reviewed", "reason": "Identify the accepted forcing history."},
-        "self._pending_mass": {"status": "reviewed", "reason": "Include material held for future launches."},
+        "self._checkpoint_bed": {"status": "reviewed", "reason": "Include material held for future launches."},
         "self.bed_residual.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
         "self.dispersion.configuration": {"status": "reviewed", "reason": "Read the restart contract without sampling."},
         "self.snapshot": {"status": "reviewed", "reason": "Detach arrays for inspection."}
@@ -506,17 +549,17 @@
         "np.array_equal": {"status": "reviewed", "reason": "Check exact array agreement."}
       }
     },
-    "GridRun._pending_mass": {
+    "GridRun._checkpoint_bed": {
       "decisions": [
-        {"branch": "reserved inventory", "status": "no-independent-claim", "reason": "Retain finite checkpoint sums and retry overflowing sums of pending resolved surface material with an accurate reduction."}
+        {"branch": "reserved inventory", "status": "no-independent-claim", "reason": "Combine unreserved manual material with all pending slots. Retain finite surface-only checkpoint values."}
       ],
       "calls": {
-        "ValueError": {"status": "reviewed", "reason": "Reject a pending inventory beyond the float64 range."},
+        "_exact_totals": {"status": "reviewed", "reason": "Include pending material from both sources of records."},
+        "_rounded": {"status": "reviewed", "reason": "Round once after adding unreserved manual material."},
         "kg.sum": {"status": "reviewed", "reason": "Preserve the existing finite reduction."},
-        "np.apply_along_axis": {"status": "reviewed", "reason": "Accurately sum each material across pending records."},
         "np.errstate": {"status": "reviewed", "reason": "Detect overflow independently of caller warning settings."},
-        "np.isinf": {"status": "reviewed", "reason": "Identify a reduction that overflowed."},
-        "np.isinf(total).any": {"status": "reviewed", "reason": "Check every material lane."}
+        "np.isfinite": {"status": "reviewed", "reason": "Check the existing checkpoint reduction."},
+        "np.isfinite(total).all": {"status": "reviewed", "reason": "Keep it only if every material is finite."}
       }
     },
     "GridRun._check_checkpoint_particles": {
@@ -534,7 +577,7 @@
         "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
         "np.stack": {"status": "reviewed", "reason": "Assemble arrays along the required axis."},
         "np.unravel_index": {"status": "reviewed", "reason": "Convert between flat and Cartesian cell indices."},
-        "self._pending_mass": {"status": "reviewed", "reason": "Use the same pending materials as the checkpoint writer."},
+        "self._checkpoint_bed": {"status": "reviewed", "reason": "Use the same pending materials as the checkpoint writer."},
         "self.bed_residual.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."}
       }
     }

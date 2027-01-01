@@ -101,11 +101,26 @@ surface records already draw on those balances. Adding their pending mass
 to the separately rounded final balance could overflow even at the initial
 boundary. Manual reservations remain separate.
 
-When the combined bed mass reaches $2^{1023}$ kg, rounding each class
-total before splitting it can make the result depend on patch order.
-The budget then sums patch balances and material products exactly, adds
-the manual bed subtotal, and rounds each material once. A material total
-that overflows float64 at that step raises `FloatingPointError`.
+A manual record reserves its material until its launch interval starts.
+Initially airborne records draw nothing from the bed. With no declared
+manual stock, the pending manual records fund the whole independent bed.
+With declared stock, the bed also includes the unreserved remainder.
+
+When the combined bed mass reaches $2^{1023}$ kg, rounding a subtotal
+before splitting or adding it can change the result with patch order.
+The run checks an upper bound using the largest individual inputs and
+the number of terms at construction, so it may use exact sums below that
+threshold too. It retains the unrounded manual remainder and sums pending
+manual material, patch balances and material products before rounding
+each bed material once. A reservation that rounds to the declared stock
+leaves no free mass if its exact value is slightly higher.
+
+In this range, runs with manual records also compute the pending diagnostic
+from the scheduled payloads of both sources. Their checkpoint identity
+includes the unrounded remainder. Checkpoints store that remainder plus
+all pending slots as a rounded material total, separately from the patch
+balances. A reservation, pending inventory or bed material that overflows
+float64 on final conversion raises `FloatingPointError`.
 
 At the lower float64 limit, splitting a release between materials can lose
 a positive share. For example, two patches can each supply one minimum mass
@@ -127,7 +142,11 @@ At each frame boundary, the accumulated error of these coarse shares
 must stay within half a minimum unit per material and class. This limit
 applies both to the class total and locally to each binned cell or
 resolved patch. The check includes all simultaneous contributions before
-testing each limit. For example, 30% of four units rounds down to one
+testing each limit. For a pooled cell, the target for each share uses
+the exact sum of the original patch releases. Rounding the cell mass for
+delivery can otherwise hide a small excess over the limit.
+
+For example, 30% of four units rounds down to one
 and 30% of six rounds up to two. If different cells repeat these releases,
 their opposite errors cancel in the total but exceed the local limit by
 the third frame. The schedule rejects that sequence before delivery.

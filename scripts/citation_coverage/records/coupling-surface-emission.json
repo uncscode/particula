@@ -228,6 +228,7 @@
         {"branch": "material conversion", "status": "no-independent-claim", "reason": "Verify the represented dry mass shares, count and material occupancy at the float64 floor."}
       ],
       "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Compare the relative tolerance with an unrounded pooled target."},
         "ValueError": {"status": "reviewed", "reason": "Reject a partition that cannot represent the mixture."},
         "_binary_fraction": {"status": "reviewed", "reason": "Preserve the exact mass and fraction for coarse rounding checks."},
         "_check_drift": {"status": "reviewed", "reason": "Verify each material total in this cell or patch after the complete frame."},
@@ -244,7 +245,8 @@
         "np.flatnonzero": {"status": "reviewed", "reason": "Select exceptional releases and material lanes."},
         "np.frexp": {"status": "reviewed", "reason": "Separate the fraction and class mass into significands and exponents."},
         "np.isclose": {"status": "reviewed", "reason": "Compare scaled material shares at relative precision."},
-        "np.ldexp": {"status": "reviewed", "reason": "Compare the delivered mass at the product scale without losing trace fractions."}
+        "np.ldexp": {"status": "reviewed", "reason": "Compare the delivered mass at the product scale without losing trace fractions."},
+        "zip": {"status": "reviewed", "reason": "Check each delivered pooled share against its own exact target."}
       }
     },
     "_small_payloads": {
@@ -270,6 +272,7 @@
         "current.items": {"status": "reviewed", "reason": "Read the cumulative errors after this frame."},
         "len": {"status": "reviewed", "reason": "Count distinct resolved patches."},
         "local.get": {"status": "reviewed", "reason": "Retain the drift history of this cell or patch."},
+        "map": {"status": "reviewed", "reason": "Read the original binary patch releases before pooling."},
         "np.arange": {"status": "reviewed", "reason": "Assign each resolved patch its own history."},
         "np.array": {"status": "reviewed", "reason": "Check the pooled cell amount as one release."},
         "np.flatnonzero": {"status": "reviewed", "reason": "Identify frames with possible underflow."},
@@ -278,6 +281,7 @@
         "pooled.append": {"status": "reviewed", "reason": "Remember cells requiring a shared partition."},
         "previous.get": {"status": "reviewed", "reason": "Count only this frame’s change in local drift."},
         "small.any": {"status": "reviewed", "reason": "Select affected records or frames."},
+        "sum": {"status": "reviewed", "reason": "Preserve their exact sum for the pooled material targets."},
         "tuple": {"status": "reviewed", "reason": "Freeze each group of cells."}
       }
     },
