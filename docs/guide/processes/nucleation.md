@@ -292,9 +292,18 @@ particle mass per air volume (kg/m³). A large initial gas reservoir can
 hide a missed debit in the combined mass check. Within one resolved CPU
 `Nucleation.execute()` call, each box carries the rounding error for each
 gas species into the next substep. Rates read the stored concentration.
-If it rounded up, admission uses the next lower float64 value as the
-available inventory. A new call starts from the stored gas alone, so a
-transfer below half a spacing can still leave that concentration unchanged.
+When subtraction rounds up, admission normally uses the next lower
+float64 value as the available inventory.
+
+A small event density times the mass per event can fall below the normal
+float64 range, even rounding to zero. For these species, a subdivided
+call keeps the unrounded product in a separate gas balance and uses that
+balance to limit subsequent births. Event densities, slot counts and
+published concentrations still use float64. A new call starts from the
+stored gas alone, so a transfer below half a spacing can still leave that
+concentration unchanged. If a subnormal slot count or gas-limited event
+density cannot represent the transfer within the relative conservation
+tolerance, the substep fails before publishing particles or gas.
 
 For resolved particles, the CPU multiplies admitted event density by the
 current volume. `maximum_slot_weight` limits the count per new slot. If a box

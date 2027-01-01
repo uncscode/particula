@@ -15,7 +15,8 @@ package namespaces.
 """
 
 from copy import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from fractions import Fraction
 from numbers import Real
 from typing import cast
 
@@ -310,7 +311,7 @@ def get_nucleation_event_mass(molecule_counts, molar_mass):
     ) * molar_mass
 
 
-def finalize_particle_source(  # noqa: C901
+def finalize_particle_source(
     potential_events: PotentialEventData,
     composition: InjectionComposition,
     gas: GasData,
@@ -340,6 +341,16 @@ def finalize_particle_source(  # noqa: C901
         ValueError: If schemas, physical values, or derived quantities are
             invalid or cannot be made inventory-safe after four ULP corrections.
     """
+    return _plan_particle_source(potential_events, composition, gas)
+
+
+def _plan_particle_source(  # noqa: C901
+    potential_events: PotentialEventData,
+    composition: InjectionComposition,
+    gas: GasData,
+    balances: dict[int, Fraction] | None = None,
+) -> tuple[SourceDemandData, SourceDiagnostics]:
+    """Include any subnormal product balances from this resolved box."""
     if not isinstance(potential_events, PotentialEventData):
         raise TypeError("potential_events must be PotentialEventData")
     if not isinstance(composition, InjectionComposition):
@@ -404,6 +415,15 @@ def finalize_particle_source(  # noqa: C901
                 ) from error
         if np.any(np.isnan(ratios)) or np.any(ratios < 0.0):
             raise ValueError("gas inventory ratio must be nonnegative")
+        if balances:
+            # A positive remainder may even have rounded to zero in GasData.
+            # Compare in events before rounding a demand to kg/m³.
+            for column, lane in enumerate(participating):
+                if lane in balances:
+                    limit = balances[lane] / Fraction(per_event_mass[lane])
+                    ratios[0, column] = (
+                        float(limit) if limit <= potential_count[0] else np.inf
+                    )
         minimum_ratio = np.min(ratios, axis=1)
         limiting_indices = participating[np.argmin(ratios, axis=1)]
         admitted = np.minimum(potential_count, minimum_ratio)
@@ -529,15 +549,23 @@ class ParticleSourceCommitConfig(_SourceCommitControls):
     species_map: NucleationSpeciesMap | None = None
 
 
+@dataclass
+class _GasCarry:
+    """Per-box subtraction errors and sparse exact gas balances [kg/m³]."""
+
+    roundoff: NDArray[np.float64]
+    balances: dict[int, Fraction] = field(default_factory=dict)
+
+
 @dataclass(frozen=True, kw_only=True)
 class _SubstepCommitConfig(ParticleSourceCommitConfig):
     """Bind the resolved runner's private gas rounding errors [kg/m³]."""
 
-    gas_roundoff: NDArray[np.float64] | None
+    carry: _GasCarry | None
 
     def available_gas(self, gas: GasData) -> GasData:
         """Bound admission by the inventory rounded toward zero."""
-        if self.gas_roundoff is None or not np.any(self.gas_roundoff < 0):
+        if self.carry is None or not np.any(self.carry.roundoff < 0):
             return gas
         # Rates use the published concentration. Where that rounded up,
         # the largest safe float64 debit is its predecessor.
@@ -546,7 +574,7 @@ class _SubstepCommitConfig(ParticleSourceCommitConfig):
             gas.concentration,
             0.0,
             out=gas.concentration.copy(),
-            where=self.gas_roundoff < 0,
+            where=self.carry.roundoff < 0,
         )
         return available
 
@@ -928,7 +956,10 @@ def _request_counts(
     """
     with np.errstate(over="raise", invalid="raise"):
         try:
-            requested = np.ceil(event_count / maximum_slot_weight)
+            # A positive count still needs a slot if the ratio underflows.
+            requested = np.maximum(
+                np.ceil(event_count / maximum_slot_weight), event_count > 0
+            )
         except FloatingPointError as error:
             raise ValueError("requested slot count must be finite") from error
     if not np.all(np.isfinite(requested)) or np.any(requested < 0.0):
@@ -946,6 +977,44 @@ def _request_counts(
 def _weighted_particle_mass(particles: ParticleData) -> NDArray[np.float64]:
     """Return population-weighted mass per box and species, in kg for counts."""
     return _weighted_species_mass(particles.population, particles.masses)
+
+
+def _stage_small_debits(
+    carry: _GasCarry,
+    gas: NDArray[np.float64],
+    mass: NDArray[np.float64],
+    admitted: float,
+    density: float,
+    lanes: set[int],
+    staged: NDArray[np.float64],
+    next_roundoff: NDArray[np.float64],
+) -> dict[int, Fraction]:
+    """Keep products below the normal range until publishing this box."""
+    if density <= 0:
+        raise ValueError("represented source density underflowed")
+    balances = carry.balances.copy()
+    for lane in lanes:
+        if lane not in balances:
+            balances[lane] = Fraction(gas[0, lane]) + Fraction(
+                carry.roundoff[0, lane]
+            )
+        available = balances[lane]
+        event_mass = Fraction(mass[lane])
+        # At the inventory limit, converting the common event density to
+        # counts and back can leave a rounding remnant. Do not open another
+        # slot for it. Otherwise debit the finalized density after scaling.
+        remaining = available - Fraction(density) * event_mass
+        limit = available / event_mass
+        if limit <= np.finfo(float).max and admitted == float(limit):
+            if abs(remaining) > available / 10**12:
+                raise ValueError("source cannot represent remaining gas")
+            remaining = Fraction(0)
+        if remaining < 0:
+            raise ValueError("source demand exceeds remaining gas")
+        balances[lane] = remaining
+        staged[0, lane] = float(remaining)
+        next_roundoff[0, lane] = 0
+    return balances
 
 
 def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
@@ -1133,6 +1202,20 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
                 represented_events[box_index] / prefix
             )
             request_charge[box_index, :prefix] = config.source_charge
+        if (
+            native
+            and request_concentration[box_index, 0] < np.finfo(float).tiny
+        ):
+            # Rounding a count near zero can change the represented density
+            # substantially even when its absolute mass is below 1e-30.
+            actual = (
+                request_concentration[box_index, 0]
+                * prefix
+                / staged_particles.volume[box_index]
+            )
+            expected = diagnostics.gas_admitted_event_count[box_index]
+            if abs(actual - expected) > 1e-12 * expected:
+                raise ValueError("represented source count lost precision")
     counts_before_birth = (
         staged_particles.population.copy()
         if staged_fields is not None
@@ -1163,12 +1246,25 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
     gas_mass_removed = density_events[:, None] * demand.per_event_mass[None, :]
     gas_scale = np.ones_like(resolved_scale) if native else resolved_scale
     staged_gas = gas_scale[:, None] * gas_pre - gas_mass_removed
-    roundoff = (
-        config.gas_roundoff
+    carry = (
+        config.carry
         if native and isinstance(config, _SubstepCommitConfig)
         else None
     )
-    if roundoff is not None:
+    lanes: set[int] = set()
+    if native and diagnostics.gas_admitted_event_count[0] > 0:
+        small = (demand.per_event_mass > 0) & (
+            gas_mass_removed[0] < np.finfo(float).tiny
+        )
+        lanes.update(np.flatnonzero(small))
+        if carry is not None:
+            lanes.update(carry.balances)
+    # Even a single gas-limited step can round a subnormal event density
+    # upward too far to pay for the represented births.
+    if lanes and carry is None:
+        carry = _GasCarry(np.zeros_like(gas_pre))
+    if carry is not None:
+        roundoff = carry.roundoff
         # Admission ensures gas >= debit, so FastTwoSum recovers the part
         # lost to subtraction. Both terms are densities even after scaling.
         error = (gas_pre - staged_gas) - gas_mass_removed
@@ -1178,6 +1274,18 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
         )
         next_roundoff = (staged_gas - corrected) + correction
         staged_gas = corrected
+        next_balances = carry.balances
+        if lanes:
+            next_balances = _stage_small_debits(
+                carry,
+                gas_pre,
+                demand.per_event_mass,
+                diagnostics.gas_admitted_event_count[0],
+                density_events[0],
+                lanes,
+                staged_gas,
+                next_roundoff,
+            )
     if (
         not np.all(np.isfinite(staged_gas))
         or np.any(staged_gas < 0.0)
@@ -1240,8 +1348,8 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
         staged_particles.volume,
         staged_gas,
     )
-    if roundoff is not None:
-        targets += (roundoff,)
+    if carry is not None:
+        targets += (carry.roundoff,)
         candidates += (next_roundoff,)
     if staged_fields is not None and extension_fields is not None:
         targets += tuple(array for _, array in extension_fields.items())
@@ -1265,4 +1373,6 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
         except Exception as rollback_error:
             raise error from rollback_error
         raise
+    if carry is not None:
+        carry.balances = next_balances
     return finalized

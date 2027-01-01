@@ -1,6 +1,7 @@
 """Resolved gas debits must track represented births within one native call."""
 
 from dataclasses import replace
+from decimal import Decimal, localcontext
 from math import fsum
 
 import numpy as np
@@ -149,3 +150,98 @@ def test_roundoff_ends_at_call_boundary():
         process.execute(state, 2.0, sub_steps=2)
         assert state.gas.concentration[0, 2] == before[0, 2]
     assert np.count_nonzero(state.particles.population) == 4
+
+
+@pytest.mark.parametrize("steps", [1, 16, 64, 128])
+def test_subnormal_demand_limits_each_box_before_packaging(steps):
+    """Even fractions of a float64 spacing must consume scarce B."""
+    q = np.finfo(float).smallest_subnormal
+    state, process = _case(1e-307, 128, (1e8, 0.25, 4.0, 1e-9))
+    gas = state.gas.concentration
+    gas[:, 0] = np.array([20, 1, 80, 20]) * q
+    gas[:, 2] = 1e-16
+    before = gas.copy()
+    p = state.particles
+    population = p.population
+    assert process.execute(state, 128.0, sub_steps=steps) is state
+    assert state.gas.concentration is gas
+    assert p.population is population
+    np.testing.assert_array_equal(gas[:, 1], before[:, 1])
+
+    # A stays constant to float64 precision. Compute the expected event
+    # density and both material budgets without rounding any product to q.
+    with localcontext() as context:
+        context.prec = 400
+        avogadro = Decimal(AVOGADRO_NUMBER)
+        mass_a = Decimal("0.1") / avogadro
+        mass_b = Decimal("0.02") / avogadro
+        full = Decimal("1e-307") * Decimal("1e-16") * 128 / steps / mass_a
+        for box, volume in enumerate(p.volume):
+            budget = Decimal(before[box, 0]) / mass_b
+            events = min(budget, full * steps)
+            for index, count in enumerate(population[box]):
+                expected = min(full, max(0, events - index * full))
+                if index >= steps:
+                    expected = 0
+                assert count == pytest.approx(
+                    float(expected * Decimal(volume)), rel=2e-13, abs=0
+                )
+            for lane, material, mass in ((2, 0, mass_a), (0, 1, mass_b)):
+                gain = sum(
+                    Decimal(count) * Decimal(member)
+                    for count, member in zip(
+                        population[box], p.masses[box, :, material], strict=True
+                    )
+                ) / Decimal(volume)
+                expected_gain = events * mass
+                assert abs(gain / expected_gain - 1) < Decimal("2e-15")
+                assert gas[box, lane] == float(
+                    Decimal(before[box, lane]) - gain
+                )
+
+
+def test_subnormal_debit_publishes_only_successful_substeps():
+    """A later box rejects step three after two 0.405q debits per box."""
+    q = np.finfo(float).smallest_subnormal
+    state, process = _case(1e-307, 3, (1e8, 4.0))
+    process.commit_config = replace(
+        process.commit_config,
+        exhaustion_controls=ExhaustionControls(False, False),
+    )
+    state.gas.concentration[:, [0, 2]] = [20 * q, 1e-16]
+    p = state.particles
+    p.population[1, 0] = 1.0
+    p.masses[1, 0] = [1e-21, 0.0]
+    with pytest.raises(ValueError, match="exhaustion policy"):
+        process.execute(state, 3.0, sub_steps=3)
+    np.testing.assert_array_equal(
+        np.count_nonzero(p.population, axis=1), [2, 3]
+    )
+    np.testing.assert_array_equal(p.masses[0, 2], 0)
+    np.testing.assert_array_equal(state.gas.concentration[:, 0], 19 * q)
+
+
+def test_subnormal_count_cannot_misrepresent_the_gas_debit():
+    """One rounded count quantum in box two would overstate births by 64%."""
+    q = np.finfo(float).smallest_subnormal
+    state, process = _case(1e-307, 2, (1e8, 5e-26))
+    state.gas.concentration[:, [0, 2]] = [20 * q, 1e-16]
+    before = state.gas.concentration.copy()
+    with pytest.raises(ValueError, match="represented source"):
+        process.execute(state, 2.0, sub_steps=2)
+    np.testing.assert_array_equal(state.gas.concentration, before)
+    np.testing.assert_array_equal(state.particles.population, 0.0)
+    np.testing.assert_array_equal(state.particles.masses, 0.0)
+
+
+@pytest.mark.parametrize("steps", [1, 2])
+def test_subnormal_event_limit_cannot_overdraw_gas(steps):
+    """Rounding q / (0.6 kg/event) up to 2q events/m³ overspends B."""
+    state, process = _case(1e-307, 2, (1e8,))
+    state.gas.molar_mass[0] = 0.6 * AVOGADRO_NUMBER
+    state.gas.concentration[0, 0] = np.finfo(float).smallest_subnormal
+    before = state.gas.concentration.copy()
+    with pytest.raises(ValueError, match="remaining gas"):
+        process.execute(state, 2.0, sub_steps=steps)
+    np.testing.assert_array_equal(state.gas.concentration, before)
+    np.testing.assert_array_equal(state.particles.population, 0.0)
