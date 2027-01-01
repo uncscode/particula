@@ -723,29 +723,41 @@ def _ordinary_step(
     remaining = _remaining_flight_time(instant, endpoint)
     hits = _ordinary_batch(left, remaining, tol)
     next_time = endpoint
-    late = []
     for i, axis in hits:
         arrival = arrivals.get((i, axis))
         if arrival is None:
             launch = flights[keys[i]][1]
             arrival = launch[2] + Fraction(times[i, axis])
-            if arrivals and _float64_instant(arrival) > endpoint:
-                late.append((i, axis))
         next_time = min(next_time, arrival)
     # Only a corrected contact within this batch can compete with a
     # late ordinary entry. Routing needs the device displacement below.
     excluded = {}
-    if late:
+    if hits and arrivals:
         cutoff = float(left.min()) + tol
-        excluded = {
-            index: arrival
-            for index, arrival in arrivals.items()
-            if _float64_instant(arrival) > endpoint
-            and _remaining_flight_time(instant, arrival) <= cutoff
-        }
+        if remaining <= cutoff:
+            excluded = {
+                index: arrival
+                for index, arrival in arrivals.items()
+                if _float64_instant(arrival) > endpoint
+                and _remaining_flight_time(instant, arrival) <= cutoff
+            }
     next_time = max(instant, next_time)
     h = float(next_time - (common[2] if common is not None else instant))
-    return next_time, hits, h, late, excluded
+    return next_time, hits, h, excluded
+
+
+def _late_hits(hits, keys, origins, bounds, velocity, endpoint):
+    """Check endpoint admission using the impact time from _cross_faces."""
+    # The device rounds the distance before dividing by speed. Near
+    # the endpoint that can move the arrival across it in either direction.
+    late = set()
+    for i, axis in hits:
+        speed = velocity[i, axis]
+        face = bounds[i, int(speed > 0), axis]
+        impact = _face_time(origins[keys[i]], axis, face, speed)
+        if _float64_instant(impact) > endpoint:
+            late.add((i, axis))
+    return late
 
 
 def _mixed_steps(keys, positions, hits, flights, when, h, opts):
@@ -864,7 +876,7 @@ def _advance_to_face(
             if wide_starts
             else {}
         )
-        next_time, hits, h, late, excluded = _ordinary_step(
+        next_time, hits, h, excluded = _ordinary_step(
             arrivals_host,
             keys,
             flights,
@@ -874,8 +886,13 @@ def _advance_to_face(
             endpoint,
             _wide_arrivals(wide_rows, bounds, v) if wide_rows else {},
         )
+        late = (
+            _late_hits(hits, keys, origins, bounds, v, endpoint)
+            if excluded
+            else ()
+        )
         # If every entry may be deferred, prepare the full checkpoint.
-        checkpoint = not hits or (bool(excluded) and len(late) == len(hits))
+        checkpoint = len(late) == len(hits)
     outer_hits = hits
     exact_hits: set[tuple[int, int]] = set()
     if contacts:
@@ -942,7 +959,7 @@ def _advance_to_face(
         )
     positions.update(zip(keys, moved, strict=True))
     _bound_hits(outer_hits, positions, keys, bounds, v, exact_hits)
-    if not tracked and excluded:
+    if not tracked and late:
         hits = _endpoint_entries(
             cluster,
             keys,
@@ -973,18 +990,65 @@ def _endpoint_entries(
     excluded,
 ):
     """Defer late entries that share a slot with an excluded departure."""
-    # Use the same patch as the actual crossing, including periodic
-    # destinations. An unrelated hit still gets the ordinary window.
-    entries = {}
-    for i, axis in late:
-        key = keys[i]
-        cell = live[key].cell
-        sign = 1 if v[i, axis] > 0 else -1
-        dst, _, _ = _face_rule(
-            cluster, cell, axis, sign, positions[key], boxes, policies
-        )
-        if dst is not None and dst != cell:
-            entries.setdefault(dst, []).append((i, axis))
+    # As in _cross_faces, process one axis and then re-locate corners.
+    # A deferred row cannot take another late face in its old cell.
+    # A true in-step hit still has to be processed and validated.
+    held = set()
+    for axis in range(3):
+        rows = [i for i, a in hits if a == axis]
+        entries = {}
+        for i in rows:
+            if i in held or (i, axis) not in late:
+                continue
+            key = keys[i]
+            cell = live[key].cell
+            sign = 1 if v[i, axis] > 0 else -1
+            dst, _, _ = _face_rule(
+                cluster, cell, axis, sign, positions[key], boxes, policies
+            )
+            if dst is not None and dst != cell:
+                entries.setdefault(dst, []).append(i)
+        if entries:
+            waiting = _excluded_departures(
+                cluster,
+                keys,
+                live,
+                positions,
+                boxes,
+                policies,
+                origins,
+                v,
+                entries,
+                excluded,
+            )
+            # Held transfers still occupy their source slots, including
+            # those deferred on a lower axis.
+            waiting.update(live[keys[i]].cell for i in held)
+            while waiting:
+                for i in entries.pop(waiting.pop(), ()):
+                    held.add(i)
+                    waiting.add(live[keys[i]].cell)
+        ready = [
+            [i, axis] for i in rows if i not in held or (i, axis) not in late
+        ]
+        if ready:
+            return ready
+    return []
+
+
+def _excluded_departures(
+    cluster,
+    keys,
+    live,
+    positions,
+    boxes,
+    policies,
+    origins,
+    v,
+    entries,
+    excluded,
+):
+    """Find destination cells whose corrected departures must wait."""
     waiting = set()
     for (i, axis), arrival in excluded.items():
         key = keys[i]
@@ -1003,13 +1067,7 @@ def _endpoint_entries(
             or policies.get((cell, axis, sign), "retain") != "retain"
         ):
             waiting.add(cell)
-    # Deferring a transfer also keeps its source slot occupied.
-    held = set()
-    while waiting:
-        for i, axis in entries.pop(waiting.pop(), ()):
-            held.add((i, axis))
-            waiting.add(live[keys[i]].cell)
-    return [[i, axis] for i, axis in hits if (i, axis) not in held]
+    return waiting
 
 
 def _bound_hits(outer_hits, positions, keys, bounds, v, exact_hits):
@@ -1417,9 +1475,11 @@ def advance_motion(
     its full value for that particle's arrival times and patch selection.
     On a float64 clock these corrected arrivals can join a batch only
     when their rounded times are at or before the endpoint.
-    If a departure misses this cutoff, ordinary entries into that
-    cell in the same batch that also round past the endpoint wait
-    until the next step. Unrelated entries keep the ordinary window.
+    If a departure misses this cutoff, entries into that cell in the
+    same batch wait when their impact times from the flight origins
+    also round past the endpoint. At a corner, later axes that miss
+    the endpoint wait with the deferred transfer. Unrelated entries
+    keep the ordinary window.
     A nonfinite endpoint raises ValueError before motion begins.
     Recorded event times and individual displacements remain subject to
     float64 rounding.
