@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from dataclasses import dataclass
+from itertools import islice
 from numbers import Integral, Real
 
 import numpy as np
@@ -263,8 +264,8 @@ def _reunite_origins(row, charge, origins, edge_group, role, totals):
     )
 
 
-def _floor_scales(source, group, active):
-    """Try existing scales first, then a bounded range of rounding errors."""
+def _floor_scales(source, group, active, totals):
+    """Try source and unit scales before searching for a shared weight."""
     tiny = packet_ops.MIN_POSITIVE_COUNT
     # At the weight just below one, two stored tiny endpoints still
     # round to tiny individually, while their sum scales to the preceding
@@ -280,22 +281,77 @@ def _floor_scales(source, group, active):
         # Retain the original representation, including material caches,
         # when the entire row already shares one scale.
         candidates = np.insert(candidates, 0, source[0])
-    for value in candidates:
-        yield value, False
+    yield candidates
+
+    live = active.sum(1)
+    limit = 2 * int(np.bincount(group, weights=live).max())
+    nearby = _nearby_scales(seeds, limit)
+    # Keep each vector of candidate weights within 32 KiB. Most weights
+    # can be rejected without closing flanks or computing diameter moments.
+    width = 4096
+    while (batch := np.fromiter(islice(nearby, width), dtype=float)).size:
+        yield _feasible_scales(batch, group, live, totals)
+
+    # Scaling normal stored counts by powers of two preserves their
+    # significands. Sample one factor of two, refining from 12 to 16 bits
+    # by testing only the midpoints missed at the coarser resolution.
+    yield _feasible_scales(
+        np.linspace(0.5, 1.0, width + 1)[:-1], group, live, totals
+    )
+    for level in range(4):
+        intervals = width << level
+        for start in range(0, intervals, width):
+            batch = 0.5 + (start + np.arange(width) + 0.5) / (2 * intervals)
+            yield _feasible_scales(batch, group, live, totals)
+
+
+def _nearby_scales(seeds, limit):
+    """Search the rounding range of two successive endpoint reductions."""
+    tiny = packet_ops.MIN_POSITIVE_COUNT
 
     # A parent sums its live endpoints both before and after rescaling.
     # Budget one spacing per endpoint per reduction around each scale.
     # Only rows without a usable initial candidate need this wider search.
-    live = np.bincount(group, weights=active.sum(1))
     lower = np.nextafter(seeds, tiny)
     upper = np.nextafter(seeds[seeds < 1], 1)
-    for _ in range(1, 2 * int(live.max())):
+    for _ in range(1, limit):
         lower = np.nextafter(lower[lower > tiny], tiny)
         upper = np.nextafter(upper, 1)
-        for value in lower[::-1]:
-            yield value, True
-        for value in upper[upper < 1]:
-            yield value, True
+        yield from lower[::-1]
+        yield from upper[upper < 1]
+
+
+def _feasible_scales(scales, group, live, totals):
+    """Exclude weights that cannot encode a parent or its live endpoints."""
+    minimum = _stored_minimum(scales)
+    for parent, total in enumerate(totals):
+        # Each positive endpoint needs at least this much stored count.
+        # Use packet addition order, since multiplying by the number of
+        # endpoints can round differently from summing the actual flanks.
+        lower = np.zeros_like(scales)
+        for ends in live[group == parent]:
+            lower += minimum * ends
+        with np.errstate(over="ignore"):
+            target = total / scales
+        keep = (target * scales == total) & (lower <= target)
+        scales, minimum = scales[keep], minimum[keep]
+        if not len(scales):
+            break
+    return scales
+
+
+def _stored_minimum(scale):
+    """Get the smallest normal stored count that stays normal at scale."""
+    tiny = packet_ops.MIN_POSITIVE_COUNT
+    minimum = np.maximum(tiny, tiny / scale)
+    previous = np.nextafter(minimum, tiny)
+    return np.where(
+        previous * scale >= tiny,
+        previous,
+        np.where(
+            minimum * scale < tiny, np.nextafter(minimum, np.inf), minimum
+        ),
+    )
 
 
 def _close_floor_counts(group, trial, target, scale):
@@ -305,15 +361,7 @@ def _close_floor_counts(group, trial, target, scale):
         _split_corrected_flanks,
     )
 
-    tiny = packet_ops.MIN_POSITIVE_COUNT
-    minimum = max(tiny, tiny / scale)
-    # Division and multiplication round separately. Check the neighbor
-    # in case it also maps back to a normal physical count.
-    previous = np.nextafter(minimum, tiny)
-    if previous * scale >= tiny:
-        minimum = previous
-    elif minimum * scale < tiny:
-        minimum = np.nextafter(minimum, np.inf)
+    minimum = float(_stored_minimum(scale))
     original = trial.copy()
     _close_subgroup_counts(group, trial, target)
     unsafe = ((original > 0) & (trial < minimum)).any(1)
@@ -342,11 +390,6 @@ def _close_floor_counts(group, trial, target, scale):
 
 def _get_floor_row(stored, group, totals, source, mass, density):
     """Choose a common count scale for a row at the normal float64 limit."""
-    from particula.particles._statistical.condensation_shape import (
-        _populate_shape_caches,
-    )
-
-    tiny = packet_ops.MIN_POSITIVE_COUNT
     original = stored * source[:, None]
     active = stored > 0
     packet = dict(
@@ -355,44 +398,57 @@ def _get_floor_row(stored, group, totals, source, mass, density):
         node_mass=mass,
         rho=density,
     )
-    fallback = None
-    for value, extended in _floor_scales(source, group, active):
-        if extended and fallback is not None:
-            break
-        with np.errstate(over="ignore", under="ignore"):
-            target = totals / value
-            trial = original / value
-        if not np.isfinite(trial).all() or not np.array_equal(
-            target * value, totals
-        ):
-            continue
-        # Avoid a multiply/divide round trip for flanks at their own scale.
-        same = source == value
-        trial[same] = stored[same]
-        _close_floor_counts(group, trial, target, value)
-        recovered = trial * value
-        if np.any(trial[active] < tiny) or np.any(recovered[active] < tiny):
-            continue
-        # A small scale can overflow even the diameter moment of a row
-        # with finite dry and water inventories. Test the actual caches.
-        packet["node_count"] = trial
-        with np.errstate(over="ignore", invalid="ignore"):
-            _populate_shape_caches(packet)
-        if not np.array_equal(packet["count"] * value, totals) or not all(
-            np.isfinite(packet[key]).all()
-            for key in ("total", "water", "target")
-        ):
-            continue
-        if np.array_equal(recovered, original):
-            return trial, value
-        # As for ordinary detachment, the separately rounded endpoints
-        # may need a residual to close their parent. Prefer the largest
-        # valid scale to minimize growth of the stored inventories.
-        if fallback is None:
-            fallback = trial, value
-    if fallback is None:
-        raise ValueError("cannot preserve detached row endpoint counts")
-    return fallback
+    batches = _floor_scales(source, group, active, totals)
+    for index, candidates in enumerate(batches):
+        fallback = None
+        for value in candidates:
+            trial = _try_floor_scale(
+                packet, stored, original, source, active, totals, value
+            )
+            if trial is None:
+                continue
+            # Prefer exact endpoints among the initial scales. Stop the
+            # wider search once a scale passes all physical checks.
+            if index or np.array_equal(trial * value, original):
+                return trial, value
+            if fallback is None:
+                fallback = trial, value
+        if fallback is not None:
+            return fallback
+    raise ValueError("cannot preserve detached row endpoint counts")
+
+
+def _try_floor_scale(packet, stored, original, source, active, totals, value):
+    """Check the candidate against physical endpoints and packet caches."""
+    from particula.particles._statistical.condensation_shape import (
+        _populate_shape_caches,
+    )
+
+    tiny = packet_ops.MIN_POSITIVE_COUNT
+    with np.errstate(over="ignore", under="ignore"):
+        target = totals / value
+        trial = original / value
+    if not np.isfinite(trial).all() or not np.array_equal(
+        target * value, totals
+    ):
+        return None
+    # Avoid a multiply/divide round trip for flanks at their own scale.
+    same = source == value
+    trial[same] = stored[same]
+    _close_floor_counts(packet["edge_group"], trial, target, value)
+    recovered = trial * value
+    if np.any(trial[active] < tiny) or np.any(recovered[active] < tiny):
+        return None
+    # A small scale can overflow even the diameter moment of a row
+    # with finite dry and water inventories. Test the actual caches.
+    packet["node_count"] = trial
+    with np.errstate(over="ignore", invalid="ignore"):
+        _populate_shape_caches(packet)
+    if not np.array_equal(packet["count"] * value, totals) or not all(
+        np.isfinite(packet[key]).all() for key in ("total", "water", "target")
+    ):
+        return None
+    return trial
 
 
 def _detach_counts(stored, group, totals, weights, rows, size, mass, density):
