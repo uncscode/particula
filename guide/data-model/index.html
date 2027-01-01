@@ -640,7 +640,43 @@ Dilution preserves per-particle values and records removed inventory.</li>
 </ul>
 <p><code dir="auto">inventory_changes(name)</code> returns detached per-box <code dir="auto">source</code> and <code dir="auto">removal</code>
 arrays for additive fields; vector fields retain the particle-species axis.
-These ledgers account for supported native events. Custom processes own their
+For dilution, wall loss and condensation, each removal update adds the
+sum of <code dir="auto">(count_before - count_after) * value</code> to the previous removal.
+Use represented counts directly, even when the box volume differs from
+1 m³. Removing negative labels can decrease the cumulative ledger. If one
+particle leaves each of three slots labeled <code dir="auto">2**54</code>, <code dir="auto">1</code> and <code dir="auto">-2**54</code>,
+the net removal is one regardless of slot order.</p>
+<p>When every occupied slot has the same initial count, final count and absolute
+label, the calculation can cancel opposite signs before weighting the
+remaining labels. This works even for an exact zero net. If each of two
+slots loses half the smallest positive float64 unit of inventory, their
+combined loss can exactly cancel a previous removal of minus one unit.
+Warp checks the grouped change for rounding errors before allowing it
+to cancel a previous removal.</p>
+<p>For general mixed signs, native CPU and prepared Warp check the fast sum
+against an error bound of <code dir="auto">5e-14</code> relative to the net. Strong cancellation
+can make the update slower. CPU then combines the rounded products with
+their residuals, using exact fractions outside the safe range for splitting
+products. Warp keeps up to 64 partial sums per component and checks tiny
+product residuals by scaling them up. It can fault if the sum needs more
+storage, an intermediate overflows or product underflow leaves the net
+uncertain at relative tolerance <code dir="auto">1e-12</code>.</p>
+<p>General same-sign sums use ordinary float64 arithmetic. Both paths recheck
+zero and subnormal totals when there are new contributions. For a tiny
+sum of absolute losses and prior removal, Warp can scale the products
+and prior together so fractions of a subnormal unit add up before the
+final rounding. If the scaled sum lands halfway between two float64
+values, Warp uses the remaining partial sums to choose the nearer value.
+Exact ties round to even. Warp faults if product underflow has already
+lost bits at that midpoint. Subnormal values still have limited relative
+precision.
+Each weighted loss and the final ledger must be finite. A failed CPU
+substep leaves the box state unchanged.
+A <a href="/guide/gpu/prepared/#evolving-compatibility-and-failure">prepared failure</a>
+can leave earlier device writes in place. Both paths store each completed
+update in float64, so later cancellations cannot recover precision lost
+in previous steps.</p>
+<p>These ledgers account for supported native events. Custom processes own their
 scientific source/sink accounting. Inventory preservation during resampling
 does not guarantee preservation of the joint tracer/particle distribution.
 Fields must be finite, inactive slots must be zero, and bounds apply to active

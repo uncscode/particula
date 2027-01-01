@@ -14,7 +14,17 @@ Resident particle-field lifecycle kernels using native event decisions.
 _EPS = wp.constant(wp.float64(2.220446049250313e-16))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L87-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L393-L393)
+
+## particula.execution.particle_field_kernels._FULL_PRODUCT
+
+*attribute* · *module attribute*
+
+```python
+_FULL_PRODUCT = wp.constant(wp.float64(2.0 ** -968))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L33-L33)
 
 ## particula.execution.particle_field_kernels._INVERSE_RTOL
 
@@ -24,7 +34,27 @@ _EPS = wp.constant(wp.float64(2.220446049250313e-16))
 _INVERSE_RTOL = wp.constant(wp.float64(1000000000000.0))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L85-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L391-L391)
+
+## particula.execution.particle_field_kernels._MAX_PARTIALS
+
+*attribute* · *module attribute*
+
+```python
+_MAX_PARTIALS = wp.constant(64)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L29-L29)
+
+## particula.execution.particle_field_kernels._MIN_NET
+
+*attribute* · *module attribute*
+
+```python
+_MIN_NET = wp.constant(wp.float64(2.0 ** -1074 * 1000000000000.0))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L40-L40)
 
 ## particula.execution.particle_field_kernels._MIN_SPLIT_PRODUCT
 
@@ -34,7 +64,47 @@ _INVERSE_RTOL = wp.constant(wp.float64(1000000000000.0))
 _MIN_SPLIT_PRODUCT = wp.constant(wp.float64(1e-270))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L84-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L390-L390)
+
+## particula.execution.particle_field_kernels._Partials
+
+*attribute* · *module attribute*
+
+```python
+_Partials = wp.types.vector(length=_MAX_PARTIALS, dtype=wp.float64)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L30-L30)
+
+## particula.execution.particle_field_kernels._REMOVAL_INVERSE_RTOL
+
+*attribute* · *module attribute*
+
+```python
+_REMOVAL_INVERSE_RTOL = wp.constant(wp.float64(20000000000000.0))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L39-L39)
+
+## particula.execution.particle_field_kernels._RESCALE
+
+*attribute* · *module attribute*
+
+```python
+_RESCALE = wp.constant(wp.float64(2.0 ** 128))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L34-L34)
+
+## particula.execution.particle_field_kernels._SCALED_HALF
+
+*attribute* · *module attribute*
+
+```python
+_SCALED_HALF = wp.constant(wp.float64(2.0 ** -947))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L36-L36)
 
 ## particula.execution.particle_field_kernels._SPLITTER
 
@@ -44,7 +114,7 @@ _MIN_SPLIT_PRODUCT = wp.constant(wp.float64(1e-270))
 _SPLITTER = wp.constant(wp.float64(2 ** 27 + 1))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L82-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L388-L388)
 
 ## particula.execution.particle_field_kernels._SPLIT_LIMIT
 
@@ -54,7 +124,7 @@ _SPLITTER = wp.constant(wp.float64(2 ** 27 + 1))
 _SPLIT_LIMIT = wp.constant(wp.float64(1e+300))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L83-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L389-L389)
 
 ## particula.execution.particle_field_kernels._TINY
 
@@ -64,7 +134,19 @@ _SPLIT_LIMIT = wp.constant(wp.float64(1e+300))
 _TINY = wp.constant(wp.float64(2.2250738585072014e-308))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L86-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L392-L392)
+
+## particula.execution.particle_field_kernels._accumulate
+
+*function*
+
+```python
+def _accumulate(parts: _Partials, size: int, term: wp.float64)
+```
+
+Keep nonoverlapping partial sums, smallest first, as in math.fsum.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L74-L89)
 
 ## particula.execution.particle_field_kernels._add_inventory
 
@@ -76,7 +158,7 @@ def _add_inventory(total: wp.float64, low: wp.float64, uncertainty: wp.float64, 
 
 Check represented products, independent of intermediate overlaps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L141-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L447-L463)
 
 ## particula.execution.particle_field_kernels._add_weighted
 
@@ -88,7 +170,43 @@ def _add_weighted(total: wp.float64, low: wp.float64, count: wp.float64, tag: wp
 
 Return signed addition residuals and any product uncertainty.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L108-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L414-L444)
+
+## particula.execution.particle_field_kernels._first_occupied
+
+*function*
+
+```python
+def _first_occupied(values: wp.array3d(dtype=Any), before: wp.array2d(dtype=wp.float64), after: wp.array2d(dtype=wp.float64), box: int, channel: int)
+```
+
+Skip leading free slots only when both counts and label are zero.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L164-L181)
+
+## particula.execution.particle_field_kernels._fma
+
+*function*
+
+```python
+def _fma(a: wp.float64, b: wp.float64, c: wp.float64) -> wp.float64
+```
+
+Round once, including when recovering the residual of a product.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L43-L54)
+
+## particula.execution.particle_field_kernels._lost_product_bits
+
+*function*
+
+```python
+def _lost_product_bits(a: wp.float64, b: wp.float64, product: wp.float64, error: wp.float64)
+```
+
+Check whether the product residual itself rounded near underflow.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L57-L71)
 
 ## particula.execution.particle_field_kernels._overlap_weight
 
@@ -100,7 +218,43 @@ def _overlap_weight(overlaps: wp.array2d(dtype=wp.float64), box: int, start: int
 
 Sum the actual donor counts for one replacement.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L160-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L466-L477)
+
+## particula.execution.particle_field_kernels._plan_retirement
+
+*function*
+
+```python
+def _plan_retirement(values: wp.array3d(dtype=Any), before: wp.array2d(dtype=wp.float64), after: wp.array2d(dtype=wp.float64), removed: wp.array2d(dtype=wp.float64), additive: int, box: int, channel: int)
+```
+
+Check losses and retain the one-pass sum for single-sign labels.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L249-L330)
+
+## particula.execution.particle_field_kernels._round_removal
+
+*function*
+
+```python
+def _round_removal(parts: _Partials, size: int, scale: wp.float64, minimum: wp.float64)
+```
+
+Fold the partials and resolve any midpoint introduced by scaling.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L92-L113)
+
+## particula.execution.particle_field_kernels._signed_removal
+
+*function*
+
+```python
+def _signed_removal(values: wp.array3d(dtype=Any), before: wp.array2d(dtype=wp.float64), after: wp.array2d(dtype=wp.float64), prior: wp.float64, scale: wp.float64, box: int, channel: int)
+```
+
+Recompute a cancelling or tiny ledger, including its prior.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L116-L161)
 
 ## particula.execution.particle_field_kernels._split_high
 
@@ -112,7 +266,7 @@ def _split_high(value: wp.float64)
 
 Split a binary64 significand for Dekker's product residual.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L100-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L406-L411)
 
 ## particula.execution.particle_field_kernels._sum_with_error
 
@@ -124,7 +278,19 @@ def _sum_with_error(left: wp.float64, right: wp.float64)
 
 Return a rounded sum and the signed bits lost in that addition.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L90-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L396-L403)
+
+## particula.execution.particle_field_kernels._uniform_removal
+
+*function*
+
+```python
+def _uniform_removal(values: wp.array3d(dtype=Any), before: wp.array2d(dtype=wp.float64), after: wp.array2d(dtype=wp.float64), prior: wp.float64, box: int, channel: int)
+```
+
+Combine equal and opposite losses before weighting their balance.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L184-L246)
 
 ## particula.execution.particle_field_kernels.birth_fields
 
@@ -136,7 +302,7 @@ def birth_fields(values: wp.array3d(dtype=Any), initial: Any, counts: wp.array2d
 
 Initialize actual activated slots, including reused resampling slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L56-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L362-L384)
 
 ## particula.execution.particle_field_kernels.commit_remap_fields
 
@@ -148,7 +314,7 @@ def commit_remap_fields(values: wp.array3d(dtype=wp.float64), staged: wp.array3d
 
 Publish staged tracers only when all boxes and fields passed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L282-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L588-L599)
 
 ## particula.execution.particle_field_kernels.merge_fields
 
@@ -172,7 +338,7 @@ def preserve_activity(before: wp.array2d(dtype=wp.float64), after: wp.array2d(dt
 
 Custom value updates must preserve particle slot activity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L329-L342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L635-L648)
 
 ## particula.execution.particle_field_kernels.remap_fields
 
@@ -184,7 +350,7 @@ def remap_fields(values: wp.array3d(dtype=wp.float64), original: wp.array3d(dtyp
 
 Stage each tracer channel and gate the whole remap on its inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L174-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L480-L580)
 
 ## particula.execution.particle_field_kernels.retire_fields
 
@@ -196,7 +362,7 @@ def retire_fields(values: wp.array3d(dtype=Any), zero: Any, before: wp.array2d(d
 
 Preserve per-particle values under count loss and clear retired slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L27-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L333-L359)
 
 ## particula.execution.particle_field_kernels.validate_fields
 
@@ -208,4 +374,4 @@ def validate_fields(values: wp.array3d(dtype=Any), lower: Any, upper: Any, zero:
 
 Check active bounds, inactive clearing and finite inventory ledgers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L296-L326)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/particle_field_kernels.py#L602-L632)

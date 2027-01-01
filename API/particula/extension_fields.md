@@ -14,7 +14,7 @@ Explicit descriptors and storage for persistent user simulation fields.
 _DTYPES = {np.dtype('float64'), np.dtype('int32'), np.dtype('int64')}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L18-L18)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L19-L19)
 
 ## particula.extension_fields._LAYOUTS
 
@@ -24,7 +24,7 @@ _DTYPES = {np.dtype('float64'), np.dtype('int32'), np.dtype('int64')}
 _LAYOUTS = {('box'), ('box', 'particle'), ('box', 'gas_species'), ('box', 'particle_species'), ('box', 'particle', 'particle_species')}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L11-L17)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L12-L18)
 
 ## particula.extension_fields.ExtensionFields
 
@@ -36,7 +36,7 @@ class ExtensionFields
 
 Own named numeric arrays with explicit shape and dtype admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L224-L427)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L356-L562)
 
 ### particula.extension_fields.ExtensionFields._arrays
 
@@ -46,7 +46,7 @@ Own named numeric arrays with explicit shape and dtype admission.
 _arrays: dict[str, np.ndarray] = {}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L234-L234)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L366-L366)
 
 ### particula.extension_fields.ExtensionFields._defer_dilution_removal
 
@@ -56,7 +56,7 @@ _arrays: dict[str, np.ndarray] = {}
 _defer_dilution_removal = np.zeros(dimensions['box'], dtype=bool)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L232-L232)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L364-L364)
 
 ### particula.extension_fields.ExtensionFields._dimensions
 
@@ -66,7 +66,7 @@ _defer_dilution_removal = np.zeros(dimensions['box'], dtype=bool)
 _dimensions = dict(dimensions)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L229-L229)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L361-L361)
 
 ### particula.extension_fields.ExtensionFields._ledgers
 
@@ -76,7 +76,7 @@ _dimensions = dict(dimensions)
 _ledgers: dict[str, np.ndarray] = {}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L235-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L367-L367)
 
 ### particula.extension_fields.ExtensionFields._specs
 
@@ -86,7 +86,7 @@ _ledgers: dict[str, np.ndarray] = {}
 _specs: dict[str, FieldSpec] = {}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L233-L233)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L365-L365)
 
 ### particula.extension_fields.ExtensionFields.specs
 
@@ -98,7 +98,7 @@ specs
 
 Return a read-only view of registered descriptors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L238-L240)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L370-L372)
 
 ### particula.extension_fields.ExtensionFields.__deepcopy__
 
@@ -110,7 +110,7 @@ def __deepcopy__(memo)
 
 Copy persistent state without transferring an active box driver.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L281-L288)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L413-L420)
 
 ### particula.extension_fields.ExtensionFields.__getitem__
 
@@ -122,7 +122,7 @@ def __getitem__(name)
 
 Return a held numeric field by identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L242-L244)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L374-L376)
 
 ### particula.extension_fields.ExtensionFields.__init__
 
@@ -134,7 +134,7 @@ def __init__(dimensions)
 
 Bind named axis sizes from an owning aerosol schema.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L227-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L359-L367)
 
 ### particula.extension_fields.ExtensionFields._activate_particles
 
@@ -146,7 +146,7 @@ def _activate_particles(before_counts, after_counts)
 
 Initialize newly active slots and record their additive inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L390-L402)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L522-L534)
 
 ### particula.extension_fields.ExtensionFields._resample_particles
 
@@ -161,7 +161,7 @@ Transport tracers using the native remap's exact count overlaps.
 Called on private source-transaction state after native plan validation.
 Changing representation adds no source or removal inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L357-L388)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L489-L520)
 
 ### particula.extension_fields.ExtensionFields.add
 
@@ -173,7 +173,7 @@ def add(spec, values=None)
 
 Register owned storage without replacing an existing field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L246-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L378-L403)
 
 ### particula.extension_fields.ExtensionFields.box_view
 
@@ -185,7 +185,7 @@ def box_view(box)
 
 Retain writable slices of staged storage for one box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L294-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L426-L440)
 
 ### particula.extension_fields.ExtensionFields.copy
 
@@ -197,7 +197,7 @@ def copy()
 
 Detach every field while retaining immutable descriptors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L273-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L405-L411)
 
 ### particula.extension_fields.ExtensionFields.inventory_changes
 
@@ -209,7 +209,7 @@ def inventory_changes(name)
 
 Return detached cumulative source and removal inventories per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L408-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L540-L545)
 
 ### particula.extension_fields.ExtensionFields.items
 
@@ -221,7 +221,7 @@ def items()
 
 Iterate registered names and arrays in registration order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L290-L292)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L422-L424)
 
 ### particula.extension_fields.ExtensionFields.merge_particles
 
@@ -233,7 +233,7 @@ def merge_particles(donor, recipient)
 
 Apply admitted single-box resolved pairs to additive quantities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L344-L355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L476-L487)
 
 ### particula.extension_fields.ExtensionFields.particle_names
 
@@ -245,7 +245,7 @@ def particle_names()
 
 Return names whose values follow resolved particle slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L330-L336)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L462-L468)
 
 ### particula.extension_fields.ExtensionFields.require_additive
 
@@ -257,7 +257,7 @@ def require_additive()
 
 Reject undefined merger rules before selecting collisions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L338-L342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L470-L474)
 
 ### particula.extension_fields.ExtensionFields.retire_particles
 
@@ -269,7 +269,7 @@ def retire_particles(before_counts, after_counts)
 
 Account count-only sinks, then clear retired slot values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L415-L427)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L547-L562)
 
 ### particula.extension_fields.ExtensionFields.transaction_arrays
 
@@ -281,7 +281,7 @@ def transaction_arrays()
 
 Expose internal inventory arrays to transactional publication.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L404-L406)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L536-L538)
 
 ### particula.extension_fields.ExtensionFields.validate_layout
 
@@ -293,7 +293,7 @@ def validate_layout(dimensions, population, active)
 
 Validate shape, population semantics and active-field values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L310-L328)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L442-L460)
 
 ## particula.extension_fields.FieldSpec
 
@@ -309,7 +309,7 @@ Particle policies are passive or additive per physical particle. Births
 use initial_value, while retired slots use zero. Bounds apply to active
 state; finite values are always required.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L21-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L22-L95)
 
 ### particula.extension_fields.FieldSpec.axes
 
@@ -319,7 +319,7 @@ state; finite values are always required.
 axes: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L32-L32)
 
 ### particula.extension_fields.FieldSpec.dtype
 
@@ -329,7 +329,7 @@ axes: tuple[str, ...]
 dtype: str = 'float64'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L34-L34)
 
 ### particula.extension_fields.FieldSpec.initial_value
 
@@ -339,7 +339,7 @@ dtype: str = 'float64'
 initial_value: float = 0.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L35-L35)
 
 ### particula.extension_fields.FieldSpec.maximum
 
@@ -349,7 +349,7 @@ initial_value: float = 0.0
 maximum: float | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L37-L37)
 
 ### particula.extension_fields.FieldSpec.minimum
 
@@ -359,7 +359,7 @@ maximum: float | None = None
 minimum: float | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L36-L36)
 
 ### particula.extension_fields.FieldSpec.name
 
@@ -369,7 +369,7 @@ minimum: float | None = None
 name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L31-L31)
 
 ### particula.extension_fields.FieldSpec.particle_policy
 
@@ -379,7 +379,7 @@ name: str
 particle_policy: str = 'passive'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L38-L38)
 
 ### particula.extension_fields.FieldSpec.units
 
@@ -389,7 +389,7 @@ particle_policy: str = 'passive'
 units: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L33-L33)
 
 ### particula.extension_fields.FieldSpec.version
 
@@ -399,7 +399,7 @@ units: str
 version: int = 1
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L39-L39)
 
 ### particula.extension_fields.FieldSpec.__init__
 
@@ -421,7 +421,7 @@ def __post_init__()
 
 Reject ambiguous schemas before allocating storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L40-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L41-L86)
 
 ### particula.extension_fields.FieldSpec.validate
 
@@ -433,7 +433,31 @@ def validate(values)
 
 Check finite values and declared physical bounds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L87-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L88-L95)
+
+## particula.extension_fields._accurate_removal
+
+*function*
+
+```python
+def _accurate_removal(before, after, tags, prior)
+```
+
+Retain count and product residuals through signed cancellation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L276-L311)
+
+## particula.extension_fields._bounded_removal
+
+*function*
+
+```python
+def _bounded_removal(terms, prior)
+```
+
+Return a well-conditioned net or request exact recomputation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L225-L255)
 
 ## particula.extension_fields._exact_inventory
 
@@ -445,7 +469,7 @@ def _exact_inventory(counts, tags)
 
 Sum exact binary64 products for an ill-conditioned CPU check.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L169-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L170-L175)
 
 ## particula.extension_fields._merge_additive
 
@@ -457,7 +481,7 @@ def _merge_additive(values, donor, recipient)
 
 Merge disjoint slots in a staged scalar or vector array for one box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L109-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L110-L135)
 
 ## particula.extension_fields._merger_sum
 
@@ -469,7 +493,31 @@ def _merger_sum(terms)
 
 Retain cancellation even if a partial sum exceeds float64 range.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L97-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L98-L107)
+
+## particula.extension_fields._removal_ledger
+
+*function*
+
+```python
+def _removal_ledger(before, after, values, ledger)
+```
+
+Accumulate each signed sink with its prior per-box ledger entry.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L314-L353)
+
+## particula.extension_fields._split_product
+
+*function*
+
+```python
+def _split_product(left, right)
+```
+
+Return the rounded product and its exact Dekker residual.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L258-L273)
 
 ## particula.extension_fields._tracer_inventory_matches
 
@@ -481,7 +529,7 @@ def _tracer_inventory_matches(before, source, after, means)
 
 Check each net, including product roundoff when signs cancel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L137-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L138-L167)
 
 ## particula.extension_fields._tracer_means
 
@@ -493,7 +541,7 @@ def _tracer_means(weights, source, starts, counts)
 
 Preserve small contributions within each replacement and channel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L177-L221)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L178-L222)
 
 ## particula.extension_fields.field_dimensions
 
@@ -505,4 +553,4 @@ def field_dimensions(particles, gas)
 
 Resolve independent particle-material and gas-species widths.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L430-L437)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L565-L572)
