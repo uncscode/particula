@@ -338,3 +338,50 @@ def test_defensive_diagnostic_receives_only_last_accepted_heat(
     ((owner, energy),) = writes
     assert owner is process
     assert energy.item() == law.last_latent_heat_energy < 0
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize("statistical", [False, True])
+@pytest.mark.parametrize("steps", [1, 2])
+def test_latent_copy_uses_registered_owner(mode, statistical, steps):
+    """The copy protocol may keep a key outside the owner's attributes."""
+    from copy import copy
+    from weakref import WeakKeyDictionary
+
+    registry = WeakKeyDictionary()
+    restored = []
+
+    class Registered(MassCondensation):
+        def __getstate__(self):
+            return registry[self], vars(self).copy()
+
+        def __setstate__(self, saved):
+            token, config = saved
+            vars(self).update(config)
+            registry[self] = token
+            restored.append((token, set(config)))
+
+    base, fitted, resolved = _make_case(CondensationLatentHeat)
+    state = fitted if statistical else resolved
+    law = base.condensation_strategy
+    process = Registered(law, algorithm_mode=mode)
+    token = object()
+    registry[process] = token
+    config = vars(process).copy()
+    independent = copy(process)
+    assert independent is not process
+    assert registry[independent] is token
+    restored.clear()
+    assert process.execute(state, 0.002, sub_steps=steps) is state
+    assert restored == [(token, set(config))] * steps
+    assert registry[process] is token
+    assert process.condensation_strategy is law
+    assert all(vars(process)[key] is value for key, value in config.items())
+    assert set(vars(process)) == set(config) | {"last_latent_heat_energy"}
+    assert (
+        process.last_latent_heat_energy.item()
+        == law.last_latent_heat_energy
+        != 0
+    )
+    if statistical:
+        assert state.particles.boxes[0].clock == 0.002
