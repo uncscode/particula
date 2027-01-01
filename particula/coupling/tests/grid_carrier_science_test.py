@@ -217,6 +217,69 @@ def test_volume_exchange_precedes_uptake_over_the_full_interval(device):
     )
 
 
+@pytest.mark.parametrize("owner", ["particula", "host"])
+@pytest.mark.parametrize("with_uptake", [False, True])
+@pytest.mark.parametrize("dilute", [False, True])
+def test_occupancy_before_uptake(device, owner, with_uptake, dilute):
+    """A settling neighbor cannot supply the missing seed of another bin."""
+    grid = FlowGrid(
+        (2, 1, 1),
+        ((0, 3), (0, 1), (0, 3)),
+        ("closed",) * 4 + ("open", "closed"),
+        bed=(2, 2, 0),
+    )
+    # Transfer 1/4 of the 1.5 m³ donor and export 1/4 of the 3 m³
+    # receiver through its floor, both from the pre-transport inventory.
+    frame = _still_interval(grid)
+    frame.transfer[0, 1] = 0.375
+    frame.transfer[1, 0] = -0.375
+    frame.transfer[1, 4] = 0.75
+    layout = InventoryLayout(("gas",), ("fine", "coarse"), ("seed", "water"))
+    uptake = (
+        Uptake("gas", "coarse", "water", np.log(2)) if with_uptake else None
+    )
+    count = 2.0**-1000 if dilute else 8.0
+    seed = float(np.finfo(float).smallest_subnormal) if dilute else 8e-17
+    initial = np.array(
+        [[0, 0, count, 0, 0, seed, 0], [8e-16, 4, 0, 4e-18, 0, 0, 0]]
+    )
+    moved = np.array(
+        [
+            [0, 0, 0.75 * count, 0, 0, 0.75 * seed, 0],
+            [6e-16, 3, count / 4, 3e-18, 0, seed / 4, 0],
+        ]
+    )
+    exports = np.zeros_like(initial)
+    exports[1] = [2e-16, 1, 0, 1e-18, 0, 0, 0]
+    host = None
+    if owner == "host":
+        host = HostTransport(0, 1, moved, np.zeros_like(initial), exports)
+    live = LiveGrid(grid, 0, "unequal volumes")
+    run = GridRun(
+        live, layout, initial, owner=owner, uptake=uptake, device=device
+    )
+    if dilute:
+        assert moved[1, 2] > 0 and moved[1, 5] == 0
+        before = run.snapshot()
+        with pytest.raises(ValueError, match="same bins"):
+            run.advance_interval(frame, host)
+        assert run.index == 0 and not live.frames and live.times == [0.0]
+        after = run.snapshot()
+        for key in before:
+            np.testing.assert_array_equal(after[key], before[key])
+        return
+
+    assert run.advance_interval(frame, host) == 1
+    expected = moved.copy()
+    if with_uptake:
+        expected[1, [0, 6]] = 3e-16  # One half-life after the floor loss.
+    result = run.snapshot()
+    np.testing.assert_allclose(result["state"], expected, rtol=ROUNDOFF, atol=0)
+    np.testing.assert_allclose(
+        result["exports"], exports, rtol=ROUNDOFF, atol=0
+    )
+
+
 @pytest.mark.parametrize("units", [1, 3])
 @pytest.mark.parametrize("normal_mass", [False, True])
 def test_substeps_preserve_interval_mixing(device, units, normal_mass):

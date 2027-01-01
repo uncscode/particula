@@ -869,13 +869,14 @@ host. CUDA runs upload the adjusted inlet table for that interval
 without reading back the evolving grid.
 
 At the edge of a plume, transport can round the count or the material
-mass to zero while the other stays positive. Even when both remain
-positive, dividing the condensed mass by a tiny count can overflow.
-Every positive count still qualifies for full-interval uptake.
+mass to zero while the other stays positive. Both Particula and host
+transport require a positive count and some material in the same bin
+for uptake. If only one survives transport, the interval fails even
+when uptake could supply the missing mass. A bin with both still
+receives full-interval uptake, however small the count.
 
-Before accepting the interval, `GridRun` checks that each populated bin
-contains material, each empty bin has zero mass, and each positive
-material mass gives a finite, positive mass per particle. The sum across
+After uptake, `GridRun` checks that each positive material mass gives
+a finite, positive mass per particle. The sum across
 materials must also be finite for each particle. With three or more
 positive materials, the check reserves a small margin for rounding near
 the float64 maximum because summing in a different order can overflow.

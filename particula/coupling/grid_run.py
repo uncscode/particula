@@ -605,16 +605,25 @@ class GridRun:
         with np.errstate(over="ignore"):
             exposure = self.uptake.rate * dt
         fraction = -np.expm1(-exposure)
+        # Leave a count without material untouched for interval validation.
+        # Adding product would hide the mismatch created by transport.
+        gas, num, mat = self.lanes
+        gases = len(self.layout.gases)
+        width = len(self.layout.materials)
+        first = gases + len(self.layout.bins) + (num - gases) * width
+        stop = first + width
         if self.gpu:
             wp.launch(
-                kernels.uptake,
+                kernels._uptake_occupied,
                 len(self.grid.volume),
-                [self.state, *self.lanes, fraction],
+                [self.state, gas, num, mat, fraction, first, stop],
                 device=self.device,
             )
         else:
-            gas, num, mat = self.lanes
-            amount = fraction * self.state[:, gas] * (self.state[:, num] > 0)
+            occupied = (self.state[:, num] > 0) & np.any(
+                self.state[:, first:stop] > 0, axis=1
+            )
+            amount = fraction * self.state[:, gas] * occupied
             self.state[:, gas] -= amount
             self.state[:, mat] += amount
         selected("coupling.grid.uptake")
