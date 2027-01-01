@@ -366,16 +366,34 @@ def _float64_instant(instant):
     try:
         return float(instant)
     except OverflowError:
-        return np.inf
+        return -np.inf if instant < 0 else np.inf
 
 
 def _flight_batch(
-    times, origins, keys, instant, finish, endpoint, bounds, velocity
+    times,
+    origins,
+    keys,
+    instant,
+    finish,
+    endpoint,
+    bounds,
+    velocity,
+    *,
+    rounded,
 ):
     """Select an absolute-time batch from the original flight coordinates."""
-    if isinstance(finish, np.longdouble):
-        return _extended_flight_batch(
-            times, origins, keys, instant, endpoint, bounds, velocity
+    if rounded or isinstance(finish, np.longdouble):
+        # An admitted absolute time can be more than float64 seconds
+        # from the current clock. Select it before narrowing the span.
+        return _origin_batch(
+            times,
+            origins,
+            keys,
+            instant,
+            endpoint,
+            bounds,
+            velocity,
+            rounded=rounded,
         )
     epochs = np.array([origins[k][0] for k in keys], dtype=float)
     with np.errstate(over="ignore"):
@@ -412,7 +430,15 @@ def _flight_batch(
 
 
 def _recover_positions(
-    moved, keys, origins, velocity, when, pending_impacts, *, align_all=False
+    moved,
+    keys,
+    origins,
+    velocity,
+    when,
+    pending_impacts,
+    *,
+    align_all=False,
+    checkpoint=False,
 ):
     """Recover cancellation and account for starts offset from the batch."""
     if pending_impacts is None:
@@ -435,9 +461,12 @@ def _recover_positions(
             speed = velocity[i, a]
             # Align every component of an offset flight, including one
             # stopped by the new wind. Later steps still need correction
-            # where position and displacement can cancel.
+            # where position and displacement can cancel. At the final
+            # checkpoint recover all axes, without replaying an earlier
+            # grouped contact that preceded slide tracking.
             if (
                 align_all
+                or checkpoint
                 or k in pending_impacts
                 or x < 0 < speed
                 or speed < 0 < x
@@ -512,15 +541,16 @@ def _remaining_flight_time(instant, endpoint):
         return np.inf
 
 
-def _extended_flight_batch(
-    times, origins, keys, instant, endpoint, bounds, velocity
+def _origin_batch(
+    times, origins, keys, instant, endpoint, bounds, velocity, *, rounded
 ):
     """Admit exact arrivals before grouping them at float64 resolution."""
     # Screen only flights safely beyond the first possible batch. A
     # rounded transfer coordinate or overflowing distance can still hide
     # a finite arrival. The screen never decides a tie.
     scale = max(1.0, float(min(abs(endpoint), np.finfo(float).max)))
-    window = 16 * math.ulp(max(abs(float(instant)), scale))
+    clock = float(min(abs(instant), np.finfo(float).max))
+    window = 16 * math.ulp(max(clock, scale))
     precision = 16 * math.ulp(1.0)
     earliest = endpoint
     candidates = []
@@ -531,7 +561,7 @@ def _extended_flight_batch(
             if not speed:
                 continue
             flight = float(times[i, axis])
-            epoch = float(epochs[axis])
+            epoch = _float64_instant(epochs[axis])
             estimate = epoch + flight
             if math.isfinite(estimate) and not isinstance(x, Fraction):
                 error = precision * max(flight, abs(epoch), 1.0)
@@ -539,37 +569,70 @@ def _extended_flight_batch(
                     continue
             face = bounds[i, int(speed > 0), axis]
             arrival = _face_time(origins[k], axis, face, speed)
-            if arrival <= endpoint:
+            admitted = _float64_instant(arrival) if rounded else arrival
+            if admitted <= endpoint:
                 earliest = min(earliest, arrival)
                 candidates.append((arrival, i, axis))
     if not candidates:
         return endpoint, []
     # Rounding seconds since the last peer exit can change a gap. Compare
     # absolute instants before rounding either for the device or ledger.
-    scale = max(scale, float(min(abs(earliest), np.finfo(float).max)))
-    cutoff = earliest + Fraction(16 * math.ulp(scale))
+    earliest = min(candidates)[0]
+    if not rounded:
+        scale = max(scale, float(min(abs(earliest), np.finfo(float).max)))
+        window = 16 * math.ulp(scale)
+    cutoff = (max(instant, earliest) if rounded else earliest) + Fraction(
+        window
+    )
     hits = [[i, axis] for time, i, axis in candidates if time <= cutoff]
     return max(instant, earliest), hits
 
 
-def _finite_flight_times(
-    times, instant, finish, origins, keys, bounds, velocity
-):
-    """Recover ordinary flight times admitted by the float64 endpoint."""
-    # Use the same rounded endpoint test as for slides. Grouping a later
-    # contact would record an impact ahead of the checkpoint position
-    # and let a retained particle pass the same patch again on restart.
-    for i, key in enumerate(keys):
-        for axis, speed in enumerate(velocity[i]):
-            if not speed:
-                continue
-            face = bounds[i, int(speed > 0), axis]
-            arrival = _face_time(origins[key], axis, face, speed)
-            times[i, axis] = (
-                max(0.0, _remaining_flight_time(instant, arrival))
-                if _float64_instant(arrival) <= finish
-                else np.inf
-            )
+def _ordinary_starts(keys, live, positions, flights, instant):
+    """Keep each ordinary launch until the next contact of that particle."""
+    # A transfer (including a retain) replaces the live record at the
+    # batch clock. Keep these starts separate from the exact contact
+    # coordinates used if a slide activates.
+    clock = float(instant)
+    # Split once per batch for bulk timing. Keep the instant for the
+    # single final displacement of each completed flight.
+    epoch = (clock, float(instant - Fraction(clock)), instant)
+    starts = []
+    for k in keys:
+        if k not in flights or flights[k][0] is not live[k]:
+            flights[k] = live[k], epoch, positions[k].copy()
+        starts.append(flights[k][2])
+    launch = flights[keys[0]][1]
+    common = launch if all(flights[k][1] is launch for k in keys) else None
+    return np.stack(starts), epoch, common
+
+
+def _subtract_travel(times, keys, flights, epoch, common):
+    """Subtract elapsed travel once from each Warp flight duration."""
+    # When peers simply leave, all survivors share one launch. Subtract
+    # the whole interval and its rounding remainder across the array.
+    if common is not None:
+        if common is not epoch:
+            parts = (common[0], -epoch[0], common[1], -epoch[1])
+            delta = math.fsum(parts)
+            times += delta
+            times += math.fsum((*parts, -delta))
+            np.maximum(times, 0.0, out=times)
+        return
+    # Transfers can have different clocks. The sum has fixed size even
+    # after many independent events and across changes in clock spacing.
+    for i, k in enumerate(keys):
+        launch = flights[k][1]
+        if launch is epoch:
+            continue
+        for axis, duration in enumerate(times[i]):
+            if math.isfinite(duration):
+                times[i, axis] = max(
+                    0.0,
+                    math.fsum(
+                        (launch[0], -epoch[0], launch[1], -epoch[1], duration)
+                    ),
+                )
 
 
 def _ordinary_batch(times, remaining, tol):
@@ -579,6 +642,29 @@ def _ordinary_batch(times, remaining, tol):
         return remaining, []
     cutoff = min(first + tol, float(np.finfo(float).max))
     return min(first, remaining), np.argwhere(times <= cutoff).tolist()
+
+
+def _ordinary_step(times, keys, flights, epoch, common, instant, endpoint):
+    """Select the ordinary batch and its displacement from a shared start."""
+    _subtract_travel(times, keys, flights, epoch, common)
+    tol = 16 * math.ulp(max(abs(epoch[0]), abs(float(endpoint)), 1.0))
+    remaining = _remaining_flight_time(instant, endpoint)
+    h, hits = _ordinary_batch(times, remaining, tol)
+    # Add the accepted duration before rounding the clock for the ledger.
+    next_time = endpoint if h == remaining else instant + Fraction(h)
+    if common is not None:
+        h = float(next_time - common[2])
+    return next_time, hits, h
+
+
+def _ordinary_positions(moved, keys, hits, flights, epoch, velocity, when):
+    """Align published rows when ordinary launches have different times."""
+    rows = {i for i, _ in hits} if hits else range(len(keys))
+    for i in rows:
+        _, launch, point = flights[keys[i]]
+        if launch is not epoch:
+            elapsed = float(when - launch[2])
+            moved[i] = point + velocity[i] * elapsed
 
 
 def _advance_to_face(
@@ -596,6 +682,7 @@ def _advance_to_face(
     deferred=None,
     pending_impacts=None,
     near_limit=False,
+    flights=None,
 ):
     # Keep both clocks exact across ordinary flights and slide tracking.
     # Use the original finish precision for spacing and device comparisons.
@@ -603,20 +690,27 @@ def _advance_to_face(
     endpoint = (
         Fraction(*finish.as_integer_ratio()) if np.isfinite(finish) else np.inf
     )
-    now = float(now)
-    pos = wp.array(np.stack([positions[k] for k in keys]), **opts)
     # Rounding an intermediate position at a large coordinate can shift a
     # competing exit outside the tie window. Time both flights from their
     # own origins, then subtract the time already spent travelling.
     wide = isinstance(finish, np.longdouble)
-    tracked = pending_impacts is not None or wide
-    start = (
-        pos
-        if not tracked
-        else wp.array(
+    tracked = pending_impacts is not None or wide or near_limit
+    if tracked:
+        start = wp.array(
             np.array([origins[k][1] for k in keys], dtype=float), **opts
         )
-    )
+        pos = wp.array(np.stack([positions[k] for k in keys]), **opts)
+    else:
+        flights = {} if flights is None else flights
+        starts, epoch, common = _ordinary_starts(
+            keys, live, positions, flights, instant
+        )
+        start = wp.array(starts, **opts)
+        pos = (
+            start
+            if common is not None
+            else wp.array(np.stack([positions[k] for k in keys]), **opts)
+        )
     vel = wp.array(v, **opts)
     bounds = np.stack([boxes[live[k].cell] for k in keys])
     times = wp.empty(v.shape, **opts)
@@ -636,20 +730,20 @@ def _advance_to_face(
     arrivals_host = times.numpy()
     if tracked:
         next_time, hits = _flight_batch(
-            arrivals_host, origins, keys, instant, finish, endpoint, bounds, v
+            arrivals_host,
+            origins,
+            keys,
+            instant,
+            finish,
+            endpoint,
+            bounds,
+            v,
+            rounded=near_limit and pending_impacts is None,
         )
     else:
-        # Sum the float64 durations used by displace exactly. Rounding the
-        # epoch after each unrelated exit would change the time left to fly.
-        tol = 16 * math.ulp(max(abs(now), abs(finish), 1.0))
-        if near_limit:
-            _finite_flight_times(
-                arrivals_host, instant, finish, origins, keys, bounds, v
-            )
-        remaining = _remaining_flight_time(instant, endpoint)
-        h, hits = _ordinary_batch(arrivals_host, remaining, tol)
-        next_time = endpoint if h == remaining else instant + Fraction(h)
-        next_time = instant if h == 0 else next_time
+        next_time, hits, h = _ordinary_step(
+            arrivals_host, keys, flights, epoch, common, instant, endpoint
+        )
     outer_hits = hits
     exact_hits: set[tuple[int, int]] = set()
     if contacts:
@@ -680,8 +774,9 @@ def _advance_to_face(
     out = wp.empty(v.shape, **opts)
     wp.launch(displace, v.shape, [pos, vel, h], [out], device=device)
     moved = out.numpy()
-    # Round survivors once from the same origins used to exclude late
-    # hits at the clock limit or a wider checkpoint.
+    if not tracked and common is None:
+        _ordinary_positions(moved, keys, hits, flights, epoch, v, next_time)
+    # Round tracked survivors once from the origins used for timing.
     if pending_impacts is not None or align_all:
         _recover_positions(
             moved,
@@ -691,8 +786,15 @@ def _advance_to_face(
             min(next_time, endpoint),
             pending_impacts,
             align_all=align_all,
+            checkpoint=not hits,
         )
     positions.update(zip(keys, moved, strict=True))
+    _bound_hits(outer_hits, positions, keys, bounds, v, exact_hits)
+    return next_time, hits
+
+
+def _bound_hits(outer_hits, positions, keys, bounds, v, exact_hits):
+    """Bound roundoff at a face without moving a nearby interior point."""
     # Speed * rounded duration can fall one float short of a corner.
     # Place confirmed ties on their faces before changing cells. For
     # nearby hits bound only overshoot, leaving interior points inside.
@@ -704,7 +806,6 @@ def _advance_to_face(
             x[axis] = min(x[axis], bounds[i, 1, axis])
         else:
             x[axis] = max(x[axis], bounds[i, 0, axis])
-    return next_time, hits
 
 
 def _face_rule(cluster, cell, a, sign, x, boxes, policies, opening=None):
@@ -1019,7 +1120,7 @@ def _record_motion(speed, start, finish):
 
 def _check_event_time(instant, extended):
     """Validate the ledger range without rounding an impact or origin."""
-    if instant > np.finfo(float).max and (
+    if abs(instant) > np.finfo(float).max and (
         extended or not math.isfinite(_float64_instant(instant))
     ):
         raise ValueError("event time exceeds float64 range")
@@ -1070,9 +1171,12 @@ def advance_motion(
     register contact at restart.
 
     Within a call, ordinary flight durations accumulate without rounding
-    the absolute time at each crossing. The endpoint uses at least float64
-    precision and preserves a wider NumPy duration. A nonfinite endpoint
-    raises ValueError before motion begins. Recorded event times and
+    the absolute time at each crossing. Unrelated departures do not reset
+    a flight. Ordinary arrivals and reported positions use the total
+    travel since the particle's own last batch. The endpoint uses at least
+    float64 precision and preserves a wider NumPy duration or in-memory
+    checkpoint time. A nonfinite endpoint raises ValueError before
+    motion begins. Recorded event times and
     individual displacements remain subject to float64 rounding.
     At a wider endpoint, flights and slides use their own starting
     positions to decide when and where a crossing occurs. Only admitted
@@ -1107,7 +1211,11 @@ def advance_motion(
         raise ValueError(
             "require geometry, positive duration, pressure and temperature"
         )
-    now = float(state.time)
+    now = (
+        state.time
+        if isinstance(state.time, np.longdouble)
+        else float(state.time)
+    )
     # NumPy can otherwise narrow the absolute clock to the duration's
     # dtype. item() keeps extended precision when a Python float cannot.
     if isinstance(duration, (np.floating, np.ndarray)):
@@ -1133,6 +1241,7 @@ def advance_motion(
     # Keep only the current start per axis. Changing crossing axes can
     # increase the bit length of the ratios with each transfer. They
     # stay private to this call and never enter the float64 checkpoint.
+    now = Fraction(*now.as_integer_ratio())
     origins = _flight_origins(positions, now)
     # Use the same flight origins for timing and routing throughout an
     # interval that crosses into or out of the largest float64 exponent.
@@ -1141,6 +1250,7 @@ def advance_motion(
         not wide and max(abs(now), abs(finish)) > np.finfo(float).max / 2
     )
     pending_impacts = None
+    flights = {}
     # Accepted right-endpoint crossings update cell membership before restart.
     while live:
         keys = sorted(live)
@@ -1182,6 +1292,7 @@ def advance_motion(
             deferred,
             pending_impacts,
             near_limit=near_limit,
+            flights=flights,
         )
         if not hits:
             break
