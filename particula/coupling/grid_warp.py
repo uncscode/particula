@@ -243,6 +243,10 @@ def _uptake_occupied(
                 remaining = initial * fraction * scale
                 state[i, gas] = remaining
                 state[i, material] += initial - remaining
+            elif scale != F(1.0):
+                amount = (state[i, gas] * scale) * fraction * scale
+                state[i, gas] -= amount
+                state[i, material] += amount
             else:
                 _deposit(state, i, gas, material, fraction)  # type: ignore[arg-type]
             return

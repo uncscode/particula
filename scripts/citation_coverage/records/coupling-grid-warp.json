@@ -105,7 +105,7 @@
       ],
       "calls": {
         "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
-        "_deposit": {"status": "reviewed", "reason": "Apply a transfer of at most half the gas once when the first positive material is found."},
+        "_deposit": {"status": "reviewed", "reason": "Apply ordinary transfer fractions directly. Subnormal exposures use a scaled mass calculation in the kernel."},
         "range": {"status": "reviewed", "reason": "Scan only the receiving bin's material lanes."},
         "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
       }

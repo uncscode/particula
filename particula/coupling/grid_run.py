@@ -27,15 +27,23 @@ from particula.dynamics.parcel_motion import Particle
 def _uptake_factors(rate, dt):
     """Return (retain, fraction, scale) for the smaller mass share.
 
-    For retain=True, multiply the initial gas by fraction then scale to
-    get the surviving mass. For retain=False, fraction alone gives the
-    transferred share and scale is always one.
+    For survival (retain=True), apply scale after multiplying the gas
+    by fraction. For transfer, apply scale both before and after.
     """
     # Compute the smaller component directly to avoid cancellation. An
     # overflowing exposure is saturated, with no surviving gas.
     with np.errstate(over="ignore", under="ignore"):
         exposure = rate * dt
     with np.errstate(under="ignore"):
+        if exposure < np.finfo(float).tiny and rate > 0:
+            # For x = rate * dt this small, replacing 1 - exp(-x) by x
+            # costs at most x/2 relative to x. Scale x by 2**1080 so
+            # even 2**-2099 (half a subnormal unit / 2**1024) is normal.
+            # Split the inverse scaling around the mass multiplication
+            # to avoid overflow. Keep wide seconds until after scaling.
+            mantissa, exponent = np.frexp(rate)
+            scaled = mantissa * np.ldexp(dt, exponent + 1080)
+            return False, scaled, 2.0**-540
         if exposure <= np.log(2.0):
             return False, -np.expm1(-exposure), 1.0
         survival = np.exp(-exposure)
@@ -737,8 +745,11 @@ class GridRun:
             with np.errstate(under="ignore"):
                 # A wider clock can defer underflow until storage. Round
                 # the smaller mass once before calculating its complement.
-                small = initial * fraction
-                if retain:
+                mass = initial
+                if not retain and scale != 1.0:
+                    mass = initial * scale
+                small = mass * fraction
+                if scale != 1.0:
                     small *= scale
                 small = np.asarray(small, dtype=initial.dtype)
             large = initial - small
