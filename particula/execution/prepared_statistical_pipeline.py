@@ -24,6 +24,7 @@ from particula.execution.statistical_coupling import (
 )
 from particula.execution.statistical_endpoints import (
     StatisticalPipeline,
+    _has_completed_cycle,
     _validate_endpoint_counts,
     build_endpoints,
     initial_side,
@@ -74,6 +75,39 @@ def _check_controls(selected, state, coupling):
         )
 
 
+def _writes_precursor(process, gas, lane):
+    """Exclude disabled reactions before deferring a device domain check."""
+    if type(process) is GasChemistry:
+        bound = process.bound
+        if lane not in bound.indices:
+            return False
+        column = bound.indices.index(lane)
+        rows = bound.stoichiometry
+    elif type(process) is StatisticalChemistry:
+        bound = process.bound.reactions
+        column = lane
+        rows = bound.net
+    else:
+        return _can_change_precursor(process, gas, lane)
+    # None denotes a rate supplied at runtime, not a disabled reaction.
+    return any(
+        row[column] and parameters[0] != 0
+        for row, parameters in zip(rows, bound.parameters, strict=True)
+    )
+
+
+def _has_precursor_writer(processes, gas):
+    """Check the single birth stage against its ordered predecessors."""
+    for index, process in enumerate(processes):
+        if type(process) is Nucleation:
+            lane = process.source_config.precursor_index
+            return lane < gas.n_species and any(
+                _writes_precursor(earlier, gas, lane)
+                for earlier in processes[:index]
+            )
+    return False
+
+
 def _plan(processes, state, coupling, dt, *, resuming=False):
     """Admit exact native leaves and one occurrence of each process family."""
     selected = {type(item): item for item in processes}
@@ -102,7 +136,7 @@ def _plan(processes, state, coupling, dt, *, resuming=False):
         processes,
         dt,
         refresh_available=MassCondensation in selected,
-        resuming=resuming,
+        resuming=resuming and _has_precursor_writer(processes, state.gas),
     )
     _check_controls(selected, state, coupling)
     registry = None
@@ -138,19 +172,11 @@ def _attach(owner, state, processes, coupling, arrays, signature):
             events, tail = workspace.bind(processes, state, coupling)
             refresh = owner._refresh
             native = [op for op in owner._operations if op is not refresh]
-            source = None
-            precursor_writer = False
+            source = next((p for p in processes if type(p) is Nucleation), None)
             clock = [native.pop()] if owner._clock is not None else []
             operations = []
-            for index, process in enumerate(processes):
+            for process in processes:
                 family = type(process)
-                if family is Nucleation:
-                    source = process
-                    lane = source.source_config.precursor_index
-                    precursor_writer = any(
-                        _can_change_precursor(earlier, state.gas, lane)
-                        for earlier in processes[:index]
-                    )
                 if refresh and family in (
                     Nucleation,
                     StatisticalChemistry,
@@ -171,7 +197,7 @@ def _attach(owner, state, processes, coupling, arrays, signature):
                 signature,
                 side,
                 deepcopy(source),
-                precursor_writer,
+                _has_precursor_writer(processes, state.gas),
             )
             owner._particle_start_clocks = tuple(
                 box.clock for box in state.particles.boxes
@@ -363,18 +389,19 @@ def _validate_subgroups(packets, index, slots, row, group, charge, origins):
 
 def resume_pipeline(processes, saved, backend, device):
     """Restore canonical primaries and event counters on the exact device."""
+    from particula._cpu_batch import duration
     from particula.execution.prepared_checkpoint import resume_simulation
 
     if tuple(map(cpu_process_identity, processes)) != saved.signature:
         raise ValueError("statistical pipeline configuration changed")
     state, coupling = validate_pipeline(saved)
-    resident = saved.inner.resident
+    dt = duration(saved.inner.time_step, 1)
     native, registry, selected = _plan(
         processes,
         state,
         coupling,
-        saved.inner.time_step,
-        resuming=resident.completed_steps > 0 and resident.simulated_time > 0,
+        dt,
+        resuming=_has_completed_cycle(saved.inner.resident, dt),
     )
     owner = resume_simulation(
         native,
