@@ -216,11 +216,14 @@
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Calculate absolute time from the exact binary inputs."},
         "_patch_interval": {"status": "reviewed", "reason": "Intersect the two tangential time intervals for each shared patch."},
+        "finish.as_integer_ratio": {"status": "reviewed", "reason": "Compare the opening time with the extended endpoint before rounding."},
         "float": {"status": "reviewed", "reason": "Return positions and time in the trajectory precision."},
+        "isinstance": {"status": "reviewed", "reason": "Identify extended endpoints."},
         "map": {"status": "reviewed", "reason": "Convert binary inputs to exact fractions."},
         "max": {"status": "reviewed", "reason": "Start the slide at the particle's most recent contact."},
         "np.array": {"status": "reviewed", "reason": "Construct the crossing point."},
         "np.finfo": {"status": "reviewed", "reason": "Reject arrivals beyond the finite time range before conversion."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check that the endpoint has a finite ratio."},
         "range": {"status": "reviewed", "reason": "Select spatial coordinates."},
         "tuple": {"status": "reviewed", "reason": "Group exact coordinates by axis."}
       }
@@ -258,11 +261,11 @@
         "enumerate": {"status": "reviewed", "reason": "Match the device rows and axes."},
         "float": {"status": "reviewed", "reason": "Convert the clock and coordinates to device precision."},
         "int": {"status": "reviewed", "reason": "Select the face in the direction of motion."},
-        "isinstance": {"status": "reviewed", "reason": "Identify coordinates carried as exact ratios."},
+        "isinstance": {"status": "reviewed", "reason": "Identify exact coordinates and extended endpoints."},
         "max": {"status": "reviewed", "reason": "Bound the clock and the scale used for spacing."},
         "min": {"status": "reviewed", "reason": "Keep the earliest checked time and limit the batch to the endpoint."},
         "np.argwhere": {"status": "reviewed", "reason": "Select ordinary arrivals within the batch."},
-        "np.argwhere(arrivals <= min(first + tol, finish)).tolist": {"status": "reviewed", "reason": "Return the selected row and axis pairs."},
+        "np.argwhere(arrivals <= min(first + tol, cutoff)).tolist": {"status": "reviewed", "reason": "Group admitted arrivals using the device time cutoff."},
         "np.array": {"status": "reviewed", "reason": "Collect the starts of the current flights."},
         "np.errstate": {"status": "reviewed", "reason": "Allow out-of-range arrival estimates to remain infinite."},
         "np.finfo": {"status": "reviewed", "reason": "Check finite time range before conversion."},
@@ -306,7 +309,15 @@
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Compute the time available for an ordinary flight without selecting a physical method."}
       ],
       "calls": {
-        "float": {"status": "reviewed", "reason": "Round the interval for comparison with device flight times."}
+        "_face_time": {"status": "reviewed", "reason": "Check flight times near a wider endpoint before rounding."},
+        "float": {"status": "reviewed", "reason": "Round the interval for comparison with device flight times."},
+        "int": {"status": "reviewed", "reason": "Select the outbound face."},
+        "isinstance": {"status": "reviewed", "reason": "Identify extended endpoints."},
+        "max": {"status": "reviewed", "reason": "Scale the recheck window and preserve nonnegative durations."},
+        "np.abs": {"status": "reviewed", "reason": "Measure distance from the endpoint in seconds."},
+        "np.argwhere": {"status": "reviewed", "reason": "Select device flight times near the endpoint."},
+        "np.finfo": {"status": "reviewed", "reason": "Use float64 precision to screen device values."},
+        "np.isfinite": {"status": "reviewed", "reason": "Skip the endpoint screen for unbounded intervals."}
       }
     },
     "_advance_to_face": {
@@ -511,7 +522,7 @@
         "dict": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "dict.fromkeys": {"status": "reviewed", "reason": "Align prior flights without treating their origins as new impacts when tracking begins."},
         "duration.item": {"status": "reviewed", "reason": "Promote a narrow NumPy duration without discarding extended precision."},
-        "float": {"status": "reviewed", "reason": "Initialize the clock from the checkpoint time."},
+        "float": {"status": "reviewed", "reason": "Initialize the clock and round recorded event times."},
         "isinstance": {"status": "reviewed", "reason": "Identify NumPy scalars and zero-dimensional array durations."},
         "list": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "live.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
@@ -519,6 +530,7 @@
         "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.isfinite([state.time, duration, temperature, pressure]).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.nextafter": {"status": "reviewed", "reason": "Keep a float64 event timestamp within the accepted interval."},
         "np.stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "positions.items": {"status": "reviewed", "reason": "Initialize each flight from its checkpoint position."},
         "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},

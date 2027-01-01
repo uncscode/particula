@@ -16,6 +16,9 @@ from particula.dynamics.tests.parcel_fixtures import (  # noqa: F401
     parcel_device_fixture,
     parcel_trace_fixture,
 )
+from particula.particles.properties.settling_velocity import (
+    get_particle_settling_velocity_via_system_state,
+)
 from particula.util.constants import STANDARD_GRAVITY
 
 
@@ -292,26 +295,45 @@ def test_motion_extended_endpoint(trace, device, array):
         assert end.particles[0].position[0] == 0.5 + duration
 
 
-@pytest.mark.parametrize("export", [False, True])
-def test_motion_extended_slide(trace, device, export):
-    """Retain, transfer twice at the rim, then stop inside or leave."""
+def _slide_cluster(trace, rim=0.0, *, other=None):
+    """Connect a to b at y=0, then b to c starting at the given height."""
     bounds = {
         "a": ((-1.0, -1.0, 0.0), (0.0, 0.0, 1.0)),
         "b": ((-1.0, 0.0, 0.0), (0.0, 1.0, 1.0)),
-        "c": ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0)),
+        "c": ((0.0, rim, 0.0), (1.0, 1.0, 1.0)),
     }
-    cluster = ParcelCluster.custom(
+    if other is not None:
+        bounds["d"] = ((0.0, 2.0, 0.0), (other, 3.0, 1.0))
+    return ParcelCluster.custom(
         {k: replace(trace, parcel_id=k) for k in bounds},
         centers={k: np.mean(box, axis=0) for k, box in bounds.items()},
         bounds=bounds,
     )
+
+
+@pytest.mark.parametrize("stop", ["inside", "export", "beyond_float64"])
+def test_motion_extended_slide(trace, device, stop):
+    """Retain, transfer twice at the rim, then stop inside or leave."""
     particle = tracer("p", "a", (-0.25, -0.5, 0.5))
-    duration = np.longdouble(2) if export else np.longdouble(0.75) + 2.0**-54
+    wind = {"a": (1, 1, 0), "b": (1, 1, 0), "c": (1, 0, 0)}
+    duration = np.longdouble(0.75) + 2.0**-54
+    if stop == "export":
+        duration = np.longdouble(2)
+    elif stop == "beyond_float64":
+        if np.finfo(np.longdouble).maxexp <= sys.float_info.max_exp:
+            pytest.skip("longdouble has no extra range on this platform")
+        duration = np.longdouble(sys.float_info.max) * 2
+        # No competing face hit while sliding in b. Only the opening
+        # sets the next time, even for a very distant checkpoint.
+        slip = get_particle_settling_velocity_via_system_state(
+            particle.radius, particle.density, 288.15, 101325.0
+        )
+        wind = {"a": (1, 1, slip), "b": (1, 0, slip), "c": (1, 0, slip)}
     end = advance_motion(
-        cluster,
+        _slide_cluster(trace),
         MotionState(0.0, (particle,)),
         duration=duration,
-        air_velocity={"a": (1, 1, 0), "b": (1, 1, 0), "c": (1, 0, 0)},
+        air_velocity=wind,
         capacity=1,
         boundaries={("c", 0, 1): "open"},
         device=device,
@@ -321,7 +343,7 @@ def test_motion_extended_slide(trace, device, export):
         (0.5, "a", "b", 1),
         (0.5, "b", "c", 0),
     ]
-    if export:
+    if stop != "inside":
         expected.append((1.5, "c", None, 0))
         assert not end.particles
     else:
@@ -330,6 +352,84 @@ def test_motion_extended_slide(trace, device, export):
     assert [
         (e.time, e.source, e.destination, e.axis) for e in end.events
     ] == expected
+
+
+@pytest.mark.parametrize("rim", [2.0**-25, 5 * 2.0**-25])
+@pytest.mark.parametrize("offset", [-(2.0**-26), 0.0, 2.0**-26])
+@pytest.mark.parametrize("occupied", [False, True])
+def test_slide_extended_endpoint(trace, device, rim, offset, occupied):
+    """Resolve a slide just before, on or after a sub-tick checkpoint."""
+    if np.finfo(np.longdouble).nmant <= 52:
+        pytest.skip("longdouble has no extra precision on this platform")
+    epoch = float(2**30)
+    duration = np.longdouble(0.5 + rim + offset)
+    particle = tracer("p", "a", (-0.25, -0.5, 0.5))
+    # The receiver's occupant exits exactly when p reaches the opening.
+    peer = tracer("q", "c", (0.5 - rim, 0.5, 0.5))
+    end = advance_motion(
+        _slide_cluster(trace, rim),
+        MotionState(epoch, (particle, peer) if occupied else (particle,)),
+        duration=duration,
+        air_velocity={"a": (1, 1, 0), "b": (1, 1, 0), "c": (1, 0, 0)},
+        capacity=1,
+        boundaries={("c", 0, 1): "open"},
+        device=device,
+    )
+    assert end.time - epoch == duration
+    assert all(epoch <= event.time <= end.time for event in end.events)
+    survivor = end.particles[0]
+    assert survivor.id == "p"
+    if occupied:
+        assert [e.kind for e in end.events if e.particle == "q"] == (
+            [] if offset < 0 else ["open"]
+        )
+    if offset < 0:
+        assert survivor.cell == "b"
+        assert survivor.position[:2] == (0.0, rim + offset)
+    else:
+        assert survivor.cell == "c"
+        assert survivor.position[:2] == (offset, rim)
+
+
+@pytest.mark.parametrize("epoch", [float(2**30), -float(2**30 + 2)])
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("offset", [-0.125, 0.0, 0.125])
+def test_extended_exit_with_unrelated_slide(trace, device, epoch, sign, offset):
+    """A tracked slide cannot change another particle's endpoint admission."""
+    if np.finfo(np.longdouble).nmant <= 52:
+        pytest.skip("longdouble has no extra precision on this platform")
+    tick = 2.0**-22
+    distance = 1.0 + sign * 0.375 * tick
+    duration = np.longdouble(distance + offset * tick)
+    cluster = _slide_cluster(trace, other=distance)
+    slider = tracer("p", "a", (-0.25, -0.5, 0.5))
+    target = tracer("q", "d", (0.0, 2.5, 0.5))
+    for particles in ((target,), (target, slider)):
+        end = advance_motion(
+            cluster,
+            MotionState(epoch, particles),
+            duration=duration,
+            air_velocity={
+                "a": (1, 1, 0),
+                "b": (1, 1, 0),
+                "c": (1, 0, 0),
+                "d": (1, 0, 0),
+            },
+            capacity=1,
+            boundaries={("d", 0, 1): "open"},
+            device=device,
+        )
+        live = [p for p in end.particles if p.id == "q"]
+        exits = [e for e in end.events if e.particle == "q"]
+        if offset < 0:
+            assert not exits
+            assert live[0].position[0] == duration < distance
+        else:
+            assert not live
+            (exit_event,) = exits
+            assert exit_event.kind == "open"
+            assert epoch <= exit_event.time <= end.time
+            assert exit_event.record.position[0] == distance
 
 
 def test_motion_exit_before_overflowing_interval(trace, device):
