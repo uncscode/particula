@@ -416,6 +416,11 @@ def _fold_sum(total: wp.float64, low: wp.float64, tail: wp.float64):
     total, low = _sum_with_error(total, low)
     low, tail = _sum_with_error(low, tail)
     total, low = _sum_with_error(total, low)
+    # Cancellation can leave the tail larger than the new low part.
+    # Promote it before treating it as only a midpoint correction.
+    if tail != wp.float64(0):
+        low, tail = _sum_with_error(low, tail)
+        total, low = _sum_with_error(total, low)
     return total, low, tail
 
 
