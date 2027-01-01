@@ -5,12 +5,12 @@ import json
 from copy import copy
 from dataclasses import asdict, dataclass
 from fractions import Fraction
-from math import fsum
 
 import numpy as np
 import warp as wp
 
 from particula.coupling import grid_warp as kernels
+from particula.coupling import surface_emission
 from particula.coupling._citations import selected, staged
 from particula.coupling.flow_replay import (
     LiveGrid,
@@ -778,7 +778,9 @@ class GridRun:
             # Match the schedule's accurate sum at every prefix, including
             # those where pairwise reduction would overflow.
             result["surface_emitted_kg"] = np.apply_along_axis(
-                fsum, 0, self.surface.emitted[: self.index]
+                surface_emission._surface_sum,
+                0,
+                self.surface.emitted[: self.index],
             )
             # Future resolved slots are already represented in "pending".
             free = (
@@ -786,9 +788,15 @@ class GridRun:
                 if self.surface.representation == "resolved"
                 else remaining
             )
-            result["bed_mass"] += free.sum(axis=0) @ np.array(
-                [d.fractions for d in self.surface.classes]
-            )
+            fractions = np.array([d.fractions for d in self.surface.classes])
+            with np.errstate(over="ignore"):
+                totals = free.sum(axis=0)
+            if np.isinf(totals).any():
+                # Class kg across patches can exceed float64 even when
+                # every material fits. Partition before rounding in this case.
+                totals = np.array([sum(map(Fraction, col)) for col in free.T])
+                fractions = np.frompyfunc(Fraction, 1, 1)(fractions)
+            result["bed_mass"] += np.asarray(totals @ fractions, dtype=float)
         return result
 
     def snapshot(self):
@@ -909,7 +917,7 @@ class GridRun:
             total = kg.sum(axis=0)
         if np.isinf(total).any():
             try:
-                return np.apply_along_axis(fsum, 0, kg)
+                return np.apply_along_axis(surface_emission._surface_sum, 0, kg)
             except OverflowError as exc:
                 raise ValueError("pending material exceeds float64") from exc
         return total

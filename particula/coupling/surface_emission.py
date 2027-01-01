@@ -268,10 +268,21 @@ def _frame_balance(stock):
     return (units + (2 * remainder >= _MASS_UNIT)) * _MASS_UNIT
 
 
-def _cell_totals(cells, kg):
-    """Combine patch kg within a single frame and class before partition."""
-    occupied, indices = np.unique(cells, return_inverse=True)
-    return occupied, np.bincount(indices, weights=kg)
+def _surface_sum(values):
+    """Sum a float64 surface lane, resolving intermediate overflow exactly."""
+    try:
+        return fsum(values)
+    except OverflowError:
+        # A partial in fsum can round up to infinity while the exact total
+        # is still below the overflow midpoint.
+        return float(sum(map(Fraction, values)))
+
+
+def _cell_totals(cells, kg, small):
+    """Pool only cells at risk, leaving all other patches in input order."""
+    pooled = np.isin(cells, cells[small])
+    occupied, indices = np.unique(cells[pooled], return_inverse=True)
+    return occupied, np.bincount(indices, weights=kg[pooled]), ~pooled
 
 
 def _check_partition(kg, dust, resolved):
@@ -280,31 +291,40 @@ def _check_partition(kg, dust, resolved):
     fractions = np.asarray(dust.fractions)
     count = kg / dust.mass
     material = count * (dust.mass * fractions) if resolved else kg * fractions
-    # Compare shares, since an absolute tolerance in kg could hide an
-    # entirely missing material. Use the class normalization tolerance.
+    # A subnormal fraction can hide a large error when material / kg
+    # rounds back to that fraction. Compare at the product's binary scale.
+    mass, mass_exp = np.frexp(kg)
+    share, share_exp = np.frexp(fractions)
+    scaled = np.ldexp(material, -mass_exp - share_exp)
     if (
         np.any(count == 0)
-        or not np.allclose(material / kg, fractions, rtol=1e-14, atol=0)
+        or not np.allclose(scaled, mass * share, rtol=1e-14, atol=0)
+        or not np.allclose(count * dust.mass / kg, 1.0, rtol=1e-14, atol=0)
         or np.any((fractions > 0) & (material / count == 0))
     ):
         raise ValueError("cannot represent surface material partition")
 
 
-def _partition_frames(kg, dust, cells, resolved):
-    """Check small payloads and return binned frames needing cell totals."""
+def _small_payloads(kg, dust):
+    """Flag positive releases with a possible subnormal conversion."""
     # A positive release can round to zero in a material lane, in its
     # count, or in a single grain. Check only affected frames.
     tiny = float(np.finfo(float).tiny)
     grain = float(dust.mass)
     limit = tiny / min(float(f) for f in dust.fractions if f > 0)
-    small = (kg > 0) & ((kg < max(limit, tiny * grain)) | (grain < limit))
+    return (kg > 0) & ((kg < max(limit, tiny * grain)) | (grain < limit))
+
+
+def _partition_frames(kg, dust, cells, resolved):
+    """Check small payloads and return binned frames needing cell totals."""
+    small = _small_payloads(kg, dust)
     if resolved:
         if small.any():
             _check_partition(kg[small], dust, True)
         return ()
     frames = np.flatnonzero(small.any(axis=1))
     for i in frames:
-        _, amounts = _cell_totals(cells, kg[i])
+        _, amounts, _ = _cell_totals(cells, kg[i], small[i])
         _check_partition(amounts, dust, False)
     return frames
 
@@ -322,12 +342,19 @@ def _limit_frame_totals(releases, stock, closing):
         if kg >= room:
             if i != closing:
                 raise ValueError("cannot represent finite surface releases")
-            # Preserve the earlier frames. Spend at most the unissued stock
-            # and stay strictly below the overflow midpoint in both sums.
-            kg = float(min(Fraction(stock) - total, room))
-            if kg >= room:
+            # Earlier rounded releases fix the unissued stock. A second
+            # limit comes from adding the tail to the sequential prefix.
+            available = Fraction(stock) - total
+            room = (
+                Fraction(stock) + Fraction(ulp(stock)) / 2 - Fraction(running)
+            )
+            kg = float(min(available, room))
+            if kg >= room or kg > available:
                 kg = nextafter(kg, 0.0)
-            if kg <= 0 or float(total + Fraction(kg)) != stock:
+            # Sequential rounding can leave less room than the exact
+            # balance. Bound the deficit at both the stock and tail scales.
+            tolerance = min(i * ulp(stock) / 2, 1e-14 * kg)
+            if kg <= 0 or available - Fraction(kg) > tolerance:
                 raise ValueError("cannot represent finite surface releases")
             releases[i] = kg
         total += Fraction(kg)
@@ -340,14 +367,16 @@ def _check_ceiling(kg, bed, dust, resolved):
     last = np.flatnonzero(kg)[-1]
     closing = last if bed[last + 1] == 0 else None
     _limit_frame_totals(kg, stock, closing)
-    fsum(kg)
+    _surface_sum(kg)
     count = kg / dust.mass
-    count.cumsum()
     for fraction in dust.fractions:
         material = count * (dust.mass * fraction) if resolved else kg * fraction
         try:
             material.cumsum()
-        except FloatingPointError:
+            if resolved:
+                # Initial pending mass also has to fit in a checkpoint.
+                _surface_sum(material)
+        except (FloatingPointError, OverflowError):
             # A single material can round up through count × grain mass.
             # Try only the adjacent lower closing release, never a prefix.
             if not resolved or closing is None or dust.fractions != (1.0,):
@@ -357,12 +386,28 @@ def _check_ceiling(kg, bed, dust, resolved):
             if (
                 not kg[last]
                 or sum(map(Fraction, kg)) > stock
-                or fsum(kg) != stock
+                or _surface_sum(kg) != stock
                 or kg.cumsum()[-1] != stock
-                or fsum(payload) != stock
+                or _surface_sum(payload) != stock
                 or payload.cumsum()[-1] != stock
             ):
                 raise
+
+
+def _check_counts(count, frames, cell, resolved):
+    """Check coexisting counts when mass alone cannot bound the number."""
+    if resolved:
+        # All future records coexist in the initial pending inventory.
+        _surface_sum(count)
+        count.cumsum()
+        return
+    # Binned emission precedes transport. Only demand room for counts
+    # known to remain together. GridRun checks the actual transported state.
+    held = 0.0
+    for amount, frame in zip(count, frames, strict=True):
+        held += amount
+        if (frame.transfer[cell] > 0).any() or frame.mixing[cell].any():
+            held = 0.0
 
 
 def _linear_winds(knots, records, wind, p):
@@ -626,7 +671,7 @@ class SurfaceEmission:
         )
         if self._grouped:
             # Earlier checkpoints partitioned each patch separately.
-            digest.update(b"cell partition")
+            digest.update(b"per-cell partition")
         if self.moving is not None:
             digest.update(self.moving.tobytes())
             self.moving.setflags(write=False)
@@ -812,12 +857,12 @@ class SurfaceEmission:
                 if self.moving is not None:
                     self.moving[i + 1] = motion
 
-        self._check_delivery(initial)
+        self._check_delivery(initial, forcing.frames)
 
         # Capacity and identity checks can still reject this schedule.
         selected("coupling.emission.excess")
 
-    def _check_delivery(self, initial):
+    def _check_delivery(self, initial, frames):
         """Check both float64 limits before allocating slots."""
         largest = float(np.finfo(float).max)
         # A release and its addition can each round up by half a spacing.
@@ -833,11 +878,18 @@ class SurfaceEmission:
                     if not kg.any():
                         continue
                     grain = float(dust.mass)
-                    if not 0 < grain < np.inf or not isfinite(kg.max() / grain):
+                    # Accepted fractions may exceed one by the class
+                    # normalization tolerance. Include that in both limits.
+                    scale = float(max(1.0, *dust.fractions))
+                    if not 0 < grain <= largest / scale or not isfinite(
+                        kg.max() / grain
+                    ):
                         raise ValueError(
                             "cannot represent finite surface releases"
                         )
-                    for p in np.flatnonzero(initial[:, j] >= largest - margin):
+                    for p in np.flatnonzero(
+                        initial[:, j] >= (largest - margin) / scale
+                    ):
                         if kg[:, p].any():
                             _check_ceiling(
                                 kg[:, p],
@@ -846,8 +898,18 @@ class SurfaceEmission:
                                 resolved,
                             )
 
-                    frames = _partition_frames(kg, dust, self.cells, resolved)
-                    grouped.update((i, j) for i in frames)
+                    if grain <= 1:
+                        limit = (largest - margin) * grain
+                        for p in np.flatnonzero(initial[:, j] >= limit):
+                            _check_counts(
+                                kg[:, p] / grain,
+                                frames,
+                                self.cells[p],
+                                resolved,
+                            )
+
+                    pooled = _partition_frames(kg, dust, self.cells, resolved)
+                    grouped.update((i, j) for i in pooled)
         except (OverflowError, FloatingPointError) as exc:
             raise ValueError(
                 "cannot represent finite surface releases"
@@ -893,7 +955,11 @@ class SurfaceEmission:
                 continue
             cells = self.cells
             if (index, j) in self._grouped:
-                cells, kg = _cell_totals(cells, kg)
+                pooled, totals, keep = _cell_totals(
+                    cells, kg, _small_payloads(kg, d)
+                )
+                cells = np.concatenate((cells[keep], pooled))
+                kg = np.concatenate((kg[keep], totals))
             np.add.at(a[:, ng + b], cells, kg / d.mass)
             start = ng + nb + b * nm
             np.add.at(
