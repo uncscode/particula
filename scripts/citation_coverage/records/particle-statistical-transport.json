@@ -12,6 +12,7 @@
     "from particula.particles._statistical.condensation_shape import _get_condensation_shape",
     "from particula.particles._statistical.condensation_shape import _get_condensation_shape, _get_shape_packet, _pack_draw_budgets",
     "from particula.particles._statistical.transport_layout import _get_mandatory_starts, _get_priorities, _get_rows, _move_boundary",
+    "from particula.particles.statistical_exchange import _next_exchange_origin",
     "from particula.particles.statistical_particle_data import StatisticalParticleBox",
     "from particula.particles.statistical_particle_data import StatisticalParticleData",
     "import numpy as np"
@@ -125,6 +126,18 @@
         "np.minimum.at": {"status": "reviewed", "reason": "Accumulate values by group."}
       }
     },
+    "_reunite_origins": {
+      "decisions": [
+        {"branch": "role", "reason": "Restore a single subgroup per finite parent without changing the individual flanks or running a collision calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject incompatible charges within one origin."},
+        "len": {"status": "reviewed", "reason": "Check whether any parents have multiple fragments."},
+        "np.argsort": {"status": "reviewed", "reason": "Restore first occurrence order and map the flanks to that order."},
+        "np.array_equal": {"status": "reviewed", "reason": "Check that every fragment agrees on charge."},
+        "np.unique": {"status": "reviewed", "reason": "Identify distinct parents and retained rows."}
+      }
+    },
     "StatisticalParticleTransport": {
       "decisions": [
         {"branch": "role", "reason": "Own fixed subgroup properties and separate parcel weights.", "status": "no-independent-claim"}
@@ -138,6 +151,7 @@
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
         "_get_material_map": {"status": "reviewed", "reason": "Align dry species and material identifiers."},
+        "_next_exchange_origin": {"status": "reviewed", "reason": "Reserve existing subgroup IDs throughout the source network."},
         "_inspect_source_subgroups": {"status": "reviewed", "reason": "Inspect occupied subgroup properties before admission."},
         "any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
         "cls": {"status": "reviewed", "reason": "Construct and validate the complete result."},
@@ -273,6 +287,21 @@
         "self._check_parcel": {"status": "reviewed", "reason": "Validate the representation or request."}
       }
     },
+    "StatisticalParticleTransport._get_transport_origins": {
+      "decisions": [
+        {"branch": "role", "reason": "Keep shared network IDs and give independent subgroups distinct identifiers within the session.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "OverflowError": {"status": "reviewed", "reason": "Reject exhaustion of the subgroup ID range."},
+        "len": {"status": "reviewed", "reason": "Count source parcels and subgroups."},
+        "np.arange": {"status": "reviewed", "reason": "Allocate a distinct ID per fresh subgroup."},
+        "np.concatenate": {"status": "reviewed", "reason": "Align parent identifiers with source indices."},
+        "np.iinfo": {"status": "reviewed", "reason": "Check the supported integer range."},
+        "range": {"status": "reviewed", "reason": "Enumerate the source parcels."},
+        "self._sources[0].packet.get": {"status": "reviewed", "reason": "Read optional origins from a single source."},
+        "sorted": {"status": "reviewed", "reason": "Order allocations by physical box ID."}
+      }
+    },
     "StatisticalParticleTransport.to_statistical_particles": {
       "decisions": [
         {"branch": "role", "reason": "Export transported rows as a native population without refitting.", "status": "no-independent-claim"}
@@ -299,7 +328,8 @@
         "np.repeat(np.arange(len(rows)), [len(group) for group in rows]).astype": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
         "np.zeros": {"status": "reviewed", "reason": "Allocate working or output storage."},
         "resolutions.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
-        "self._charge[member].copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "_reunite_origins": {"status": "reviewed", "reason": "Bind returned flanks to their shared finite parents."},
+        "self._get_transport_origins": {"status": "reviewed", "reason": "Identify each live subgroup within this session."},
         "self.get_row_inventories": {"status": "reviewed", "reason": "Read current membership or extensive inventory."},
         "self.get_row_members": {"status": "reviewed", "reason": "Read current membership or extensive inventory."},
         "source_box.allocation.copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},

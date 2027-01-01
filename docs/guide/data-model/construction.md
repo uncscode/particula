@@ -428,6 +428,21 @@ each material a common integer `registry` ID at fit time if the parcels have
 different species or store them in different orders. The session orders its
 dry species by ID. Shared IDs must agree on name and density.
 
+For two boxes of [one closed network](../gpu/support.md#closed-statistical-exchange),
+pass the **same population object** twice and select distinct box indices
+with `boxes=(0, 1)`. To continue the network, detach both parcels from that
+session and put their boxes back together with the matching physical box IDs,
+air volumes and material order before advancing the network. Separate input
+populations, including independent copies, have separate origins even when
+their local subgroup numbers match. Equal numbers across unrelated sessions
+do not establish common ancestry.
+
+When two fractions of one parent arrive in the same parcel, detachment
+keeps their flanks in one subgroup in the first row holding that parent.
+Rows left empty by this step disappear from the detached box. This lets
+coagulation count distinct partners correctly. For example, two halves of
+one member together still have no partner within that subgroup.
+
 This example uses the fit above as the donor and starts the receiver empty.
 
 ```python
@@ -530,3 +545,7 @@ distribution diagnostics or restart. The concrete
 `save_statistical_transport` and `load_statistical_transport` for both the
 original source calibrations and the current multiplicities, boundaries and
 controller state. Use the restored transport session to continue exchange.
+A pair selected from the same population requires a version 2 transport
+checkpoint to retain shared origins. Version 1 checkpoints treat the source
+boxes as independent. To recover a shared network from an older run, start
+from the original population and replay its transfers.
