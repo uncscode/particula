@@ -232,8 +232,7 @@ def _restore_box(particles, index, nodes, labels):
     )
     row[original] = local
     row[~original] = destinations[product]
-    # Native loss also uses a binary scale to preserve integer counts for
-    # the next binomial draw. Only this layout caps it for shared rows.
+    # A binary scale preserves integer counts for the next binomial draw.
     largest = np.zeros_like(weights)
     np.maximum.at(largest, row, total)
     exponent = np.frexp(largest)[1] - 1

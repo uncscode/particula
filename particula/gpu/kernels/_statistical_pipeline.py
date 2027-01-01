@@ -505,29 +505,46 @@ def _subgroup_total(trial: Edges, receiver: int, used: int, origin: wp.int64):
 
 @no_type_check
 @wp.func
+def _valid_staged_count(trial: Edges, box: int, slot: int, slots: int):
+    """Check one completed flank and its subgroup after counts combine."""
+    left = trial.particles.population[box, 2 * slot]
+    right = trial.particles.population[box, 2 * slot + 1]
+    total = left + right
+    if (
+        not wp.isfinite(total)
+        or (left > wp.float64(0.0) and left < _MIN_COUNT)
+        or (right > wp.float64(0.0) and right < _MIN_COUNT)
+    ):
+        return False
+    # If every flank is below this bound, even one shared origin uses at
+    # most half the float64 range. Scan by origin only for extreme counts.
+    if total > _MAX_COUNT * wp.float64(0.5) / wp.float64(slots):
+        origin = trial.labels[box, slot, 4]
+        return wp.isfinite(_subgroup_total(trial, box, slots, origin))
+    return True
+
+
+@no_type_check
+@wp.kernel
+def validate_birth_counts(trial: Edges, failure: wp.array(dtype=wp.int32)):
+    """Check matching points after all flanks have finished scattering."""
+    box, slot = wp.tid()
+    if failure[0] == 0 and not _valid_staged_count(
+        trial, box, slot, trial.labels.shape[1]
+    ):
+        wp.atomic_max(failure, 0, 92)
+
+
+@no_type_check
+@wp.func
 def _check_exchange_counts(
     trial: Edges, receiver: int, used: int, failure: wp.array(dtype=wp.int32)
 ):
-    """Check final endpoint counts after matching flanks combine."""
-    # If every flank is below this bound, even one shared origin uses at
-    # most half the float64 range. Scan by origin only for extreme counts.
-    bound = _MAX_COUNT * wp.float64(0.5) / wp.float64(wp.max(used, 1))
+    """Check each occupied slot after matching flanks combine."""
     for slot in range(used):
-        left = trial.particles.population[receiver, 2 * slot]
-        right = trial.particles.population[receiver, 2 * slot + 1]
-        total = left + right
-        if (
-            not wp.isfinite(total)
-            or (left > wp.float64(0.0) and left < _MIN_COUNT)
-            or (right > wp.float64(0.0) and right < _MIN_COUNT)
-        ):
+        if not _valid_staged_count(trial, receiver, slot, used):
             wp.atomic_max(failure, 0, 93)
             return
-        if total > bound:
-            origin = trial.labels[receiver, slot, 4]
-            if not wp.isfinite(_subgroup_total(trial, receiver, used, origin)):
-                wp.atomic_max(failure, 0, 93)
-                return
 
 
 @no_type_check

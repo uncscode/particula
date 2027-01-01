@@ -309,12 +309,21 @@ flank is valid. In that case `prepare()` raises `ValueError` before
 upload. Fewer `statistical_flank_intervals` can help if the coarser
 resolution is suitable for your calculation.
 
+At upload, the solver multiplies each relative endpoint count by
+its row weight to store a physical count. When the weight is not a
+power of two, rounding each product can change the endpoint ratio
+slightly. Near the minimum, a loss calculated from the original
+relative counts can therefore give a different result.
+
 Each flank and each subgroup must also have a finite total count.
 Flanks with the same exchange origin belong to one subgroup even
 when different growth histories give them different masses.
-Exchange checks these limits after combining matching flanks. New
-point products and survivors must meet the same limits. Losses split
-the rounded surviving flank total between its endpoints. At the
+Exchange checks these limits after combining matching flanks.
+Nucleation can add newborns to an existing point. The solver checks
+the resulting subgroup total before updating particles or removing
+gas. New point products and survivors must meet the same limits.
+
+Losses split the rounded surviving flank total between endpoints. At the
 float64 limit this can round differently from multiplying each
 endpoint by the survival fraction independently. The limits apply
 to the stored counts.
@@ -334,10 +343,7 @@ endpoint counts and overflowing flank or subgroup totals.
 When small and large populations share a row, `snapshot()` limits
 the row weight so that dividing by it keeps every positive endpoint
 count in the normal range. The weight remains a power of two to
-preserve integer counts for later binomial draws. Native loss also
-uses a power of two but does not cap it this way. Native loss or
-exchange may reject a snapshot with widely separated counts in
-one row.
+preserve integer counts for later binomial draws.
 
 ### Choose the fixed workspace
 
