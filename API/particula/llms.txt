@@ -98145,7 +98145,7 @@ Resolved Stokes settling with event-time migration in a translating mesh.
 _INITIAL_MOTION = _initial_motion
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L810-L810)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L828-L828)
 
 ## particula.dynamics.parcel_motion._RELATIVE_VELOCITY
 
@@ -98155,7 +98155,7 @@ _INITIAL_MOTION = _initial_motion
 _RELATIVE_VELOCITY = _relative_velocity
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L811-L811)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L829-L829)
 
 ## particula.dynamics.parcel_motion._SETTLING
 
@@ -98165,7 +98165,7 @@ _RELATIVE_VELOCITY = _relative_velocity
 _SETTLING = get_particle_settling_velocity_via_system_state
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L795-L795)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L813-L813)
 
 ## particula.dynamics.parcel_motion._SETTLING_HELPERS
 
@@ -98175,7 +98175,7 @@ _SETTLING = get_particle_settling_velocity_via_system_state
 _SETTLING_HELPERS = {name: vars(settling_velocity).get(name) for name in ('_unobserved_viscosity', '_unobserved_path', 'get_knudsen_number', 'get_cunningham_slip_correction', 'get_particle_settling_velocity', '_stokes_method', '_shape_factor', '_bin_factor', '_scale_stokes')}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L796-L809)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L814-L827)
 
 ## particula.dynamics.parcel_motion.Crossing
 
@@ -98505,7 +98505,7 @@ Validate the physical inputs and retain owned values.
 def _advance_to_face(keys, live, positions, boxes, v, now, finish, opts, device, contacts=(), origins=None, deferred=None, pending_impacts=None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L440-L543)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L460-L563)
 
 ## particula.dynamics.parcel_motion._boundary_rules
 
@@ -98515,7 +98515,7 @@ def _advance_to_face(keys, live, positions, boxes, v, now, finish, opts, device,
 def _boundary_rules(boxes, mesh, boundaries)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L759-L777)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L779-L797)
 
 ## particula.dynamics.parcel_motion._cross_faces
 
@@ -98525,7 +98525,7 @@ def _boundary_rules(boxes, mesh, boundaries)
 def _cross_faces(cluster, hits, keys, live, v, positions, boxes, policies, blocked, occupancy, mesh, now, limits, events, velocity, speed, openings=None, origins=None, deferred=None, pending_impacts=None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L647-L756)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L667-L776)
 
 ## particula.dynamics.parcel_motion._destination
 
@@ -98547,7 +98547,7 @@ Find an oriented face patch containing the trajectory intersection.
 def _face_rule(cluster, cell, a, sign, x, boxes, policies, opening=None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L546-L562)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L566-L582)
 
 ## particula.dynamics.parcel_motion._face_time
 
@@ -98559,7 +98559,7 @@ def _face_time(origin, axis, face, speed)
 
 Time an ordinary hit from the private start of this axis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L314-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L334-L338)
 
 ## particula.dynamics.parcel_motion._first_opening
 
@@ -98571,7 +98571,7 @@ def _first_opening(velocity, walls, finish, origin)
 
 Find the first intersection of a slide with a positive-area patch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L255-L291)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L275-L311)
 
 ## particula.dynamics.parcel_motion._flight_batch
 
@@ -98583,7 +98583,7 @@ def _flight_batch(times, origins, keys, instant, finish, bounds, velocity)
 
 Select the ordinary batch in absolute time once a slide is tracked.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L321-L356)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L341-L376)
 
 ## particula.dynamics.parcel_motion._impact_position
 
@@ -98595,7 +98595,7 @@ def _impact_position(x, axis, velocity, origin, instant, source, tracked)
 
 Locate a tracked ordinary impact for routing and its event record.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L620-L630)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L640-L650)
 
 ## particula.dynamics.parcel_motion._initial_motion
 
@@ -98605,7 +98605,19 @@ Locate a tracked ordinary impact for routing and its event record.
 def _initial_motion(state, boxes, air_velocity, mesh, capacity, temperature, pressure)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L175-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L190-L242)
+
+## particula.dynamics.parcel_motion._local_positions
+
+*function*
+
+```python
+def _local_positions(state, live, boxes, offset)
+```
+
+Recover mesh coordinates before checking cell ownership.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L175-L187)
 
 ## particula.dynamics.parcel_motion._merge_arrivals
 
@@ -98617,7 +98629,7 @@ def _merge_arrivals(contacts, hits, next_time, keys, live, origins, bounds, v, d
 
 Compare competing slides and outer faces before rounding their times.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L390-L437)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L410-L457)
 
 ## particula.dynamics.parcel_motion._native_motion
 
@@ -98629,7 +98641,7 @@ def _native_motion()
 
 Check direct and delegated Stokes dispatch before and after use.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L814-L827)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L832-L845)
 
 ## particula.dynamics.parcel_motion._patch_interval
 
@@ -98641,7 +98653,7 @@ def _patch_interval(x, velocity, axis, lo, hi)
 
 Intersect the time intervals inside both tangential bounds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L236-L252)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L256-L272)
 
 ## particula.dynamics.parcel_motion._plan_slides
 
@@ -98653,7 +98665,7 @@ def _plan_slides(keys, live, v, blocked, patches, openings, finish, origins)
 
 Keep each slide's hit or miss through other particles' events.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L294-L311)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L314-L331)
 
 ## particula.dynamics.parcel_motion._record_impact
 
@@ -98665,7 +98677,7 @@ def _record_impact(pending_impacts, key, kind, dst, instant)
 
 Preserve the latest tracked contact on the current flight.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L633-L644)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L653-L664)
 
 ## particula.dynamics.parcel_motion._record_motion
 
@@ -98677,7 +98689,7 @@ def _record_motion(speed, start, finish)
 
 Only credit terminal slip once the entire migration succeeds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L830-L852)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L848-L870)
 
 ## particula.dynamics.parcel_motion._recover_positions
 
@@ -98689,7 +98701,7 @@ def _recover_positions(moved, keys, origins, velocity, when, pending_impacts)
 
 Recover cancellation and account for starts offset from the batch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L359-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L379-L407)
 
 ## particula.dynamics.parcel_motion._relative_velocity
 
@@ -98699,7 +98711,7 @@ Recover cancellation and account for starts offset from the batch.
 def _relative_velocity(air, mesh, settling)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L780-L781)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L800-L801)
 
 ## particula.dynamics.parcel_motion._retained_contacts
 
@@ -98709,7 +98721,7 @@ def _relative_velocity(air, mesh, settling)
 def _retained_contacts(retained, live, velocity, mesh, speed)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L784-L792)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L804-L810)
 
 ## particula.dynamics.parcel_motion._transfer_position
 
@@ -98721,7 +98733,7 @@ def _transfer_position(x, axis, velocity, origin, instant, source, target=None)
 
 Locate the transverse coordinates at the particle's own transfer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L601-L617)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L621-L637)
 
 ## particula.dynamics.parcel_motion._update_wall_contacts
 
@@ -98733,7 +98745,7 @@ def _update_wall_contacts(blocked, record, dst, relative, position, boxes, polic
 
 Keep a sliding contact where the destination continues its wall.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L565-L598)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L585-L618)
 
 ## particula.dynamics.parcel_motion._vector
 
@@ -98755,7 +98767,7 @@ def _wall_patches(cluster, boxes)
 
 Index positive-area shared patches by cell and outward normal.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L225-L233)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L245-L253)
 
 ## particula.dynamics.parcel_motion.advance_motion
 
@@ -98778,7 +98790,15 @@ particle response time (approximately the terminal slip speed divided
 by gravitational acceleration). A shorter step cannot recover the
 initial acceleration.
 
-Bounds are at time zero. Boundary keys are (cell, axis, sign), with
+Bounds are at time zero. Checkpoints store world positions in metres.
+On restart, a retained particle recovers the exact local face coordinate
+when its stored coordinate equals the translated face in float64.
+For other axes, a stored position inside the translated bounds can
+round outside the local cell on subtraction. The solver clips that
+coordinate to the face. A flight rounded onto a wall may therefore
+register contact at restart.
+
+Boundary keys are (cell, axis, sign), with
 axis 0/1/2 and sign −1/+1. Modes are retain, periodic, open and deposit.
 Coincident arrivals are resolved by axis then stable ID. Capacity is per
 destination cell. A rejected call leaves its input checkpoint intact.
@@ -98786,7 +98806,7 @@ CPU or native CUDA computes outer face arrivals and displacements. The
 host checks for openings along retaining walls, reserves slots and
 records events at each crossing boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L855-L1003)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L873-L1029)
 
 ---
 
