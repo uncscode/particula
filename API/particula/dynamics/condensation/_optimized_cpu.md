@@ -134,7 +134,7 @@ _RADIUS_SCALE_DOWN_F32 = np.float32(1e-06)
 _RATE_BINDINGS = {name: globals()[name] for name in ('rate_mass_condensation_cpu', 'execute_mass_condensation_cpu', 'execute_staggered_box_cpu', 'move_empty_pdf_pivots', '_finalize_species_fast', 'debit_gas', 'gas_limit', '_independent_heat_rate', 'evaluate_fast_box_rates', '_evaluate_batched_3d_rates', '_evaluate_box_rates_blocked', '_compute_frozen_transport_and_equilibrium', '_compute_activities', '_compute_surface_tension', '_vapor_path', '_batched_vapor_paths', 'get_partial_pressure', 'get_thermal_conductivity', '_native_gas_pressures', '_native_pure_pressures', 'build_fast_cpu_plan')}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1994-L2019)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1995-L2020)
 
 ## particula.dynamics.condensation._optimized_cpu.FastCPUPlan
 
@@ -560,7 +560,7 @@ def _batched_box_thermo(plan: FastCPUPlan, temps: NDArray[np.float64] | None, pr
 
 Compute per-box (temps, mfps, pure_vp) arrays for 3D batched ODE RHS.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1437-L1466)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1438-L1467)
 
 ## particula.dynamics.condensation._optimized_cpu._batched_pure_pressures
 
@@ -572,7 +572,7 @@ def _batched_pure_pressures(vapor, n_gas, temperatures)
 
 Return validated pure pressures (Pa) in box by full gas order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1413-L1434)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1414-L1435)
 
 ## particula.dynamics.condensation._optimized_cpu._batched_vapor_paths
 
@@ -606,7 +606,7 @@ def _can_batch_multibox_cpu(plan: FastCPUPlan) -> bool
 
 Return True when all boxes share layout for 3D (B, N, V) evaluation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1352-L1374)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1353-L1375)
 
 ## particula.dynamics.condensation._optimized_cpu._can_batch_pressure_law
 
@@ -618,7 +618,7 @@ def _can_batch_pressure_law(law)
 
 Require native laws whose coefficients preserve scalar arithmetic.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1377-L1410)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1378-L1411)
 
 ## particula.dynamics.condensation._optimized_cpu._compute_activities
 
@@ -630,7 +630,7 @@ def _compute_activities(plan: FastCPUPlan, masses: NDArray[np.float64], targets:
 
 Compute neutral activities for mapped target lanes, shape (N, n_vol).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L743-L858)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L744-L859)
 
 ## particula.dynamics.condensation._optimized_cpu._compute_frozen_transport_and_equilibrium
 
@@ -654,7 +654,7 @@ def _compute_surface_tension(plan: FastCPUPlan, masses: NDArray[np.float64], tar
 
 Return surface tension for target lanes: (1, n_vol) or (N, n_vol).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L861-L886)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L862-L887)
 
 ## particula.dynamics.condensation._optimized_cpu._evaluate_batched_3d_rates
 
@@ -666,7 +666,7 @@ def _evaluate_batched_3d_rates(plan: FastCPUPlan, masses: NDArray[np.float64], p
 
 Evaluate per-particle mass rates [kg/s] with shape (B, N, V).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1469-L1622)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1470-L1623)
 
 ## particula.dynamics.condensation._optimized_cpu._evaluate_box_rates_blocked
 
@@ -678,7 +678,7 @@ def _evaluate_box_rates_blocked(plan: FastCPUPlan, bp: _BoxFastPlan, masses: NDA
 
 L2-cache-blocked in-place ufunc rate kernel for large (N, V) boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L889-L1062)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L890-L1063)
 
 ## particula.dynamics.condensation._optimized_cpu._fast_weighted_sum
 
@@ -690,7 +690,7 @@ def _fast_weighted_sum(values: NDArray[np.float64], weights: NDArray[np.float64]
 
 Weighted sum with exact fsum for small arrays and BLAS dot for large.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1231-L1245)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1232-L1246)
 
 ## particula.dynamics.condensation._optimized_cpu._finalize_species_fast
 
@@ -704,7 +704,7 @@ Limit evaporation then uptake with conservative ULP reconciliation.
 
 Returns ``(updated_masses, realized_uptake_kg_m3, any_evaporation)``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1248-L1321)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1249-L1322)
 
 ## particula.dynamics.condensation._optimized_cpu._supports_fast_physics
 
@@ -728,7 +728,10 @@ def build_fast_cpu_plan(strategy: Any, aerosol: Aerosol, dynamic_viscosity: NDAr
 
 Prepare transport for fixed steps or the adaptive solver.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L405-L740)
+With fixed_step=True, validate ambient pressures for a rate query or
+fixed step here. Adaptive rates check the full gas at each stage instead.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L405-L741)
 
 ## particula.dynamics.condensation._optimized_cpu.evaluate_fast_box_rates
 
@@ -740,7 +743,7 @@ def evaluate_fast_box_rates(plan: FastCPUPlan, box: int, masses: NDArray[np.floa
 
 Compute per-particle mass transfer rates [kg/s], shape (N, n_vol).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1065-L1228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1066-L1229)
 
 ## particula.dynamics.condensation._optimized_cpu.execute_mass_condensation_cpu
 
@@ -752,7 +755,7 @@ def execute_mass_condensation_cpu(process: Any, aerosol: Aerosol, time_step: flo
 
 Execute fixed-step CPU condensation with hoisted validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1625-L1991)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1626-L1992)
 
 ## particula.dynamics.condensation._optimized_cpu.execute_staggered_box_cpu
 
@@ -776,7 +779,7 @@ def rate_mass_condensation_cpu(process: Any, aerosol: Aerosol) -> NDArray[np.flo
 
 Evaluate vectorized per-box condensation mass-density rates [kg/m³/s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1324-L1349)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1325-L1350)
 
 ## particula.dynamics.condensation._optimized_cpu.supports_fast_cpu_condensation
 
