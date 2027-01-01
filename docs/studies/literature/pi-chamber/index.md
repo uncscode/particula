@@ -1,8 +1,14 @@
 # Π Chamber experiments and modeling
 
-The Π Chamber experiments counted both haze and cloud droplets over fresh-water and salt-water floors. The haze and cloud study uses haze to fit interior humidity and tests the prediction against the measured cloud counts. The companion asks which seed particles the chamber optics could detect if the seed chemistry changed.
+A droplet **1.9 µm in wet diameter** counts as a cloud droplet in the floor experiments and as haze in the dry-air experiment. Both studies used the Michigan Tech Π Chamber. Each drew the boundary between haze and cloud at a different size.
 
-In the dry-air entrainment experiment, polluted clouds gained small droplets as the lidar return weakened. The analysis compares a two-layer model that grows droplets from salt seeds with a prescribed-flow model that transports a fitted supply of wet particles. [Dry-air entrainment study](../pi-chamber-lidar/index.md)
+| Question | Which sizes enter the comparison? |
+| --- | --- |
+| [Can haze predict cloud counts over fresh and salt water?](haze-and-cloud/index.md) | The counter measured 0.6–40 µm. For the 130 nm salt seeds, the authors counted droplets above about 1.8 µm as cloud. |
+| [Would the same counter see a different seed material?](seed-chemistry.md) | Check the 0.6 µm detection limit first. A seed that takes up water can still be too small to register as haze. |
+| [Why did the lidar return weaken as polluted clouds gained droplets?](../pi-chamber-lidar/index.md) | The entrainment study grouped 0.583–2 µm particles as haze and used 2 µm as the lower edge of the cloud spectrum. |
+
+To compare cloud counts across experiments, sum the wet-size spectra over the same diameter range. The published totals alone cannot tell you how many droplets fall between the two cutoffs.
 
 For single-particle water uptake and activation thresholds under prescribed conditions, see [Particle water uptake and activation](../particle-water-uptake/index.md).
 

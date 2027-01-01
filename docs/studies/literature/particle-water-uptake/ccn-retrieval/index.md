@@ -41,11 +41,23 @@ We maximize the direct BAT equilibrium curve with organic mass held fixed at eac
 | 100 nm, Eq. 10 inversion and full prediction | 0.11200 | 150 | −1.92% to −0.26% |
 | 100 nm, Eq. 10 used for both inversion and prediction | 0.11200 | 150 | within ±0.009% |
 
-The last row tests the diameter scaling of critical supersaturation within this particular BAT case. For the full fit at 100 nm, extending the prediction down to 10 nm widens the signed range to −9.35% to +0.47%. For the same 100 nm particle at 95% RH, the ratio of condensed volumes is (137.6³ − 100³)/(127.7³ − 100³), or about 1.49. Both curves describe a fixed dry core. The result is a test of how the two equilibrium models transfer between humidities. [Equilibrium results by dry diameter](https://raw.githubusercontent.com/uncscode/particula/main/docs/data/thermodynamics/ccn-retrieval/bat-kappa-equilibrium.csv) · [Water uptake by humidity](https://raw.githubusercontent.com/uncscode/particula/main/docs/data/thermodynamics/ccn-retrieval/bat-kappa-growth.csv)
+The last row tests the diameter scaling of critical supersaturation within this particular BAT case. For the full fit at 100 nm, extending the prediction down to 10 nm widens the signed range to −9.35% to +0.47%. [Equilibrium results by dry diameter](https://raw.githubusercontent.com/uncscode/particula/main/docs/data/thermodynamics/ccn-retrieval/bat-kappa-equilibrium.csv)
+
+### A 7.8% excess in wet diameter means 48.5% more water at 95% RH
+
+For a spherical particle with a fixed dry core, the water volume is proportional to the wet diameter cubed **minus the dry diameter cubed**. At 95% RH the fitted κ and BAT give wet diameters of 137.6 and 127.7 nm. Their ratio is about 1.078. To reproduce the water excess, keep extra digits and express each wet diameter as a multiple of the 100 nm dry diameter. The ratio of water volumes is (1.375964³ − 1) / (1.276615³ − 1) ≈ 1.4854. Each subtraction removes one dry core volume.
+
+Both columns below use BAT as the reference and the unrounded [growth factors by humidity](https://raw.githubusercontent.com/uncscode/particula/main/docs/data/thermodynamics/ccn-retrieval/bat-kappa-growth.csv). Of these three humidities, the largest diameter error occurs at 95% RH. At 99% RH, water already accounts for more of the particle volume, so removing the core has less effect on the ratio.
+
+| Relative humidity | Excess wet diameter with fitted κ | Excess water volume with fitted κ |
+| ---: | ---: | ---: |
+| 90% | 4.7% | 39.1% |
+| 95% | 7.8% | 48.5% |
+| 99% | 5.9% | 23.3% |
 
 ## A humidified diameter would test the activation fit
 
-For this organic, cloud activation alone gives little leverage to choose between the fitted κ and BAT over 50–200 nm. For the 100 nm particle the fitted κ predicts excess water at all three tested humidities. Its condensed water volume exceeds BAT by 39% at 90% RH, 49% at 95% RH and 23% at 99% RH. [Modeled growth across humidities](https://github.com/uncscode/particula/blob/main/docs/data/thermodynamics/ccn-retrieval/bat-kappa-growth.csv)
+For this organic, activation thresholds alone give little leverage to choose between the fitted κ and BAT over 50–200 nm. At 95% RH the models predict wet diameters nearly 10 nm apart for a 100 nm dry particle. That separation sets a target for the precision of a second measurement.
 
 A paired measurement of critical supersaturation and humidified diameter at 100 nm dry size would test both observables. Keeping the organic mass fixed, or measuring any change in it, would make the 95% RH diameter informative about the water-activity model. An optical scan alone would also require a calibrated size threshold and exposure time.
 

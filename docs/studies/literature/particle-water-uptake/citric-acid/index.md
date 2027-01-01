@@ -18,7 +18,14 @@ We evaluated each model at the authors’ reported mass fractions, keeping the m
 
 ### BAT lies outside every measured uncertainty interval
 
-The mean BAT prediction exceeds the measured water activity by 0.05096. None of the 12 BAT intervals overlaps its corresponding measurement interval when both axes’ uncertainties are included. Substituting Marsh et al.’s melt-density estimate of 1550 kg/m³ for the published BAT density increases the root-mean-square (RMS) error from 0.06160 to 0.06727. BAT represents the organic with a reduced set of descriptors. Its original activity fit used 298.15 K and has no explicit temperature correction. The comparison leaves the contribution of each approximation unresolved.
+At the most concentrated point, the [measurement table](https://github.com/uncscode/particula/blob/main/docs/data/thermodynamics/marsh2017-citric-acid.csv) gives a citric acid mass fraction of 0.76226 ± 0.00233 and a water activity of 0.53894 with errors of −0.00286 and +0.00240. Read the same point in two directions.
+
+- **At fixed composition**, BAT gives 0.64539. Even the upper measured activity is only 0.54134.
+- **At fixed activity**, solving the flat-surface BAT equation for an activity of 0.53894 requires an acid mass fraction of 0.81839. The measured composition extends only to 0.76459.
+
+The [saved calculation](https://github.com/uncscode/particula/blob/main/website/results/citric-acid-hygroscopicity/data.json) pairs the first entry in `activity` with the first in `root_mfs`. Solving the equation accurately recovers the requested activity at a composition much richer in acid than the measured droplet.
+
+Across all 12 points the mean BAT prediction exceeds the measured water activity by 0.05096. Evaluating BAT at both limits of each measured composition gives activity ranges that remain above the corresponding measurement intervals. Substituting Marsh et al.’s melt-density estimate of 1550 kg/m³ for the published BAT density increases the root-mean-square (RMS) error from 0.06160 to 0.06727. BAT represents the organic with a reduced set of descriptors. Its original activity fit used 298.15 K and has no explicit temperature correction. The comparison leaves the contribution of each approximation unresolved.
 
 ![Water activity predicted by BAT and measured by Marsh et al. across citric acid mass fractions, with BAT residuals shown separately.](../../../../../website/results/citric-acid-hygroscopicity/figure-6-1.png)
 

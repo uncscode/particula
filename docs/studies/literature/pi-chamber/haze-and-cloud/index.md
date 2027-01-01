@@ -28,7 +28,11 @@ We compared a well-mixed chamber with a model in which particles move between th
 | Cloud mean diameter (µm) | 4 → 5 | 5.49 → 6.99 | 3.43 → 4.09 | 3.69 → 3.33 |
 | Cloud diameter SD (µm) | 2 → 3 | 2.71 → 3.59 | 1.40 → 1.86 | 1.57 → 1.37 |
 
-The separate RH fit came within 5% of both haze counts and reversed the observed cloud response. In both experiments about 40% of the observed 0.8–1.8 µm haze occupied the 1.0–1.3 µm interval. The largest modeled fraction was 29.3% across the 14 humidity settings. This concentration near 1 µm gives a size-resolved target for testing other humidity and residence-time distributions. The evidence for its shape comes from digitized, partially overlapping traces. The cloud diameter SD in the table describes droplet variability within a sample. [Humidity comparison](https://github.com/uncscode/particula/blob/main/docs/data/pi-chamber/humidity-fits.csv) · [Authors’ spectra, slide 3](https://asr.science.energy.gov/meetings/stm/presentations/2020/1064.pdf#page=3)
+Compute each change as **salt water minus fresh water**. The observed haze and cloud counts rose together, by 254 and 267 cm⁻³. With a shared RH the model gained 383 cloud droplets per cm³ but lost 288 haze droplets per cm³. Fitting RH separately brought both haze counts within 5% of their targets, yet the cloud count fell by 272 cm⁻³. The fits therefore disagree on the sign of the response in the population we left out of the fit.
+
+To recover the two predictions from the [humidity comparison](https://github.com/uncscode/particula/blob/main/docs/data/pi-chamber/humidity-fits.csv), pair the fresh-water (`FW`) and salt-water (`SW`) rows labeled `shared haze fit`, then repeat with `haze count and shape`. These differences use the rounded counts in the table. Cloud diameter SD describes the spread of sizes within a sample.
+
+The haze spectrum also reveals a mismatch that the total hides. In both experiments about 40% of the observed 0.8–1.8 µm haze occupied the 1.0–1.3 µm interval. The largest modeled fraction was 29.3% across the 14 humidity settings. This concentration near 1 µm gives a size-resolved target for testing other humidity and residence-time distributions. The evidence for its shape comes from digitized, partially overlapping traces. [Authors’ spectra, slide 3](https://asr.science.energy.gov/meetings/stm/presentations/2020/1064.pdf#page=3)
 
 ![Observed cloud and haze counts and mean cloud diameter compared with four interior humidity choices.](../../../../images/thermodynamics/pi-chamber-inference.png)
 

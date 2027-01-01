@@ -16,7 +16,16 @@ Automatic differentiation supplied each model’s rate gradients. Across the ref
 
 ## Chloride recovery and sulfate yield
 
-Both leading fits overpredicted sulfate signal relative to chloride at three hours. The central peak-area ratio was 2.62. Integrating the edges of the printed traces gave 1.49–5.00. The parallel model gave 7.60 and the direct route with retained chloride gave 5.13. Assuming the equal ion response used in the paper’s equation 8, a direct route with chloride background and a retained-chloride route without that background gave nearly identical ratios of 3.82 and 3.85. A chloride blank, recovery standards and oxidation-state-preserving collection would make those peaks more informative. [Plotted peak ratios](https://raw.githubusercontent.com/uncscode/particula/main/docs/data/xiong-sea-spray/ion-time.csv)
+The [plotted peak ratios](https://raw.githubusercontent.com/uncscode/particula/main/docs/data/xiong-sea-spray/ion-time.csv) divide the late sulfate peak area by the early chloride peak area in each chromatogram. Extra chloride in a blank would enlarge the denominator and lower the ratio even if the sulfate signal stayed fixed. The two rows marked `fitted=False` show how that possibility changes the comparison at 100 nm.
+
+| Exposure | Measured ratio (trace edges) | Parallel uptake | Retained chloride | Direct uptake with chloride background |
+| --- | ---: | ---: | ---: | ---: |
+| 2.5 h | 2.51 (1.49–4.52) | 4.79 | 3.81 | 2.40 |
+| 3 h | 2.62 (1.49–5.00) | 7.60 | 5.13 | 2.74 |
+
+At 2.5 h, the retained-chloride prediction falls inside the range obtained by integrating the edges of the printed traces. At 3 h it exceeds the upper edge. The separate direct-route fit with a chloride background (`direct_blank`) falls inside both ranges. We had seen the late peaks before testing that explanation.
+
+A separate control fixed the two ions’ responses per mole to be equal, as in the paper’s equation 8. With that constraint, the three-hour ratios were 3.82 with a chloride background and 3.85 with retained chloride alone. These values come from the [equal-response refits](https://github.com/uncscode/particula/blob/main/studies/xiong-sea-spray/models/aiomfac/stages.json) (`eq8`), so they differ from the plotted values above. Measuring a procedural blank and calibrating each ion’s recovery would help distinguish the two explanations. Preserving sulfur oxidation states during collection would also let us test for the proposed intermediate.
 
 Both leading models also predicted supersaturation with respect to mirabilite, a hydrated form of sodium sulfate. If the hydrate crystallized during exposure or drying, it could change water uptake at a given sulfate yield. Identifying the solid phase would test that assumption independently of the optical fit.
 

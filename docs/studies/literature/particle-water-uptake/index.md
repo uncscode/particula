@@ -1,6 +1,14 @@
 # Particle water uptake and activation
 
-How does composition change equilibrium water uptake or the supersaturation needed for activation? These studies use water-activity measurements, size-resolved CCN observations and published BAT calculations.
+Start with the quantity you measured. A 100 nm dry particle that reaches 157 nm at 90% relative humidity has a **diameter growth factor of 1.57**. That is the approximate mean for winter foothill extracts at Mt. Hua. To find the humidity at which particles activate as cloud droplets, you need a different comparison.
+
+| If you have… | Start here |
+| --- | --- |
+| Solution composition and water activity | [Citric acid droplets](citric-acid/index.md) compare two models at the measured acid mass fractions. |
+| Wet and dry diameters below saturation | [Mt. Hua extracts](mt-hua/index.md) test how mixing salts changes growth. [Aged sea salt](xiong-sea-spray/index.md) tests which reactions can explain the same growth. |
+| Cloud condensation nucleus (CCN) measurements | [Organic acids](bat-ccn.md) compare activation hygroscopicity (κ) by compound. [Mt. Soledad](mt-soledad/index.md) separates changes in droplet count from changes in mean size. |
+
+If you have both activation and humidified size measurements, [fit κ at activation and test it below saturation](ccn-retrieval/index.md). The same fit can predict the activation threshold closely and still overestimate condensed water.
 
 The full literature gallery groups these studies by the quantity measured.
 
