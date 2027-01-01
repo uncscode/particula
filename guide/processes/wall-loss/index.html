@@ -132,6 +132,11 @@ particles and does not inherit charge from earlier calls.</p>
 </tr>
 </tbody>
 </table>
+<p>Both <code dir="auto">rate</code> and <code dir="auto">loss_rate</code> return signed rates, with negative values for
+loss. For the total number rate in m⁻³ s⁻¹, use <code dir="auto">rates.sum()</code> for discrete
+bins or resolved slots. For a radius PDF, use
+<code dir="auto">np.trapezoid(rates, particle.radius_grid)</code> so each interval contributes
+according to its width in metres, even on a nonuniform grid.</p>
 <p>Density steps preserve per-particle mass and charge and publish only the
 population update. A negative or nonfinite Euler proposal rejects before
 mutation; use a smaller timestep. No exponential deterministic solver or
