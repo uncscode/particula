@@ -428,6 +428,7 @@
       "calls": {
         "Crossing": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
         "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_check_event_time": {"status": "reviewed", "reason": "Validate each crossing before reserving a slot or publishing its batch."},
         "_face_rule": {"status": "reviewed", "reason": "Delegate to _face_rule under the enclosing branch decision."},
         "_impact_position": {"status": "reviewed", "reason": "Resolve the point used by face rules and the event record."},
         "_record_impact": {"status": "reviewed", "reason": "Update the tracked contact of each accepted flight."},
@@ -515,14 +516,22 @@
         "speed.values": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
       }
     },
+    "_check_event_time": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Validate the event ledger's time range."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unrepresentable event times before publication."},
+        "np.finfo": {"status": "reviewed", "reason": "Check the finite float64 range."}
+      }
+    },
     "_event_time": {
       "decisions": [
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Record an admitted instant within the public clock range."}
       ],
       "calls": {
-        "ValueError": {"status": "reviewed", "reason": "Reject unrepresentable event times before publication."},
+        "_check_event_time": {"status": "reviewed", "reason": "Validate the batch timestamp before rounding."},
         "float": {"status": "reviewed", "reason": "Round a private instant for the ledger."},
-        "np.finfo": {"status": "reviewed", "reason": "Check the finite float64 range."},
         "np.nextafter": {"status": "reviewed", "reason": "Round down if the nearest float exceeds the endpoint."}
       }
     },

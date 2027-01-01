@@ -802,6 +802,9 @@ def _cross_faces(
         instant = (
             _face_time(origins[k], a, x[a], v[i, a]) if v[i, a] else opening[0]
         )
+        # A representable batch clock can hide a later crossing. Check
+        # each actual hit, including departures added to release a slot.
+        _check_event_time(instant)
         # A rounded transverse displacement can select the wrong patch
         # before the final checkpoint has a chance to correct it.
         tracked = pending_impacts is not None or exact_impact
@@ -963,10 +966,15 @@ def _record_motion(speed, start, finish):
     )
 
 
-def _event_time(instant, finish):
-    """Round an admitted instant to a float64 timestamp inside the call."""
+def _check_event_time(instant):
+    """Reject an instant outside the event ledger's time range."""
     if instant > np.finfo(float).max:
         raise ValueError("event time exceeds float64 range")
+
+
+def _event_time(instant, finish):
+    """Round an admitted instant to a float64 timestamp inside the call."""
+    _check_event_time(instant)
     recorded = float(instant)
     if recorded > finish:
         return float(np.nextafter(recorded, -np.inf))
