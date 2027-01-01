@@ -1064,11 +1064,13 @@ endpoint representable. Both its physical count and its stored count
 the substep fails before any particle or gas update. A flank whose entire
 count rounds to zero retires.
 
-If the usual row weight would put an endpoint below the stored count
-limit, reconstruction first tries physical counts. It can lower the
-weight to retain the combined mass of trace species or water, or raise
-it to keep the sum of dry mass times diameter finite. If no tested
-binary weight satisfies these checks, the substep fails before publication.
+Even when the counts fit, a large row weight can make a trace species or
+water disappear when the endpoint masses are summed. Reconstruction
+checks for this loss on shared rows. If the stored count or trace mass
+check fails, it tries physical counts first. It can lower the weight to
+retain a combined trace mass or raise it to keep the sum of dry mass
+times diameter finite. If no tested binary weight satisfies these checks,
+the substep fails before publication.
 
 Binomial mode admits up to 2⁵³ physical members per flank. To bound sampling
 work on CPU and GPU, a step requires `n * min(p, 1-p) <= 65_536` per flank

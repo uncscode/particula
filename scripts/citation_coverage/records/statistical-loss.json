@@ -156,21 +156,26 @@
     },
     "_loss_trace_shifts": {
       "decisions": [
-        {"branch": "trace inventory", "status": "no-independent-claim", "reason": "Round the combined trace mass once per material and row and check the packet sum under bounded binary shifts."}
+        {"branch": "trace inventory", "status": "no-independent-claim", "reason": "Inspect shared rows for vanished contributions or trace inventories even when counts fit. Round the combined trace once per material and row and check the packet sum under bounded binary shifts."}
       ],
       "calls": {
+        "(stored_mass >= np.finfo(float).tiny).any": {"status": "reviewed", "reason": "Identify materials with a normal stored contribution."},
         "Fraction": {"status": "reviewed", "reason": "Accumulate exact physical endpoint mass products before rounding."},
         "ValueError": {"status": "reviewed", "reason": "Reject an unrecoverable trace inventory."},
         "_stored_trace_sums": {"status": "reviewed", "reason": "Use the shared particle inventory reduction order."},
         "len": {"status": "reviewed", "reason": "Size the per-row shift array."},
         "np.any": {"status": "reviewed", "reason": "Check whether any combined mass changed."},
         "np.asarray": {"status": "reviewed", "reason": "Round the exact totals to float64."},
+        "np.bincount": {"status": "reviewed", "reason": "Locate rows shared by several surviving flanks."},
         "np.errstate": {"status": "reviewed", "reason": "Allow subnormal products while checking for loss."},
         "np.finfo": {"status": "reviewed", "reason": "Locate the normal floor and bound the shift search by significand precision."},
+        "np.frexp": {"status": "reviewed", "reason": "Start with the current binary weight exponent."},
         "np.ldexp": {"status": "reviewed", "reason": "Scale counts and recover represented kilograms by powers of two."},
+        "np.logical_or.at": {"status": "reviewed", "reason": "Identify rows with a normal contribution to each material."},
+        "np.minimum": {"status": "reviewed", "reason": "Try physical units before testing smaller binary weights."},
         "np.nonzero": {"status": "reviewed", "reason": "Select affected endpoint products below the normal mass range."},
         "np.unique": {"status": "reviewed", "reason": "Group contributions by row and material."},
-        "np.zeros": {"status": "reviewed", "reason": "Initialize unchanged row exponents."},
+        "np.zeros": {"status": "reviewed", "reason": "Initialize per-row material flags."},
         "range": {"status": "reviewed", "reason": "Bound the number of candidate scales."},
         "zip": {"status": "reviewed", "reason": "Pair the material, count and row for each endpoint."}
       }

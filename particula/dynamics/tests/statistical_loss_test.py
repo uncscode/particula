@@ -172,6 +172,8 @@ def test_shared_row_expected_dilution(receiver, backend):
 
     aerosol.particles.validate_representation()
     box = aerosol.particles.boxes[1]
+    if receiver == 4.0:
+        np.testing.assert_array_equal(box.weight, [2.0])
     tiny = np.finfo(float).tiny
     survival = np.exp(-0.001)
     stored = box.packet["node_count"]
@@ -196,10 +198,11 @@ def test_shared_row_expected_dilution(receiver, backend):
 
 
 @pytest.mark.parametrize(
-    "amount,divisor,remaining,removed", [(10, 2, 3, 3), (4, 4, 1, 2)]
+    "amount,denominator,divisor,remaining,removed",
+    [(10, 5, 2, 3, 3), (4, 5, 4, 1, 2), (100, 50, 2, 3, 3)],
 )
 def test_shared_row_scale_uses_smaller_occupied_endpoint(
-    amount, divisor, remaining, removed
+    amount, denominator, divisor, remaining, removed
 ):
     """Only the row containing the asymmetric trace flank needs rescaling."""
     tiny = np.finfo(float).tiny
@@ -210,7 +213,7 @@ def test_shared_row_scale_uses_smaller_occupied_endpoint(
     # endpoint products are 0.2 and 0.4 of the smallest float64 kg unit.
     masses = np.zeros((3, 2, 2))
     masses[:, :, 0] = 1e-12
-    masses[0, :, 1] = np.spacing(1.0) / 5
+    masses[0, :, 1] = np.spacing(1.0) / denominator
     packet = _get_shape_packet(
         np.array([7]),
         np.array([1500.0]),
@@ -263,6 +266,65 @@ def test_shared_row_scale_uses_smaller_occupied_endpoint(
         rtol=1e-14,
         atol=0,
     )
+
+
+def _exchange_two_species(donor, receiver, masses):
+    """Transfer a distinct trace species into the occupied receiver row."""
+    resolved = ParticleData(
+        masses=np.diag(masses)[:, None, :],
+        population=np.array([[donor], [receiver]]),
+        charge=np.zeros((2, 1)),
+        density=np.full(2, 1500.0),
+        volume=np.ones(2),
+        distribution_type="particle_resolved",
+    )
+    particles = StatisticalParticleData.from_resolved(
+        resolved, species=("trace", "bulk"), capacity=1, buffer_capacity=0
+    )
+    StatisticalExchange(((0, 1, 0.25),)).apply(particles, 1.0)
+    particles.validate_representation()
+    return _build_test_aerosol(particles)
+
+
+def test_shared_row_exchange_keeps_trace_species_with_normal_counts():
+    """Both counts fit at the preferred weight but the dry trace vanishes."""
+    aerosol = _exchange_two_species(4e-285, 1e20, [1e-20, 1e-12])
+    before = _inventories(aerosol)
+    process = Dilution(DilutionStrategy(0.001))
+    process.execute(aerosol, 1.0)
+    aerosol.particles.validate_representation()
+    box = aerosol.particles.boxes[1]
+    expected = np.array([1e-305, 1e8]) * np.exp(-0.001)
+    np.testing.assert_allclose(
+        aerosol.particles.species_mass_inventory[1],
+        expected,
+        rtol=1e-14,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        np.sort(box.packet["target"]),
+        np.cbrt(6 * np.array([1e-20, 1e-12]) / (np.pi * 1500.0)),
+        rtol=2e-11,
+        atol=0,
+    )
+    _assert_budget(before, _inventories(aerosol), process.last_statistical_sink)
+
+
+def test_shared_row_exchange_rejects_conflicting_trace_and_moment():
+    """The moment needs weight eight but the trace has 449910 mass units."""
+    aerosol = _exchange_two_species(
+        400 * np.finfo(float).tiny, 1e302, [1e-12, 1e6]
+    )
+    boxes = aerosol.particles.boxes
+    aerosol.gas.concentration[:] = 0.02
+    before = _inventories(aerosol)
+    process = Dilution(DilutionStrategy(0.001))
+    with pytest.raises(ValueError, match="inventory"):
+        process.execute(aerosol, 1.0)
+    assert aerosol.particles.boxes is boxes
+    assert process.last_statistical_sink is None
+    for name, value in _inventories(aerosol).items():
+        np.testing.assert_array_equal(value, before[name])
 
 
 def _large_moment_aerosol(trace, weight, water=0.0):
