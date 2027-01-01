@@ -244,14 +244,30 @@ def _validate_aerosol(aerosol, writes_gas):
             )
 
 
-def _endpoint_totals(mass, physical):
+def _endpoint_totals(mass, counts, *, removed=None):
     """Round the summed physical endpoint products once per material."""
     totals = [Fraction() for _ in range(mass.shape[2])]
+    if removed is not None:
+        # Use the stored flank total that defined the physical count.
+        # On full retirement the ratio recovers the original row weight
+        # without a rounded detour through endpoint shares.
+        scales = [
+            Fraction(amount) / Fraction(total)
+            for amount, total in zip(removed, counts.sum(1), strict=True)
+        ]
     for edge, end, material in zip(*np.nonzero(mass), strict=True):
-        totals[material] += Fraction(mass[edge, end, material]) * Fraction(
-            physical[edge, end]
+        product = Fraction(mass[edge, end, material]) * Fraction(
+            counts[edge, end]
         )
-    return np.asarray(totals, dtype=float)
+        totals[material] += (
+            product if removed is None else product * scales[edge]
+        )
+    try:
+        return np.asarray(totals, dtype=float)
+    except OverflowError as error:
+        raise ValueError(
+            "statistical material inventory exceeds fp64 range"
+        ) from error
 
 
 def _trace_sink_materials(packet):
@@ -265,10 +281,10 @@ def _trace_sink_materials(packet):
 
 def _restore_trace_sink(packet, removed, materials, sink):
     """Weight tiny endpoint masses by removed members before rounding."""
-    endpoints = packet["node_count"]
-    shares = endpoints / endpoints.sum(1, keepdims=True)
     sink[materials] = _endpoint_totals(
-        packet["node_mass"][:, :, materials], removed[:, None] * shares
+        packet["node_mass"][:, :, materials],
+        packet["node_count"],
+        removed=removed,
     )
 
 
@@ -294,7 +310,7 @@ def _fit_loss_row(packet, edges, groups, weight, previous, prior_target):
     dry = np.bincount(group, weights=mass[:, :, :-1].any((1, 2))) > 0
     keep_diameter = dry & (prior_target[groups] > 0)
 
-    def evaluate(exponent):
+    def evaluate(exponent, *, resolve_moment=False):
         """Check the actual reduced totals and diameter at one binary scale."""
         stored = np.ldexp(physical, -exponent)
         if not np.isfinite(stored).all():
@@ -314,15 +330,20 @@ def _fit_loss_row(packet, edges, groups, weight, previous, prior_target):
             for key in ("count", "total", "water", "target")
         ):
             return "moment"
+        inventory = _get_node_inventory(candidate)
         if np.any(keep_diameter & (candidate["target"] == 0)):
             return "diameter"
-        amounts = _sum_by_group(row, _get_node_inventory(candidate), 1)[0]
-        # A normal term can dominate a vanished contribution. Allow the
-        # ordinary product and addition roundoff only for those bulk sums.
-        # Trace-only products and subnormal physical totals must match exactly.
-        products = mass * stored[:, :, None]
-        bulk = (products >= MIN_POSITIVE_COUNT).any((0, 1))
-        bulk &= expected >= MIN_POSITIVE_COUNT
+        if resolve_moment:
+            moment = candidate["target"] * inventory[:, :-1].sum(1)
+            if np.any(keep_diameter & (moment < MIN_POSITIVE_COUNT)):
+                return "diameter"
+        amounts = _sum_by_group(row, inventory, 1)[0]
+        # Several subnormal endpoint products can sum to a normal inventory.
+        # Allow ordinary reduction roundoff only when the stored and physical
+        # totals are both normal.
+        bulk = (amounts >= MIN_POSITIVE_COUNT) & (
+            expected >= MIN_POSITIVE_COUNT
+        )
         tolerance = np.where(
             bulk, physical.size * np.finfo(float).eps * expected, 0.0
         )
@@ -338,15 +359,17 @@ def _fit_loss_row(packet, edges, groups, weight, previous, prior_target):
         - int(np.frexp(MIN_POSITIVE_COUNT)[1]),
     )
     preferred = int(np.frexp(weight)[1]) - 1
-    failure = evaluate(preferred)
-    if failure is None:
-        return weight
-
-    # An already-resolved small diameter can disappear in physical units.
-    # Try the source scale before accepting a poorly resolved moment.
+    # Prefer a source scale that resolves a subnormal diameter moment.
+    # Preserve the usual weight if both scales have limited resolution.
     source = int(np.frexp(previous)[1]) - 1
-    if failure == "diameter" and source <= upper and not evaluate(source):
+    if (
+        source < preferred
+        and evaluate(preferred, resolve_moment=True) == "diameter"
+        and evaluate(source, resolve_moment=True) is None
+    ):
         return np.ldexp(1.0, source)
+    if evaluate(preferred) is None:
+        return weight
 
     return _search_loss_scale(evaluate, expected, upper)
 
@@ -415,6 +438,11 @@ def _get_loss_packet(
         affected = ~np.isfinite(packet["total"]) | ~np.isfinite(packet["water"])
         affected[edge_rows[trace | at_risk]] = True
         failed = ~np.isfinite(packet["target"]) | ~np.isfinite(packet["count"])
+        # The dry mass can be normal while its diameter moment underflows.
+        dry = np.bincount(group, weights=products[:, :, :-1].sum((1, 2)))
+        failed |= (prior_target > 0) & (
+            packet["target"] * dry < MIN_POSITIVE_COUNT
+        )
         affected[row[failed]] = True
         changed = False
         for index in np.flatnonzero(affected):

@@ -1068,15 +1068,20 @@ Even when counts fit, rounding each endpoint mass separately can erase
 or inflate a trace species or water. This can happen on a single flank
 or with weights below one. For affected materials, reconstruction compares
 the stored row inventory with the sum of physical endpoint contributions
-rounded once. A smaller weight can retain a trace or a small dry diameter
-moment. A larger weight can keep the sum of dry mass times diameter
+rounded once. When both totals are normal, the comparison allows for
+roundoff in the sum. A smaller weight can retain a trace or resolve a small
+dry diameter moment. A larger weight can keep the sum of dry mass times diameter
 finite. If no tested binary weight satisfies the checks, the substep fails
 before publication. Standalone prepared loss checks affected boxes before
 committing the step, so the previous checkpoint remains resumable.
 
 When a per-member mass is too small to average reliably across a flank,
-the loss ledger uses the removed endpoint counts to calculate the combined
-mass of that material in the box.
+the loss ledger combines endpoint contributions before rounding that
+material's removed mass. For ordinary per-member masses, the ledger
+still sums losses by flank. If each individual loss is below half the
+smallest positive float64 mass, the ledger can report zero even when
+the combined loss would be representable. Rescaling cannot recover
+precision already missing from the initial diameter or inventory.
 
 Binomial mode admits up to 2⁵³ physical members per flank. To bound sampling
 work on CPU and GPU, a step requires `n * min(p, 1-p) <= 65_536` per flank

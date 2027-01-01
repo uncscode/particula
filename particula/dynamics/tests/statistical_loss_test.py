@@ -334,19 +334,21 @@ def test_shared_row_exchange_rejects_conflicting_trace_and_moment():
         np.testing.assert_array_equal(value, before[name])
 
 
-def _shared_flanks(counts, masses, weight):
-    """Give each flank a separate subgroup on a single weighted row."""
+def _shared_flanks(counts, masses, weight, *, edges=None):
+    """Build a single weighted row with optional subgroup assignments."""
     species = masses.shape[2] - 1
-    groups = np.arange(len(counts))
+    if edges is None:
+        edges = np.arange(len(counts))
+    groups = np.unique(edges)
     packet = _get_shape_packet(
         np.arange(7, 7 + species),
         np.full(species, 1500.0),
         np.zeros_like(groups),
         (groups == 0).astype(int),
-        groups,
+        edges,
         masses,
         counts / weight,
-        np.ones_like(groups),
+        np.ones_like(edges),
         controller=True,
     )
     particles = StatisticalParticleData(
@@ -421,11 +423,7 @@ def test_shared_row_subunit_trace_water():
     _assert_budget(before, _inventories(aerosol), process.last_statistical_sink)
 
 
-@pytest.mark.parametrize(
-    "pair,both", [([0.34 * 1.002, 0.66 * 1.002], False), ([0.6, 0.8], True)]
-)
-@pytest.mark.parametrize("water", [False, True])
-@pytest.mark.parametrize(
+loss_backends = pytest.mark.parametrize(
     "backend,mode",
     [
         ("native", "optimized"),
@@ -435,6 +433,52 @@ def test_shared_row_subunit_trace_water():
         ("cuda:0", "reference"),
     ],
 )
+
+
+def _run_loss_step(aerosol, process, backend):
+    """Collect a native state and the accepted ledger from either caller."""
+    if backend == "native":
+        process.execute(aerosol, 1.0)
+        sink = process.last_statistical_sink
+    else:
+        wp = pytest.importorskip("warp")
+        if backend == "cuda:0" and not wp.is_cuda_available():
+            pytest.skip("physical CUDA unavailable")
+        with process.prepare(aerosol, device=backend, time_step=1.0) as owner:
+            owner.step()
+            sink = owner.process_diagnostics()
+            aerosol = owner.snapshot()
+    return aerosol, sink
+
+
+@loss_backends
+@pytest.mark.parametrize(
+    "right,units",
+    [(np.nextafter(1.5, 0.0), 1), (1.5, 2), (np.nextafter(1.5, 2.0), 2)],
+)
+def test_shared_row_full_retirement_at_trace_midpoint(
+    right, units, backend, mode
+):
+    """The removed count equals the original endpoint at retirement."""
+    unit = np.nextafter(0.0, 1.0)
+    counts = np.array([[0.85, right]])
+    masses = np.array([[[1e-12, 0.0, 0.0], [1e-12, unit, unit]]])
+    aerosol = _shared_flanks(counts, masses, 1.0)
+    before = _inventories(aerosol)
+    process = Dilution(DilutionStrategy(800.0), algorithm_mode=mode)
+    aerosol, sink = _run_loss_step(aerosol, process, backend)
+    after = _inventories(aerosol)
+    assert after["number"][0] == 0
+    assert sink["dry_species_mass"][0, 1] == units * unit
+    assert sink["water_mass"][0] == units * unit
+    _assert_budget(before, after, sink)
+
+
+@loss_backends
+@pytest.mark.parametrize(
+    "pair,both", [([0.34 * 1.002, 0.66 * 1.002], False), ([0.6, 0.8], True)]
+)
+@pytest.mark.parametrize("water", [False, True])
 def test_shared_row_single_flank_trace_species(
     pair, both, water, backend, mode
 ):
@@ -447,17 +491,7 @@ def test_shared_row_single_flank_trace_species(
     aerosol = _shared_flanks(counts, masses, 1.0)
     before = _inventories(aerosol)
     process = Dilution(DilutionStrategy(0.001), algorithm_mode=mode)
-    if backend == "native":
-        process.execute(aerosol, 1.0)
-        sink = process.last_statistical_sink
-    else:
-        wp = pytest.importorskip("warp")
-        if backend == "cuda:0" and not wp.is_cuda_available():
-            pytest.skip("physical CUDA unavailable")
-        with process.prepare(aerosol, device=backend, time_step=1.0) as owner:
-            owner.step()
-            sink = owner.process_diagnostics()
-            aerosol = owner.snapshot()
+    aerosol, sink = _run_loss_step(aerosol, process, backend)
     after = _inventories(aerosol)
     for name in ("dry_species_mass", "water_mass"):
         np.testing.assert_allclose(
@@ -523,24 +557,71 @@ def test_shared_row_water_just_above_rounding_midpoint():
     )
 
 
-def test_shared_row_preserves_small_dry_diameter_moment():
-    """A positive trace diameter survives alongside a large point cohort."""
-    counts = np.array([[0.0, 10 * np.finfo(float).tiny], [0.0, 100.0]])
+@loss_backends
+@pytest.mark.parametrize(
+    "trace,bulk,dry,weight",
+    [
+        *(
+            (n * np.finfo(float).tiny, 100.0, 1e-12, 2.0**-60)
+            for n in (10, 11, 12, 20)
+        ),
+        (1e-20, 2.0, 1e-230, 2.0**-80),
+        (1.0, 1e40, 1e-230, 1.0),
+    ],
+)
+def test_shared_row_preserves_small_dry_diameter_moment(
+    trace, bulk, dry, weight, backend, mode
+):
+    """Retain a resolved diameter even if the new stored mass is normal."""
+    counts = np.array([[0.0, trace], [0.0, bulk]])
     masses = np.zeros((2, 2, 2))
-    masses[:, 1, 0] = 1e-12
-    aerosol = _shared_flanks(counts, masses, 2.0**-60)
-    process = Dilution(DilutionStrategy(0.001))
-    process.execute(aerosol, 1.0)
+    masses[:, 1, 0] = [dry, 1e-12]
+    aerosol = _shared_flanks(counts, masses, weight)
+    process = Dilution(DilutionStrategy(0.001), algorithm_mode=mode)
+    aerosol, _ = _run_loss_step(aerosol, process, backend)
     box = aerosol.particles.boxes[0]
     np.testing.assert_allclose(
         box.packet["target"],
-        np.cbrt(6e-12 / (np.pi * 1500.0)),
+        np.cbrt(6 * masses[:, 1, 0] / (np.pi * 1500.0)),
         rtol=1e-14,
         atol=0,
     )
     np.testing.assert_array_equal(
         box.packet["node_count"] * box.weight[0], counts * np.exp(-0.001)
     )
+
+
+def test_shared_row_overflow_rejects_physical_inventory():
+    """A finite stored mass can still overflow in physical kilograms."""
+    masses = np.zeros((2, 2, 2))
+    # Keep the removed mass finite to isolate the survivor conversion.
+    masses[:, 1, 0] = [1e109, 1e-12]
+    masses[1, 1, 1] = np.nextafter(0.0, 1.0)
+    counts = np.array([[0.0, 2e200], [0.0, 1.0]])
+    aerosol = _shared_flanks(counts, masses, 2.0**665)
+    boxes = aerosol.particles.boxes
+    process = Dilution(DilutionStrategy(0.001))
+    with pytest.raises(ValueError, match="inventory"):
+        process.execute(aerosol, 1.0)
+    assert aerosol.particles.boxes is boxes
+    assert process.last_statistical_sink is None
+
+
+def test_shared_row_normal_water_from_subnormal_products():
+    """Four water products have a normal sum, with one ulp of roundoff."""
+    counts = np.array([[0.0, 2.0**1023]] + [[0.0, 1.0]] * 4)
+    masses = np.zeros((5, 2, 2))
+    masses[:, 1, 0] = 1e-12
+    masses[1:, 1, 1] = 0.3 * np.finfo(float).tiny
+    aerosol = _shared_flanks(counts, masses, 1.0)
+    before = _inventories(aerosol)
+    process = Dilution(DilutionStrategy(0.001))
+    process.execute(aerosol, 1.0)
+    after = _inventories(aerosol)
+    np.testing.assert_array_max_ulp(
+        after["water_mass"], before["water_mass"] * np.exp(-0.001), maxulp=1
+    )
+    _assert_budget(before, after, process.last_statistical_sink)
 
 
 @pytest.mark.parametrize("fraction", [1.25, 1.0, np.nextafter(1.0, 0.0), 0.75])

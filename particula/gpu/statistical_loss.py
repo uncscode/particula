@@ -276,20 +276,25 @@ class WarpStatisticalLoss:
         )
         for box, (wet, members, charges, _) in enumerate(arrays):
             if members.size:
-                # Bound both count and material underflow before either step
-                # path commits. A row weight cannot exceed the initial maximum
-                # flank count. Include dry species and water on both endpoints.
+                # A whole subgroup can require more moment headroom than
+                # the largest flank. Bound the scale by the combined counts
+                # and include the smallest possible dry diameter factor.
                 packet = self._layout.packets[box]
                 endpoints = packet["node_count"]
                 material = packet["node_mass"]
+                smallest = material[material > 0].min()
                 shares = endpoints / endpoints.sum(1, keepdims=True)
-                with np.errstate(over="ignore", divide="ignore"):
+                with np.errstate(
+                    over="ignore", under="ignore", divide="ignore"
+                ):
+                    diameter = np.cbrt(smallest / packet["rho"].max())
                     self._survivor_check_floor[box] = (
                         2
                         * MIN_POSITIVE_COUNT
-                        * max(1.0, members.max())
+                        * max(1.0, members.sum())
                         / shares[endpoints > 0].min()
-                        / min(1.0, material[material > 0].min())
+                        / min(1.0, smallest)
+                        / min(1.0, diameter)
                     )
             live = slice(0, len(members))
             volumes = (wet / density).sum(axis=1)
