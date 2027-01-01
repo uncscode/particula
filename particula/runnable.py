@@ -436,6 +436,22 @@ def _validate_clock_storage(state, process, provider):
         _validate_statistical_writer(state, "environment.saturation_ratio")
 
 
+def _same_clock(current, accepted):
+    """Compare represented times without rounding either into the other."""
+    if type(current) is type(accepted) and type(current) in (float, np.float64):
+        return current == accepted
+    # NumPy can round a Python scalar to the other operand's precision.
+    # item() unwraps integer and 0-D clocks without narrowing longdouble.
+    try:
+        return (
+            np.asarray(current).item().as_integer_ratio()
+            == np.asarray(accepted).item().as_integer_ratio()
+        )
+    except (AttributeError, OverflowError, ValueError):
+        # Leave unsupported or nonfinite clocks to native validation.
+        return False
+
+
 def _statistical_cycle_executor(execute_leaf):
     """Share one interval per physical box across native particle steps."""
     from particula.dynamics.chemistry.statistical import StatisticalChemistry
@@ -450,7 +466,7 @@ def _statistical_cycle_executor(execute_leaf):
     def stage_box(key, box):
         """Reuse the interval only for a continuing box ID and clock."""
         previous = clocks.get(key)
-        if previous is None or box.clock != previous[1]:
+        if previous is None or not _same_clock(box.clock, previous[1]):
             return box
         # Two IDs may share the same input box. Isolate the scalar clock
         # while preserving array aliases for the native writer checks.
