@@ -21,7 +21,11 @@ class StructureTests(unittest.TestCase):
 
     def test_frozen_occurrences(self):
         """Pin all seven fields and order against the December index."""
-        rows = [asdict(entry) for entry in self.book.entries]
+        rows = [
+            asdict(entry)
+            for entry in self.book.entries
+            if entry.permanent_key != "9.8"
+        ]
         self.assertEqual(len(rows), 587)
         self.assertEqual(
             hashlib.sha256(
@@ -30,8 +34,36 @@ class StructureTests(unittest.TestCase):
             "5efbdbb700617566d3d052cc9dc39b6e5c59b10d644c33528bca10dfb213ff21",
         )
         articles = rendered_targets(self.book)["articles"]
+        self.assertEqual(len(articles), 146)
+        self.assertEqual(sum(len(a["ids"]) for a in articles.values()), 670)
+        addition = articles.pop(
+            "theory/climate/numerical-error-uncertainty-design"
+        )
+        self.assertEqual(addition["next"], "theory/measurements/inlet-sampling")
+        self.assertEqual(len(addition["ids"]), 9)
         self.assertEqual(len(articles), 145)
         self.assertEqual(sum(len(a["ids"]) for a in articles.values()), 661)
+
+    def test_design_topic(self):
+        """Use the permanent title and atmosphere topic for the addition."""
+        section = self.book.lookup("key", "9.8")
+        source = f"docs/{section.route}.md"
+        resources = json.loads(Path("website/topics.json").read_text())[
+            "resources"
+        ]
+        self.assertEqual(
+            [row for row in resources if row["source"] == source],
+            [
+                {
+                    "source": source,
+                    "title": f"9.8 {section.title}",
+                    "topic": "atmosphere",
+                    "also": [],
+                    "role": "Theory",
+                    "start_here": False,
+                }
+            ],
+        )
 
     def test_generated_indexes(self):
         """Local entries inherit aliases and name remote destinations."""

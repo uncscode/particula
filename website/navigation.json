@@ -808,6 +808,10 @@
               {
                 "label": "II.4.7 Inverse problems, resolution and uncertainty",
                 "slug": "theory/climate/inverse-problems"
+              },
+              {
+                "label": "II.4.8 Numerical error, uncertainty and experimental design",
+                "slug": "theory/climate/numerical-error-uncertainty-design"
               }
             ]
           },

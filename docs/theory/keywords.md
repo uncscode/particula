@@ -14,6 +14,10 @@ Start with [equivalent diameters](properties/equivalent-diameters.md) in [Part I
 
 Follow [water uptake and activation](clouds/kohler-activation.md) in [Part II](parts/weather-climate/index.md). Compare the activated fraction with the counted fraction in a [cloud condensation nuclei (CCN) counter](measurements/ccn-counters.md#theory-10.20.2-p2) in [Part III](parts/part-ii/index.md). Then ask [which marine particles supply the nuclei](marine/marine-precursors.md) in [Part V](parts/part-iii/index.md).
 
+## Should we repeat the experiment or recalibrate the counter?
+
+Compare [loss rates for two particle sizes](climate/chamber-budgets.md#theory-9.6.3-p16) in one chamber run. In [a paired collision experiment](climate/numerical-error-uncertainty-design.md#theory-9.8.3-p2), follow the error that persists across runs. How does it limit the **statistical power** to distinguish two collision kernels? Compare that limit with [counting uncertainty](measurements/condensation-counters.md#theory-10.6.2) in Part III.
+
 ## What can a light beam tell us?
 
 Start with [extinction, the sum of scattering and absorption](measurements/cavity-extinction.md#theory-10.25.1-p1) in [Part IV](parts/observations-remote-sensing/index.md). Compare [optical depth through a column](optics/population-extinction.md#theory-8.3.3-p1) in [Part II](parts/weather-climate/index.md) with a [laser profile of a volcanic layer](dynamics/stratospheric-layers.md#theory-15.3.1-p14) in [Part V](parts/part-iii/index.md) and a [ring occultation](grains/ring-occultation.md#theory-22.3-p1) in [Part VII](parts/part-v/index.md).

@@ -92,6 +92,9 @@ to 0.015 per channel gives a standard deviation of about 0.037 at eight
 preparations. This check tells you which designs can meet a precision
 requirement. Their power also depends on the difference between the two
 kernels' predicted contrasts and the decision threshold.
+In [§II.4.8](../climate/numerical-error-uncertainty-design.md#theory-9.8), shorten the time step in a two-size
+calculation and check how far the threshold moves relative to the measured
+contrast.
 
 ## Calibrate and validate the decision
 

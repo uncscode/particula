@@ -88,6 +88,8 @@ Part indexes · [I](parts/part-i/subject-index.md) · [II](parts/weather-climate
 ## C
 
 - <a id="term-cabin-air"></a>**Cabin air** · [VII.4.4](airless/lunar-surface-to-cabin-air.md#theory-24.4.1-p1) · See also [Released mass](#term-released-mass)
+- <a id="term-calibration-covariance"></a>**Calibration covariance** · [II.4.8](climate/numerical-error-uncertainty-design.md#theory-9.8.3) · [II.4.8 · example](climate/numerical-error-uncertainty-design.md#theory-9.8.3-p2)
+- <a id="term-calibration-drift"></a>Calibration drift · See [Calibration covariance](#term-calibration-covariance)
 - <a id="term-calibration-transfer"></a>**Calibration transfer** · [IV.3.3](measurements/sensor-calibration.md#theory-10.35.2-p1) · [IV.3.3 · example](measurements/sensor-calibration.md#theory-10.35-p1) · [IV.3.3 · application](measurements/sensor-calibration.md#theory-10.35.2-p35) · See also [Sensor networks](#term-sensor-networks)
 - <a id="term-caliop"></a>CALIOP · See [Lidar](#term-lidar)
 - <a id="term-camera-distance"></a>Camera distance · See [Range](#term-range)
@@ -214,7 +216,7 @@ Part indexes · [I](parts/part-i/subject-index.md) · [II](parts/weather-climate
 - <a id="term-escape-velocity"></a>Escape velocity · See [Escape speed](#term-escape-speed)
 - <a id="term-evaporation"></a>Evaporation · See [Condensation and evaporation](#term-condensation-and-evaporation)
 - <a id="term-exhaust-dilution"></a>**Exhaust dilution** · [VI.4.1](transportation/exhaust-particles.md#theory-20.1.1-p1) · [VI.4.1 · example](transportation/exhaust-particles.md#theory-20.1-p1) · See also [Carbon dioxide tracer](#term-carbon-dioxide-tracer)
-- <a id="term-experimental-design"></a>**Experimental design** · [II.4.6](climate/chamber-budgets.md) · [II.4.6 · extended reading](methods/experimental-design.md)
+- <a id="term-experimental-design"></a>**Experimental design** · [II.4.6](climate/chamber-budgets.md) · [II.4.8](climate/numerical-error-uncertainty-design.md#theory-9.8) · [II.4.6 · extended reading](methods/experimental-design.md)
 - <a id="term-extinction"></a>**Extinction** · [IV.1.3](measurements/cavity-extinction.md#theory-10.25.1-p1) · [IV.2.1 · application](measurements/sun-photometers.md#theory-10.26.1-p4) · See also [Cavity extinction](#term-cavity-extinction)
 - <a id="term-extinction-coefficient"></a>**Extinction coefficient** · [II.3.3](optics/population-extinction.md#theory-8.3.1-p2) · [II.3.3 · example](optics/population-extinction.md#theory-8.3.2-p1) · See also [Optical depth](#term-optical-depth)
 - <a id="term-extinction-cross-section"></a>**Extinction cross section** · [II.3.1](optics/cross-sections.md#theory-8.1.2) · [II.3.1 · example](optics/cross-sections.md#theory-8.1-p1)
@@ -393,6 +395,7 @@ Part indexes · [I](parts/part-i/subject-index.md) · [II](parts/weather-climate
 - <a id="term-net-spray-flux"></a>**Net spray flux** · [V.1.3](marine/spray-flux.md#theory-11.3.2) · See also [Effective spray flux](#term-effective-spray-flux)
 - <a id="term-nh3"></a>NH₃ · See [Ammonia](#term-ammonia)
 - <a id="term-nucleation-molecular-clusters"></a>**Nucleation, molecular clusters** · [I.5.1](dynamics/nucleation-survival.md#theory-5.1.1) · [I.5.1 · example](dynamics/nucleation-survival.md#theory-5.1.3)
+- <a id="term-numerical-error"></a>**Numerical error** · [II.4.8](climate/numerical-error-uncertainty-design.md#theory-9.8.2) · [II.4.8 · example](climate/numerical-error-uncertainty-design.md#theory-9.8.2-p2)
 
 <a id="letter-o"></a>
 
@@ -418,6 +421,7 @@ Part indexes · [I](parts/part-i/subject-index.md) · [II](parts/weather-climate
 
 ## P
 
+- <a id="term-paired-contrast"></a>**Paired contrast** · [II.4.8](climate/numerical-error-uncertainty-design.md#theory-9.8.1) · [II.4.8 · example](climate/numerical-error-uncertainty-design.md#theory-9.8.1-p2)
 - <a id="term-parcel-ascent"></a>**Parcel ascent** · [I.1.4](thermodynamics/hydrostatic-balance.md#theory-1.4.3) · [I.1.4 · example](thermodynamics/hydrostatic-balance.md#theory-1.4-p1) · [II.1.1 · extended reading](thermodynamics/parcel-dynamics.md)
 - <a id="term-particle-capture"></a>Particle capture · See [Filtration](#term-filtration)
 - <a id="term-particle-counters"></a>**Particle counters** · [VI.2.5](industry/cleanrooms-and-surface-contamination.md#theory-18.5.1-p3) · [VI.2.5 · example](industry/cleanrooms-and-surface-contamination.md#theory-18.5.1-p14) · [VI.4.1 · application](transportation/exhaust-particles.md#theory-20.1-p1)
@@ -544,6 +548,7 @@ Part indexes · [I](parts/part-i/subject-index.md) · [II](parts/weather-climate
 - <a id="term-spray-drying"></a>**Spray drying** · [VI.2.1](industry/industrial-sprays-and-drying.md#theory-18.1.2-p1) · [VI.2.1 · example](industry/industrial-sprays-and-drying.md#theory-18.1.2-p10) · See also [Volume median diameter](#term-volume-median-diameter)
 - <a id="term-squall-line"></a>**Squall line** · [II.2.4](dynamics/air-mass-histories.md) · [II.2.4 · extended reading](dynamics/kid-squall-line.md)
 - <a id="term-stack-discharge"></a>**Stack discharge** · [VI.2.3](industry/mining-and-mineral-processing.md#theory-18.3.1-p5) · [VI.2.3 · example](industry/mining-and-mineral-processing.md#theory-18.3.2-p3) · See also [Collector efficiency](#term-collector-efficiency)
+- <a id="term-statistical-power"></a>**Statistical power** · [II.4.8](climate/numerical-error-uncertainty-design.md#theory-9.8.4) · [II.4.8 · example](climate/numerical-error-uncertainty-design.md#theory-9.8.4-p2)
 - <a id="term-stellar-color"></a>Stellar color · See [Reddening](#term-reddening)
 - <a id="term-sticking-and-breakup"></a>Sticking and breakup · See [Collision outcomes](#term-collision-outcomes)
 - <a id="term-sticking-to-a-surface"></a>Sticking to a surface · See [Adhesion](#term-adhesion)

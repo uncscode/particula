@@ -10515,6 +10515,14 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/climate/numerical-error-uncertainty-design.md",
+      "title": "9.8 Numerical error, uncertainty and experimental design",
+      "topic": "atmosphere",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/measurements/sun-photometers.md",
       "title": "Sun photometers and sky radiance",
       "topic": "optics",

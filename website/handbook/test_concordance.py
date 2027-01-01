@@ -9,6 +9,8 @@ from unittest.mock import patch
 from concordance import (
     DOCS,
     Concordance,
+    Entry,
+    Section,
     _page_metadata,
     display_type,
     load,
@@ -30,11 +32,57 @@ class ConcordanceTests(unittest.TestCase):
         records = sorted(
             f"{s.key}|{s.chapter_key_december}|{s.december}|{s.route}"
             for s in self.book.sections
+            if s.key != "9.8"
         )
         self.assertEqual(len(records), 145)
         self.assertEqual(
             hashlib.sha256("\n".join(records).encode()).hexdigest(),
             "d78ce22bbc5390ca4ece0ca04f9d771970351748f5f9e4b39eab5c8e9f9f11b5",
+        )
+
+        january = "\n".join(
+            f"{s.key}|{s.january}" for s in self.book.sections if s.key != "9.8"
+        )
+        self.assertEqual(
+            hashlib.sha256(january.encode()).hexdigest(),
+            "78f38f29cf4cd341b32ba862200f0b1eed41c7d4fb26a42adaa8ccae4d6e4ae6",
+        )
+
+    def test_january_addition(self):
+        """The new section and its eight passages have no December aliases."""
+        section = Section(
+            "9.8",
+            "",
+            "",
+            "II.4.8",
+            "Numerical error, uncertainty and experimental design",
+            "theory/climate/numerical-error-uncertainty-design",
+        )
+        self.assertEqual(self.book.lookup("january", "II.4.8"), section)
+        for label in ("", "I.9.8"):
+            with self.assertRaises(ValueError):
+                self.book.lookup("december", label)
+        terms = (
+            "Paired contrast",
+            "Numerical error",
+            "Calibration covariance",
+            "Statistical power",
+        )
+        expected = [
+            Entry(term, "", "", "9.8", f"theory-9.8.{i}{suffix}", kind, "")
+            for i, term in enumerate(terms, 1)
+            for suffix, kind in (("", "main"), ("-p2", "worked example"))
+        ]
+        self.assertEqual(
+            [e for e in self.book.entries if e.permanent_key == "9.8"], expected
+        )
+        self.assertEqual(
+            [
+                row["selected_number"]
+                for row in self.book.index_rows("january")
+                if row["permanent_key"] == "9.8"
+            ],
+            ["II.4.8"] * 8,
         )
 
     def test_numbers(self):
@@ -57,10 +105,12 @@ class ConcordanceTests(unittest.TestCase):
 
     def test_moves(self):
         """Both printed labels and the route recover the same key."""
-        sections = self.book.sections
+        sections = [s for s in self.book.sections if s.december]
         self.assertEqual(sum(s.december != s.january for s in sections), 120)
-        for s in sections:
+        for s in self.book.sections:
             for name in ("key", "december", "january", "route"):
+                if name == "december" and s.key == "9.8":
+                    continue
                 self.assertEqual(self.book.lookup(name, getattr(s, name)), s)
         self.assertEqual(
             [s.key for s in sections if s.january.startswith("I.6.")],
@@ -76,6 +126,8 @@ class ConcordanceTests(unittest.TestCase):
         before = list(self.book.index_rows("december"))
         after = list(self.book.index_rows("january"))
         self.assertEqual(len(before), 587)
+        self.assertEqual(len(after), 595)
+        after = [row for row in after if row["permanent_key"] != "9.8"]
         for old, new in zip(before, after, strict=True):
             self.assertEqual(old["part"], old["selected_part"])
             self.assertEqual(new["january_part"], new["selected_part"])
@@ -156,23 +208,26 @@ class ConcordanceTests(unittest.TestCase):
             volumes["II"]["Activity, water"]["see_also"],
             {"Köhler activation": ("II",)},
         )
-        count = 0
+        count = historical = 0
         for part, terms in volumes.items():
             for term in terms.values():
                 for row in term["locations"]:
                     self.assertEqual(row["selected_part"], part)
                     count += 1
+                    historical += row["permanent_key"] != "9.8"
                 for name, targets in term["see_also"].items():
                     self.assertTrue(targets)
                     for target in targets:
                         self.assertIn(name, volumes[target])
-        self.assertEqual(count, 587)
+        self.assertEqual(historical, 587)
+        self.assertEqual(count, 595)
 
     def test_index_compatibility(self):
         """Pin historical destinations even when a neighbor also exists."""
         records = sorted(
             f"{e.preferred_term}|{e.permanent_key}|{e.anchor}|{e.entry_type}"
             for e in self.book.entries
+            if e.permanent_key != "9.8"
         )
         self.assertEqual(
             hashlib.sha256("\n".join(records).encode()).hexdigest(),
@@ -180,8 +235,13 @@ class ConcordanceTests(unittest.TestCase):
         )
 
         for edition in ("december", "january"):
+            entries = [
+                e
+                for e in self.book.entries
+                if edition == "january" or e.permanent_key != "9.8"
+            ]
             for row, entry in zip(
-                self.book.index_rows(edition), self.book.entries, strict=True
+                self.book.index_rows(edition), entries, strict=True
             ):
                 self.assertEqual(row["entry_type"], entry.entry_type)
 
@@ -393,3 +453,32 @@ class ConcordanceTests(unittest.TestCase):
                 Concordance(self.book.sections, [bad, *rest])
         with self.assertRaisesRegex(ValueError, "587"):
             Concordance(self.book.sections, rest)
+
+    def test_invalid_additions(self):
+        """Reject fabricated history and incomplete or duplicate additions."""
+        sections = list(self.book.sections)
+        entries = list(self.book.entries)
+        section = self.book.lookup("key", "9.8")
+        position = sections.index(section)
+        for bad in (
+            replace(section, december="I.9.8"),
+            replace(section, chapter_key_december="9"),
+        ):
+            sections[position] = bad
+            with self.assertRaisesRegex(ValueError, "December history"):
+                Concordance(sections, entries)
+        sections.pop(position)
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            Concordance(sections, entries)
+        entry = next(e for e in entries if e.permanent_key == "9.8")
+        entries.remove(entry)
+        with self.assertRaisesRegex(ValueError, "595"):
+            Concordance(self.book.sections, entries)
+        with self.assertRaisesRegex(ValueError, "Duplicate index target"):
+            Concordance(self.book.sections, [entry, entry, *entries])
+        for bad in (
+            replace(entry, part="I"),
+            replace(entry, anchor="theory-9.7"),
+        ):
+            with self.subTest(entry=bad), self.assertRaises(ValueError):
+                Concordance(self.book.sections, [bad, *entries])

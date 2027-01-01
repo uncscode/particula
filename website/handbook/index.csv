@@ -586,3 +586,11 @@ UVS,,V,24.3,theory-24.3.2-p20,application,
 Venus,Pressure at optical depth one,V,21.4,theory-21.4.1-p12,application,Cloud height
 Void fraction,Porosity,V,22.1,theory-22.1.2-p1,main,Filling factor
 WASP-17 b,Quartz,V,21.4,theory-21.4.2-p29,application,"Retrieval, nine pairs"
+Paired contrast,,,9.8,theory-9.8.1,main,
+Paired contrast,,,9.8,theory-9.8.1-p2,worked example,
+Numerical error,,,9.8,theory-9.8.2,main,
+Numerical error,,,9.8,theory-9.8.2-p2,worked example,
+Calibration covariance,,,9.8,theory-9.8.3,main,
+Calibration covariance,,,9.8,theory-9.8.3-p2,worked example,
+Statistical power,,,9.8,theory-9.8.4,main,
+Statistical power,,,9.8,theory-9.8.4-p2,worked example,

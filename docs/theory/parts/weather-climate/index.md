@@ -24,7 +24,7 @@ and [water activity and curvature](../../thermodynamics/vapor-pressure.md) in Pa
 - **II.1 · Which drops reach the ground?** Follow [warm rain](../../clouds/droplet-spectra-warm-rain.md) and compare [ice formation](../../clouds/mixed-phase-clouds.md) with a [seeding experiment](../../clouds/cloud-modification-electrification.md).
 - **II.2 · Where does smoke travel?** Start a second route with [winds at two heights](../../dynamics/balanced-flow.md) and ask how [mixing spreads a plume](../../dynamics/plume-dispersion.md).
 - **II.3 · Which particles obscure the view?** Weight the counts in each bin by [extinction cross section](../../optics/population-extinction.md#theory-8.3.2-p1). Does the most numerous size contribute most?
-- **II.4 · How does haze change the energy budget?** Compare [sunlight over different surfaces](../../climate/aerosol-radiative-effects.md) and ask [which observations distinguish the explanations](../../climate/inverse-problems.md).
+- **II.4 · How does haze change the energy budget?** Compare [sunlight over different surfaces](../../climate/aerosol-radiative-effects.md) and ask [which observations distinguish the explanations](../../climate/inverse-problems.md). For two competing models of particle loss, [would more chamber runs help?](../../climate/numerical-error-uncertainty-design.md#theory-9.8.4-p2)
 
 ## Symbols
 
@@ -39,6 +39,9 @@ Read each symbol with its units and the local definition. A unit of 1 means the 
 | $J$ | Cost of a candidate solution | 1 | [Retrieval §II.4.7](../../climate/inverse-problems.md#theory-9.7.2-p2) |
 | $K$ | Eddy diffusivity | m² s⁻¹ | [Smoke dispersion §II.2.3](../../dynamics/plume-dispersion.md#theory-7.3.2-p5) |
 | $K$ | Matrix of response weights | 1 | [Measurement channels §II.4.7](../../climate/inverse-problems.md#theory-9.7.1-p2) |
+| $K_{mj}$ | Collision kernel for model $m$ and tracer size $j$ | m³ s⁻¹ | [Tracer capture §II.4.8](../../climate/numerical-error-uncertainty-design.md#theory-9.8.1-p2) |
+| $N_c$ | Collector number concentration | m⁻³ | [Collector bath §II.4.8](../../climate/numerical-error-uncertainty-design.md#theory-9.8.1-p2) |
+| $D_r$ | Difference in log losses between tracer sizes in run $r$ | 1 | [Paired measurements §II.4.8](../../climate/numerical-error-uncertainty-design.md#theory-9.8.1-p4) |
 | $s$ | Supersaturation | 1, often % | [Activation §II.1.1](../../clouds/kohler-activation.md#theory-6.1.1-p1) |
 | $\kappa$ | Path curvature | m⁻¹ | [Wind §II.2.1](../../dynamics/balanced-flow.md#theory-7.1.2-p14) |
 | $\kappa$ | von Kármán constant | 1 | [Turbulence §II.2.2](../../dynamics/boundary-layer.md#theory-7.2.2-p12) |

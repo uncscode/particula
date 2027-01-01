@@ -6,7 +6,7 @@ description: Look up terms, examples and applications in Part II.
 
 [Return to Aerosols, Weather and Climate](index.md) · [Symbols](index.md#symbols)
 
-[A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#g) · [I](#i) · [K](#k) · [L](#l) · [M](#m) · [O](#o) · [P](#p) · [R](#r) · [S](#s) · [T](#t) · [V](#v) · [W](#w)
+[A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#g) · [I](#i) · [K](#k) · [L](#l) · [M](#m) · [N](#n) · [O](#o) · [P](#p) · [R](#r) · [S](#s) · [T](#t) · [V](#v) · [W](#w)
 
 ## A
 
@@ -22,6 +22,7 @@ description: Look up terms, examples and applications in Part II.
 
 ## C
 
+- <a id="calibration-covariance"></a>**Calibration covariance** · main [II.4.8](../../climate/numerical-error-uncertainty-design.md#theory-9.8.3) · worked example [II.4.8](../../climate/numerical-error-uncertainty-design.md#theory-9.8.3-p2)
 - <a id="chamber-losses"></a>**Chamber losses** · main [II.4.6](../../climate/chamber-budgets.md#theory-9.6.2) · worked example [II.4.6](../../climate/chamber-budgets.md#theory-9.6-p1)
 - <a id="climate-feedback"></a>**Climate feedback** · main [II.4.2](../../climate/forcing-sensitivity-feedback.md#theory-9.2.2)
 - <a id="climate-variability"></a>**Climate variability** · main [II.4.5](../../climate/climate-variability.md#theory-9.5.1) · worked example [II.4.5](../../climate/climate-variability.md#theory-9.5-p1)
@@ -74,12 +75,17 @@ description: Look up terms, examples and applications in Part II.
 - <a id="mixed-layer-daytime"></a>**Mixed layer, daytime** · main [II.2.2](../../dynamics/boundary-layer.md#theory-7.2.3-p1) · worked example [II.2.2](../../dynamics/boundary-layer.md#theory-7.2.3-p19) · see also [Boundary layer](#boundary-layer)
 - <a id="mixing-state"></a>**Mixing state** · application [II.4.1](../../climate/aerosol-radiative-effects.md#theory-9.1.2) · see also [Single-particle mass spectra in Part III](../part-ii/subject-index.md#single-particle-mass-spectra)
 
+## N
+
+- <a id="numerical-error"></a>**Numerical error** · main [II.4.8](../../climate/numerical-error-uncertainty-design.md#theory-9.8.2) · worked example [II.4.8](../../climate/numerical-error-uncertainty-design.md#theory-9.8.2-p2)
+
 ## O
 
 - <a id="optical-depth"></a>**Optical depth** · main [II.3.3](../../optics/population-extinction.md#theory-8.3.3-p1) · worked example [II.3.3](../../optics/population-extinction.md#theory-8.3.3-fig1) · see also [Extinction coefficient](#extinction-coefficient), [Column burden in Part V](../part-iii/subject-index.md#column-burden), [Slant column in Part VII](../part-v/subject-index.md#slant-column)
 
 ## P
 
+- <a id="paired-contrast"></a>**Paired contrast** · main [II.4.8](../../climate/numerical-error-uncertainty-design.md#theory-9.8.1) · worked example [II.4.8](../../climate/numerical-error-uncertainty-design.md#theory-9.8.1-p2)
 - <a id="phase-function"></a>**Phase function** · main [II.3.4](../../optics/phase-functions.md#theory-8.4.1) · worked example [II.3.4](../../optics/phase-functions.md#theory-8.4-p1)
 - <a id="plume"></a>**Plume** · main [II.2.3](../../dynamics/plume-dispersion.md#theory-7.3.3) · worked example [II.2.3](../../dynamics/plume-dispersion.md#theory-7.3-p1)
 - <a id="prior"></a>**Prior** · main [II.4.7](../../climate/inverse-problems.md#theory-9.7.2-p1) · worked example [II.4.7](../../climate/inverse-problems.md#theory-9.7-fig2) · see also [Inverse problems](#inverse-problems)
@@ -100,6 +106,7 @@ description: Look up terms, examples and applications in Part II.
 - <a id="sea-breeze"></a>Sea breeze · see [Local circulation](#local-circulation)
 - <a id="size-parameter"></a>**Size parameter** · main [II.3.2](../../optics/sphere-limits.md#theory-8.2.1-p4) · worked example [II.3.2](../../optics/sphere-limits.md#theory-8.2-p1)
 - <a id="source-apportionment"></a>**Source apportionment** · main [II.4.4](../../climate/receptor-models.md#theory-9.4.1) · worked example [II.4.4](../../climate/receptor-models.md#theory-9.4-p1)
+- <a id="statistical-power"></a>**Statistical power** · main [II.4.8](../../climate/numerical-error-uncertainty-design.md#theory-9.8.4) · worked example [II.4.8](../../climate/numerical-error-uncertainty-design.md#theory-9.8.4-p2)
 - <a id="supersaturation"></a>**Supersaturation** · main [II.1.1](../../clouds/kohler-activation.md#theory-6.1.1-p1) · worked example [II.1.1](../../clouds/kohler-activation.md#theory-6.1-p1) · see also [Activated fraction in Part III](../part-ii/subject-index.md#activated-fraction)
 
 ## T

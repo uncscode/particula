@@ -25,4 +25,5 @@ Use the section number to find the starting point in the chapter outline.
 
 ## Can the experiment tell two processes apart?
 
-- §II.4.6 · [Design a process comparison](methods/experimental-design.md). Turn model output into a predicted measurement, choose a decision threshold and test it on new simulated experiments.
+- §II.4.6 · [Design a process comparison](methods/experimental-design.md). Turn model output into a predicted measurement and identify which errors persist across runs.
+- §II.4.8 · [Calibrate and validate the decision](methods/experimental-design.md#calibrate-and-validate-the-decision). Choose a threshold on one set of simulated campaigns and check false alarms and power on fresh campaigns.
