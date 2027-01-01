@@ -1044,15 +1044,14 @@ def _stage_small_debits(
         remaining = available - debit
         limit = available / event_mass
         target = min(target, limit)
-        # Admission can step down from the rounded gas limit before the
-        # slot weights round back up. Tolerate only a small overdraw or
-        # noise that rounds to zero. Keep any representable positive gas.
-        if (
-            limit <= potential
-            and admitted <= float(limit)
-            and float(remaining) <= 0
-            and abs(remaining) <= available / 10**12
-        ):
+        # Even an affordable event density just below the gas limit can
+        # cross it when split into equal float64 counts. Apply the same
+        # relative tolerance to that packing error as to a rounded limit.
+        packing_overdraw = remaining < 0 and Fraction(admitted) <= limit
+        at_limit = limit <= potential and admitted <= float(limit)
+        if (packing_overdraw or (at_limit and float(remaining) <= 0)) and abs(
+            remaining
+        ) <= available / 10**12:
             remaining = Fraction(0)
         if remaining < 0:
             raise ValueError("source demand exceeds remaining gas")

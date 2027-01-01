@@ -305,11 +305,13 @@ the final volume without rounding intermediate products or quotients.
 It rounds the debit and the remaining gas independently. A subdivided
 call uses the unrounded balance to limit subsequent births.
 
-At a gas limit, converting admitted events to counts can leave a small
-remainder. A positive remainder that rounds above zero is available for
-another substep. The source treats a remainder that rounds to zero or a
-slight overdraw as exhaustion only within the relative conservation
-tolerance of 1e-12. If a subnormal slot count or gas-limited event density
+Splitting admitted events among equal float64 counts can slightly
+overdraw the gas even when the requested event density is affordable.
+The source treats this rounding error as exhaustion only within the same
+relative tolerance of 1e-12 used at a rounded gas limit. At that limit,
+a remainder that rounds to zero within tolerance also counts as
+exhaustion. A positive remainder that rounds above zero is available for
+another substep. If a subnormal slot count or gas-limited event density
 cannot represent the transfer within that tolerance, the substep fails
 before publishing particles or gas.
 

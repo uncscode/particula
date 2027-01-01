@@ -660,6 +660,12 @@ def test_exact_exhaustion_leaves_no_gas_for_a_fourth_slot(
         (0.13, 2.3e-21, 0.1, 0.01, 3, True),
         (0.25, 5.7000000000000004e-21, 0.1, 0.01, 5, False),
         (0.29, 4.9e-21, 0.1, 0.01, 5, False),
+        # The same affordable demand rounds in opposite directions when
+        # split into four or five slots, or converted at another volume.
+        (0.25, 2.0000000000000002e-21, 0.1, 0.001, 4, True),
+        (0.25, 2.0000000000000002e-21, 0.1, 0.001, 5, False),
+        (0.35, 2.0000000000000002e-21, 0.1, 0.001, 4, False),
+        (0.35, 2.0000000000000002e-21, 0.1, 0.001, 5, True),
         (0.29, 1.8807909613156604e-37, np.ldexp(1e-288, 900), 0.01, 3, True),
         (
             0.35,
@@ -681,16 +687,11 @@ def test_normal_cancellation_bills_slots(
     """Near exhaustion the stored counts determine the sign of the balance."""
     state, process = _case(coefficient, slots + int(positive), (volume,))
     state.gas.concentration[0] = [inventory, 0.15, 1e-16]
+    potential = process.rate(state)[0] * duration
     if steps == 1:
         result = _commit_slots(state, process, duration, slots)
     else:
-        count = (
-            min(
-                process.rate(state)[0] * duration,
-                inventory / (0.02 / AVOGADRO_NUMBER),
-            )
-            * volume
-        )
+        count = min(potential, inventory / (0.02 / AVOGADRO_NUMBER)) * volume
         process.commit_config = replace(
             process.commit_config,
             maximum_slot_weight=float(count / (slots - 0.1)),
@@ -701,6 +702,10 @@ def test_normal_cancellation_bills_slots(
     with localcontext() as context:
         context.prec = 400
         mass = Decimal(p.masses[0, 0, 1])
+        if Decimal(potential) * mass <= Decimal(inventory):
+            np.testing.assert_array_equal(
+                p.population[0, :slots], potential * volume / slots
+            )
         first = (
             sum(Decimal(w) for w in p.population[0, :slots])
             * mass
