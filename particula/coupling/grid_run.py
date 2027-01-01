@@ -875,9 +875,7 @@ class GridRun:
         data = self.snapshot()
         data["bed_mass"] = self.bed_residual.copy()
         if self.releases:
-            data["bed_mass"] += self.payload[data["status"] == 0, 2:].sum(
-                axis=0
-            )
+            data["bed_mass"] += self._pending_mass(data["status"] == 0)
         if self.surface is not None:
             data["surface_bed_kg"] = self.surface.remaining[self.index]
             if self.surface.moving is not None:
@@ -978,6 +976,22 @@ class GridRun:
                     "checkpoint sand motion disagrees with source phase"
                 )
 
+    def _pending_mass(self, pending):
+        """Sum reserved material identically for checkpoint and restore."""
+        kg = self.payload[pending, 2:]
+        if self.surface is None or self.surface.representation != "resolved":
+            return kg.sum(axis=0)
+        # Keep finite sums bitwise compatible with existing checkpoints.
+        # Pairwise addition can overflow for a finite surface schedule.
+        with np.errstate(over="ignore"):
+            total = kg.sum(axis=0)
+        if np.isinf(total).any():
+            try:
+                return np.apply_along_axis(fsum, 0, kg)
+            except OverflowError as exc:
+                raise ValueError("pending material exceeds float64") from exc
+        return total
+
     def _check_checkpoint_particles(self, values, bed_mass, index):
         expected = self.bed_residual.copy()
         if self.releases:
@@ -992,7 +1006,7 @@ class GridRun:
             pending = np.array([r.interval >= index for r in self.releases])
             if not np.array_equal(pending, fates == 0):
                 raise ValueError("checkpoint disagrees with launch schedule")
-            expected += self.payload[pending, 2:].sum(axis=0)
+            expected += self._pending_mass(pending)
             events = values["event_time"]
             # A wide clock can round outward when stored as a float64
             # event. Accept that boundary without adding to the legacy
