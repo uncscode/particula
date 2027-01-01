@@ -33,6 +33,9 @@ Run `python -m scripts.citation_inventory --check` to check those records.
   kinetics and exchange. Neither schedule establishes the deterministic
   flow assumptions used here. `_statistical_session`, `statistical_endpoints`
   and fixed-step process adapters have separate state and acceptance rules.
+  On download, `statistical_endpoints._restore_box` uses count-weighted
+  wet masses to place incoming subgroups. This reconstruction supplies
+  no new evidence of an integration step or particle transfer.
 - `gpu_condensation_ode` has host-controlled RK23 and scalar or block ROS3.
   `gpu_resident_condensation` uses device control. `gpu_coupled` can order
   events before or after growth. `gpu_restart` restores state. No device
