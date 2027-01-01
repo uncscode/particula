@@ -48,7 +48,12 @@ except ImportError as exc:  # pragma: no cover - guarded by Warp tests
     ) from exc
 
 from particula.execution.particle_field_kernels import (
+    _FULL_PRODUCT,
+    _accumulate,
     _add_weighted,
+    _fma,
+    _lost_product_bits,
+    _Partials,
     _sum_with_error,
 )
 from particula.gpu.kernels._population_validation import _scan_population
@@ -72,11 +77,12 @@ _CHARGE_ATOL = wp.constant(wp.float64(1e-30))
 _CHARGE_ROUNDOFF = wp.constant(wp.float64(4 * np.finfo(float).eps))
 _HALF_MAX = wp.constant(wp.float64(np.finfo(float).max / 2))
 _MAX_MASS = wp.constant(wp.float64(np.finfo(float).max))
-# Scaling by 2^-64 keeps even the overflow midpoint and the splitter
-# products finite. The scaled midpoint is 2^960 - 2^906.
+# Scaling by 2^-64 keeps the overflow midpoint and partial sums finite.
+# The scaled midpoint is 2^960 - 2^906.
 _MASS_SCALE = wp.constant(wp.float64(2.0**-64))
 _SCALED_LIMIT = wp.constant(wp.float64(2.0**960))
 _SCALED_HALF_STEP = wp.constant(wp.float64(2.0**906))
+_LEAST_SUBNORMAL = wp.constant(wp.float64(2.0**-1074))
 _BELOW_ONE = wp.constant(wp.float64(np.nextafter(1.0, 0.0)))
 
 
@@ -574,6 +580,26 @@ def _finish_charge(
 
 
 @wp.func
+def _scaled_mass_product(weight: wp.float64, mass: wp.float64):
+    """Return a scaled product, its signed residual and a bound on lost bits."""
+    zero = wp.float64(0.0)
+    if weight == zero or mass == zero:
+        return zero, zero, zero
+    # Scale the larger factor so a tiny weight or mass survives.
+    if wp.abs(weight) > mass:
+        weight *= _MASS_SCALE
+    else:
+        mass *= _MASS_SCALE
+    product = _fma(weight, mass, zero)
+    error = _fma(weight, mass, -product)
+    if wp.abs(product) < _FULL_PRODUCT and _lost_product_bits(
+        weight, mass, product, error
+    ):
+        return product, error, _LEAST_SUBNORMAL
+    return product, error, zero
+
+
+@wp.func
 def _last_mass_fits(
     masses: wp.array3d(dtype=wp.float64),
     concentration: wp.array2d(dtype=wp.float64),
@@ -588,15 +614,17 @@ def _last_mass_fits(
     count: wp.float64,
 ):
     """Check a final survivor against the binary64 overflow midpoint."""
-    # Use the signed charge accumulator to subtract the midpoint inventory
-    # from the donor products, retaining product and addition residuals.
-    gap = -count * _SCALED_LIMIT
-    low = count * _SCALED_HALF_STEP
-    residual = wp.float64(0.0)
+    # Subtract the midpoint inventory. These two nonoverlapping parts are
+    # exact even for a subnormal count. Three rounded parts can lose the
+    # sign after cancellation, so retain the full expansion in this check.
+    parts = _Partials()
+    parts[0] = count * _SCALED_HALF_STEP
+    parts[1] = -count * _SCALED_LIMIT
+    size = int(2)
     uncertainty = wp.float64(0.0)
     for donor in range(first, active):
         particle = sorted_indices[box, donor]
-        scaled = masses[box, particle, species] * _MASS_SCALE
+        mass = masses[box, particle, species]
         weight = concentration[box, particle]
         lanes = int(1)
         # The last sweep leaves carry and tail unchanged. Only the first
@@ -609,11 +637,20 @@ def _last_mass_fits(
                 weight = -carry
             elif lane == 2:
                 weight = -tail
-            gap, low, residual, uncertainty = _accumulate_charge(
-                gap, low, residual, uncertainty, weight, scaled
-            )
-    gap, low, uncertainty = _finish_charge(gap, low, residual, uncertainty)
-    return gap + low < -uncertainty
+            product, error, lost = _scaled_mass_product(weight, mass)
+            uncertainty += lost
+            parts, size = _accumulate(parts, size, product)
+            if size < 0:
+                return False
+            if error != wp.float64(0.0):
+                parts, size = _accumulate(parts, size, error)
+                if size < 0:
+                    return False
+    parts, size = _accumulate(parts, size, uncertainty)
+    # The largest partial determines the sign. Reject ties and exhaustion.
+    if size <= 0:
+        return False
+    return parts[size - 1] < wp.float64(0.0)
 
 
 @wp.kernel(module="unique")
