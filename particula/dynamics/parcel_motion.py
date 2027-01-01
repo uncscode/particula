@@ -552,12 +552,13 @@ def _extended_flight_batch(
     return max(instant, earliest), hits
 
 
-def _finite_flight_times(times, instant, origins, keys, bounds, velocity):
-    """Recover remaining ordinary flight times near the clock limit."""
-    # An accumulated displacement can put a survivor outside its box or
-    # make an overflowing hit appear finite. Use the original flight for
-    # admission and subtract elapsed time before applying the usual batch
-    # window to the remaining durations.
+def _finite_flight_times(
+    times, instant, finish, origins, keys, bounds, velocity
+):
+    """Recover ordinary flight times admitted by the float64 endpoint."""
+    # Use the same rounded endpoint test as for slides. Grouping a later
+    # contact would record an impact ahead of the checkpoint position
+    # and let a retained particle pass the same patch again on restart.
     for i, key in enumerate(keys):
         for axis, speed in enumerate(velocity[i]):
             if not speed:
@@ -566,7 +567,7 @@ def _finite_flight_times(times, instant, origins, keys, bounds, velocity):
             arrival = _face_time(origins[key], axis, face, speed)
             times[i, axis] = (
                 max(0.0, _remaining_flight_time(instant, arrival))
-                if math.isfinite(_float64_instant(arrival))
+                if _float64_instant(arrival) <= finish
                 else np.inf
             )
 
@@ -643,7 +644,7 @@ def _advance_to_face(
         tol = 16 * math.ulp(max(abs(now), abs(finish), 1.0))
         if near_limit:
             _finite_flight_times(
-                arrivals_host, instant, origins, keys, bounds, v
+                arrivals_host, instant, finish, origins, keys, bounds, v
             )
         remaining = _remaining_flight_time(instant, endpoint)
         h, hits = _ordinary_batch(arrivals_host, remaining, tol)
@@ -1080,11 +1081,12 @@ def advance_motion(
     Event times round to the nearest float64 second inside the interval.
     If either endpoint lies in the largest float64 exponent range,
     the host uses flight origins for both timing and routing and
-    reconstructs survivors at the checkpoint. A float64 hit can
-    round onto the clock limit. Its unrounded time
-    still determines slide order, routing and the start of its next
-    flight. An extended step that reaches a crossing beyond the limit
-    raises ValueError before publishing the batch.
+    reconstructs survivors at the checkpoint. In this range a float64
+    arrival can join a batch only if its rounded time is at or before
+    the endpoint. Its unrounded time still determines slide order,
+    routing and the start of its next flight. An extended step that
+    reaches a crossing beyond the float64 limit raises ValueError before
+    publishing the batch.
 
     Boundary keys are (cell, axis, sign), with
     axis 0/1/2 and sign −1/+1. Modes are retain, periodic, open and deposit.
