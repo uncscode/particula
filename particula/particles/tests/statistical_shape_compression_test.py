@@ -1257,6 +1257,30 @@ def test_refinement_reserves_floor_across_smaller_trailing_flanks(
         )
 
 
+def test_coagulation_rate_rejects_undersized_refinement():
+    """Three minimum counts cannot fill four endpoints at unit weight."""
+    count = 1.5 * np.finfo(float).tiny
+    source = _refinement_source(
+        [[count, count], [3.0, 3.0]],
+        [[[1e-18, 2e-19], [4e-18, 4e-19]]] * 2,
+        [0, 1],
+    )
+    state = _build_test_aerosol(source)
+    before = source.copy().boxes[0]
+    strategy = BrownianCoagulationStrategy("particle_resolved")
+    fine = Coagulation(strategy, statistical_flank_intervals=2)
+    with pytest.raises(ValueError, match="insufficient count"):
+        fine.rate(state)
+    assert state.particles is source
+    box = source.boxes[0]
+    np.testing.assert_equal(box.packet, before.packet)
+    np.testing.assert_array_equal(box.weight, before.weight)
+    np.testing.assert_array_equal(box.rng, before.rng)
+    assert box.clock == before.clock
+    coarse = Coagulation(strategy, statistical_flank_intervals=1)
+    assert np.isfinite(coarse.rate(state)).all()
+
+
 @pytest.fixture(params=[0.5, 0.559])
 def weighted_floor_source(request):
     """A downward residual at half weight or a tie at the prefix floor."""
