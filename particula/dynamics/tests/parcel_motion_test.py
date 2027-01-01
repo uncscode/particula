@@ -1790,6 +1790,104 @@ def test_wide_peer_preserves_ordinary_batch(trace, device, case, reverse):
         assert end.particles[0].cell == "b"
 
 
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("slide", [False, True])
+@pytest.mark.parametrize("mode", ["stored", "translated", "on_face"])
+def test_wide_departure_must_reach_endpoint(trace, device, sign, slide, mode):
+    """A grouped departure after the endpoint cannot free a capacity slot."""
+    translated = mode == "translated"
+    if translated and np.finfo(np.longdouble).nmant != 63:
+        pytest.skip("the translated fixture uses 64-bit significand rounding")
+    if mode == "stored" and np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    bounds = {
+        "a": ((0, 0, 0), (1, 1, 1)),
+        "b": ((1, 0, 0), (2, 1, 1)),
+        "d": ((-1, 0, 2), (0, 1, 3)),
+        "e": ((0, 0.25, 2), (1, 1, 3)),
+    }
+    if sign < 0:
+        bounds = {
+            k: ((-hi[0], *lo[1:]), (-lo[0], *hi[1:]))
+            for k, (lo, hi) in bounds.items()
+        }
+    cluster = _motion_cluster(trace, bounds)
+    span = 2.0**-11 if translated else 1.0
+    m = sign * (1 + 2.0**-31) if translated else 0.0
+    gap = 2.0**-63
+    x = np.longdouble(2) - gap if mode == "stored" else 2.0
+    p = tracer("p", "a", (sign * (1 - span + 2.0**-50), 0.5, 0.5))
+    r = tracer("r", "b", (sign * x, 0.5, 0.5))
+    q = tracer("q", "d", (0, 0, 2.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        mesh_velocity=(m, 0, 0),
+        capacity=1,
+        device=device,
+        boundaries={("b", 0, sign): "open"},
+    )
+    state = MotionState(
+        0.0,
+        (q, r, p) if slide else (p, r),
+        retained=(("q", 0, sign),) if slide else (),
+    )
+    wind = {k: (m, 0, slip) for k in bounds}
+    wind["d"] = (m + sign, 0, slip)
+    if translated:
+        # The world position rounds while the mesh translates, leaving
+        # the occupant one local spacing inside its open face on restart.
+        state = advance_motion(
+            cluster,
+            state,
+            duration=np.longdouble(1 + 2.0**-32),
+            air_velocity=wind,
+            **opts,
+        )
+        occupant = next(row for row in state.particles if row.id == "r")
+        assert (
+            sign * (occupant.position[0] - m * state.time)
+            == np.longdouble(2) - gap
+        )
+    wind.update(
+        a=(m + sign, 0, slip),
+        b=(m + sign * gap / span, 0, slip),
+        d=(m + sign, 1 / span, slip),
+    )
+    start = float(state.time)
+    entry = start + span - 2.0**-50
+    for dt in (span - 2.0**-51, span):
+        for dtype in (float, np.longdouble):
+            if dt < span and mode != "on_face":
+                with pytest.raises(ValueError, match="capacity"):
+                    advance_motion(
+                        cluster,
+                        state,
+                        duration=dtype(dt),
+                        air_velocity=wind,
+                        **opts,
+                    )
+                assert not state.events
+                continue
+            end = advance_motion(
+                cluster, state, duration=dtype(dt), air_velocity=wind, **opts
+            )
+            events = [
+                (e.particle, e.destination, e.time)
+                for e in end.events
+                if e.particle != "q"
+            ]
+            assert events == (
+                [("r", None, start), ("p", "b", entry)]
+                if mode == "on_face"
+                else [("p", "b", entry), ("r", None, entry)]
+            )
+            assert [e.time for e in end.events if e.particle == "q"] == (
+                [start + span / 4] if slide else []
+            )
+
+
 @pytest.mark.parametrize("reverse", [False, True])
 def test_wide_translated_peer_at_restart(trace, device, reverse, tmp_path):
     """Only the disconnected particle needs extra precision on restart."""
@@ -1844,6 +1942,65 @@ def test_wide_translated_peer_at_restart(trace, device, reverse, tmp_path):
         path = tmp_path / "ordinary.json"
         end.save(path)
         assert MotionState.load(path) == end
+
+
+@pytest.mark.parametrize("peer", ["none", "ordinary", "wide"])
+def test_ordinary_restart_single_rounding(trace, device, peer, tmp_path):
+    """A separate retain must not round a transverse displacement twice."""
+    if peer == "wide" and np.finfo(np.longdouble).nmant < 62:
+        pytest.skip("the peer's sub-float64 offset needs a wider significand")
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((0, 0, 0), (1, 2, 1)),
+            "b": ((1, 0, 0), (2, 1, 1)),
+            "c": ((1, 1, 0), (2, 2, 1)),
+            "d": ((0, 0, 2), (1, 1, 3)),
+        },
+    )
+    p = tracer("p", "a", (0.0, 1.0, 0.5))
+    r = tracer("r", "d", (0.5, 0.5, 2.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    t = 1 + 2.0**-32
+    mid = advance_motion(
+        cluster,
+        MotionState(0.0, (p,) if peer == "none" else (p, r)),
+        duration=np.longdouble(t),
+        air_velocity=(0, 0, slip),
+        capacity=1,
+        device=device,
+    )
+    if peer == "wide":
+        y = np.longdouble(0.5) + 2.0**-63
+        mid = replace(
+            mid,
+            particles=(mid.particles[0], replace(r, position=(0.5, y, 2.5))),
+        )
+    # The displacement in one second is just above half a float64 spacing.
+    wind = {k: (1, 0, slip) for k in cluster.bounds}
+    wind["a"] = (1, math.nextafter(2.0**-53, 1.0), slip)
+    for dt in (1.0, np.longdouble(1)):
+        end = advance_motion(
+            cluster,
+            mid,
+            duration=dt,
+            air_velocity=wind,
+            capacity=1,
+            device=device,
+        )
+        impact = end.events[-1]
+        assert (impact.particle, impact.destination, impact.time) == (
+            "p",
+            "c",
+            t + 1,
+        )
+        assert impact.record.position[1] == math.nextafter(1.0, 2.0)
+        if isinstance(dt, float):
+            path = tmp_path / "restart.json"
+            end.save(path)
+            assert MotionState.load(path) == end
 
 
 @pytest.mark.parametrize("offset, destination", [(1, "b"), (2, "b"), (3, "c")])
@@ -1931,6 +2088,28 @@ def test_wide_position_before_face(trace, device, duration):
     assert [(e.destination, e.time) for e in end.events] == (
         [] if duration < 1 else [("1", 1.0)]
     )
+
+
+def test_wide_departure_rounds_to_endpoint(trace, device):
+    """A corrected hit at 1 + 2⁻⁵⁵ s rounds onto a float64 endpoint."""
+    if np.finfo(np.longdouble).nmant < 55:
+        pytest.skip("the stored gap needs a wider significand")
+    x = np.longdouble(0.5) - 2.0**-56
+    p = tracer("p", "0", (x, 0.5, 0.5))
+    cluster = column(trace, (2, 1, 1))
+    for duration in (math.nextafter(1.0, 0.0), 1.0, np.longdouble(1)):
+        end = advance_motion(
+            cluster,
+            MotionState(0.0, (p,)),
+            duration=duration,
+            air_velocity=(0.5, 0, 0),
+            capacity=1,
+            device=device,
+        )
+        admitted = isinstance(duration, float) and duration == 1.0
+        assert [(e.destination, e.time) for e in end.events] == (
+            [("1", 1.0)] if admitted else []
+        )
 
 
 @pytest.mark.parametrize("occupied", [False, True])

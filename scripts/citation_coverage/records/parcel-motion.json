@@ -388,7 +388,7 @@
         "all": {"status": "reviewed", "reason": "Detect particles that share a launch clock."},
         "float": {"status": "reviewed", "reason": "Round the two parts of the private epoch for bulk arithmetic."},
         "np.stack": {"status": "reviewed", "reason": "Assemble initial coordinates for the device."},
-        "positions[k].copy": {"status": "reviewed", "reason": "Keep the position at the start of a flight."},
+        "positions[k].astype": {"status": "reviewed", "reason": "Copy the device start in float64 to avoid double rounding during host replay."},
         "starts.append": {"status": "reviewed", "reason": "Match launch coordinates to the current particle order."}
       }
     },
@@ -453,6 +453,7 @@
         "Fraction": {"status": "reviewed", "reason": "Add the original device duration to its launch time before rounding."},
         "arrivals.get": {"status": "reviewed", "reason": "Use the precise instant when a wider start required correction."},
         "arrivals.items": {"status": "reviewed", "reason": "Correct remaining flight durations before applying the ordinary grouping window."},
+        "_float64_instant": {"status": "reviewed", "reason": "Check a corrected arrival against the float64 endpoint before grouping it with an earlier crossing."},
         "_ordinary_batch": {"status": "reviewed", "reason": "Apply the ordinary grouping window to the remaining times."},
         "_remaining_flight_time": {"status": "reviewed", "reason": "Compute the time to the endpoint."},
         "_subtract_travel": {"status": "reviewed", "reason": "Remove time already flown before grouping hits."},
