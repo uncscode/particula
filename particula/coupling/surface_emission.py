@@ -233,7 +233,7 @@ def _integrate_shear(terms):
 
 def _binary_fraction(value):
     """Preserve the supplied binary scalar without narrowing it."""
-    if isinstance(value, np.integer):
+    if isinstance(value, (np.integer, np.bool_)):
         return Fraction(int(value))
     return Fraction(*value.as_integer_ratio())
 
