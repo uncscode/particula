@@ -181,6 +181,16 @@ Every survivor must have finite, positive material volume. Planning fails
 before commit if rounding subnormal counts leaves a survivor without a
 donor or if all its weighted masses underflow to zero.
 
+For each survivor and species, resampling sums the donor masses in kg
+before dividing by the survivor count. Each signed overlap correction
+contributes mass from the same donor. Native CPU uses `math.fsum` when
+there are more than two terms. Warp keeps a running sum and a rounding
+correction per species in the existing replacement buffer. This lets
+many small contributions add up even when each would round away beside
+a dominant donor. Individual products and the stored mean still round
+to binary64. A large mass in another survivor can hide local error in
+the box total.
+
 Opposite charges or tracer values can cancel the leading terms of a
 weighted sum. Resampling multiplies each signed overlap correction by
 the same donor value before adding it to that survivor's inventory.

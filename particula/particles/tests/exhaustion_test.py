@@ -487,6 +487,24 @@ def test_empty_last_target_rejects_before_writes(
     npt.assert_array_equal(particles.masses, mass)
 
 
+def test_resampling_mass_sum_overflow_rejects_before_writes() -> None:
+    """Finite donor products can overflow one survivor's species sum."""
+    particles = ParticleData(
+        masses=np.full((1, 3, 1), 1e100),
+        population=np.full((1, 3), 1e208),
+        charge=np.zeros((1, 3)),
+        density=np.ones(1),
+        volume=np.ones(1),
+    )
+    policy = resolve_exhaustion(
+        _inputs([2], [0], [2], [[-1] * 3]), ExhaustionControls()
+    )
+    with pytest.raises(ValueError, match="resampling mass must be finite"):
+        plan_resampling(particles, policy)
+    npt.assert_array_equal(particles.population, 1e208)
+    npt.assert_array_equal(particles.masses, 1e100)
+
+
 def test_resampling_count_overflow_rejects_before_writes() -> None:
     """Finite donor counts can overflow their box total."""
     particles = _resampling_particles()

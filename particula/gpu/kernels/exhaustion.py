@@ -725,6 +725,16 @@ def _plan_resampling(  # noqa: C901, PLR0915
                 elif lane == 2:
                     part = residual
                 if part != wp.float64(0.0):
+                    # A positive release leaves row kept unused. Borrow it
+                    # for one correction per species until this target ends.
+                    for species in range(n_species):
+                        mass_sum, mass_error = _accumulate_inventory(
+                            replacement_masses[box, target, species],
+                            replacement_masses[box, kept, species],
+                            part * masses[box, source_particle, species],
+                        )
+                        replacement_masses[box, target, species] = mass_sum
+                        replacement_masses[box, kept, species] = mass_error
                     if transport_counts:
                         entry = transport_counts[box]
                         transport_targets[box, entry] = target
@@ -781,10 +791,6 @@ def _plan_resampling(  # noqa: C901, PLR0915
                         # Keep any remaining signed bits with the bits lost
                         # to scaling, in the original charge units.
                         unscaled_charge += remainder / charge_scale
-            for species in range(n_species):
-                replacement_masses[box, target, species] += (
-                    overlap * masses[box, source_particle, species] / equal
-                )
             first = False
             if split_donor:
                 available = -needed
@@ -792,6 +798,12 @@ def _plan_resampling(  # noqa: C901, PLR0915
                 source += 1
                 if source < active:
                     available = concentration[box, sorted_indices[box, source]]
+        for species in range(n_species):
+            replacement_masses[box, target, species] = (
+                replacement_masses[box, target, species]
+                + replacement_masses[box, kept, species]
+            ) / equal
+            replacement_masses[box, kept, species] = wp.float64(0.0)
         replacement_charge[box, target] = _charge_mean(
             charge_sum,
             charge_error,
