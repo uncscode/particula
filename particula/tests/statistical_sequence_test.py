@@ -14,7 +14,7 @@ from particula.particles.statistical_archive import (
     load_statistical_particles,
     save_statistical_particles,
 )
-from particula.runnable import RunnableSequence
+from particula.runnable import RunnableABC, RunnableSequence
 
 
 def _two_boxes():
@@ -141,3 +141,62 @@ def test_last_representable_unit_step():
     assert state.particles.boxes[0].clock == 2**53
     with pytest.raises(ValueError, match="source clock cannot advance"):
         (source | growth).execute(state, 1)
+
+
+def test_observer_sees_accepted_particle_clocks():
+    """A custom snapshot between split processes retains committed time."""
+    state, growth, source = _two_boxes()
+    snapshots = []
+
+    class Observe(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            snapshots.append(aerosol.particles.copy())
+            return aerosol
+
+    (growth | Observe() | source).execute(state, 2, sub_steps=2)
+    assert [[box.clock for box in p.boxes] for p in snapshots] == [
+        [21, 8],
+        [22, 9],
+    ]
+    assert [box.clock for box in state.particles.boxes] == [22, 9]
+
+
+@pytest.mark.parametrize("before_growth", [False, True])
+def test_particle_replacement_preserves_split_time(before_growth):
+    """A validated copy can replace the original before or between leaves."""
+    state, growth, source = _two_boxes()
+    original = state.particles
+
+    class ReplaceParticles(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            aerosol.particles = aerosol.particles.copy()
+            return aerosol
+
+    replace_particles = ReplaceParticles()
+    sequence = (
+        replace_particles | growth
+        if before_growth
+        else growth | replace_particles
+    )
+    (sequence | source).execute(state, 1)
+    assert state.particles is not original
+    assert [box.clock for box in state.particles.boxes] == [21, 8]
+    assert [box.clock for box in original.boxes] == (
+        [20, 7] if before_growth else [21, 8]
+    )
+
+
+def test_override_can_supply_a_different_box_clock():
+    """Only the box continuing its accepted interval shares the old start."""
+    state, growth, source = _two_boxes()
+
+    class ResetOneBox(Dilution):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            particles = aerosol.particles.copy()
+            assert [box.clock for box in particles.boxes] == [21, 8]
+            particles.boxes[1].clock = 40.0
+            aerosol.particles = particles
+            return aerosol
+
+    (growth | ResetOneBox(DilutionStrategy(0)) | source).execute(state, 1)
+    assert [box.clock for box in state.particles.boxes] == [21, 41]
