@@ -755,6 +755,73 @@ def test_rejected_property_is_not_called_again_during_rollback(storage, leaf):
     assert loss.last_statistical_sink is None
 
 
+@pytest.mark.parametrize("leaf", ["source", "loss"])
+@pytest.mark.parametrize("fail_after_restore", [False, True])
+def test_indirect_box_storage_restores_accepted_tuple(leaf, fail_after_restore):
+    """A property storing boxes in a dictionary can restore the old tuple."""
+    rejection = ValueError("population must remain two")
+    restore_error = RuntimeError("restored") if fail_after_restore else None
+    accepted = None
+
+    class Guard(StatisticalParticleData):
+        @property
+        def boxes(self):
+            return self._storage["boxes"]
+
+        @boxes.setter
+        def boxes(self, value):
+            vars(self).setdefault("_storage", {})["boxes"] = value
+            if self is state.particles and accepted is not None:
+                if self.population.sum() != 2:
+                    raise rejection
+                if restore_error is not None:
+                    raise restore_error
+
+    class Boundary(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            nonlocal accepted
+            accepted = aerosol.particles.boxes
+            return aerosol
+
+    state, source, growth = _case(True)
+    state.particles = Guard(**vars(state.particles))
+    state.particles.boxes[0].clock = 20.0
+    state.environment.saturation_ratio[0, 2] = 1.25
+    gas = state.gas.concentration.copy()
+    ratios = state.environment.saturation_ratio.copy()
+    loss = Dilution(DilutionStrategy(np.log(2)))
+    process = source if leaf == "source" else loss
+    with pytest.raises(ValueError) as caught:
+        (growth | Boundary() | process).execute(state, 1)
+    assert caught.value is rejection
+    assert rejection.__cause__ is restore_error
+    assert state.particles.boxes is accepted
+    assert state.particles.boxes[0].clock == 21
+    assert state.particles.population.sum() == 2
+    np.testing.assert_array_equal(state.gas.concentration, gas)
+    np.testing.assert_array_equal(state.environment.saturation_ratio, ratios)
+    assert source.last_statistical_source is None
+    assert loss.last_statistical_sink is None
+
+
+def test_malformed_gas_reaches_native_validation():
+    """No gas snapshot or restore should run for a non-array destination."""
+    state, _, _ = _case(True)
+    state.particles = _Increasing(**vars(state.particles))
+    boxes = state.particles.boxes
+    gas = state.gas.concentration.tolist()
+    state.gas.concentration = gas
+    loss = Dilution(DilutionStrategy(0.1))
+    for process in (loss, loss | loss):
+        with pytest.raises(
+            ValueError, match=r"gas\.concentration must be a rank-2 ndarray"
+        ) as caught:
+            process.execute(state, 1)
+        assert caught.value.__cause__ is None
+        assert state.gas.concentration is gas
+        assert state.particles.boxes is boxes
+
+
 @pytest.mark.parametrize(
     "owner", ["context", "continued", "generator", "legacy"]
 )

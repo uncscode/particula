@@ -441,16 +441,8 @@ def _clock_snapshot(clock):
     )
 
 
-def _publication_rollback(particles, gas):
-    """Save the gas and the subclass attributes holding the accepted tuple."""
-    inventory = np.array(gas, copy=True)
-    accepted = particles.boxes
-    attributes = {
-        key: value
-        for key, value in vars(particles).items()
-        if value is accepted
-    }
-    slots = []
+def _box_slots(particles, accepted):
+    """Find initialized Python slots directly holding the accepted tuple."""
     for cls in type(particles).__mro__:
         for slot in vars(cls).values():
             if not isinstance(slot, MemberDescriptorType):
@@ -459,18 +451,39 @@ def _publication_rollback(particles, gas):
                 continue
             try:
                 if slot.__get__(particles) is accepted:
-                    slots.append(slot)
+                    yield slot
             except AttributeError:
                 continue  # Uninitialized slot.
 
+
+def _publication_rollback(particles, gas):
+    """Save gas and the accepted tuple before a custom box publication."""
+    # Leave malformed or read-only destinations to native input validation.
+    inventory = None
+    if isinstance(gas, np.ndarray) and gas.flags.writeable:
+        inventory = np.array(gas, copy=True)
+    accepted = particles.boxes
+    attributes = {
+        key: value
+        for key, value in vars(particles).items()
+        if value is accepted
+    }
+    slots = tuple(_box_slots(particles, accepted))
+
     def restore():
         # Even object.__setattr__ invokes a property's publication setter.
-        # Restore just the tuple bindings without re-entering validation.
+        # Restore direct bindings first to avoid re-entering validation.
         vars(particles).update(attributes)
         for slot in slots:
             slot.__set__(particles, accepted)
-        if gas.flags.writeable:
+        if inventory is not None and gas.flags.writeable:
             np.copyto(gas, inventory)
+        # Indirect storage belongs to the property. Ask it to restore the
+        # accepted tuple once, without walking arbitrary subclass objects.
+        if particles.boxes is not accepted:
+            particles.boxes = accepted
+            if particles.boxes is not accepted:
+                raise RuntimeError("box setter did not restore accepted tuple")
 
     return restore
 
@@ -498,9 +511,12 @@ class _CycleAerosol(Aerosol[StatisticalParticleData]):
             rollback = _publication_rollback(particles, self.gas.concentration)
         try:
             result = execute(self, provider, runner, interval, **options)
-        except BaseException:
+        except BaseException as error:
             if rollback is not None:
-                rollback()
+                try:
+                    rollback()
+                except BaseException as rollback_error:
+                    raise error from rollback_error
             raise
         if publish_randomness is not None:
             publish_randomness()
