@@ -32,6 +32,8 @@ _Partials = wp.types.vector(length=_MAX_PARTIALS, dtype=wp.float64)
 # even a fused product residual can round in the subnormal range.
 _FULL_PRODUCT = wp.constant(wp.float64(2.0**-968))
 _RESCALE = wp.constant(wp.float64(2.0**128))
+# Half the least subnormal (2**-1074), in the scaled sum's units.
+_SCALED_HALF = wp.constant(wp.float64(2.0**-947))
 # Match the CPU fast-sum threshold (5e-14) and reserve 1e-12 for
 # the final underflow check on the more accurate sum.
 _REMOVAL_INVERSE_RTOL = wp.constant(wp.float64(2e13))
@@ -89,6 +91,30 @@ def _accumulate(parts: _Partials, size: int, term: wp.float64):
 
 @no_type_check
 @wp.func
+def _round_removal(
+    parts: _Partials, size: int, scale: wp.float64, minimum: wp.float64
+):
+    """Fold the partials and resolve any midpoint introduced by scaling."""
+    total = wp.float64(0)
+    for index in range(size):
+        total += parts[index]
+    net = total / scale
+    if scale == _RESCALE and wp.abs(total - net * scale) == _SCALED_HALF:
+        # Subtract the midpoint from the expansion. Its largest remaining
+        # partial gives the direction. An empty remainder is a true tie,
+        # already rounded to even by the division above.
+        parts, size = _accumulate(parts, size, -total)
+        if size < 0 or minimum != wp.float64(0):
+            return wp.float64(0), False
+        if size > 0:
+            offset = wp.sign(parts[size - 1]) * _SCALED_HALF
+            net = (total + offset) / scale
+    valid = minimum == wp.float64(0) or wp.abs(total) > minimum
+    return net, valid and (total == wp.float64(0) or net != wp.float64(0))
+
+
+@no_type_check
+@wp.func
 def _signed_removal(
     values: wp.array3d(dtype=Any),
     before: wp.array2d(dtype=wp.float64),
@@ -132,12 +158,7 @@ def _signed_removal(
                     parts, size = _accumulate(parts, size, error)
                     if size < 0:
                         return wp.float64(0), False
-    total = wp.float64(0)
-    for index in range(size):
-        total += parts[index]
-    net = total / scale
-    valid = minimum == wp.float64(0) or wp.abs(total) > minimum
-    return net, valid and (total == wp.float64(0) or net != wp.float64(0))
+    return _round_removal(parts, size, scale, minimum)
 
 
 @no_type_check
