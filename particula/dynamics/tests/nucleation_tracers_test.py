@@ -589,6 +589,35 @@ def test_charge_restoration_below_overflow_tie(device, sign):
     _check_unit_charge_means(device, charges)
 
 
+@pytest.mark.parametrize("sign", [1, -1])
+@pytest.mark.parametrize(
+    "pair,units,cancel_last",
+    [
+        (1.5e308, 0, False),
+        (1.5e308, 1, False),
+        (1.5e308, -1, False),
+        (1.5e308, 2, False),
+        (1.7e308, 1, False),
+        (1.7e308, 1, True),
+    ],
+)
+def test_charge_cancelled_pair_at_midpoint(
+    device, sign, pair, units, cancel_last
+):
+    """Keep a tie breaker after local cancellation with and without scaling."""
+    high = sign * 2.0**1021
+    midpoint = sign * 2.0**968
+    correction = sign * 2.0**915
+    tiny = sign * units * np.finfo(float).smallest_subnormal
+    # The corrections cancel exactly but can leave the midpoint spread
+    # over two terms. Only the larger pair triggers overflow recovery.
+    middle = [high, midpoint, sign * pair, -sign * pair, tiny, 0]
+    position = 5 if cancel_last else 2
+    middle[position:position] = [correction, -correction]
+    charges = [-high] + [0] * 7 + middle + [-midpoint, -tiny] + [0] * 6
+    _check_unit_charge_means(device, charges)
+
+
 @pytest.mark.parametrize("units", [3, 9, -3, -9])
 @pytest.mark.parametrize("position", [0, 2, 4])
 def test_charge_overflow_residual(device, units, position):
