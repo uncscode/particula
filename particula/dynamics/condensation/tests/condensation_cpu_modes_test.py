@@ -1521,10 +1521,16 @@ def test_ode_partial_pressure_preserves_error_source(
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
 @pytest.mark.parametrize("method", ["rk23", "ros2", "ros3"])
 @pytest.mark.parametrize("chain", ["implicit", "explicit", "suppressed"])
-def test_ode_partial_pressure_preserves_exception_chain(mode, method, chain):
+@pytest.mark.parametrize("guarded", [False, True], ids=["ordinary", "guarded"])
+def test_ode_partial_pressure_preserves_exception_chain(
+    mode, method, chain, guarded
+):
     """Keep the pressure traceback intact even inside a caller's handler."""
 
     class LimitError(ValueError):
+        pass
+
+    class GuardedLimitError(_ReadOnlyContext, LimitError):
         pass
 
     class Activity(par.particles.ActivityIdealMass):
@@ -1534,7 +1540,8 @@ def test_ode_partial_pressure_preserves_exception_chain(mode, method, chain):
     caller = RuntimeError("caller")
     missing = KeyError("pressure data")
     cause = LookupError("explicit cause") if chain == "explicit" else None
-    original = LimitError("pressure range")
+    error_type = GuardedLimitError if guarded else LimitError
+    original = error_type("pressure range")
 
     class Pressure(par.gas.ConstantVaporPressureStrategy):
         def partial_pressure(self, temperature, **kwargs):
