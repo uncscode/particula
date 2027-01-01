@@ -124,7 +124,7 @@ D_{50,k} &= D_g\exp(ks^2).
 $$
 
 <a id="theory-3.2.2-p5"></a>
-A peak also depends on the [width used to report the density](size-distributions.md#theory-3.1.2-p2). Per unit diameter the peak is at $D_g\exp[(k-1)s^2]$. The volume curve per micrometre now peaks at 2.61 µm, the same diameter as the surface curve per unit $u$ in the figure. Half the volume still lies below 4.23 µm because changing coordinates preserves the amount in each physical interval.
+A peak also depends on the [width used to report the density](size-distributions.md#theory-3.1.2-p2). Per unit diameter the peak is at $D_g\exp[(k-1)s^2]$. The volume curve per micrometre now peaks at 2.61 µm, the same diameter as the surface curve per unit $u$ in the figure. Half the volume still lies below 4.23 µm because changing coordinates preserves the amount in each physical interval. Now suppose that over a range of diameters the number per unit log diameter varies as $D^{-3}$ [[5]](#wh "Wallace & Hobbs (2006) · pp. 175–176, Eq. 5.31 and Figs. 5.9–5.10 · A local inverse-cube number distribution gives constant volume per log diameter for spheres."). Doubling the diameter cuts that number eightfold and raises the volume of each sphere eightfold. Equal log intervals in that range thus contribute equal volumes. They also contribute equal masses if density stays constant.
 
 <details class="theory-proof">
 <summary>Show full derivation · Complete the square and locate both peaks</summary>
@@ -293,3 +293,6 @@ Follow the large sphere once more. When the air starts moving, how do the sphere
 
 <a id="rw"></a>
 [4] Nicole Riemer and Matthew West (2013). *Quantifying aerosol mixing state with entropy and diversity measures*. Atmospheric Chemistry and Physics 13, 11423–11439. [DOI 10.5194/acp-13-11423-2013](https://doi.org/10.5194/acp-13-11423-2013). §2, p. 11425, Table 1. Return to [particle mass](#theory-3.2.3-p1) or [bulk fraction](#theory-3.2.4-p1).
+
+<a id="wh"></a>
+[5] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 175–176, Eq. 5.31 and Figs. 5.9–5.10. Return to [equal volume per log interval](#theory-3.2.2-p5).

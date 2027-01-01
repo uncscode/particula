@@ -78,7 +78,7 @@ $$
 A negative rate means evaporation. The *transfer coefficient* $K$ is the flow of vapor to one drop per unit of gap, in m³ s⁻¹. The *transfer factor* $\beta$ lies between 0 and 1. It is 1 when diffusion through the air is the only hindrance. Then the flow grows only as the diameter, although the area grows as its square, because vapor spreads away more steeply from a smaller sphere.
 
 <a id="theory-4.4.1-p4"></a>
-The mass of a drop grows as $D^3$ but its loss only as $D$. So if the gap and $\beta$ stay constant, the *square* of the diameter shrinks steadily. For a liquid of density $\rho$ that starts at diameter $D_0$ [[1]](#sp "Seinfeld & Pandis (2016) · p. 495, Eq. 12.15 · The same law for the square of the radius."),
+The mass of a drop grows as $D^3$ but its loss only as $D$. So if the gap and $\beta$ stay constant, the *square* of the diameter shrinks steadily. Wallace and Hobbs write the diffusion limit for an isolated cloud drop in terms of radius [[12]](#wh "Wallace & Hobbs (2006) · pp. 221–222, Eq. 6.21 and note 18 · Diffusion alone sets the rate in this limit, with drop and air at the same temperature."). Since diameter is twice radius, its square changes four times as fast as the square of the radius. For a liquid of density $\rho$ that starts at diameter $D_0$ [[1]](#sp "Seinfeld & Pandis (2016) · p. 495, Eq. 12.15 · The same law for the square of the radius."),
 
 <a id="theory-4.4.1-eq2"></a>
 [Equation 4.4.1.2](#theory-4.4.1-eq2)
@@ -565,3 +565,6 @@ Every calculation here began with a drop. To follow one as it takes up water in 
 
 <a id="vaden"></a>
 [11] Timothy D. Vaden, Dan Imre, Josef Beránek, Manish Shrivastava and Alla Zelenyuk (2011). “Evaporation kinetics and phase of laboratory and ambient secondary organic aerosol.” *Proceedings of the National Academy of Sciences* 108, 2190–2195. [doi:10.1073/pnas.1013391108](https://doi.org/10.1073/pnas.1013391108). “Evaporation Kinetics of Pure Laboratory SOA” and Fig. 3, read in the [open copy](https://pmc.ncbi.nlm.nih.gov/articles/PMC3038757/). The expected ratios are our calculation. [Return to the slow evaporation](#theory-4.4.4-p9).
+
+<a id="wh"></a>
+[12] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 221–222, Eq. 6.21 and note 18. Return to [radius and diameter](#theory-4.4.1-p4).

@@ -206,7 +206,7 @@ $$
 $$
 
 <a id="theory-10.26.1-p13"></a>
-If $\tau$ stays constant, $\ln V$ against $m$ is a straight line of slope $-\tau$ that reaches $\ln(V_0d^2)$ at zero air mass. This is a Langley plot. We made one for a synthetic high site at 680 hPa with an AOD of 0.02 and no absorbing gas, so $\tau=0.1164$. Forty-one readings, evenly spaced in air mass from 6 to 2, return $V_0=10{,}000$ exactly. Now let the haze thicken by just 0.01 while the Sun climbs.
+If $\tau$ stays constant, $\ln V$ against $m$ is a straight line of slope $-\tau$ that reaches $\ln(V_0d^2)$ at zero air mass. This is a Langley plot [[14]](#wh "Wallace & Hobbs (2006) · p. 132, Box 4.1 and Fig. 4.24 · Extrapolation to zero air mass relies on a stable atmospheric column."). If the aerosol column changes as the Sun climbs, the slope also reflects that change. We made one for a synthetic high site at 680 hPa with an AOD of 0.02 and no absorbing gas, so $\tau=0.1164$. Forty-one readings, evenly spaced in air mass from 6 to 2, return $V_0=10{,}000$ exactly. Now let the haze thicken by just 0.01 while the Sun climbs.
 
 <a id="theory-10.26.1-fig1"></a>
 ![Langley plot of voltage on a logarithmic scale against air mass from 2 to 6 at 500 nm, extrapolated to an air mass of zero, with an enlarged view of the intercepts. The stable morning meets the axis at the true calibration constant. A morning in which optical depth rises by 0.01 gives an intercept about 2.9% too low. One in which it falls by 0.01 gives an intercept about 3.0% too high. All three sets of points look straight.](../../images/sun-photometers/langley.svg)
@@ -658,3 +658,6 @@ Can a column observation identify the particle distribution? Not on its own. The
 
 <a id="dubovik"></a>
 [13] O. Dubovik, A. Smirnov, B. N. Holben and coauthors (2000). Accuracy assessments of aerosol optical properties retrieved from Aerosol Robotic Network (AERONET) Sun and sky radiance measurements. *Journal of Geophysical Research* 105(D8), 9791–9806. [doi:10.1029/2000JD900040](https://doi.org/10.1029/2000JD900040). Pp. 9791 and 9800, Table 4. Return to [the size and albedo limits](#theory-10.26.2-p34) or [the missing height](#theory-10.26.2-p26).
+
+<a id="wh"></a>
+[14] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). P. 132, Box 4.1 and Fig. 4.24. Return to [the Langley plot](#theory-10.26.1-p13).

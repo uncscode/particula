@@ -128,7 +128,7 @@ F=\overline{w'\theta'}.
 $$
 
 <a id="theory-7.2.2-p3"></a>
-Warm and rising is plus times plus. Cool and sinking is minus times minus. By day both count as upward. At night the lowest air is the coldest, both products are negative, and heat goes down.
+Warm and rising is plus times plus. Cool and sinking is minus times minus. Over our sun-warmed field both motions carry heat upward. Over the cooled field at night, cool updrafts and warm downdrafts carry heat downward on average [[9]](#wh "Wallace & Hobbs (2006) · pp. 381–382, Fig. 9.8 and p. 386 · Local stability sets the sign in the eddy example. A cool, wet surface can receive sensible heat by day."). Even by day, warm air blowing over a cool, wet field can lose heat to the ground.
 
 ### How long is long enough?
 
@@ -216,10 +216,10 @@ At dawn the air is stable. Let $\theta$ rise from 300 K at the ground at the rat
 Now a prediction. Dry the soil so that the heat flux doubles. Does the layer grow twice as deep? The filled shape is nearly a triangle, $h$ tall and $\gamma h$ wide. Its area, $\gamma h^2/2$, has to match the heat supplied, $Ft$. So twice the heat gives a depth only $\sqrt2$ times as large. The deeper the layer, the more air each further metre has to warm.
 
 <a id="theory-7.2.3-p3"></a>
-A growing layer always takes in air from above. This is *entrainment*. Rising parcels also overshoot, and as they fall back they pull down air that is warmer than the layer. So the layer is warmed from the top as well as from the ground. This heat is not new. It has only been moved down from the air just above. That air cools as it joins, so the layer ends up cooler than the air it has reached, with a sharp *step* in warmth between them. On the left chart the step is the flat shoulder at the top of each upright line.
+In our morning example the air above the layer has no mean vertical motion. The layer grows by mixing in air from above. Drawing outside air into turbulent air this way is called *entrainment* [[9]](#wh "Wallace & Hobbs (2006) · pp. 398–399, §9.4.1 and Eq. 9.27 · Entrainment measures growth relative to the air at the top."). Rising parcels overshoot the top, and as they fall back they pull down air that is warmer than the layer. So the layer is warmed from the top as well as from the ground. This heat is not new. It has only been moved down from the air just above. That air cools as it joins, so the layer ends up cooler than the air it has reached, with a sharp *step* in warmth between them. On the left chart the step is the flat shoulder at the top of each upright line.
 
 <a id="theory-7.2.3-p4"></a>
-Let the heat drawn down at the top be a fraction $A$ of the flux from the ground. On sunny days with light wind $A$ is about 0.2 [[1]](#stull "Stull (2017) · §18.4.4.2, p. 698, Eqs. 18.6–18.9 · Entrainment velocity, heat flux at the top, and the ratio 0.2 in free convection, for heat only."), and strong wind can raise it. Because of the step the upright line stands a little to the left, and the ground’s heat has less of the triangle to fill. With $A=0.2$ the step saves two sevenths of it. Five sevenths are left, or $1/(1+2A)$, and so the same heat reaches higher. For a steady flux and a straight dawn profile the depth is
+Let the heat drawn down at the top be a fraction $A$ of the flux from the ground. On sunny days with light wind $A$ is about 0.2 [[1]](#stull "Stull (2017) · §18.4.4.2, p. 698, Eqs. 18.6–18.9 · Entrainment velocity, heat flux at the top, and the ratio 0.2 in free convection, for heat only."), and stronger shear can raise it [[9]](#wh "Wallace & Hobbs (2006) · pp. 399–400, Eqs. 9.29–9.31 · The heat flux ratio is about 0.2 in free convection and can rise with mechanical mixing."). Because of the step the upright line stands a little to the left, and the ground’s heat has less of the triangle to fill. With $A=0.2$ the step saves two sevenths of it. Five sevenths are left, or $1/(1+2A)$, and so the same heat reaches higher. For a steady flux and a straight dawn profile the depth is
 
 <a id="theory-7.2.3-eq1"></a>
 [Equation 7.2.3.1](#theory-7.2.3-eq1)
@@ -241,7 +241,7 @@ We have made this morning easy. A real dawn still has the cold air that the nigh
 <summary>Show full derivation · Growth law, heat check and sinking air</summary>
 
 <a id="theory-7.2.3-p6"></a>
-Treat the layer as a slab with one potential temperature $\theta_\text{m}$ and a thin step $\Delta\theta$ at the top [[1]](#stull "Stull (2017) · pp. 697–698, Figs. 18.16–18.17, Eqs. 18.6–18.9 · Area under the morning profile, slab with a step, and the flux at the top."). The layer takes in air at the *entrainment velocity* $w_\text{e}$. With no sinking of the air above, $w_\text{e}=dh/dt$. The slab gains the heat from both ends, the step grows as the layer climbs the profile and shrinks as the layer warms, and the ratio $A$ closes the set.
+Treat the layer as a slab with one potential temperature $\theta_\text{m}$ and a thin step $\Delta\theta$ at the top [[1]](#stull "Stull (2017) · pp. 697–698, Figs. 18.16–18.17, Eqs. 18.6–18.9 · Area under the morning profile, slab with a step, and the flux at the top."). The layer takes in air at the *entrainment velocity* $w_\text{e}$. Measure the rise of the top relative to the air there [[9]](#wh "Wallace & Hobbs (2006) · p. 399, Eqs. 9.27–9.28 · The top moves with the surrounding air as well as through it."). If both rise together at the same speed, entrainment is zero. If the air above has no mean vertical motion, $w_\text{e}=dh/dt$. The slab gains the heat from both ends, the step grows as the layer climbs the profile and shrinks as the layer warms, and the ratio $A$ closes the set.
 
 <a id="theory-7.2.3-eq2" tabindex="-1"></a>
 [Equation 7.2.3.2](#theory-7.2.3-eq2) · Slab budget
@@ -454,3 +454,6 @@ We spread the smoke through the layer all at once. A real puff leaves one fire a
 
 <a id="dwd"></a>
 [8] Deutscher Wetterdienst, Climate Data Center. [Hourly station observations for Germany](https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/) of cloud cover, precipitation and wind, station 03015 Lindenberg, historical files to 31 December 2025. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), accessed 22 December 2026. Return to [the choice of day](#theory-7.2.3-p17).
+
+<a id="wh"></a>
+[9] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 381–382, Fig. 9.8 and p. 386. Pp. 398–399, §9.4.1 and Eq. 9.27. Pp. 399–400, Eqs. 9.29–9.31. P. 399, Eqs. 9.27–9.28. Return to [the direction of heat flow](#theory-7.2.2-p3), [entrainment](#theory-7.2.3-p3), [the heat flux ratio](#theory-7.2.3-p4) or [the moving top](#theory-7.2.3-p6).

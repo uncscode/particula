@@ -58,7 +58,7 @@ In this map and in the opening picture, 20 dots stand for the 17.27 mg, so one d
 ### What does the plane see?
 
 <a id="theory-17.1.1-p1"></a>
-Our crop is 0.9 m tall, and the plane is 2 m above the ground. Wind passes over the plants and slows among them. Eddies, the swirls of turbulent air, dip into the crop, bring particles down and carry air from between the leaves back up. A particle that comes down may reach a leaf by drifting onto it, by being carried into it or by falling. It may also miss every leaf and land on the soil. All of this happens below the plane. Compare the [three ways a particle reaches a fiber](../clouds/particle-capture-filtration.md#theory-6.7.1-p1). Even a particle that sticks to a leaf can come loose later.
+Our crop is 0.9 m tall, and the plane is 2 m above the ground. Wind passes over the plants and slows among them. Eddies, the swirls of turbulent air, dip into the crop, bring particles down and carry air from between the leaves back up. A particle that comes down may reach a leaf by drifting onto it, by being carried into it or by falling. It may also miss every leaf and land on the soil. All of this happens below the plane. Measurement height also matters in a forest, where the wind among the trunks can differ in direction from the wind above the treetops [[6]](#wh "Wallace & Hobbs (2006) · pp. 410–411, Fig. 9.37 · Drag in a dense forest canopy can separate the flow above the trees from the air among the trunks."). Compare the [three ways a particle reaches a fiber](../clouds/particle-capture-filtration.md#theory-6.7.1-p1). Even a particle that sticks to a leaf can come loose later.
 
 <a id="theory-17.1.1-p2"></a>
 Can the wind above the crop tell us how many particles the leaves catch? Over bare ground, the mean wind [grows with the logarithm of height](../dynamics/wind-erosion.md#theory-12.1.1-eq2). Tall plants lift that profile. Two lengths describe the lift. One is a level inside the crop from which we now measure height, the *zero plane displacement* $d$. The other is a *roughness length* $z_{0m}$, which sets how far above $d$ the extrapolated wind reaches zero. For a wide range of crops of height $h$, a handbook of crop water use estimates $d=2h/3$ and $z_{0m}=0.123h$ [[1]](#fao "Allen et al. (1998) · p. 21, Box 4 · Displacement height and momentum roughness length estimated from crop height."). Our crop then has $d=0.60$ m and $z_{0m}=0.11$ m.
@@ -543,3 +543,6 @@ We treated the particles as one mass and gave them all the same chance of reachi
 
 <a id="katata"></a>
 [5] G. Katata (2014). Fogwater deposition modeling for terrestrial ecosystems: A review of developments and measurements. *Journal of Geophysical Research: Atmospheres* 119, 8137–8159. [doi:10.1002/2014JD021669](https://doi.org/10.1002/2014JD021669). P. 8140, §2.1. Return to [drip](#theory-17.1.2-p25).
+
+<a id="wh"></a>
+[6] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 410–411, Fig. 9.37. Return to [wind above and below the canopy](#theory-17.1.1-p1).

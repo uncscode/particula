@@ -95,7 +95,7 @@ Z_2-Z_1&=\frac{R_\text{dry}}{g_0}\int_{p_2}^{p_1}T_\text{vir}\,\frac{dp}{p}.
 $$
 
 <a id="theory-1.4.1-p6"></a>
-Replace $T_\text{vir}$ by its mean over $\ln p$ and the integral becomes that mean times $\ln(p_1/p_2)$ [[3]](#stull "Stull (2017) · §1.8, p. 17, Eq. 1.26a · Layer thickness from mean virtual temperature."). For each of the ten Miami layers we approximate the mean by averaging the two ends. The surface to 1000 hPa layer, for example, has a mean of 302.06 K and a thickness of 141.6 m.
+Replace $T_\text{vir}$ by its mean over $\ln p$ and the integral becomes that mean times $\ln(p_1/p_2)$ [[3]](#stull "Stull (2017) · §1.8, p. 17, Eq. 1.26a · Layer thickness from mean virtual temperature.") [[9]](#wh "Wallace & Hobbs (2006) · pp. 69–70, Eqs. 3.24 and 3.28–3.29 · The layer mean weights virtual temperature by the change in log pressure."). For each of the ten Miami layers we approximate the mean by averaging the two ends. The surface to 1000 hPa layer, for example, has a mean of 302.06 K and a thickness of 141.6 m.
 
 </details>
 
@@ -635,3 +635,6 @@ We borrowed the temperature of the surrounding column from a balloon and never e
 
 <a id="peters"></a>
 [8] John M. Peters, Jake P. Mulholland and Daniel R. Chavas (2022). “Generalized Lapse Rate Formulas for Use in Entraining CAPE Calculations.” *Journal of the Atmospheric Sciences* 79, 815–836. [doi:10.1175/JAS-D-21-0118.1](https://doi.org/10.1175/JAS-D-21-0118.1), with an [open copy](https://par.nsf.gov/servlets/purl/10384939). p. 823, Eq. 30, and Appendices A and B, p. 834, Eqs. A1–A3, B3–B4 and B6. The dry-mass forms here are our own conversion. Return to [the two limits](#theory-1.4.3-p10), [the enthalpy balance](#theory-1.4.3-p12), [density temperature](#theory-1.4.3-p23) or [buoyancy](#theory-1.4.3-p25).
+
+<a id="wh"></a>
+[9] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 69–70, Eqs. 3.24 and 3.28–3.29. Return to [the layer mean](#theory-1.4.1-p6).

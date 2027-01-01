@@ -383,7 +383,7 @@ One megawatt gives $F_\text{b}=8.6$ m⁴ s⁻³ with $\rho=1.2$ kg m⁻³, $c_\t
 </details>
 
 <a id="theory-7.3.4-p4"></a>
-Now let the eddies be lopsided. In a layer heated from below, warm air rises in narrow, fast currents, and the rest sinks slowly over a wider area [[2]](#stull "Stull (2017) · §19.7, p. 735 · Strong thermals surrounded by broader and weaker sinking air."). As much air goes up as comes down. Let cool smoke out halfway up such a layer, 500 m deep. Does it stay at that height, on average?
+Now let the eddies be lopsided. In a layer heated from below, warm air rises in narrow, fast currents, and the rest sinks slowly over a wider area [[2]](#stull "Stull (2017) · §19.7, p. 735 · Strong thermals surrounded by broader and weaker sinking air."). As much air goes up as comes down. A steady stream of smoke can loop up and down as it passes through these currents [[6]](#wh "Wallace & Hobbs (2006) · p. 380 · Strong vertical motions in unstable air can make a plume loop."). Let cool smoke out halfway up such a layer, 500 m deep. Does it stay at that height, on average?
 
 <a id="theory-7.3.4-p5"></a>
 At first it does, and that is misleading. Picture, say, 60% of the area sinking at 0.4 m s⁻¹ and 40% rising at 0.6. Let these currents last much longer than our 100 s memory, so that each speck stays in its own. The two flows cancel, and the average height of the smoke holds still until the rising part meets the lid. Then it falls. Six grams in every ten started *down*. From 250 m they reach the ground after about ten minutes, some 3 km downwind in our 5 m s⁻¹ wind. A bell curve cannot show this, because a bell is the same above and below its middle.
@@ -422,3 +422,6 @@ We held one steady wind from the chimney to your door. Over a day the wind turns
 
 <a id="briggs"></a>
 [5] Gary A. Briggs (1969). [*Plume Rise*](https://doi.org/10.2172/4743102). U.S. Atomic Energy Commission, TID-25075. P. 28, Eq. 4.20. Pp. 57–58, Eqs. 4.32′ and 5.7. Return to [the buoyancy flux](#theory-7.3.4-p2) or [the stable rise](#theory-7.3.4-p3).
+
+<a id="wh"></a>
+[6] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). P. 380. Return to [the shape of the plume](#theory-7.3.4-p4).

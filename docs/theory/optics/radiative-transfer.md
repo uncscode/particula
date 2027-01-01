@@ -175,7 +175,7 @@ A&=F_{\mathrm{net}}(\mathrm{top})-F_{\mathrm{net}}(\mathrm{bottom}).
 $$
 
 <a id="theory-8.5.2-p5"></a>
-At the top this is $100-16.7=83.3$. The bottom of the original layer is the black ground, where it is $53.5+15.4=68.9$. The difference is 14.4 W m⁻². For a layer higher up, or a slice of this one, use its own two faces and count the light coming up through the lower one. Net flux is positive downward here and on our page about [real columns](spectral-transport.md#energy-absorbed-in-each-layer). Mishchenko and colleagues derive the local version for particles, in which the net flux loses exactly what they absorb and stays constant if they absorb nothing [[1]](#m06 "Mishchenko, Travis & Lacis (2006) · §8.13, pp. 208–209, Eqs. 8.13.3–8.13.5 · Net flux, its loss by absorption, and no loss without absorption."). We add the gas, which removes light in the same way.
+At the top this is $100-16.7=83.3$. The bottom of the original layer is the black ground, where it is $53.5+15.4=68.9$. The difference is 14.4 W m⁻². For a layer higher up, or a slice of this one, use its own two faces and count the light coming up through the lower one. Net flux is positive downward here and on our page about [real columns](spectral-transport.md#energy-absorbed-in-each-layer). Wallace and Hobbs count upward flux as positive [[9]](#wh "Wallace & Hobbs (2006) · p. 138, Eq. 4.52 · Heating follows the decrease of net upward flux with height."). With that convention subtract the top value from the bottom value. The layer still absorbs $(-68.9)-(-83.3)=14.4$ W m⁻². Mishchenko and colleagues derive the local version for particles, in which the net flux loses exactly what they absorb and stays constant if they absorb nothing [[1]](#m06 "Mishchenko, Travis & Lacis (2006) · §8.13, pp. 208–209, Eqs. 8.13.3–8.13.5 · Net flux, its loss by absorption, and no loss without absorption."). We add the gas, which removes light in the same way.
 
 <a id="theory-8.5.2-p20"></a>
 The balance is exact when the fluxes are. With measured fluxes, the heat is a small difference between large numbers. Suppose the errors in the four fluxes above are independent, each with a standard deviation of 2% of its flux. Adding the four variances and taking the square root gives a standard deviation of about 2.3 W m⁻² in the heat.
@@ -602,3 +602,6 @@ So the satellite’s 3.68 could not tell us how much heat stayed behind. A lossl
 
 <a id="kazr"></a>
 [8] K. Widener, N. Bharadwaj and K. Johnson (2012). *Ka-Band ARM Zenith Radar (KAZR) Handbook*. DOE/SC-ARM/TR-106. [Copy at OSTI](https://www.osti.gov/servlets/purl/1035855). §§5.1–5.2, pp. 8–9, Table 3 and Figs. 5–6. §5.4, p. 10. [Return to the observed echoes](#theory-8.5.5-p7).
+
+<a id="wh"></a>
+[9] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). P. 138, Eq. 4.52. Return to [the flux convention](#theory-8.5.2-p5).
