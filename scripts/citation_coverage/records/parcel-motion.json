@@ -361,11 +361,10 @@
       ],
       "calls": {
         "_face_time": {"status": "reviewed", "reason": "Check each flight from its origin near the clock limit."},
-        "_float64_instant": {"status": "reviewed", "reason": "Accept arrivals that round onto a finite instant."},
+        "_float64_instant": {"status": "reviewed", "reason": "Admit arrivals whose rounded time does not exceed the finite endpoint."},
         "_remaining_flight_time": {"status": "reviewed", "reason": "Subtract elapsed time before grouping ordinary durations."},
         "enumerate": {"status": "reviewed", "reason": "Match device rows to their particle and axis."},
         "int": {"status": "reviewed", "reason": "Select the destination face by velocity sign."},
-        "math.isfinite": {"status": "reviewed", "reason": "Exclude arrivals that overflow the clock."},
         "max": {"status": "reviewed", "reason": "Prevent negative durations of already reached flights."}
       }
     },

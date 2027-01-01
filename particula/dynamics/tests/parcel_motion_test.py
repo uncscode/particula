@@ -1002,6 +1002,92 @@ def test_clock_limit_patch_after_slide(trace, device, with_slide, offset, kind):
     assert end.retained == ((("p", 0, 1),) if kind == "retain" else ())
 
 
+@pytest.mark.parametrize("negative", [False, True])
+@pytest.mark.parametrize("neighbor", [False, True])
+@pytest.mark.parametrize(
+    "distance",
+    [
+        3.0,
+        3.25,
+        math.nextafter(3.5, 0.0),
+        3.5,
+        math.nextafter(3.5, 4.0),
+        3.75,
+        5.0,
+    ],
+)
+def test_clock_limit_retention_and_restart(
+    trace, device, negative, neighbor, distance
+):
+    """An unreached wall cannot create a slide behind a recorded impact."""
+    limit = sys.float_info.max
+    tick = math.ulp(limit)
+    epoch = -limit if negative else limit - 35 * tick
+    bounds = {
+        "a": ((-5.0, 0.0, 0.0), (0.0, 20.0, 1.0)),
+        "d": ((-1.0, 22.0, 0.0), (0.0, 24.0, 1.0)),
+        "e": ((0.0, 23.0, 0.0), (1.0, 24.0, 1.0)),
+    }
+    if neighbor:
+        bounds["b"] = ((0.0, 3.5, 0.0), (10.0, 4.5, 1.0))
+    cluster = _motion_cluster(trace, bounds)
+    p = tracer("p", "a", (-distance, 0.0, 0.5))
+    slider = tracer("r", "d", (0.0, 22.0, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {
+        "a": (1 / tick, 1 / tick, slip),
+        "d": (1 / tick, 1 / tick, slip),
+        "e": (0, 0, slip),
+    }
+    if neighbor:
+        wind["b"] = (0, 0, slip)
+    opts = dict(
+        air_velocity=wind,
+        capacity=1,
+        device=device,
+    )
+    # At the midpoint the negative endpoint has an even low bit. Only
+    # that clock admits an impact exactly half a spacing beyond the step.
+    admitted = distance < 3.5 or (negative and distance == 3.5)
+    for group in ((p,), (p, slider)):
+        retained = (("r", 0, 1),) if slider in group else ()
+        start = MotionState(epoch, group, retained=retained)
+        end = advance_motion(cluster, start, duration=3 * tick, **opts)
+        hits = [e for e in end.events if e.particle == "p"]
+        if admitted:
+            # A slide reaching the patch at 3.5 rounds onto the same
+            # negative endpoint, even for a slightly earlier wall hit.
+            enters = neighbor and negative
+            point = (0.0, 3.5 if enters else distance, 0.5)
+            assert hits[-1].record.position == point
+            assert hits[-1].time == end.time
+            assert hits[-1].kind == ("cross" if enters else "retain")
+            assert end.particles[0] == replace(
+                p, cell="b" if enters else "a", position=point
+            )
+            continue
+        assert not hits and not end.retained
+        assert end.particles[0] == replace(
+            p, position=(3.0 - distance, 3.0, 0.5)
+        )
+        # Resume through the true impact. A hit at 5 m is past the patch,
+        # so restarting at 3 m cannot carry the particle into b.
+        resumed = advance_motion(cluster, end, duration=tick, **opts)
+        if distance == 5.0:
+            assert resumed.events == end.events
+            assert resumed.particles[0] == replace(p, position=(-1.0, 4.0, 0.5))
+            resumed = advance_motion(cluster, resumed, duration=tick, **opts)
+        full = advance_motion(
+            cluster, start, duration=math.ceil(distance) * tick, **opts
+        )
+        assert resumed == full
+        enters = neighbor and distance <= 4.5
+        assert resumed.events[-1].kind == ("cross" if enters else "retain")
+        assert resumed.events[-1].record.position == (0.0, distance, 0.5)
+
+
 @pytest.mark.parametrize(
     ("count", "span", "gap", "negative"),
     [
