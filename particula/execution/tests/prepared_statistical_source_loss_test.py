@@ -63,20 +63,43 @@ def test_shared_row_ordinary_step_keeps_counts_on_device(
 
 
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
-@pytest.mark.parametrize("survival,accepted", [(0.625, 0), (0.96, 1)])
+@pytest.mark.parametrize(
+    "depth,accepted,combined",
+    [(-np.log(0.625), 0, False), (-np.log(0.96), 1, False), (0.01, 0, True)],
+)
 def test_shared_row_inventory_rejection_precedes_publication(
-    device, mode, survival, accepted
+    device, mode, depth, accepted, combined
 ):
     """Incompatible water and diameter scales leave the last step resumable."""
     unit = np.nextafter(0.0, 1.0)
-    counts = np.array([[0.0, 2.0], [0.0, 1.3e302]])
-    masses = np.zeros((2, 2, 3))
-    masses[0, 1] = [1e-12, 0.0, 4 * unit]
-    masses[1, 1, 1] = 1e6
-    aerosol = _shared_flanks(counts, masses, 8.0)
+    if combined:
+        # Eight large flanks share a subgroup. Their combined moment
+        # requires a larger weight than any individual count suggests.
+        initial_water = [6 * np.finfo(float).tiny]
+        counts = np.array([[0.0, 2.0]] * 8 + [[0.0, 1.5]])
+        masses = np.zeros((9, 2, 2))
+        masses[:8, 1, 0] = 8e231
+        masses[8, 1] = [1e-12, 4 * np.finfo(float).tiny]
+        aerosol = _shared_flanks(
+            counts, masses, 32.0, edges=np.array([0] * 8 + [1])
+        )
+    else:
+        initial_water = [8 * unit]
+        counts = np.array([[0.0, 2.0], [0.0, 1.3e302]])
+        masses = np.zeros((2, 2, 3))
+        masses[0, 1] = [1e-12, 0.0, 4 * unit]
+        masses[1, 1, 1] = 1e6
+        aerosol = _shared_flanks(counts, masses, 8.0)
+    np.testing.assert_array_equal(
+        aerosol.particles.water_mass_inventory, initial_water
+    )
     aerosol.particles.boxes[0].rng[1] = 17
     aerosol.gas.concentration[:] = 0.02
-    process = Dilution(DilutionStrategy(-np.log(survival)), algorithm_mode=mode)
+    process = Dilution(DilutionStrategy(depth), algorithm_mode=mode)
+    if combined:
+        with pytest.raises(ValueError, match="inventory"):
+            process.execute(aerosol, 1.0)
+        assert process.last_statistical_sink is None
     with process.prepare(aerosol, device=device, time_step=1.0) as owner:
         if accepted:
             owner.step()
@@ -98,7 +121,7 @@ def test_shared_row_inventory_rejection_precedes_publication(
         snapshot = owner.snapshot()
         assert snapshot.particles.boxes[0].rng[1] == 17
         np.testing.assert_array_equal(
-            snapshot.particles.water_mass_inventory, [8 * unit]
+            snapshot.particles.water_mass_inventory, initial_water
         )
         np.testing.assert_array_equal(
             snapshot.gas.concentration, before.gas.concentration

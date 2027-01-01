@@ -158,10 +158,12 @@
 
     "_endpoint_totals": {
       "decisions": [
-        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Sum exact endpoint mass products before rounding each material to float64."}
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Use exact endpoint products and removed-count ratios, rounding each material once to float64."}
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Accumulate exact products of float64 endpoint counts and masses."},
+        "ValueError": {"status": "reviewed", "reason": "Report a physical mass outside float64 range as an inventory error."},
+        "counts.sum": {"status": "reviewed", "reason": "Use the same stored flank total used to define the physical count."},
         "np.asarray": {"status": "reviewed", "reason": "Round material totals once to float64."},
         "np.nonzero": {"status": "reviewed", "reason": "Locate nonzero endpoint mass contributions."},
         "range": {"status": "reviewed", "reason": "Iterate over materials or candidate binary exponents."},
@@ -182,8 +184,7 @@
         {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Weight trace materials by removed endpoint multiplicities before rounding."}
       ],
       "calls": {
-        "_endpoint_totals": {"status": "reviewed", "reason": "Calculate physical totals independently of storage scale."},
-        "endpoints.sum": {"status": "reviewed", "reason": "Recover the original flank shares for the ledger."}
+        "_endpoint_totals": {"status": "reviewed", "reason": "Calculate physical totals independently of storage scale."}
       }
     },
     "_fit_loss_row": {
@@ -208,14 +209,14 @@
     },
     "_fit_loss_row.evaluate": {
       "decisions": [
-        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Check the actual stored inventory reduction, diameter targets and finite packet fields."}
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Check stored and physical totals, allow bulk summation roundoff and prefer resolved diameter moments."}
       ],
       "calls": {
-        "(products >= MIN_POSITIVE_COUNT).any": {"status": "reviewed", "reason": "Identify contributing material terms at the float64 boundary."},
         "_get_node_inventory": {"status": "reviewed", "reason": "Read subgroup material sums in native packet order."},
         "_get_shape_packet": {"status": "reviewed", "reason": "Reconstruct a trial packet at this binary scale."},
         "_sum_by_group": {"status": "reviewed", "reason": "Reduce the subgroup material inventory to one row."},
         "any": {"status": "reviewed", "reason": "Detect a nonfinite trial packet field."},
+        "inventory[:, :-1].sum": {"status": "reviewed", "reason": "Recover dry mass for the subgroup diameter moment."},
         "np.abs": {"status": "reviewed", "reason": "Compare the recovered mass error with the rounding bound."},
         "np.any": {"status": "reviewed", "reason": "Check for missing diameter targets or incompatible material totals."},
         "np.finfo": {"status": "reviewed", "reason": "Bound the normal float64 weight range."},
@@ -247,10 +248,12 @@
         "((mass > 0) & (products < floor[:, None, None])).any": {"status": "reviewed", "reason": "Identify contributing material terms at the float64 boundary."},
         "_fit_loss_row": {"status": "reviewed", "reason": "Refit only rows with extreme counts, materials or moments."},
         "build": {"status": "reviewed", "reason": "Evaluate packet fields at a trial weight."},
+        "np.bincount": {"status": "reviewed", "reason": "Sum stored dry mass by subgroup before checking the diameter moment."},
         "np.errstate": {"status": "reviewed", "reason": "Inspect candidate moment overflow and trace underflow before accepting a scale."},
         "np.flatnonzero": {"status": "reviewed", "reason": "Select the affected entries for local reconstruction."},
         "np.isfinite": {"status": "reviewed", "reason": "Detect nonfinite diameter moments."},
-        "np.minimum": {"status": "reviewed", "reason": "Bound possible physical and stored trace products."}
+        "np.minimum": {"status": "reviewed", "reason": "Bound possible physical and stored trace products."},
+        "products[:, :, :-1].sum": {"status": "reviewed", "reason": "Sum the endpoint dry products on each flank."}
       }
     },
     "_get_loss_packet.build": {
