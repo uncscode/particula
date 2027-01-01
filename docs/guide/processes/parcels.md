@@ -817,6 +817,13 @@ For uniform one-dimensional advection its added variance is
 $|U|\,\Delta x\,(1-|U|\Delta t/\Delta x)t$, using the actual substep.
 
 `InventoryLayout` maps named gases, bins and materials to extensive lanes.
+Give `GridRun` the initial inventory at its original precision. It raises
+`ValueError` if converting to float64 would erase a nonzero gas mass,
+particle count or material mass. This keeps an occupied bin from
+disappearing before the first interval. If you convert the array first,
+including with `InventoryLayout.validate`, the run can only check the
+rounded values.
+
 For neutral native discrete boxes, `pack` multiplies each sample's bin
 counts by physical cell volume divided by represented sample volume. This
 gives counts in the physical cell. Per-particle masses times those counts

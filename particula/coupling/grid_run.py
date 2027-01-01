@@ -156,6 +156,10 @@ class GridRun:
     ):
         """Bind forcing, inventory lanes and the execution device.
 
+        Initial gas masses (kg), counts and material masses (kg) are
+        stored in float64. If any nonzero value would round to zero,
+        construction raises ValueError before the first interval.
+
         inlet supplies kg or count per m³ for volume-based transport.
         inlet_mixing_ratio supplies kg or count per kg dry air for mass
         forcing. Both broadcast to (cell, face, inventory lane). CPU, CUDA
@@ -185,7 +189,7 @@ class GridRun:
                 )
             self.releases += surface.bind(forcing, layout)
         n = len(self.grid.volume)
-        a = layout.validate(inventory, n)
+        a = self._initial_inventory(inventory, n)
         self.inlet_measure, inlet, self._legacy_inlet = self._prepare_inlet(
             inlet, inlet_mixing_ratio, layout, n
         )
@@ -232,6 +236,14 @@ class GridRun:
                 if self.gpu
                 else self._device_array(self.neighbor, wp.int32)
             )
+
+    def _initial_inventory(self, inventory, n):
+        """Require each nonzero initial lane to survive float64 storage."""
+        source = np.asarray(inventory)
+        stored = self.layout.validate(source, n)
+        if _lost_nonzero(source, stored):
+            raise ValueError("unrepresentable initial grid inventory")
+        return stored
 
     @staticmethod
     def _prepare_inlet(volume, ratio, layout, n):
