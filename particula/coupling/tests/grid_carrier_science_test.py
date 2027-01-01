@@ -348,6 +348,89 @@ def test_strong_uptake_product_overflow_rolls_back(device):
         np.testing.assert_array_equal(after[key], value)
 
 
+@pytest.mark.parametrize("policy", ["raise", "warn"])
+@pytest.mark.parametrize("seconds, neighbor", [(720, 0.0), (715, 0.25)])
+def test_transport_after_strong_uptake(
+    device, tmp_path, policy, seconds, neighbor
+):
+    """Half stays in the donor. The rest leaves or reaches the next cell."""
+    grid = _two_cells(open_ends=True)
+    still = replace(_still_interval(grid), end=seconds)
+    flush = replace(_still_interval(grid), start=seconds, end=seconds + 1)
+    # Each cell has 2 m³. At 720 s even halving the gas requires rounding.
+    # At 715 s the half is exact but each quarter needs rounding.
+    exported = 0.5 - neighbor
+    flush.transfer[0, :2] = [2 * exported, 2 * neighbor]
+    flush.transfer[1, 0] = -2 * neighbor
+    replay = GridReplay(grid, [still, flush], "trace gas exchange")
+    layout = InventoryLayout(("gas",), ("fine",), ("seed", "product"))
+    initial = [[1, 1, 1, 0], [0, 0, 0, 0]]
+    sink = Uptake("gas", "fine", "product", 1.0)
+    run = GridRun(replay, layout, initial, uptake=sink, device=device)
+    run.advance()
+    gas = float(Decimal(-seconds).exp())
+    assert run.snapshot()["state"][0, 0] == gas
+    path = tmp_path / "before-flush.npz"
+    run.checkpoint(path)
+    restored = GridRun(replay, layout, initial, uptake=sink, device=device)
+    restored.restore(path)
+
+    def cell(share):
+        # Transport rounds the transferred mass before the next uptake.
+        remaining = float(Decimal(gas * share) * Decimal(-1).exp())
+        return [remaining, share, share, share]
+
+    for current in (run, restored):
+        with np.errstate(under=policy):
+            settings = np.geterr()
+            current.advance()
+            assert np.geterr() == settings
+        result = current.snapshot()
+        np.testing.assert_array_equal(
+            result["state"], [cell(0.5), cell(neighbor)]
+        )
+        np.testing.assert_array_equal(
+            result["exports"],
+            [[gas * exported, exported, exported, exported], [0, 0, 0, 0]],
+        )
+        np.testing.assert_array_equal(result["imports"], 0)
+
+
+@pytest.mark.parametrize("policy", ["raise", "warn"])
+def test_host_after_strong_uptake(device, policy):
+    """A subnormal host budget must still reject a missing gas lane."""
+    grid = _two_cells()
+    still = replace(_still_interval(grid), end=715)
+    next_frame = replace(still, start=715, end=716)
+    initial = np.array([[1.0, 1, 1, 0], [0, 0, 0, 0]])
+    run = GridRun(
+        GridReplay(grid, [still, next_frame], "stationary host"),
+        InventoryLayout(("gas",), ("fine",), ("seed", "product")),
+        initial,
+        uptake=Uptake("gas", "fine", "product", 1.0),
+        owner="host",
+        device=device,
+    )
+    zero = np.zeros_like(initial)
+    run.advance(HostTransport(0, 715, initial, zero, zero))
+    before = run.snapshot()
+    assert before["state"][0, 0] == float(Decimal(-715).exp())
+    host = HostTransport(715, 716, before["state"], zero, zero)
+    missing = before["state"].copy()
+    missing[0, 0] = 0
+    with np.errstate(under=policy):
+        settings = np.geterr()
+        with pytest.raises(ValueError, match="inventories disagree"):
+            run.advance(replace(host, inventories=missing))
+        assert run.index == 1
+        after = run.snapshot()
+        for key, value in before.items():
+            np.testing.assert_array_equal(after[key], value)
+        run.advance(host)
+        assert np.geterr() == settings
+    assert run.snapshot()["state"][0, 0] == float(Decimal(-716).exp())
+
+
 def test_host_boundary_budget_closes_for_each_species_before_publication():
     """Opposite mass errors cancel in the aggregate but misroute two tracers."""
     grid = _two_cells(open_ends=True)
