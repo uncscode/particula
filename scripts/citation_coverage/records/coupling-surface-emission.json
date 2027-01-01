@@ -94,6 +94,24 @@
     },
     "_excess_integral": {
       "decisions": [
+        {"branch": "narrow winds", "status": "no-independent-claim", "reason": "Repeat the same shear integral in float64 if arithmetic on narrow samples raises a floating-point error."}
+      ],
+      "calls": {
+        "_integrate_shear": {"status": "reviewed", "reason": "Evaluate the existing linear-wind shear integral at the selected precision."},
+        "_shear_quadratic": {"status": "reviewed", "reason": "Form the polynomial at the same precision as the integration."},
+        "np.errstate": {"status": "reviewed", "reason": "Detect range loss locally when evaluating narrow samples."},
+        "u0.astype": {"status": "reviewed", "reason": "Widen the starting wind before taking the difference."},
+        "u1.astype": {"status": "reviewed", "reason": "Widen the ending wind before taking the difference."}
+      }
+    },
+    "_shear_quadratic": {
+      "decisions": [
+        {"branch": "linear wind", "status": "mapped", "scope": "coupling.emission.excess", "reason": "Expand squared linear wind into a quadratic and compute the discriminant for threshold crossings."}
+      ],
+      "calls": {}
+    },
+    "_integrate_shear": {
+      "decisions": [
         {"branch": "independent thresholds", "status": "mapped", "scope": "coupling.emission.excess", "reason": "Integrate the positive quadratic from linear component winds over normalized time. Split at real interior roots, treating tangencies as zero-duration contact for the integral."}
       ],
       "calls": {

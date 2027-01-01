@@ -123,10 +123,31 @@ class BedPatch:
 
 def _excess_integral(u0, u1, threshold, cd):
     """Integrate positive normalized excess shear over unit linear-wind time."""
+    # Retry narrow winds from the original components if the difference,
+    # dot products or discriminant lose range. A subnormal correction after
+    # splitting at a crossing should keep its ordinary rounding.
+    if u0.dtype.kind == "f" and u0.dtype.itemsize < 8:
+        try:
+            with np.errstate(all="raise"):
+                terms = _shear_quadratic(u0, u1, threshold, cd)
+            with np.errstate(over="raise", divide="raise", invalid="raise"):
+                return _integrate_shear(terms, threshold)
+        except FloatingPointError:
+            u0, u1 = u0.astype(np.float64), u1.astype(np.float64)
+    return _integrate_shear(_shear_quadratic(u0, u1, threshold, cd), threshold)
+
+
+def _shear_quadratic(u0, u1, threshold, cd):
+    """Return excess shear coefficients and the crossing discriminant."""
     d = u1 - u0
     a, b, c = cd * (d @ d), 2 * cd * (u0 @ d), cd * (u0 @ u0) - threshold**2
+    return a, b, c, b * b - 4 * a * c
+
+
+def _integrate_shear(terms, threshold):
+    """Split the shear quadratic at threshold crossings and integrate."""
+    a, b, c, disc = terms
     cuts = [0.0, 1.0]
-    disc = b * b - 4 * a * c
     if a and disc <= 0:
         # Convex shear stays positive except possibly at one tangent point.
         return max(0.0, c + b / 2 + a / 3) / threshold**2
