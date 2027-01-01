@@ -1123,6 +1123,97 @@ resolved_particles = particle_resolved.step(
 )
 ```
 
+#### Let a product collide again in the same step
+
+Use the sequential direct step for small resolved systems when collection
+changes which particle can collide next. For example, two identical collectors
+have the same settling speed. Once one collects a smaller particle, their
+speeds differ and the collectors can collide with each other.
+
+This example follows a collector and three smaller drops. Each row holds
+per-particle mass in kg. For mixed particles include liquid water as a
+separate column alongside the dry species.
+
+```python
+import numpy as np
+import particula as par
+
+radii = np.array([9, 4, 4, 4]) * 1e-6
+drops = par.particles.create_resolved_particle_data(
+    masses=1000 * (4 * np.pi / 3) * radii**3,
+    density=1000.0,
+    volume=1e-10,
+)
+config = par.dynamics.SequentialResolvedConfig(max_slots=4, max_events=3)
+rng = np.random.default_rng(42)
+events = par.dynamics.sequential_resolved_step(
+    drops, time_step=100.0, rng=rng, config=config
+)
+n = events.counts[0]
+print(events.times[0, :n], events.pairs[0, :n])
+```
+
+Each event records elapsed seconds and the donor and survivor slot indices.
+In this synthetic example slot 0 collects all three donors. The lower index
+survives by convention, regardless of size. Trace both indices to follow a
+product that later moves to another slot. All species masses and signed
+charges add, the donor clears and the survivor retains its weight.
+
+Each active slot represents the same count `w` within one box of air volume
+`V` (m³). The simulation therefore samples one member per slot in effective
+volume `V/w`. Each distinct unordered pair competes at rate `K w/V` (s⁻¹).
+One event removes `w` represented particles, even for fractional weights.
+Boxes can have different weights and volumes. Zero counts are inactive.
+Unequal positive counts within a box are rejected.
+
+The [Gillespie direct method](https://doi.org/10.1021/j100540a008) samples
+an exponential waiting time at the sum of the rates, then selects a pair
+in proportion to its rate. After every event the step rebuilds the rates
+for the remaining interval. By default it computes spherical radii from
+additive material volumes and uses slip-corrected Stokes settling with unit
+collision efficiency at 298.15 K and 101325 Pa. Use this law only in the
+Stokes regime. Set `temperature` and `pressure` in the config for other fixed
+air conditions or set `constant_kernel` in m³/s for a controlled experiment.
+Charge is conserved and has no effect on either kernel.
+
+| Execution path | Sequential support |
+| --- | --- |
+| NumPy | `par.dynamics.sequential_resolved_step` |
+| Warp CPU and CUDA | `sequential_resolved_step_gpu` from `particula.gpu.kernels`, with explicitly transferred Warp particles and the same keywords |
+| Strategy steps, builders, runnable pipelines, prepared runs, capture and resident checkpoints | Unavailable. Existing selection and replay stay unchanged. |
+| Statistical particles including `size_first`, super-droplet methods and extension fields | Outside this direct resolved API |
+
+This step implements one direct event law. There is no `algorithm_mode`
+switch. Other kernel combinations and radius tables are outside this path.
+See [the kernel coverage work](https://github.com/uncscode/particula/issues/2856)
+for the wider comparison.
+
+For replay at a call boundary save a detached copy of particle data, the
+config, elapsed time and the host generator's bit-generator type and state.
+Restore all of them with the same backend, versions, box order and step
+schedule. The Warp step uploads uniforms, runs events on the particle
+device, reads back diagnostics and the log, and synchronizes before return.
+For positive durations with at least two slots, each box reserves two
+uniforms for each of `min(max_events + 1, slots)` trials, even if it has
+no live pairs. A zero duration consumes none. Splitting a step changes
+the random stream. Compare distributions across schedules.
+
+The default limits are 128 slots including inactive storage and 127 events
+per box. A full run can take cubic work in slot count. Exceeding either
+limit raises before publishing any box or advancing the generator. The event
+limit rejects only if an additional event would occur within the interval.
+Device failures during final copies have no rollback guarantee.
+
+To reproduce the small-system check, run
+`python -m pytest particula/dynamics/coagulation/particle_resolved_step/tests/sequential_test.py -q -s`.
+The independent reference races one exponential clock per pair. For each
+kernel, 512 sparse and 512 dense boxes use four seeds per method. Compare
+one 10 s step and four 2.5 s steps against the reference at 10 s. The test
+requires empirical CDF differences below 0.15 for the first two event times
+(including censored outcomes), event count and largest final radius rounded
+to picometres. This is a sampling regression for synthetic boxes. It does
+not establish accuracy outside the settling law's physical range.
+
 ### Builder and factory workflow
 
 Choose one thermal collision model. Ordinary Brownian and charged Brownian
