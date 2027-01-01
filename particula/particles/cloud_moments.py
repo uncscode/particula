@@ -6,7 +6,17 @@ quantities by dry air mass divided by volume to recover number and liquid
 mass per cubic metre. Dry cores contribute to neither classification nor
 liquid mass. This diagnostic does not infer activation or evolve particles.
 
+Reductions use float64. If a positive product or normalized inventory falls
+below the normal range, that field and box are recomputed from the binary
+inputs as exact fractions, rounding only after division by dry air mass.
+This preserves representable subnormals and lets tiny contributions combine.
+Overflow, invalid arithmetic and positive inventories that would round to
+zero raise ValueError. No lower cutoff is applied to the population.
+
 Examples:
+    >>> import numpy as np
+    >>> from particula.particles.particle_data import ParticleData
+    >>> from particula.particles.cloud_moments import project_cloud_moments
     >>> drops = ParticleData(
     ...     masses=np.array([[[5e-13], [1e-12]]]),
     ...     population=np.array([[3.0, 2.0]]),
@@ -27,6 +37,7 @@ Examples:
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from fractions import Fraction
 from types import MappingProxyType
 from typing import ClassVar
 
@@ -160,6 +171,37 @@ def _select_drops(
     return selected
 
 
+def _specific_inventory(
+    count: _FloatArray,
+    mask: NDArray[np.bool_],
+    dry_air_mass: _FloatArray,
+    mass: _FloatArray | None = None,
+) -> _FloatArray:
+    """Recover underflowed products before rounding a per-box inventory."""
+    tiny = np.finfo(np.float64).tiny
+    amount = count if mass is None else count * mass
+    total = np.sum(amount, axis=1, where=mask)
+    result = total / dry_air_mass
+    retry = (total > 0) & (result < tiny)
+    if mass is not None:
+        # Include products rounded all the way to zero. They can become
+        # significant after summation or division by a small dry air mass.
+        retry |= np.any(
+            mask & (count > 0) & (mass > 0) & (amount < tiny), axis=1
+        )
+    for box in np.flatnonzero(retry):
+        exact = Fraction(0)
+        for slot in np.flatnonzero(mask[box] & (count[box] > 0)):
+            term = Fraction(float(count[box, slot]))
+            if mass is not None:
+                term *= Fraction(float(mass[box, slot]))
+            exact += term
+        result[box] = float(exact / Fraction(float(dry_air_mass[box])))
+        if result[box] == 0:
+            raise ValueError("positive inventory outside float64 range")
+    return result
+
+
 def project_cloud_moments(
     particles: ParticleData,
     *,
@@ -239,28 +281,29 @@ def project_cloud_moments(
     excluded = ~selected
     count = particles.population
 
-    def specific(amount: _FloatArray, mask: NDArray[np.bool_]) -> _FloatArray:
-        return np.sum(amount, axis=1, where=mask) / dry_air_mass
+    def specific(
+        mask: NDArray[np.bool_], mass: _FloatArray | None = None
+    ) -> _FloatArray:
+        return _specific_inventory(count, mask, dry_air_mass, mass)
 
     try:
-        with np.errstate(over="raise", under="raise", invalid="raise"):
-            liquid = count * water
+        with np.errstate(under="ignore", over="raise", invalid="raise"):
             values = {
-                ("mass", "cloud"): specific(liquid, cloud),
-                ("mass", "rain"): specific(liquid, rain),
-                ("number", "cloud"): specific(count, cloud),
-                ("number", "rain"): specific(count, rain),
+                ("mass", "cloud"): specific(cloud, water),
+                ("mass", "rain"): specific(rain, water),
+                ("number", "cloud"): specific(cloud),
+                ("number", "rain"): specific(rain),
             }
             dry_mass = {}
             excluded_dry = {}
             for lane, (name, _) in enumerate(materials):
                 if lane != water_index:
-                    mass = count * particles.masses[:, :, lane]
-                    dry_mass[name] = specific(mass, selected)
-                    excluded_dry[name] = specific(mass, excluded)
-            excluded_number = specific(count, excluded)
-            excluded_water = specific(liquid, excluded)
-    except FloatingPointError as error:
+                    mass = particles.masses[:, :, lane]
+                    dry_mass[name] = specific(selected, mass)
+                    excluded_dry[name] = specific(excluded, mass)
+            excluded_number = specific(excluded)
+            excluded_water = specific(excluded, water)
+    except (FloatingPointError, OverflowError) as error:
         raise ValueError("inventory outside float64 range") from error
 
     return CloudMoments(
