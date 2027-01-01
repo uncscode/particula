@@ -109,7 +109,8 @@ def check_wall(state, parameters, time_step):
         )
     with np.errstate(over="ignore"):
         fraction = rates * time_step
-    if not np.all(np.isfinite(fraction)) or np.any(fraction > 1):
+    # At equality the native (k * count) * dt can round above count.
+    if not np.all(np.isfinite(fraction)) or np.any(fraction >= 1):
         raise ValueError(
             "wall-loss step requires a smaller integration.time_step_s"
         )
