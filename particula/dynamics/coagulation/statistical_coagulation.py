@@ -131,20 +131,36 @@ def _parent_wet_means(rows, count, wet_mass):
     return mean
 
 
+def _cohort_scale_limits(masses, counts, density):
+    """Bound row weights for cohort counts, materials and dry moments."""
+    tiny = MIN_POSITIVE_COUNT
+    # Stored inventories are count * member mass / row weight. Divide
+    # by tiny first to preserve small products. Split counts above one
+    # to avoid overflowing the scale. Water is a separate material.
+    smallest = masses.min(axis=1, where=masses > 0, initial=1.0)
+    dry = masses[:, :-1]
+    with np.errstate(over="ignore", under="ignore"):
+        scale = np.minimum(counts, 1.0) / tiny
+        large = np.maximum(counts, 1.0)
+        limit = scale * smallest * large
+        volume = dry @ (1 / density)
+        diameter = np.cbrt(6 / np.pi * volume)
+        moment_limit = scale * (dry.sum(axis=1) * diameter) * large * 2
+    # A moment of at least half the smallest normal number still
+    # rounds within one relative float64 epsilon. Water-only cohorts
+    # have no dry diameter to protect.
+    return np.where(diameter > 0, np.minimum(limit, moment_limit), limit)
+
+
 def _scale_receiving_rows(
-    weights, rows, daughter_rows, count, wet_mass, trace_rows
+    weights, rows, daughter_rows, count, wet_mass, limits
 ):
     """Adjust source weights in place before storing daughter counts."""
     receiving = np.zeros(len(weights), dtype=bool)
     receiving[daughter_rows] = True
-    # Unit weight avoids magnifying daughter counts, but can erase a
-    # trace parent's mass and dry-diameter moment. For trace rows keep
-    # as much of the original scale as the new inventories allow.
-    trace = np.zeros(len(weights), dtype=bool)
-    trace[trace_rows] = True
-    trace &= receiving & (weights < 1)
-    original = weights[trace]
     weights[receiving] = np.maximum(1.0, weights[receiving])
+    # Either a parent or a daughter can be the smallest cohort.
+    trace = receiving & (limits < weights)
     if not trace.any():
         return
 
@@ -155,17 +171,23 @@ def _scale_receiving_rows(
     max_diameter = np.cbrt(np.finfo(float).max)
     with np.errstate(over="ignore", under="ignore"):
         physical_mass = count * wet_mass
-    total = np.bincount(rows, weights=count, minlength=len(weights))[trace]
-    inventory = np.bincount(
-        rows, weights=physical_mass, minlength=len(weights)
-    )[trace]
-    with np.errstate(under="ignore"):
+        total = np.bincount(rows, weights=count, minlength=len(weights))[trace]
+        inventory = np.bincount(
+            rows, weights=physical_mass, minlength=len(weights)
+        )[trace]
         floor = np.maximum(total * tiny, inventory * (tiny * max_diameter))
-    # Round up to a binary scale for exact count round trips. Fall back
-    # to unit weight when a large inventory needs the full exponent range.
-    lower = np.minimum(np.maximum(original, floor), 1.0)
+    # Use the largest binary scale that protects small terms. If that
+    # would overflow a row, round the required lower bound upward.
+    upper = np.maximum(tiny, limits[trace])
+    preferred = np.ldexp(1.0, np.frexp(upper)[1] - 1)
+    lower = np.maximum(preferred, floor)
     fraction, exponent = np.frexp(lower)
-    weights[trace] = np.ldexp(1.0, exponent - (fraction == 0.5))
+    power = exponent - (fraction == 0.5)
+    # If even the lower bound exceeds the current scale, retain it
+    # and let packet validation enforce representability.
+    fits = (lower <= weights[trace]) & (power < np.finfo(float).maxexp)
+    dest = np.flatnonzero(trace)[fits]
+    weights[dest] = np.minimum(weights[dest], np.ldexp(1.0, power[fits]))
 
 
 def _daughter_rows(box, old_rows, daughter_mass, capacity, buffer, wet_mean):
@@ -367,23 +389,14 @@ class StatisticalCoagulationLayout:
             return_inverse=True,
         )
         masses = np.zeros((len(count), 2, member_mass.shape[1]))
-        # At unit weight even a normal dry inventory can lose its
-        # diameter moment. Check each survivor before adding daughters.
-        with np.errstate(over="ignore", under="ignore"):
-            dry = member_mass[parent, :-1].sum(axis=1)
-            inventory = parent_count * dry
-            moment = inventory * packet["target"][original_group]
-        # Preserve the endpoint rules for splits at the count floor
-        # unless the dry inventory is subnormal or the moment vanishes.
-        # Elsewhere a nonzero subnormal moment can also distort diameter.
-        floor_split = (parent_count <= 4 * MIN_POSITIVE_COUNT) & (
-            packet["node_count"][source].all(axis=1)
+        limits = np.full_like(weights, np.inf)
+        np.minimum.at(
+            limits,
+            rows,
+            _cohort_scale_limits(member_mass, count, packet["rho"]),
         )
-        at_risk = (inventory < MIN_POSITIVE_COUNT) | (moment == 0)
-        at_risk |= (moment < MIN_POSITIVE_COUNT) & ~floor_split
-        trace_rows = parent_row[(dry > 0) & at_risk]
         _scale_receiving_rows(
-            weights, rows, daughter_rows, count, wet_mass, trace_rows
+            weights, rows, daughter_rows, count, wet_mass, limits
         )
         # A split just below twice the physical minimum cannot move to
         # unity. For an unchanged split, try its original weight above

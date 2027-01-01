@@ -669,7 +669,7 @@ def test_trace_receivers_keep_headroom_for_counts_and_inventory():
     masses = np.array([1e-21, 1.0, 1.0, 1e-21, 1e-21, 1e-21, 1e200])
     with np.errstate(all="raise"):
         _scale_receiving_rows(
-            weights, rows, daughters, counts, masses, np.arange(4)
+            weights, rows, daughters, counts, masses, np.zeros(4)
         )
         relative = counts / weights[rows]
         np.testing.assert_array_equal(relative * weights[rows], counts)
@@ -744,6 +744,47 @@ def test_trace_receiver_preserves_diameter_moment(mass, count):
     np.testing.assert_allclose(
         packet["target"],
         np.cbrt(6 / np.pi * np.array([1, 2, 2]) * mass / 1500),
+        rtol=2e-15,
+        atol=0,
+    )
+
+
+@pytest.mark.parametrize("weight, buffer", [(1.0, 0), (1e5, 0), (1e5, 1)])
+def test_trace_daughter_keeps_count_and_diameter(weight, buffer):
+    """Store a tiny dimer on a matching core or in a fresh buffer."""
+    trace = 2e4 * np.finfo(float).tiny
+    mass = 1e-21
+    packet = _get_shape_packet(
+        np.array([7]),
+        np.array([1500.0]),
+        np.arange(2),
+        np.array([1, -3]),
+        np.arange(2),
+        np.array([[[0, 0], [mass, 0]], [[0, 0], [2 * mass, 0]]]),
+        np.array([[0.0, 3.0], [0.0, 1.0]]),
+        np.ones(2, dtype=int),
+    )
+    box = StatisticalParticleBox.from_packet(packet, weight=[trace, weight])
+    data = StatisticalParticleData(
+        (box,), ("organic",), np.array([1.0]), 2, buffer
+    )
+    layout = StatisticalCoagulationLayout.from_particles(data)
+    result = layout.restore_box(
+        0,
+        np.array([[mass, 0], [2 * mass, 0], [2 * mass, 0]]),
+        np.array([trace, weight, trace]),
+        np.array([1, -3, 2]),
+        np.array([0, 1, -1]),
+        elapsed=1.0,
+    )
+    packet = result.packet
+    np.testing.assert_array_equal(packet["row"], [0, 1, 1 + buffer])
+    np.testing.assert_array_equal(
+        packet["count"] * result.weight[packet["row"]], [trace, weight, trace]
+    )
+    np.testing.assert_allclose(
+        packet["target"][1:],
+        np.cbrt(12 * mass / np.pi / 1500),
         rtol=2e-15,
         atol=0,
     )
