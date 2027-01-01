@@ -275,11 +275,13 @@ For example, at 0.25 s⁻¹ for 2,984 s, the fraction `exp(-746)` rounds
 to zero in float64. Starting with 10¹⁸ represented particles still leaves
 about 1.0383 × 10⁻³⁰⁶. When the fraction is subnormal or zero, native
 CPU dilution uses higher precision to retain representable counts and gas
-concentrations. It also checks the boundary between zero and the smallest
-positive float64, even when the fraction itself is normal. Each step starts
-from the values stored by the previous step. At 3,200 s the count itself
-rounds to zero and the slot becomes free. The Warp
-kernel computes the fraction first, so it can clear the slot earlier.
+concentrations. Even with a normal fraction, rounding a tiny survivor
+down by one float64 spacing can free a slot on the next step. The CPU
+update rechecks small subnormal products near rounding midpoints,
+including the boundary with zero. Each step uses the values stored by the
+previous step. In the example, a 3,200 s step leaves zero particles and
+frees the slot. The Warp kernel computes the fraction first, so it can
+clear the slot earlier.
 This occurred at 2,984 s on Warp CPU. CUDA was not tested for this case.
 
 Dilution preserves density, represented volume, gas names, molar masses,

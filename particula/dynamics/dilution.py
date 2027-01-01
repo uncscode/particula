@@ -311,7 +311,7 @@ def _deep_survivors(
     initial: NDArray[np.float64],
     duration: NDArray[np.float64],
 ) -> NDArray[np.float64]:
-    """Resolve deep decay and ambiguous retirement from original inputs."""
+    """Resolve deep decay and subnormal rounding from original inputs."""
     # Native slots share one decay factor and may repeat the same amount.
     inverse = None
     if np.all(rate == rate[0]) and np.all(duration == duration[0]):
@@ -364,8 +364,8 @@ def get_dilution_step(
     This evaluates ``c_new = c * exp(-alpha * time_step)`` for constant
     exchange with clean air (Persily, 1988, NBSIR 88-3708, Eq. 5).
     Higher precision preserves representable products when the float64
-    factor is subnormal or zero and resolves rounding between zero and
-    the smallest positive float64. Zero coefficient, concentration,
+    factor is subnormal or zero. It also resolves ambiguous rounding of
+    small subnormal products. Zero coefficient, concentration,
     or elapsed time is an exact no-op. NumPy broadcasts the validated
     inputs without mutating them. All-scalar inputs return a scalar.
     Any array input returns an array with the broadcast shape. This helper
@@ -403,18 +403,21 @@ def get_dilution_step(
         info = np.finfo(np.float64)
         deep = factor < info.tiny
         refine = deep
-        if np.any(
-            (result <= info.smallest_subnormal)
-            & (concentration_array > 0)
-            & ~deep
-        ):
-            # For normal factors, test for half a quantum before the
-            # product underflows. Scaling by 2**1022 moves it to 2**-53.
-            # Rounding alpha * dt up to 709 shifts the exponent by at
-            # most 2**-44. Allow extra room for exp and multiplication.
-            scaled = concentration_array * (factor * 2.0**1022)
-            midpoint = 2.0**-53
-            refine = deep | (np.abs(scaled - midpoint) <= midpoint * 1e-12)
+        # For normal factors, rounding alpha * dt (at most 709) shifts
+        # the exponent by at most 2**-44. Double that allowance for exp
+        # and multiplication. Check only where half a subnormal spacing
+        # exceeds this relative error budget.
+        margin = 2.0**-43
+        limit = info.smallest_subnormal / (2 * margin)
+        small = (result < limit) & (concentration_array > 0) & ~deep
+        if np.any(small):
+            # Scale before multiplying to measure in units of 2**-1074.
+            # Only products close to a half-integer need higher precision.
+            amounts, factors = np.broadcast_arrays(concentration_array, factor)
+            units = (amounts[small] * 2.0**1022) * (factors[small] * 2.0**52)
+            distance = np.abs(np.modf(units)[0] - 0.5)
+            refine = np.broadcast_to(deep, result.shape).copy()
+            refine[small] = distance <= units * margin
         if np.any(refine):
             rate, initial, duration = np.broadcast_arrays(
                 coefficient_array, concentration_array, time_step_array
