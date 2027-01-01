@@ -116,6 +116,18 @@ def _array(values, device, dtype=F)
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L35-L36)
 
+## particula.coupling.grid_warp._contact_time
+
+*function*
+
+```python
+def _contact_time(start: F, residual: F, elapsed: F, end: F)
+```
+
+Add an interior flight to the split substep clock in seconds.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L246-L260)
+
 ## particula.coupling.grid_warp._face_amount
 
 *function*
@@ -180,7 +192,7 @@ def accumulate(ledger: FloatMatrix, increment: FloatMatrix)
 
 Accumulate host-reported boundary totals on device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L441-L445)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L466-L470)
 
 ## particula.coupling.grid_warp.check_inventory
 
@@ -204,7 +216,7 @@ def diffuse_cells(interval: int, step: int, end: F, keys: Keys, fraction: FloatM
 
 Sample conservative face exchanges on variable-K or mapped cells.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L354-L420)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L379-L445)
 
 ## particula.coupling.grid_warp.field_totals
 
@@ -216,19 +228,19 @@ def field_totals(state: FloatMatrix, total: FloatVector)
 
 Reduce extensive fields at an observation boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L423-L427)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L448-L452)
 
 ## particula.coupling.grid_warp.move_particles
 
 *function*
 
 ```python
-def move_particles(interval: int, step: int, keys: Keys, diffusivity: Position3, start: F, dt: F, shape: Index3, lo: Position3, width: Position3, bc: IntVector, jac: FloatVector, speed: FloatMatrix, slip: FloatVector, release: IntVector, pos: FloatMatrix, cell: IntVector, status: IntVector, event_time: FloatVector)
+def move_particles(interval: int, step: int, keys: Keys, diffusivity: Position3, start: F, residual: F, end: F, dt: F, shape: Index3, lo: Position3, width: Position3, bc: IntVector, jac: FloatVector, speed: FloatMatrix, slip: FloatVector, release: IntVector, pos: FloatMatrix, cell: IntVector, status: IntVector, event_time: FloatVector)
 ```
 
 Advance each stable record through mapped cell faces.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L246-L351)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L263-L376)
 
 ## particula.coupling.grid_warp.particle_totals
 
@@ -240,7 +252,7 @@ def particle_totals(state: IntVector, inventory: FloatMatrix, total: FloatMatrix
 
 Reduce particle payloads by transport fate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L430-L438)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L455-L463)
 
 ## particula.coupling.grid_warp.transport
 
