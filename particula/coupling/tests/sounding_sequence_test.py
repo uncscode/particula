@@ -460,6 +460,94 @@ def test_reversal_with_overflowing_knot_span(sign, device):
         )
 
 
+@pytest.mark.parametrize("clock", [np.float64, np.longdouble])
+def test_sparse_proportional_winds(clock, device):
+    """Every layer turns at 900 s, including between sparse measurements."""
+    n = 256
+    grid = FlowGrid(
+        (1, 1, n),
+        ((0, 1), (0, 1), (0, n)),
+        (*("open",) * 4, "closed", "closed"),
+    )
+    flow = changing(
+        (0, 3600),
+        (
+            profile((0, 5001), u=(-1, -2), v=(1, 2)),
+            profile((0, 5001), u=(3, 6), v=(-3, -6)),
+        ),
+    )
+    turn = clock(900)
+    h = np.spacing(turn)
+    slope = (1 + (np.arange(n) + 0.5) / 5001) / 900
+    for start, end in ((clock(0), clock(3600)), (turn - h, turn + h)):
+        run = GridReplay.record(
+            grid, flow, [start, end], provenance="shear", device=device
+        )
+        np.testing.assert_array_equal(run.times, [start, turn, end])
+        for frame, dt in zip(
+            run.frames, (start - turn, end - turn), strict=True
+        ):
+            east = slope * dt * abs(dt) / 2
+            np.testing.assert_allclose(
+                frame.transfer[:, :4],
+                np.column_stack((-east, east, east, -east)),
+                rtol=2e-15,
+                atol=0,
+            )
+
+
+def test_sparse_turns_separated_by_calm_height():
+    """Distinct proportional segments meet at a stationary layer."""
+    grid = FlowGrid(
+        (1, 1, 5),
+        ((0, 1), (0, 1), (0, 5)),
+        ("open", "open", *("closed",) * 4),
+    )
+    z = (0, 2.5, 5)
+    tick = np.spacing(0.5)
+    flow = changing(
+        (0, 1),
+        (
+            profile(z, u=(-1, 0, -1 - 2 * tick)),
+            profile(z, u=(1, 0, 1 - 2 * tick)),
+        ),
+    )
+    run = GridReplay.record(grid, flow, [0, 1], provenance="calm center")
+    np.testing.assert_array_equal(run.times, [0, 0.5, 0.5 + tick, 1])
+    np.testing.assert_allclose(
+        run.frames[1].transfer[:, 1],
+        np.array([0.8, 0.4, 0, -0.4, -0.8]) * tick**2,
+        rtol=1e-15,
+        atol=0,
+    )
+
+
+def test_unrepresentable_frame_wind():
+    """Reject loss of a nonzero donor when the mean speed rounds to zero."""
+    grid = FlowGrid(
+        (1, 1, 1), ((0, 1),) * 3, ("open", "open", *("closed",) * 4)
+    )
+    flow = changing((-1e308, 1e308), (profile(u=-1e-180), profile(u=1e-180)))
+    # The unit face would transfer 5e-179 m³ each way, but the first
+    # frame's mean speed of -5e-334 m/s does not fit in a Sounding.
+    with pytest.raises(ValueError, match="mean wind"):
+        GridReplay.record(grid, flow, [-1e155, 1e155], provenance="tiny wind")
+
+
+def test_point_sampling_across_overflowing_span(device):
+    """Use finite time weights for point queries as well as grid frames."""
+    flow = changing(
+        (-1e308, 1e308),
+        tuple(
+            Sounding([0, 1], [t, t], [1e5] * 2, [0.005] * 2, [u, u], [0, 0])
+            for t, u in ((280, -1), (300, 1))
+        ),
+    )
+    for time, u in ((-5e307, -0.5), (0, 0), (5e307, 0.5)):
+        air = flow.sample([[0, 0, 0.5]], time, device=device)
+        np.testing.assert_array_equal(air[0, [0, 3]], [u, 290 + 10 * u])
+
+
 def test_distinct_turns_with_equal_rounded_wind_ratios():
     """Two ratios round alike in float64 but their turn times differ."""
     grid = FlowGrid(

@@ -156,6 +156,13 @@ class SoundingSequence:
             len(self.times) - 2,
         )
 
+    def _time_scale(self, i):
+        """Halve times if the finite knots could overflow on subtraction."""
+        a, b = self.times[i : i + 2]
+        if a < 0 < b and max(-a, b) > np.finfo(float).max / 2:
+            return 0.5
+        return 1.0
+
     def at(self, time):
         """Return the interpolated SI column at one time in seconds."""
         i = self.bracket(time)
@@ -163,7 +170,9 @@ class SoundingSequence:
             return self.profiles[i]
         if time == self.times[i + 1]:
             return self.profiles[i + 1]
-        w = (time - self.times[i]) / (self.times[i + 1] - self.times[i])
+        scale = self._time_scale(i)
+        a, b = self.times[i : i + 2]
+        w = (time * scale - a * scale) / (b * scale - a * scale)
         return self._interpolate(i, w)
 
     def _interpolate(self, i, w, *, from_right=False):

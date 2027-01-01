@@ -41,19 +41,43 @@
         "value.as_integer_ratio": {"status": "reviewed", "reason": "Read the full precision of the clock or wind."}
       }
     },
-    "_distinct_ratios": {
+    "_ratio_keys": {
       "decisions": [
         {"branch": "shared crossings", "status": "no-independent-claim", "reason": "Reduce binary wind ratios to exact integer keys so proportional layers share a crossing without merging nearby turns."}
       ],
       "calls": {
         "(mantissa.T * 2 ** 53).astype": {"status": "reviewed", "reason": "Represent the 53 significant bits of each speed as an integer."},
-        "len": {"status": "reviewed", "reason": "Skip duplicate handling for a single pair or none."},
         "np.abs": {"status": "reviewed", "reason": "Remove the direction of the opposite winds."},
-        "np.all": {"status": "reviewed", "reason": "Avoid sorting a column with one common crossing."},
         "np.column_stack": {"status": "reviewed", "reason": "Combine the reduced numerator, denominator and binary exponent."},
         "np.frexp": {"status": "reviewed", "reason": "Separate the binary significand and exponent."},
-        "np.gcd": {"status": "reviewed", "reason": "Reduce each integer ratio to lowest terms."},
+        "np.gcd": {"status": "reviewed", "reason": "Reduce each integer ratio to lowest terms."}
+      }
+    },
+    "_distinct_ratios": {
+      "decisions": [
+        {"branch": "shared crossings", "status": "no-independent-claim", "reason": "Keep one candidate per exact wind ratio."}
+      ],
+      "calls": {
+        "_ratio_keys": {"status": "reviewed", "reason": "Compare ratios without rounding."},
+        "len": {"status": "reviewed", "reason": "Skip duplicate handling for a single pair or none."},
+        "np.all": {"status": "reviewed", "reason": "Avoid sorting a column with one common crossing."},
         "np.unique": {"status": "reviewed", "reason": "Keep one representative per exact ratio."}
+      }
+    },
+    "_shared_turns": {
+      "decisions": [
+        {"branch": "proportional profiles", "status": "no-independent-claim", "reason": "Preserve the common zero of two proportional linear winds at intervening heights."}
+      ],
+      "calls": {
+        "_ratio_keys": {"status": "reviewed", "reason": "Determine exact proportionality at the source knots."},
+        "getattr": {"status": "reviewed", "reason": "Read a horizontal wind component."},
+        "len": {"status": "reviewed", "reason": "Bound the vertical index."},
+        "np.all": {"status": "reviewed", "reason": "Compare the complete ratio keys."},
+        "np.any": {"status": "reviewed", "reason": "Check for interpolated heights and reversing winds."},
+        "np.column_stack": {"status": "reviewed", "reason": "Keep the two endpoint speeds paired."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Find bracketing heights."},
+        "np.searchsorted(z, heights).clip": {"status": "reviewed", "reason": "Keep the bracket within the supplied column."},
+        "np.zeros": {"status": "reviewed", "reason": "Reserve one ratio key per height."}
       }
     },
     "_reversal_candidates": {
@@ -81,14 +105,18 @@
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Preserve cancellation in the mean wind."},
         "Sounding": {"status": "reviewed", "reason": "Store the layer winds in a validated column."},
+        "ValueError": {"status": "reviewed", "reason": "Reject a nonzero mean that rounds to zero."},
+        "_shared_turns": {"status": "reviewed", "reason": "Average proportional wind profiles at the source knots first."},
         "float": {"status": "reviewed", "reason": "Round the mean to the profile precision."},
         "getattr": {"status": "reviewed", "reason": "Read a horizontal wind component."},
         "left[j].as_integer_ratio": {"status": "reviewed", "reason": "Read the exact initial wind."},
         "np.abs": {"status": "reviewed", "reason": "Compare mean and endpoint speed magnitudes."},
+        "np.any": {"status": "reviewed", "reason": "Check whether a shared turn affects interpolated heights."},
         "np.finfo": {"status": "reviewed", "reason": "Use the wind profile precision."},
         "np.flatnonzero": {"status": "reviewed", "reason": "Select cancellation-prone components."},
-        "np.interp": {"status": "reviewed", "reason": "Sample both endpoint winds independently at every covered center."},
+        "np.interp": {"status": "reviewed", "reason": "Interpolate endpoint winds or the source means for proportional profiles."},
         "np.maximum": {"status": "reviewed", "reason": "Select the larger endpoint magnitude."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate source heights in the combined profile."},
         "np.sqrt": {"status": "reviewed", "reason": "Identify possible loss of half the significant bits."},
         "np.union1d": {"status": "reviewed", "reason": "Insert covered layer centers without removing profile knots."},
         "profile.thermodynamics": {"status": "reviewed", "reason": "Retain temperature, pressure and vapor on the combined height grid."},
@@ -196,13 +224,13 @@
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "_reversal_candidates": {"status": "reviewed", "reason": "Find crossings that can limit the next frame."},
+        "_shared_turns": {"status": "reviewed", "reason": "Use a source ratio when vertical interpolation preserves the turn."},
         "_short_frame_profile": {"status": "reviewed", "reason": "Retain the mean wind on short frames, including layers calm at a knot."},
         "all": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "clock": {"status": "reviewed", "reason": "Use the precision of the requested interval."},
         "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
         "map": {"status": "reviewed", "reason": "Convert both sounding times to the interval clock."},
-        "max": {"status": "reviewed", "reason": "Detect knot magnitudes that could overflow a time difference."},
         "min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
         "np.any": {"status": "reviewed", "reason": "Detect sign changes and reversals that round to a knot."},
         "np.finfo": {"status": "reviewed", "reason": "Use the floating point resolution of the profile."},
@@ -214,6 +242,7 @@
         "provider.interval": {"status": "unindexed", "reason": "Dynamic provider owns wind sampling, time partition and face quadrature."},
         "self._provider": {"status": "reviewed", "reason": "Choose a flat or terrain-following provider."},
         "self.sequence._interpolate": {"status": "reviewed", "reason": "Evaluate the midpoint column using the local time fraction."},
+        "self.sequence._time_scale": {"status": "reviewed", "reason": "Keep knot differences finite."},
         "self.sequence.bracket": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."}
       }
     }

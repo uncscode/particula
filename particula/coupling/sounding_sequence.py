@@ -40,10 +40,8 @@ def _rounded_reversal(knot, other, wind, opposite):
     return np.ldexp(clock(round(root / Fraction(2) ** shift)), shift)
 
 
-def _distinct_ratios(pairs):
-    """Keep one pair per exact ratio of opposite wind magnitudes."""
-    if len(pairs) <= 1 or np.all(pairs == pairs[0]):
-        return pairs[:1]
+def _ratio_keys(pairs):
+    """Identify equal ratios of nonzero wind magnitudes without rounding."""
     # Each float64 speed is an integer significand times a power of two.
     # Normalize the significand ratio to [1, 2) and reduce it exactly.
     # Dividing the speeds in float64 could merge distinct clock ticks.
@@ -53,10 +51,40 @@ def _distinct_ratios(pairs):
     x[shift] *= 2
     power = exponent[:, 0] - exponent[:, 1] - shift
     common = np.gcd(x, y)
-    keys = np.column_stack((x // common, y // common, power))
+    return np.column_stack((x // common, y // common, power))
+
+
+def _distinct_ratios(pairs):
+    """Keep one pair per exact ratio of opposite wind magnitudes."""
+    if len(pairs) <= 1 or np.all(pairs == pairs[0]):
+        return pairs[:1]
+    keys = _ratio_keys(pairs)
     if np.all(keys == keys[0]):
         return pairs[:1]
     return pairs[np.unique(keys, axis=0, return_index=True)[1]]
+
+
+def _shared_turns(profiles, field, heights):
+    """Return a mask of shared turns and a source knot for each match."""
+    z = profiles[0].height
+    lower = np.searchsorted(z, heights).clip(1, len(z) - 1) - 1
+    inside = (heights > z[lower]) & (heights < z[lower + 1])
+    if not np.any(inside):
+        return inside, lower[inside]
+    x, y = (getattr(p, field) for p in profiles)
+    flip = ((x < 0) & (y > 0)) | ((x > 0) & (y < 0))
+    calm = (x == 0) & (y == 0)
+    shared = flip[:-1] & flip[1:]
+    if np.any(shared):
+        keys = np.zeros((len(z), 3), dtype=np.int64)
+        keys[flip] = _ratio_keys(np.column_stack((x[flip], y[flip])))
+        shared &= np.all(keys[:-1] == keys[1:], axis=1)
+    # A permanently calm knot scales the wind toward zero without
+    # changing its turn. Use the other knot as the representative.
+    shared |= (flip[:-1] & calm[1:]) | (calm[:-1] & flip[1:])
+    mask = inside & shared[lower]
+    source = lower[mask]
+    return mask, source + calm[source]
 
 
 def _reversal_candidates(a, b, boundary, left, right):
@@ -99,10 +127,21 @@ def _short_frame_profile(profile, profiles, levels, times):
         mean[left == right] = left[left == right]
         scale = np.maximum(np.abs(left), np.abs(right))
         small = np.abs(mean) <= 2 * np.sqrt(np.finfo(float).eps) * scale
-        for j in np.flatnonzero(small & (left != right)):
+        shared, _ = _shared_turns(profiles, field, heights)
+        for j in np.flatnonzero(small & (left != right) & ~shared):
             u = Fraction(*left[j].as_integer_ratio())
             v = Fraction(*right[j].as_integer_ratio())
-            mean[j] = float(u + (v - u) * weight)
+            exact = u + (v - u) * weight
+            mean[j] = float(exact)
+            if not mean[j] and exact:
+                raise ValueError("float64 cannot represent the mean wind")
+        if np.any(shared):
+            # Average the proportional source winds first. Rounding both
+            # vertical samples independently can reverse the donor sign.
+            shared &= (left != 0) | (right != 0)
+            mean[shared] = np.interp(
+                heights[shared], z, mean[np.searchsorted(heights, z)]
+            )
         wind[field] = mean
     return Sounding(
         heights, *profile.thermodynamics(heights), wind["east"], wind["north"]
@@ -141,7 +180,10 @@ class ChangingSoundingFlow(SpatialFlow):
         )
 
     def parcel_trace(self, parcel_id, xyz, time, aerosol, *, provenance):
-        """Integrate each linear time segment and retain the profile knots."""
+        """Integrate each linear time segment and retain the profile knots.
+
+        Parcel wind interpolation assumes finite float64 knot differences.
+        """
         from particula.coupling.prescribed import Track, make_parcel_trace
 
         time = np.asarray(time, dtype=float)
@@ -245,6 +287,8 @@ class ChangingSoundingFlow(SpatialFlow):
         Use a local time origin or a wider clock to improve resolution.
         A finite frame can lie between knots whose difference overflows.
         In that case only the time fractions use scaled seconds.
+        A nonzero short-frame mean wind that rounds to zero in the
+        float64 profile raises ValueError before computing transfers.
         """
         i = self.sequence.bracket(start)
         self.sequence.bracket(end)
@@ -260,9 +304,7 @@ class ChangingSoundingFlow(SpatialFlow):
         unresolved_end = False
         # Opposite finite knots can have an overflowing difference. Scale
         # only the time fractions, keeping exact crossings on the input clock.
-        scale = 1.0
-        if a < 0 < b and max(-a, b) > np.finfo(float).max / 2:
-            scale = 0.5
+        scale = self.sequence._time_scale(i)
         span = b * scale - a * scale
         scaled_start = clock(start) * scale
         before = scaled_start - a * scale
@@ -273,6 +315,7 @@ class ChangingSoundingFlow(SpatialFlow):
             following = np.nextafter(clock(start), b)
             next_offset = following * scale - a * scale
             boundary = (before / span + next_offset / span) / 2
+        profiles = self.sequence.profiles[i : i + 2]
         for axis, field in enumerate(("east", "north")):
             sides = grid.boundaries[2 * axis : 2 * axis + 2]
             if grid.shape[axis] == 1 and all(
@@ -280,12 +323,16 @@ class ChangingSoundingFlow(SpatialFlow):
             ):
                 continue
             left, right = (
-                np.interp(levels, p.height, getattr(p, field))
-                for p in self.sequence.profiles[i : i + 2]
+                np.interp(levels, p.height, getattr(p, field)) for p in profiles
             )
             flip = ((left < 0) & (right > 0)) | ((left > 0) & (right < 0))
             if not np.any(flip):
                 continue
+            # A shared turn is invariant under vertical interpolation.
+            # Use its source ratio before independent rounding can split it.
+            shared, source = _shared_turns(profiles, field, levels)
+            left[shared] = getattr(profiles[0], field)[source]
+            right[shared] = getattr(profiles[1], field)[source]
             roots = _reversal_candidates(
                 a, b, boundary, left[flip], right[flip]
             )
@@ -311,7 +358,7 @@ class ChangingSoundingFlow(SpatialFlow):
         if duration <= np.sqrt(np.finfo(float).eps) * span:
             profile = _short_frame_profile(
                 profile,
-                self.sequence.profiles[i : i + 2],
+                profiles,
                 levels,
                 (a, b, clock(start), clock(stop)),
             )
