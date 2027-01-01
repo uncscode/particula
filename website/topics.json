@@ -6119,6 +6119,20 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/validation/coagulation/native-sampling/kernel-matrix.md",
+      "title": "Coagulation kernel support and first-jump validation",
+      "topic": "verification-scientific",
+      "also": [],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "coagulation-kernel-matrix",
+        "runs": [],
+        "companions": [],
+        "relations": []
+      }
+    },
+    {
       "source": "docs/studies/validation/material-properties/process-references.md",
       "title": "Independent process reference equations",
       "topic": "verification-scientific",
