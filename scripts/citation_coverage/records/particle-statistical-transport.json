@@ -6,11 +6,15 @@
   "imports": [
     "from copy import deepcopy",
     "from dataclasses import dataclass",
+    "from itertools import islice",
     "from numbers import Integral, Real",
     "from particula.particles._distribution_citations import record",
     "from particula.particles._statistical import packet_ops",
+    "from particula.particles._statistical.condensation_shape import _close_subgroup_counts",
+    "from particula.particles._statistical.condensation_shape import _close_subgroup_counts, _split_corrected_flanks",
     "from particula.particles._statistical.condensation_shape import _get_condensation_shape",
     "from particula.particles._statistical.condensation_shape import _get_condensation_shape, _get_shape_packet, _pack_draw_budgets",
+    "from particula.particles._statistical.condensation_shape import _populate_shape_caches",
     "from particula.particles._statistical.transport_layout import _get_mandatory_starts, _get_priorities, _get_rows, _move_boundary",
     "from particula.particles.statistical_exchange import _next_exchange_origin",
     "from particula.particles.statistical_particle_data import StatisticalParticleBox",
@@ -149,7 +153,128 @@
         "len": {"status": "reviewed", "reason": "Check whether any parents have multiple fragments."},
         "np.argsort": {"status": "reviewed", "reason": "Restore first occurrence order and map the flanks to that order."},
         "np.array_equal": {"status": "reviewed", "reason": "Check that every fragment agrees on charge."},
+        "np.bincount": {"status": "reviewed", "reason": "Sum the transported counts of fragments with the same origin before detaching their flanks."},
         "np.unique": {"status": "reviewed", "reason": "Identify distinct parents and retained rows."}
+      }
+    },
+    "_floor_scales": {
+      "decisions": [
+        {"branch": "representability", "reason": "Choose trial weights for a detached row without changing any source multiplicity.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_feasible_scales": {"status": "reviewed", "reason": "Screen a batch against the counts of every parent before rebuilding any packet."},
+        "_nearby_scales": {"status": "reviewed", "reason": "Try weights displaced by the rounding budget of the source and detached sums."},
+        "active.sum": {"status": "reviewed", "reason": "Count live endpoints on each flank."},
+        "int": {"status": "reviewed", "reason": "Convert the maximum number of live endpoints to a loop bound."},
+        "islice": {"status": "reviewed", "reason": "Limit the number of neighboring weights held in memory at once."},
+        "np.all": {"status": "reviewed", "reason": "Detect an existing common weight that can retain the source representation."},
+        "np.append": {"status": "reviewed", "reason": "Include unit weight as a candidate for the row."},
+        "np.arange": {"status": "reviewed", "reason": "Index midpoints in a refinement of the interval from one half to one."},
+        "np.bincount": {"status": "reviewed", "reason": "Accumulate live endpoint counts by parent."},
+        "np.bincount(group, weights=live).max": {"status": "reviewed", "reason": "Use the largest parent to bound the neighborhood search."},
+        "np.concatenate": {"status": "reviewed", "reason": "Combine source and unit weights with their floating point neighbors."},
+        "np.fromiter": {"status": "reviewed", "reason": "Collect one bounded batch of candidate weights."},
+        "np.insert": {"status": "reviewed", "reason": "Give an existing common source weight first priority."},
+        "np.linspace": {"status": "reviewed", "reason": "Sample one factor of two in weight because binary scaling preserves significands."},
+        "np.nextafter": {"status": "reviewed", "reason": "Include adjacent representable weights toward one and the normal count floor."},
+        "np.unique": {"status": "reviewed", "reason": "Remove repeated source scales and duplicate candidates."},
+        "range": {"status": "reviewed", "reason": "Visit successively finer grids in bounded batches."}
+      }
+    },
+    "_nearby_scales": {
+      "decisions": [
+        {"branch": "representability", "reason": "Explore adjacent float64 row weights after the initial scales fail. The search bound reflects two sums over the same live endpoints.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.nextafter": {"status": "reviewed", "reason": "Step to the neighboring weight in either direction while staying in range."},
+        "range": {"status": "reviewed", "reason": "Bound the number of steps using the live endpoint count."}
+      }
+    },
+    "_feasible_scales": {
+      "decisions": [
+        {"branch": "representability", "reason": "Exclude weights that cannot recover each physical parent count or reserve a normal count for every live endpoint. Passing this lower bound still requires packet validation.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_stored_minimum": {"status": "reviewed", "reason": "Find the least stored count that can represent a normal physical endpoint at each weight."},
+        "enumerate": {"status": "reviewed", "reason": "Check each target count against the flanks of its parent."},
+        "len": {"status": "reviewed", "reason": "Stop when no candidate remains."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow a trial quotient to overflow so the exact round trip rejects that weight."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Initialize per-weight lower bounds before summing the minimum counts in flank order."}
+      }
+    },
+    "_stored_minimum": {
+      "decisions": [
+        {"branch": "representability", "reason": "Account for separate rounding of division by the trial weight and multiplication back to a physical count. Both stored and physical counts must remain normal.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.maximum": {"status": "reviewed", "reason": "Require at least the smallest normal float64 even before applying the weight."},
+        "np.nextafter": {"status": "reviewed", "reason": "Check adjacent stored counts at the rounding boundary."},
+        "np.where": {"status": "reviewed", "reason": "Select the lower neighbor if it still meets the physical floor or increase an insufficient quotient."}
+      }
+    },
+    "_close_floor_counts": {
+      "decisions": [
+        {"branch": "representability", "reason": "Redistribute rounding residuals within a parent at a trial row weight. Keep earlier flanks above their cumulative count floor and preserve inactive endpoints.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "((original > 0) & (trial < minimum)).any": {"status": "reviewed", "reason": "Locate flanks with an active endpoint below the scale-dependent bound."},
+        "_close_subgroup_counts": {"status": "reviewed", "reason": "First apply the same count correction as ordinary detachment."},
+        "_split_corrected_flanks": {"status": "reviewed", "reason": "Split each corrected flank total between its existing endpoints subject to the stored minimum."},
+        "_stored_minimum": {"status": "reviewed", "reason": "Convert the physical count floor to a per-endpoint storage bound."},
+        "flank.copy": {"status": "reviewed", "reason": "Retain unadjusted flank sums to identify which splits need correction."},
+        "float": {"status": "reviewed", "reason": "Use the single candidate weight's minimum as a scalar."},
+        "len": {"status": "reviewed", "reason": "Locate the last flank of the parent."},
+        "max": {"status": "reviewed", "reason": "Reserve the minimum count for a flank and its predecessors."},
+        "np.count_nonzero": {"status": "reviewed", "reason": "Count only live endpoints when reserving each flank's minimum."},
+        "np.cumsum": {"status": "reviewed", "reason": "Build minimum subtotals in the order used by the detached packet."},
+        "np.unique": {"status": "reviewed", "reason": "Process each affected parent once."},
+        "pair.sum": {"status": "reviewed", "reason": "Recover each original flank total before assigning the residual."},
+        "range": {"status": "reviewed", "reason": "Walk from the last flank toward the first to preserve required subtotals."},
+        "trial.copy": {"status": "reviewed", "reason": "Retain the starting endpoint proportions for a constrained retry."}
+      }
+    },
+    "_get_floor_row": {
+      "decisions": [
+        {"branch": "representability", "reason": "Select one weight for all subgroups in a row with a count at the normal limit. Prefer exact endpoint recovery among the initial candidates and reject exhausted searches.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Keep the transport session unchanged when no shared representation passes."},
+        "_floor_scales": {"status": "reviewed", "reason": "Request initial and screened candidate batches only as needed."},
+        "_try_floor_scale": {"status": "reviewed", "reason": "Check normal endpoints, exact counts and finite inventories at one weight."},
+        "dict": {"status": "reviewed", "reason": "Supply the material density, masses and membership needed by the packet cache calculation."},
+        "enumerate": {"status": "reviewed", "reason": "Distinguish the initial exact endpoint preference from the wider search."},
+        "len": {"status": "reviewed", "reason": "Count parents in this row."},
+        "np.array_equal": {"status": "reviewed", "reason": "Compare each reconstructed physical endpoint with its initial weighted count."},
+        "np.zeros": {"status": "reviewed", "reason": "Assign all candidate parents to the one row being checked."}
+      }
+    },
+    "_try_floor_scale": {
+      "decisions": [
+        {"branch": "representability", "reason": "Check a proposed representation against the transported parent counts, dry mass and water caches in kg and dry diameter in m. Rebuilding these fields for validation does not advance a process.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_close_floor_counts": {"status": "reviewed", "reason": "Conserve the known parent counts under the proposed scale."},
+        "_populate_shape_caches": {"status": "reviewed", "reason": "Use the packet builder's own count, mass and diameter calculations to detect overflow."},
+        "all": {"status": "reviewed", "reason": "Require every derived material and diameter cache to pass."},
+        "np.any": {"status": "reviewed", "reason": "Reject active endpoints below the stored or physical count floor."},
+        "np.array_equal": {"status": "reviewed", "reason": "Require exact parent counts both before closure and after rebuilding the packet."},
+        "np.errstate": {"status": "reviewed", "reason": "Isolate arithmetic errors in a trial whose counts and caches are checked before acceptance."},
+        "np.isfinite": {"status": "reviewed", "reason": "Detect unrepresentable trial counts and cache values."},
+        "np.isfinite(packet[key]).all": {"status": "reviewed", "reason": "Check every entry of each trial cache."},
+        "np.isfinite(trial).all": {"status": "reviewed", "reason": "Reject an overflowed endpoint before correction."}
+      }
+    },
+    "_detach_counts": {
+      "decisions": [
+        {"branch": "representability", "reason": "Convert transported multiplicities into detached endpoint counts. Only rows at the normal float64 limit need a separate weight search. No physical exchange or loss occurs during conversion.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "((stored > 0) & (counts <= tiny)).any": {"status": "reviewed", "reason": "Identify flanks whose live endpoints reach the normal count floor."},
+        "_close_subgroup_counts": {"status": "reviewed", "reason": "Restore the totals of the final parent groups after folding in source weights."},
+        "_get_floor_row": {"status": "reviewed", "reason": "Choose a common representation for an affected row, including any reunited fragments."},
+        "np.ones": {"status": "reviewed", "reason": "Use unit weights by default after folding multiplicities into the counts."},
+        "np.unique": {"status": "reviewed", "reason": "Visit each affected row once and map its parent IDs into local indices."},
+        "unsafe.any": {"status": "reviewed", "reason": "Return immediately when ordinary unit-weight detachment is sufficient."}
       }
     },
     "StatisticalParticleTransport": {
@@ -322,6 +447,7 @@
       "calls": {
         "StatisticalParticleBox.from_packet": {"status": "reviewed", "reason": "Reconstruct native state from packet fields."},
         "StatisticalParticleData": {"status": "reviewed", "reason": "Reconstruct native state from packet fields."},
+        "_detach_counts": {"status": "reviewed", "reason": "Pack physical parent counts into endpoint counts and row weights after any reunion of fragments."},
         "_get_condensation_shape": {"status": "reviewed", "reason": "Retain distinct fitted chemistry ranks when detaching the transported parcel."},
         "_get_shape_packet": {"status": "reviewed", "reason": "Pack the transported endpoint masses and counts."},
         "_pack_draw_budgets": {"status": "reviewed", "reason": "Keep diagnostic budgets exact when joining signed and unsigned sources."},
