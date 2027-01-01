@@ -28,16 +28,22 @@
       }
     },
     "_AdaptivePressureLaw.partial_pressure": {
+      "decisions": [{"branch": "overlapping exception types", "status": "no-independent-claim", "reason": "Preserve the origin of pressure exceptions that match an activity retry declaration."}],
+      "calls": {
+        "self._evaluate": {"status": "reviewed", "reason": "Evaluate the configured pressure and convert its result inside the pressure error boundary."}
+      }
+    },
+    "_AdaptivePressureLaw._evaluate": {
       "decisions": [{"branch": "all", "status": "outside-scope", "reason": "The configured provider supplies the ambient pressure for native validation."}],
       "calls": {
-        "_PartialPressureError": {"status": "reviewed", "reason": "Keep invalid partial pressures outside activity retries."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid partial pressures."},
+        "issubclass": {"status": "reviewed", "reason": "Detect an activity retry policy that also catches pressure validation errors."},
         "np.asarray": {"status": "reviewed", "reason": "Convert provider output to the native float64 representation before validation."},
         "np.errstate": {"status": "reviewed", "reason": "Let the provider guard intermediate nonfinite values before checking the final pressure."},
         "np.isfinite": {"status": "reviewed", "reason": "Check finite values before broad activity error handling."},
         "np.isfinite(pressure).all": {"status": "reviewed", "reason": "Require every returned gas lane to be finite."},
         "np.shape": {"status": "reviewed", "reason": "Require the shape of the input gas concentrations."},
-        "self._law.partial_pressure": {"status": "unindexed", "reason": "Custom pressure laws are outside numerical integration attribution."},
-        "str": {"status": "reviewed", "reason": "Preserve the pressure provider error message."}
+        "self._law.partial_pressure": {"status": "unindexed", "reason": "Custom pressure laws are outside numerical integration attribution."}
       }
     },
     "_adaptive_vapor": {
@@ -45,7 +51,6 @@
       "calls": {
         "_AdaptivePressureLaw": {"status": "reviewed", "reason": "Wrap the original provider for the trial."},
         "isinstance": {"status": "reviewed", "reason": "Preserve full-vector and per-gas dispatch."},
-        "issubclass": {"status": "reviewed", "reason": "Detect an activity retry policy that also catches pressure validation errors."},
         "tuple": {"status": "reviewed", "reason": "Retain configured gas order."}
       }
     },
