@@ -243,6 +243,23 @@ def _normal_draw(key: wp.uint64, interval: int, step: int, axis: int):
     return wp.sqrt(F(-2.0) * wp.log(u)) * wp.cos(_TWO_PI * v)
 
 
+@wp.func
+def _contact_time(start: F, residual: F, elapsed: F, end: F):
+    """Add an interior flight to the split substep clock in seconds."""
+    total = start + elapsed
+    if not wp.isfinite(total):
+        # Only positive overflow is possible. Avoid inf - inf below.
+        return end
+    # FastTwoSum recovers the rounding error by subtracting the larger
+    # operand first. Adding the residual directly to elapsed can erase
+    # which side of a clock midpoint the contact is on.
+    if wp.abs(start) >= elapsed:
+        error = elapsed - (total - start)
+    else:
+        error = start - (total - elapsed)
+    return wp.clamp(total + (error + residual), start, end)
+
+
 @wp.kernel
 def move_particles(  # noqa: C901 - single-device face traversal
     interval: int,
@@ -342,17 +359,13 @@ def move_particles(  # noqa: C901 - single-device face traversal
                 vel[axis] = F(0.0)
         elif mode >= 2:
             status[p] = mode
-            # Only timestamp a confirmed contact. Preserve the fractional
-            # start until after the local flight and share exact endpoints
-            # with the mixing step, even when dt itself rounded.
+            # Share boundary times with mixing even when dt rounded.
             if elapsed == F(0.0):
                 event_time[p] = start
             elif elapsed == dt:
                 event_time[p] = end
             else:
-                event_time[p] = wp.clamp(
-                    start + (residual + elapsed), start, end
-                )
+                event_time[p] = _contact_time(start, residual, elapsed, end)
             break
         if elapsed == dt:
             # This axis is at its final position. Exclude it from the next

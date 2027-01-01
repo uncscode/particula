@@ -3,6 +3,7 @@
 import json
 import sys
 from dataclasses import replace
+from fractions import Fraction
 from importlib.util import find_spec
 
 import numpy as np
@@ -899,6 +900,31 @@ def test_grid_escape_clock(tmp_path, device, start, cells, units):
         np.testing.assert_array_equal(
             resumed.snapshot()["event_time"], expected["event_time"]
         )
+
+
+@pytest.mark.parametrize("start", [0.0, 2.0**30, -0.25])
+def test_interior_contact_near_clock_midpoint(device, start):
+    """Round a westward flight once, including near cancellation at zero."""
+    grid = FlowGrid((1, 1, 1), ((0, 0.275), (0, 1), (0, 1)), OPEN)
+    wind = UniformFlow((-0.9, 0, 0), 290, 1e5, 0.005)
+    forcing = record(grid, wind, (start, start + 0.5), device=device)
+    # Contact falls in the second of three substeps. At 2**30 s it lies
+    # just above a midpoint, which a rounded local offset can erase.
+    x = float.fromhex("0x1.147b10ccccccdp-2")
+    grain = Particle("p", "0", (x, 0.5, 0.5), 1e-6, 1000, 4, (1e-15,), -2)
+    run = GridRun(
+        forcing,
+        GAS,
+        np.zeros((1, 1)),
+        releases=[Release(grain, 0)],
+        device=device,
+    )
+    run.advance()
+    state = run.snapshot()
+    expected = float(Fraction(start) + Fraction(x) / Fraction(0.9))
+    np.testing.assert_array_equal(state["event_time"], [expected])
+    np.testing.assert_array_equal(state["world"], [[0, 0.5, 0.5]])
+    np.testing.assert_array_equal(run.budget()["escaped"], [4, -8, 4e-15])
 
 
 def test_large_finite_third_substep_contact(device):
