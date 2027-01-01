@@ -361,12 +361,13 @@ def _flight_origins(positions, now):
     return origins
 
 
-def _needs_position_tracking(positions):
-    """Check whether a device start would lose a local coordinate."""
-    return any(
-        point.dtype == np.longdouble and any(x != float(x) for x in point)
-        for point in positions.values()
-    )
+def _wide_starts(positions):
+    """Identify local restart positions that lose precision on the device."""
+    return {
+        key
+        for key, point in positions.items()
+        if point.dtype == np.longdouble and any(x != float(x) for x in point)
+    }
 
 
 def _face_time(origin, axis, face, speed):
@@ -682,19 +683,38 @@ def _ordinary_batch(times, remaining, tol):
     return np.argwhere(times <= cutoff).tolist()
 
 
-def _ordinary_step(times, keys, flights, epoch, common, instant, endpoint):
+def _wide_arrivals(rows, bounds, velocity):
+    """Time flights that need more than the device's starting precision."""
+    arrivals = {}
+    for i, origin in rows.items():
+        for axis, speed in enumerate(velocity[i]):
+            if speed:
+                face = bounds[i, int(speed > 0), axis]
+                arrivals[i, axis] = _face_time(origin, axis, face, speed)
+    return arrivals
+
+
+def _ordinary_step(
+    times, keys, flights, epoch, common, instant, endpoint, arrivals
+):
     """Select the ordinary batch and its displacement from a shared start."""
     # Keep the original durations. Rounding the time left after a peer
     # exit and adding it back can move an exact impact across a patch rim.
     left = times if common is epoch else times.copy()
     _subtract_travel(left, keys, flights, epoch, common)
+    # Correct the affected rows before applying the same timing window
+    # to everyone. Keep absolute instants for the selected batch below.
+    for index, arrival in arrivals.items():
+        left[index] = max(0.0, _remaining_flight_time(instant, arrival))
     tol = 16 * math.ulp(max(abs(epoch[0]), abs(float(endpoint)), 1.0))
     remaining = _remaining_flight_time(instant, endpoint)
     hits = _ordinary_batch(left, remaining, tol)
     next_time = endpoint
     for i, axis in hits:
-        launch = flights[keys[i]][1]
-        arrival = launch[2] + Fraction(times[i, axis])
+        arrival = arrivals.get((i, axis))
+        if arrival is None:
+            launch = flights[keys[i]][1]
+            arrival = launch[2] + Fraction(times[i, axis])
         next_time = min(next_time, arrival)
     next_time = max(instant, next_time)
     h = float(next_time - (common[2] if common is not None else instant))
@@ -702,7 +722,7 @@ def _ordinary_step(times, keys, flights, epoch, common, instant, endpoint):
 
 
 def _ordinary_positions(
-    moved, keys, hits, flights, epoch, velocity, when, common, bounds
+    moved, keys, hits, flights, epoch, velocity, when, common, bounds, wide_rows
 ):
     """Recover mixed launches and overflowing displacements."""
     if common is None:
@@ -713,18 +733,22 @@ def _ordinary_positions(
                 if launch is not epoch:
                     elapsed = float(when - launch[2])
                     moved[i] = point + velocity[i] * elapsed
-    # The displacement alone can exceed float64 even though adding the
-    # initial coordinate gives a finite position. Round only that sum.
-    finite = np.isfinite(moved)
-    if not finite.all():
+    # Recover overflowing displacements and round wider survivors only
+    # at the checkpoint. _impact_position handles their earlier contacts.
+    recover = ~np.isfinite(moved)
+    if wide_rows and not hits:
+        recover[list(wide_rows)] = True
+    if recover.any():
         faces = {(i, a): bounds[i, :, a] for i, a in hits}
-        for i, axis in np.argwhere(~finite):
-            _, launch, point = flights[keys[i]]
+        for i, axis in np.argwhere(recover):
+            if i in wide_rows:
+                epochs, point = wide_rows[i]
+                elapsed = max(0, when - epochs[axis])
+            else:
+                _, launch, point = flights[keys[i]]
+                elapsed = when - launch[2]
             moved[i, axis] = _recovered_coordinate(
-                float(point[axis]),
-                velocity[i, axis],
-                when - launch[2],
-                faces.get((i, axis)),
+                point[axis], velocity[i, axis], elapsed, faces.get((i, axis))
             )
 
 
@@ -744,6 +768,7 @@ def _advance_to_face(
     pending_impacts=None,
     near_limit=False,
     flights=None,
+    wide_starts=(),
 ):
     # Keep both clocks exact across ordinary flights and slide tracking.
     # Use the original finish precision for spacing and device comparisons.
@@ -803,8 +828,20 @@ def _advance_to_face(
         )
     else:
         _restore_durations(arrivals_host, starts, bounds, v)
+        wide_rows = (
+            {i: origins[k] for i, k in enumerate(keys) if k in wide_starts}
+            if wide_starts
+            else {}
+        )
         next_time, hits, h = _ordinary_step(
-            arrivals_host, keys, flights, epoch, common, instant, endpoint
+            arrivals_host,
+            keys,
+            flights,
+            epoch,
+            common,
+            instant,
+            endpoint,
+            _wide_arrivals(wide_rows, bounds, v) if wide_rows else {},
         )
     outer_hits = hits
     exact_hits: set[tuple[int, int]] = set()
@@ -838,7 +875,16 @@ def _advance_to_face(
     moved = out.numpy()
     if not tracked:
         _ordinary_positions(
-            moved, keys, hits, flights, epoch, v, next_time, common, bounds
+            moved,
+            keys,
+            hits,
+            flights,
+            epoch,
+            v,
+            next_time,
+            common,
+            bounds,
+            wide_rows,
         )
     # Round tracked survivors once from the origins used for timing.
     if pending_impacts is not None or align_all:
@@ -997,6 +1043,7 @@ def _cross_faces(
     pending_impacts=None,
     extended=False,
     near_limit=False,
+    wide_starts=(),
 ):
     # Process one axis at a time. Re-locate corner hits in the new cell.
     now = float(now)
@@ -1024,7 +1071,12 @@ def _cross_faces(
         _check_event_time(instant, extended)
         # A rounded transverse displacement can select the wrong patch
         # before the final checkpoint has a chance to correct it.
-        tracked = pending_impacts is not None or extended or near_limit
+        tracked = (
+            pending_impacts is not None
+            or extended
+            or near_limit
+            or k in wide_starts
+        )
         impact = _impact_position(
             x, a, v[i], origins[k], instant, boxes[p.cell], tracked
         )
@@ -1250,8 +1302,9 @@ def advance_motion(
     Those extended checkpoints are for in-memory use. An ordinary step
     from an exactly representable start returns to the float64 clock.
     If a local restart coordinate needs more precision, the host uses
-    its full value for arrival times and patch selection even on that
-    clock. A nonfinite endpoint raises ValueError before motion begins.
+    its full value for that particle's arrival times and patch selection.
+    Other particles keep their ordinary timing and routing rules.
+    A nonfinite endpoint raises ValueError before motion begins.
     Recorded event times and individual displacements remain subject to
     float64 rounding.
     At a wider endpoint or in the largest float64 exponent range,
@@ -1328,13 +1381,10 @@ def advance_motion(
     near_limit = (
         not wide and max(abs(now), abs(finish)) > np.finfo(float).max / 2
     )
-    # A float64 clock can accompany a position just off a shared rim.
-    # Track those origins from the start, even before the first slide.
-    pending_impacts = (
-        {}
-        if not (wide or near_limit) and _needs_position_tracking(positions)
-        else None
-    )
+    # A wider coordinate needs an accurate origin, but it must not
+    # activate slide timing for the rest of the ordinary batch.
+    wide_starts = _wide_starts(positions) if not (wide or near_limit) else set()
+    pending_impacts = None
     flights = {}
     # Accepted right-endpoint crossings update cell membership before restart.
     while live:
@@ -1378,6 +1428,7 @@ def advance_motion(
             pending_impacts,
             near_limit=near_limit,
             flights=flights,
+            wide_starts=wide_starts,
         )
         if not hits:
             break
@@ -1404,6 +1455,7 @@ def advance_motion(
             pending_impacts,
             extended=wide,
             near_limit=near_limit,
+            wide_starts=wide_starts,
         )
     result = MotionState(
         finish,

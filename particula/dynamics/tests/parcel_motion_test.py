@@ -1720,6 +1720,132 @@ def test_clock_limit_wide_coordinate_restart(trace, device, negative, distance):
     assert end.particles[0].cell == ("b" if distance == 0.0625 else "a")
 
 
+@pytest.mark.parametrize("case", ["endpoint", "capacity", "rim"])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_wide_peer_preserves_ordinary_batch(trace, device, case, reverse):
+    """Extra spatial precision in another cell cannot change ordinary hits."""
+    if np.finfo(np.longdouble).nmant <= 52:
+        pytest.skip("longdouble has no extra precision on this platform")
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((0, 0, 0), (1, 2, 1)),
+            "b": ((1, 0, 0), (2, 1, 1)),
+            "c": ((1, 1, 0), (2, 2, 1)),
+            "d": ((0, 0, 2), (1, 1, 3)),
+        },
+    )
+    p = tracer("p", "a", (0.5, 0.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {k: (1, 0, slip) for k in cluster.bounds}
+    wind["d"] = (0, 0, slip)
+    duration = math.nextafter(0.5, 0.0)
+    expected = [("p", "b", duration)]
+    group = (p,)
+    if case == "capacity":
+        # The arrival and the departure share the ordinary timing window.
+        x = math.nextafter(0.5, 1.0)
+        group = (
+            replace(p, position=(x, 0.5, 0.5)),
+            tracer("r", "b", (1.5, 0.5, 0.5)),
+        )
+        expected = [("p", "b", 1 - x), ("r", None, 1 - x)]
+    elif case == "rim":
+        # The ordinary transverse displacement rounds onto the shared rim.
+        group = (replace(p, position=(0.25, 1.0, 0.5)),)
+        wind["a"] = (1, 2.0**-54, slip)
+        duration = 0.75
+        expected = [("p", "b", duration)]
+    opts = dict(
+        duration=duration,
+        air_velocity=wind,
+        device=device,
+        boundaries={("b", 0, 1): "open"},
+    )
+    for y in (None, 0.5, np.longdouble(0.5) + 2.0**-55):
+        rows = group if y is None else (*group, tracer("q", "d", (0.5, y, 2.5)))
+        state = MotionState(0.0, rows[::-1] if reverse else rows)
+        if case == "capacity":
+            # A real shortfall must reject without consuming the retry.
+            blocked = replace(
+                state,
+                particles=tuple(
+                    replace(row, position=(1.25, 0.5, 0.5))
+                    if row.id == "r"
+                    else row
+                    for row in state.particles
+                ),
+            )
+            with pytest.raises(ValueError, match="capacity"):
+                advance_motion(cluster, blocked, capacity=1, **opts)
+            assert not blocked.events
+            retry = advance_motion(cluster, blocked, capacity=2, **opts)
+            assert [e.particle for e in retry.events] == ["p"]
+        end = advance_motion(cluster, state, capacity=1, **opts)
+        assert [
+            (e.particle, e.destination, e.time) for e in end.events
+        ] == expected
+        assert end.particles[0].cell == "b"
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_wide_translated_peer_at_restart(trace, device, reverse, tmp_path):
+    """Only the disconnected particle needs extra precision on restart."""
+    if np.finfo(np.longdouble).nmant != 63:
+        pytest.skip("the translated fixture uses 64-bit significand rounding")
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((0, 0, 0), (1, 1, 1)),
+            "b": ((1, 0, 0), (2, 1, 1)),
+            "d": ((0, 0, 2), (1, 2, 3)),
+        },
+    )
+    p = tracer("p", "a", (0.5 + 2.0**-51, 0.5, 0.5))
+    r = tracer("r", "b", (1.5, 0.5, 0.5))
+    q = tracer("q", "d", (0.5, 1.0, 2.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    t = 1 + 2.0**-32
+    m = 1 + 3 * 2.0**-31
+    opts = dict(
+        mesh_velocity=(0, m, 0),
+        capacity=1,
+        device=device,
+        boundaries={("b", 0, 1): "open"},
+    )
+    wind = {k: (int(k != "d"), m, slip) for k in cluster.bounds}
+    for group in ((p, r), (p, r, q)):
+        mid = advance_motion(
+            cluster,
+            MotionState(0.0, group),
+            duration=np.longdouble(t),
+            air_velocity=(0, m, slip),
+            **opts,
+        )
+        for row in mid.particles:
+            local = row.position[1] - m * mid.time
+            assert local == (
+                np.longdouble(1) + 2.0**-63 if row.id == "q" else 0.5
+            )
+        if reverse:
+            mid = replace(mid, particles=mid.particles[::-1])
+        end = advance_motion(
+            cluster, mid, duration=0.5 - 2.0**-52, air_velocity=wind, **opts
+        )
+        when = t + 0.5 - 2.0**-51
+        assert [(e.particle, e.destination, e.time) for e in end.events] == [
+            ("p", "b", when),
+            ("r", None, when),
+        ]
+        path = tmp_path / "ordinary.json"
+        end.save(path)
+        assert MotionState.load(path) == end
+
+
 @pytest.mark.parametrize("offset, destination", [(1, "b"), (2, "b"), (3, "c")])
 @pytest.mark.parametrize("slide", [False, True])
 @pytest.mark.parametrize("dtype", [float, np.longdouble])
