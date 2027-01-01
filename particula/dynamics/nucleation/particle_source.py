@@ -608,8 +608,10 @@ class FinalizedSourceDiagnostics:
         limiting_species_index: demand planning limiting gas-species index or
             ``-1``, shape
             ``(n_boxes,)``.
-        gas_mass_removed: Final source mass removed from gas, shape
-            ``(n_boxes, n_species)``.
+        gas_mass_removed: Final gas transfer for this substep [kg/m³],
+            shape ``(n_boxes, n_species)``. Rounding the transfer and the
+            remaining concentration separately can give a different
+            result from subtracting the published concentrations.
         requested_slot_count: Final equal-weight source-slot request count,
             shape ``(n_boxes,)``.
         activated_slot_count: Number of source slots activated, shape
@@ -1007,10 +1009,11 @@ def _stage_small_debits(
     diagnostics: SourceDiagnostics,
     density: Fraction,
     lanes: set[int],
+    gas_mass_removed: NDArray[np.float64],
     staged: NDArray[np.float64],
     next_roundoff: NDArray[np.float64],
 ) -> dict[int, Fraction]:
-    """Keep products below the normal range until publishing this box."""
+    """Round the realized transfer and remaining balance independently."""
     if density <= 0:
         raise ValueError("represented source density underflowed")
     admitted = diagnostics.gas_admitted_event_count[0]
@@ -1027,7 +1030,8 @@ def _stage_small_debits(
         # At the inventory limit, converting the common event density to
         # counts and back can leave a rounding remnant. Do not open another
         # slot for it. Otherwise debit the finalized density after scaling.
-        remaining = available - density * event_mass
+        debit = density * event_mass
+        remaining = available - debit
         limit = available / event_mass
         target = min(target, limit)
         if (
@@ -1039,6 +1043,7 @@ def _stage_small_debits(
         if remaining < 0:
             raise ValueError("source demand exceeds remaining gas")
         balances[lane] = remaining
+        gas_mass_removed[0, lane] = float(debit)
         staged[0, lane] = float(remaining)
         next_roundoff[0, lane] = 0
     # A subnormal density can round to the same value as a larger gas
@@ -1284,10 +1289,11 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
     )
     lanes: set[int] = set()
     if native and diagnostics.gas_admitted_event_count[0] > 0:
-        # For a subnormal event density, check every participating gas
-        # limit even when its mass debit is normal.
+        # Slot rounding can move a subnormal transfer across the normal
+        # boundary. Include the first normal interval with the same spacing.
+        # A subnormal event density still requires checking every gas limit.
         small = (demand.per_event_mass > 0) & (
-            (gas_mass_removed[0] < np.finfo(float).tiny)
+            (gas_mass_removed[0] < 2 * np.finfo(float).tiny)
             | (diagnostics.gas_admitted_event_count[0] < np.finfo(float).tiny)
         )
         lanes.update(np.flatnonzero(small))
@@ -1324,6 +1330,7 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
                 diagnostics,
                 exact_density,
                 lanes,
+                gas_mass_removed,
                 staged_gas,
                 next_roundoff,
             )
