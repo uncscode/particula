@@ -3,7 +3,7 @@
 from contextlib import nullcontext
 from dataclasses import replace
 from fractions import Fraction
-from math import isfinite, nextafter
+from math import isfinite, nextafter, ulp
 from warnings import catch_warnings, simplefilter
 
 import numpy as np
@@ -115,6 +115,28 @@ def test_survivor_mass_range(device, weights, values):
     np.testing.assert_array_equal(result, [expected] + [0] * release)
 
 
+def test_native_rounded_products_overflow():
+    """The products round up, but their exact sum still fits in binary64."""
+    weights = [9.0, 7.0, 0.7]
+    values = [
+        "0x1.d85f252a5f510p+1017",
+        "0x1.80d3f11a45dc4p+1020",
+        "0x1.36fec64f9431dp+1022",
+    ]
+    masses = np.array(list(map(float.fromhex, values)))
+    total = sum(
+        Fraction(w) * Fraction(m) for w, m in zip(weights, masses, strict=True)
+    )
+    assert total < np.finfo(float).max
+    assert float(total) == np.finfo(float).max
+    count = float(sum(map(Fraction, weights)))
+    result, population = _remap(None, weights, masses, 2, False)
+    np.testing.assert_array_equal(population, [count, 0, 0])
+    np.testing.assert_array_equal(
+        result, [float(total / Fraction(count)), 0, 0]
+    )
+
+
 @pytest.mark.parametrize("divisor", [31, 243])
 def test_subunit_maximum_mass(device, divisor):
     """Product rounding must not push a representable mean to infinity."""
@@ -132,6 +154,64 @@ def test_subunit_maximum_mass(device, divisor):
     )
     np.testing.assert_array_equal(population, [count] + [0] * release)
     np.testing.assert_array_equal(result, [maximum] + [0] * release)
+
+
+@pytest.mark.parametrize(
+    "weights,steps",
+    [
+        ([1 / 7, 1 / 21, 1 / 21, float.fromhex("0x1.861861861861ap-5")], 2),
+        ([1 / 7, 1 / 21, 1 / 21, float.fromhex("0x1.861861861861ap-5")], 1),
+        ([1 / 11, 1 / 33, float.fromhex("0x1.f07c1f07c1f09p-5")], 1),
+    ],
+)
+def test_mixed_last_survivor_mean(device, weights, steps):
+    """One donor below the maximum can offset the final excess count."""
+    maximum = float(np.finfo(float).max)
+    masses = np.full(len(weights), maximum)
+    masses[0] = 1e300
+    for _ in range(steps):
+        masses[1] = nextafter(masses[1], 0.0)
+    count = weights[0]
+    assert float(sum(map(Fraction, weights)) / 2) == count
+    mean = sum(
+        Fraction(w) * Fraction(m)
+        for w, m in zip(weights[1:], masses[1:], strict=True)
+    ) / Fraction(count)
+    try:
+        expected = float(mean)
+    except OverflowError:
+        _remap(device, weights, masses, len(weights) - 2, True)
+        return
+    assert expected == maximum
+    result, population = _remap(
+        device, weights, masses, len(weights) - 2, False
+    )
+    np.testing.assert_array_equal(population[:2], count)
+    assert result[1] == expected
+
+
+@pytest.mark.parametrize("bits,overflow", [(10, False), (14, True)])
+def test_split_donor_at_overflow_midpoint(device, bits, overflow):
+    """The low part of a split weight decides which side of the tie wins."""
+    count = 1 / 11
+    weights = [
+        bits * 2**-63,
+        count - ulp(count),
+        1 / 33 + ulp(count),
+        float.fromhex("0x1.f07c1f07c1f09p-5"),
+    ]
+    maximum = float(np.finfo(float).max)
+    masses = np.array([1e299, 1e300, nextafter(maximum, 0.0), maximum])
+    remaining = sum(map(Fraction, weights[:3])) - Fraction(count)
+    assert float(remaining) == 1 / 33
+    mean = (
+        remaining * Fraction(masses[2])
+        + Fraction(weights[3]) * Fraction(maximum)
+    ) / Fraction(count)
+    assert (mean >= Fraction(maximum) + 2**970) == overflow
+    result, _ = _remap(device, weights, masses, 2, overflow)
+    if not overflow:
+        assert result[1] == float(mean)
 
 
 def test_last_survivor_mean_overflow(device):

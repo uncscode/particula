@@ -190,14 +190,24 @@ many small contributions add up even when each would round away beside
 a dominant donor. A large mass in another survivor can hide local error
 in the box total.
 
-Individual products and the stored mean still round to binary64. When the
-survivor count is below one, dividing the rounded inventory by that count
-can overflow even for identical finite donors. The planner uses the
-largest finite mass for such an overflow if the weights guarantee a
-representable rounded mean. Only the last survivor takes the remainder.
-For that survivor the planner allows excess weight up to $2^{-54}$ times
-the assigned count, keeping even the largest donor mass within half a
-binary64 step of the limit. A division overflow with more excess fails.
+Individual products and the stored mean still round to binary64. If
+the products or their sum overflow, native CPU retries that survivor
+with exact products. Both backends still require finite source and
+replacement totals in their own arithmetic. In particular, Warp can
+reject a box when rounded products overflow its species total.
+
+For a survivor count below one, division can overflow even for identical
+finite donors. Each survivor except the last has exactly its assigned
+weight, so the planner can bound its mean by the largest finite mass.
+The last survivor receives the remainder. Extra weight can push its mean
+out of range, but a lighter donor can offset the excess. For an overflowing
+division, native CPU recomputes that species' mean with exact products.
+Warp makes one more pass over that survivor's donors, including signed
+overlap corrections. It scales the products by $2^{-64}$ to compare their
+sum with the binary64 overflow midpoint times the assigned count. Warp
+uses the largest finite mass only when the sum is below that threshold
+after accounting for unresolved rounding error. A tie or an unresolved
+comparison fails before commit.
 
 Near the largest finite inventory, rounding can overflow either a survivor's
 weighted mass or the sum across survivors. For that species the planner
