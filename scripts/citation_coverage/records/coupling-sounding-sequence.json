@@ -97,7 +97,6 @@
         "_distinct_ratios": {"status": "reviewed", "reason": "Avoid repeating the same turn across shear layers."},
         "_interpolated_ratios": {"status": "reviewed", "reason": "Determine the crossing ratios between original measurement heights."},
         "_rounded_reversal": {"status": "reviewed", "reason": "Evaluate each distinct candidate using the original winds and clock."},
-        "getattr": {"status": "reviewed", "reason": "Read the two original wind components."},
         "indices.append": {"status": "reviewed", "reason": "Retain both vertical brackets."},
         "len": {"status": "reviewed", "reason": "Count candidate heights."},
         "max": {"status": "reviewed", "reason": "Retain the larger bound on fraction error."},
@@ -119,19 +118,6 @@
         "roots.extend": {"status": "reviewed", "reason": "Add distinct crossings between measurements."},
         "type": {"status": "reviewed", "reason": "Identify the requested clock type."},
         "winds.append": {"status": "reviewed", "reason": "Collect the two estimated layer winds."}
-      }
-    },
-    "_layer_profile": {
-      "decisions": [
-        {"branch": "layer interpolation", "status": "no-independent-claim", "reason": "Resolve the wind at covered sample heights before spatial sampling."}
-      ],
-      "calls": {
-        "Sounding": {"status": "reviewed", "reason": "Keep all sampled fields in one validated column."},
-        "len": {"status": "reviewed", "reason": "Check whether new heights were added."},
-        "np.all": {"status": "reviewed", "reason": "Skip uniformly moving columns."},
-        "np.union1d": {"status": "reviewed", "reason": "Keep both profile and sampling heights."},
-        "profile.thermodynamics": {"status": "reviewed", "reason": "Retain the thermodynamic fields on the combined grid."},
-        "sequence._vertical_wind": {"status": "reviewed", "reason": "Resolve vertical cancellation at point and grid heights."}
       }
     },
     "ChangingSoundingFlow": {
@@ -167,13 +153,11 @@
         {"branch": "sample", "status": "no-independent-claim", "reason": "Interpolate the profile at time and call the upstream point sampler."}
       ],
       "calls": {
-        "_layer_profile": {"status": "reviewed", "reason": "Resolve sensitive winds at point heights."},
         "_points": {"status": "reviewed", "reason": "Validate finite world coordinates and time."},
         "dune.ground": {"status": "reviewed", "reason": "Find the reference height on a dune."},
         "self._provider": {"status": "reviewed", "reason": "Choose a flat or terrain-following provider."},
         "self._provider(profile).sample": {"status": "reviewed", "reason": "Sample the profile on the selected device."},
-        "self.sequence.at": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
-        "self.sequence.bracket": {"status": "reviewed", "reason": "Identify the enclosing time interval."}
+        "self.sequence._at": {"status": "reviewed", "reason": "Resolve wind only at the requested heights."}
       }
     },
     "ChangingSoundingFlow.reference_air": {
@@ -181,16 +165,14 @@
         {"branch": "reference air", "status": "no-independent-claim", "reason": "Interpolate the profile and delegate reference sampling, including calls from emission."}
       ],
       "calls": {
-        "_layer_profile": {"status": "reviewed", "reason": "Resolve wind at the requested reference heights."},
         "self._provider": {"status": "reviewed", "reason": "Choose a flat or terrain-following provider."},
         "self._provider(profile).reference_air": {"status": "reviewed", "reason": "Sample the requested reference air."},
-        "self.sequence.at": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
-        "self.sequence.bracket": {"status": "reviewed", "reason": "Identify the enclosing time interval."}
+        "self.sequence._at": {"status": "reviewed", "reason": "Resolve wind only at the requested heights."}
       }
     },
     "ChangingSoundingFlow.parcel_trace": {
       "decisions": [
-        {"branch": "trajectory", "status": "outside-scope", "reason": "Use piecewise linear velocity at fixed streamline height. Integrate by trapezoids, optionally invert the terrain primitive with brentq and sample thermodynamics. Separate from grid exchange."}
+        {"branch": "trajectory", "status": "outside-scope", "reason": "Integrate piecewise linear velocity at the fixed streamline height using each segment mean, optionally invert the terrain primitive with brentq and sample thermodynamics. Separate from grid exchange."}
       ],
       "calls": {
         "'; '.join": {"status": "reviewed", "reason": "Combine the supplied provenance labels."},
@@ -207,7 +189,6 @@
         "np.cumsum": {"status": "reviewed", "reason": "Accumulate terms along the selected axis."},
         "np.diff": {"status": "reviewed", "reason": "Compute adjacent differences."},
         "np.full": {"status": "reviewed", "reason": "Allocate the required array shape."},
-        "np.interp": {"status": "reviewed", "reason": "Interpolate linearly between samples."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
         "np.isfinite(initial).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
         "np.isfinite(time).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
@@ -217,6 +198,7 @@
         "np.vstack": {"status": "reviewed", "reason": "Assemble arrays along the required axis."},
         "np.zeros": {"status": "reviewed", "reason": "Allocate the required array shape."},
         "primitive": {"status": "reviewed", "reason": "Evaluate the integrated terrain Jacobian."},
+        "self._parcel_wind": {"status": "reviewed", "reason": "Compute linear segment means at fixed streamline height."},
         "self._provider": {"status": "reviewed", "reason": "Choose a flat or terrain-following provider."},
         "self.sequence._thermodynamics": {"status": "reviewed", "reason": "Sample the thermodynamic fields without sampling unrelated wind."},
         "self.sequence.bracket": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
@@ -232,13 +214,32 @@
         "erf": {"status": "reviewed", "reason": "Evaluate the analytic integral of the Gaussian ridge."}
       }
     },
+    "ChangingSoundingFlow._parcel_wind": {
+      "decisions": [
+        {"branch": "streamline means", "status": "no-independent-claim", "reason": "Integrate the horizontal wind at fixed streamline height using the original sounding segments."}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Round each knot wind to the working precision."},
+        "np.argwhere": {"status": "reviewed", "reason": "Visit sensitive time averages."},
+        "np.array": {"status": "reviewed", "reason": "Collect both horizontal components."},
+        "np.asarray": {"status": "reviewed", "reason": "Read the sequence clock."},
+        "np.diff": {"status": "reviewed", "reason": "Calculate interval lengths."},
+        "np.errstate": {"status": "reviewed", "reason": "Handle overflow of finite knot differences with exact weights."},
+        "np.isfinite": {"status": "reviewed", "reason": "Find intervals needing exact interpolation."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate the sounding interval for each segment."},
+        "range": {"status": "reviewed", "reason": "Visit only soundings on the trajectory."},
+        "self.sequence._blend_wind": {"status": "reviewed", "reason": "Calculate the two time averages and identify cancellation."},
+        "self.sequence._exact_weight": {"status": "reviewed", "reason": "Resolve the unrounded time midpoint."},
+        "self.sequence._mean_wind": {"status": "reviewed", "reason": "Recover cancellation-sensitive means."},
+        "self.sequence._wind_at": {"status": "reviewed", "reason": "Read the original wind at the streamline height."}
+      }
+    },
     "ChangingSoundingFlow.interval": {
       "decisions": [
         {"branch": "time splitting", "status": "unresolved", "reason": "Limit to the next sounding or velocity reversal at a layer center before midpoint integration. No independent reference verified for this segmentation."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
-        "_layer_profile": {"status": "reviewed", "reason": "Preserve small layer winds regardless of the frame duration."},
         "_reversal_candidates": {"status": "reviewed", "reason": "Find crossings that can limit the next frame."},
         "all": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "clock": {"status": "reviewed", "reason": "Use the precision of the requested interval."},

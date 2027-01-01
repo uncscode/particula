@@ -99,8 +99,8 @@ def _reversal_candidates(sequence, i, field, levels, a, b, boundary):
     eps = np.finfo(float).eps
     margin = 16 * eps
     subnormal = False
-    for p in sequence._sources[i : i + 2]:
-        z, wind = p.height, getattr(p, field)
+    for source in sequence._sources[i : i + 2]:
+        z, wind = source[field]
         upper = np.searchsorted(z, levels).clip(1, len(z) - 1)
         lower = upper - 1
         indices.append(upper)
@@ -161,24 +161,6 @@ def _reversal_candidates(sequence, i, field, levels, a, b, boundary):
     return np.array(roots, dtype=type(a))
 
 
-def _layer_profile(profile, sequence, i, levels, times):
-    """Resolve wind at sampled heights before handing off to the provider."""
-    if np.all(profile.east == profile.east[0]) and np.all(
-        profile.north == profile.north[0]
-    ):
-        return profile
-    z = profile.height
-    heights = np.union1d(z, levels[(levels >= z[0]) & (levels <= z[-1])])
-    if len(heights) == len(z):
-        return profile
-    return Sounding(
-        heights,
-        *profile.thermodynamics(heights),
-        sequence._vertical_wind(i, profile, "east", heights, times),
-        sequence._vertical_wind(i, profile, "north", heights, times),
-    )
-
-
 @dataclass(frozen=True)
 class ChangingSoundingFlow(SpatialFlow):
     """Interpolate atmospheric profiles over level ground or a fixed dune."""
@@ -201,36 +183,24 @@ class ChangingSoundingFlow(SpatialFlow):
     def sample(self, xyz, time, *, device="cpu"):
         """Sample world positions within the common profile coverage."""
         points = _points(xyz, time)
-        profile = self.sequence.at(time)
         levels = points[:, 2]
         if self.terrain is not None:
-            dune = self._provider(profile).dune
+            dune = self._provider(self.sequence.profiles[0]).dune
             bed = dune.ground(points[:, 0])
             levels = (levels - bed) / (1 - bed / dune.lid)
-        profile = _layer_profile(
-            profile,
-            self.sequence,
-            self.sequence.bracket(time),
-            levels,
-            (time, time),
-        )
+        profile = self.sequence._at(time, levels)
         return self._provider(profile).sample(points, time, device=device)
 
     def reference_air(self, grid, coord, time, device):
         """Sample pointwise atmosphere on the fixed grid geometry."""
-        profile = _layer_profile(
-            self.sequence.at(time),
-            self.sequence,
-            self.sequence.bracket(time),
-            coord[:, 2],
-            (time, time),
-        )
+        profile = self.sequence._at(time, coord[:, 2])
         return self._provider(profile).reference_air(grid, coord, time, device)
 
     def parcel_trace(self, parcel_id, xyz, time, aerosol, *, provenance):
         """Integrate each linear time segment and retain the profile knots.
 
-        Parcel wind interpolation assumes finite float64 knot differences.
+        Integrate the mean wind at the fixed streamline height, retaining
+        the measured vertical segments through cancellation.
         """
         from particula.coupling.prescribed import Track, make_parcel_trace
 
@@ -268,19 +238,9 @@ class ChangingSoundingFlow(SpatialFlow):
 
         # Along a streamline J(x) dx/dt = U(eta,t). Integrating J once
         # separates terrain geometry from the time integral of the wind.
-        wind = np.array(
-            [
-                [np.interp(eta, p.height, field) for field in (p.east, p.north)]
-                for p in self.sequence.profiles
-            ]
-        )
         self.sequence.profiles[0].thermodynamics(eta)
-        velocity = np.column_stack(
-            [np.interp(samples, self.sequence.times, field) for field in wind.T]
-        )
-        increments = (
-            0.5 * (velocity[:-1] + velocity[1:]) * np.diff(samples)[:, None]
-        )
+        means = self._parcel_wind(eta, samples)
+        increments = means * np.diff(samples)[:, None]
         xy = initial[:2] + np.vstack(
             (np.zeros(2), np.cumsum(increments, axis=0))
         )
@@ -325,6 +285,41 @@ class ChangingSoundingFlow(SpatialFlow):
             *fields.T,
         )
 
+    def _parcel_wind(self, eta, samples):
+        """Integrate linear segments at a fixed height between sample times."""
+        # A long track can have many samples per knot. Resolve its vertical
+        # wind once per sounding and only revisit sensitive time averages.
+        times = np.asarray(self.sequence.times)
+        index = np.searchsorted(times, samples[:-1], side="right") - 1
+        components = ("east", "north")
+        knots = range(index[0], index[-1] + 2)
+        wind = np.array(
+            [
+                [
+                    float(self.sequence._wind_at(i, field, eta))
+                    for field in components
+                ]
+                for i in knots
+            ]
+        )
+        left = wind[index - index[0]]
+        right = wind[index - index[0] + 1]
+        a, b = times[index], times[index + 1]
+        with np.errstate(over="ignore", invalid="ignore"):
+            span = b - a
+            w = ((samples[:-1] - a) + np.diff(samples) / 2) / span
+            means, sensitive = self.sequence._blend_wind(
+                left, right, w[:, None]
+            )
+        sensitive |= ~np.isfinite(span[:, None]) | ~np.isfinite(means)
+        for j, axis in np.argwhere(sensitive):
+            i = index[j]
+            weight = self.sequence._exact_weight(i, samples[j : j + 2])
+            means[j, axis] = self.sequence._mean_wind(
+                i, components[axis], eta, weight
+            )
+        return means
+
     def interval(self, grid, start, end, mixing=None, *, device="cpu"):
         """Split at knots and face reversals before integrating linear flux.
 
@@ -335,7 +330,7 @@ class ChangingSoundingFlow(SpatialFlow):
         Use a local time origin or a wider clock to improve resolution.
         A finite frame can lie between knots whose difference overflows.
         In that case only the time fractions use scaled seconds.
-        A nonzero mean wind that rounds to zero in the float64 profile
+        A nonzero layer mean wind that rounds to zero in the float64 profile
         raises ValueError before computing transfers.
         """
         i = self.sequence.bracket(start)
@@ -393,8 +388,7 @@ class ChangingSoundingFlow(SpatialFlow):
         # Vertical cancellation can erase a donor even on a long frame.
         times = (clock(start), clock(stop))
         profile = self.sequence._interpolate(
-            i, fraction, from_right=after < before, times=times
+            i, fraction, from_right=after < before, times=times, levels=levels
         )
-        profile = _layer_profile(profile, self.sequence, i, levels, times)
         provider = self._provider(profile)
         return provider.interval(grid, start, stop, mixing, device=device)

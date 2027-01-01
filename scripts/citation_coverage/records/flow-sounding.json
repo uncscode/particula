@@ -4,7 +4,7 @@
   "catalog": "particula/citations/catalog",
   "topic": "flow/methods.json",
   "imports": [
-    "from dataclasses import dataclass",
+    "from dataclasses import InitVar, dataclass, fields",
     "from fractions import Fraction",
     "import numpy as np"
   ],
@@ -30,6 +30,7 @@
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
         "a.setflags": {"status": "reviewed", "reason": "Protect the stored array."},
+        "fields": {"status": "reviewed", "reason": "Validate only the six physical data columns."},
         "getattr": {"status": "reviewed", "reason": "Language or container operation without source selection."},
         "len": {"status": "reviewed", "reason": "Language or container operation without source selection."},
         "np.any": {"status": "reviewed", "reason": "Reduce a domain violation mask."},
@@ -67,6 +68,27 @@
         "tuple": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     },
+    "_AlignedSounding": {
+      "decisions": [
+        {"branch": "alignment metadata", "status": "no-independent-claim", "reason": "Retain the original vertical segments for unchanged wind components."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Keep the public Sounding data fields."}
+      }
+    },
+    "_AlignedSounding.__post_init__": {
+      "decisions": [
+        {"branch": "column edits", "status": "no-independent-claim", "reason": "Invalidate the corresponding source after changing a wind component or height."}
+      ],
+      "calls": {
+        "(_segments or {}).items": {"status": "reviewed", "reason": "Inspect available segments."},
+        "getattr": {"status": "reviewed", "reason": "Read the corresponding wind component."},
+        "np.array_equal": {"status": "reviewed", "reason": "Check for changes to heights or wind measurements."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Store the unchanged segments."},
+        "super": {"status": "reviewed", "reason": "Access column validation."},
+        "super().__post_init__": {"status": "reviewed", "reason": "Validate the six physical fields."}
+      }
+    },
     "SoundingSequence": {
       "decisions": [
         {"branch": "declaration", "status": "no-independent-claim", "reason": "Declaring the model does not evaluate it."}
@@ -80,9 +102,9 @@
         {"branch": "overlapping coverage", "status": "pending", "reason": "Aligns all columns onto the union of height knots within the common interval. Provenance remains caller supplied.", "scope": "flow.sounding"}
       ],
       "calls": {
-        "Sounding": {"status": "reviewed", "reason": "Build a normalized column."},
         "TypeError": {"status": "reviewed", "reason": "Reject invalid input."},
         "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "_AlignedSounding": {"status": "reviewed", "reason": "Store aligned fields with their original wind segments."},
         "aligned.append": {"status": "reviewed", "reason": "Collect columns on the common height grid."},
         "all": {"status": "reviewed", "reason": "Language or container operation without source selection."},
         "enumerate": {"status": "reviewed", "reason": "Keep profile indices aligned with the original measurements."},
@@ -101,6 +123,7 @@
         "p.thermodynamics": {"status": "reviewed", "reason": "Align the thermodynamic fields."},
         "s.strip": {"status": "reviewed", "reason": "Language or container operation without source selection."},
         "self._vertical_wind": {"status": "reviewed", "reason": "Resolve small vertical wind residuals at inserted heights."},
+        "sources.append": {"status": "reviewed", "reason": "Retain the source of each wind component."},
         "tuple": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     },
@@ -151,7 +174,6 @@
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Represent source heights and speeds exactly."},
-        "getattr": {"status": "reviewed", "reason": "Select a wind component."},
         "np.searchsorted": {"status": "reviewed", "reason": "Locate the original measurement interval."}
       }
     },
@@ -162,7 +184,8 @@
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an unrepresentable mean."},
         "float": {"status": "reviewed", "reason": "Round to the profile precision."},
-        "self._wind_at": {"status": "reviewed", "reason": "Read both original wind segments."}
+        "self._wind_at": {"status": "reviewed", "reason": "Read both original wind segments."},
+        "underflow.add": {"status": "reviewed", "reason": "Recheck this wind at the requested heights."}
       }
     },
     "SoundingSequence._vertical_wind": {
@@ -203,7 +226,16 @@
         {"branch": "time query", "status": "pending", "reason": "Return the aligned column at an exact knot or linearly blend the bracketing SI profiles. No time extrapolation.", "scope": "flow.sounding"}
       ],
       "calls": {
+        "self._at": {"status": "reviewed", "reason": "Require the entire aligned column."}
+      }
+    },
+    "SoundingSequence._at": {
+      "decisions": [
+        {"branch": "sampling", "status": "no-independent-claim", "reason": "Use the requested heights to check that winds can be represented."}
+      ],
+      "calls": {
         "self._interpolate": {"status": "reviewed", "reason": "Blend the aligned columns for an interior time."},
+        "self._layer_profile": {"status": "reviewed", "reason": "Resolve the requested levels at a sounding knot."},
         "self._time_scale": {"status": "reviewed", "reason": "Use a finite time difference for the interpolation weight."},
         "self.bracket": {"status": "reviewed", "reason": "Find the enclosing interval."}
       }
@@ -220,6 +252,18 @@
         "np.asarray(t).item().as_integer_ratio": {"status": "reviewed", "reason": "Read each clock value without rounding."}
       }
     },
+    "SoundingSequence._blend_wind": {
+      "decisions": [
+        {"branch": "linear time average", "status": "no-independent-claim", "reason": "Flag near cancellation in time interpolation for both parcel and grid winds."}
+      ],
+      "calls": {
+        "np.abs": {"status": "reviewed", "reason": "Compare the residual with the endpoint speeds."},
+        "np.finfo": {"status": "reviewed", "reason": "Read the float64 precision."},
+        "np.maximum": {"status": "reviewed", "reason": "Select the larger endpoint magnitude."},
+        "np.sqrt": {"status": "reviewed", "reason": "Check for the loss of half the significant bits."},
+        "np.where": {"status": "reviewed", "reason": "Preserve steady winds through rounding."}
+      }
+    },
     "SoundingSequence._interpolate": {
       "decisions": [
         {"branch": "time interpolation", "status": "pending", "reason": "Linearly blend the bracketing SI profiles at a supplied fraction of their interval.", "scope": "flow.sounding"}
@@ -228,14 +272,33 @@
         "Sounding": {"status": "reviewed", "reason": "Build a normalized column."},
         "columns.append": {"status": "reviewed", "reason": "Collect interpolated fields."},
         "getattr": {"status": "reviewed", "reason": "Read each aligned profile field."},
-        "np.abs": {"status": "reviewed", "reason": "Compare the mean with its endpoints."},
         "np.any": {"status": "reviewed", "reason": "Detect cancellation."},
-        "np.finfo": {"status": "reviewed", "reason": "Read float64 precision."},
         "np.flatnonzero": {"status": "reviewed", "reason": "Visit only cancellation-prone heights."},
-        "np.maximum": {"status": "reviewed", "reason": "Compare endpoint magnitudes."},
-        "np.sqrt": {"status": "reviewed", "reason": "Set the threshold for loss of half the significant bits."},
+        "self._blend_wind": {"status": "reviewed", "reason": "Compute time averages and identify cancellation."},
         "self._exact_weight": {"status": "reviewed", "reason": "Compute the time weight without rounding."},
-        "self._mean_wind": {"status": "reviewed", "reason": "Recover a small residual at an aligned height."}
+        "self._layer_profile": {"status": "reviewed", "reason": "Resolve the sampled levels, including any underflowed components."},
+        "self._mean_wind": {"status": "reviewed", "reason": "Recover a small residual at an aligned height."},
+        "set": {"status": "reviewed", "reason": "Track components that underflow at intermediate heights."}
+      }
+    },
+    "SoundingSequence._layer_profile": {
+      "decisions": [
+        {"branch": "layer interpolation", "status": "no-independent-claim", "reason": "Resolve wind at the requested heights before spatial sampling."}
+      ],
+      "calls": {
+        "Sounding": {"status": "reviewed", "reason": "Keep all sampled fields in one validated column."},
+        "len": {"status": "reviewed", "reason": "Check whether new heights were added."},
+        "np.all": {"status": "reviewed", "reason": "Skip uniformly moving columns."},
+        "np.clip": {"status": "reviewed", "reason": "Use the nearest profile edge within the sampler tolerance."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Select only the requested heights."},
+        "np.isin": {"status": "reviewed", "reason": "Identify the sampled levels on the combined grid."},
+        "np.union1d": {"status": "reviewed", "reason": "Preserve existing and requested heights."},
+        "profile.thermodynamics": {"status": "reviewed", "reason": "Retain the thermodynamic fields on the combined grid."},
+        "self._exact_weight": {"status": "reviewed", "reason": "Use the unrounded midpoint or query time."},
+        "self._mean_wind": {"status": "reviewed", "reason": "Check representability at the requested heights."},
+        "self._vertical_wind": {"status": "reviewed", "reason": "Resolve vertical cancellation at point and grid heights."},
+        "values.copy": {"status": "reviewed", "reason": "Avoid editing a supplied profile."},
+        "winds.append": {"status": "reviewed", "reason": "Collect both components."}
       }
     }
   }
