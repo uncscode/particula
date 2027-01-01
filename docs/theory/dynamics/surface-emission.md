@@ -108,19 +108,25 @@ With declared stock, the bed also includes the unreserved remainder.
 
 When the combined bed mass reaches $2^{1023}$ kg, rounding a subtotal
 before splitting or adding it can change the result with patch order.
-The run checks an upper bound using the largest individual inputs and
-the number of terms at construction, so it may use exact sums below that
-threshold too. It retains the unrounded manual remainder and sums pending
+At construction the run bounds the total using the number of terms,
+the largest inputs and the largest material fraction. A fraction can
+slightly exceed one within the normalization tolerance. This conservative
+bound can select exact sums below the threshold too.
+The run retains the unrounded manual remainder and sums pending
 manual material, patch balances and material products before rounding
 each bed material once. A reservation that rounds to the declared stock
 leaves no free mass if its exact value is slightly higher.
 
 In this range, runs with manual records also compute the pending diagnostic
 from the scheduled payloads of both sources. Their checkpoint identity
-includes the unrounded remainder. Checkpoints store that remainder plus
+includes the unrounded remainder. An implicit bed and a declared bed
+that exactly funds the same records both have zero remainder and can
+restore each other's checkpoints. Checkpoints store the remainder plus
 all pending slots as a rounded material total, separately from the patch
 balances. A reservation, pending inventory or bed material that overflows
-float64 on final conversion raises `FloatingPointError`.
+float64 on final conversion raises `FloatingPointError`. A finite bed
+budget can still have a pending total too large to checkpoint because
+resolved records store converted particle payloads.
 
 At the lower float64 limit, splitting a release between materials can lose
 a positive share. For example, two patches can each supply one minimum mass

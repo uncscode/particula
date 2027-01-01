@@ -301,13 +301,19 @@ class GridRun:
             if bed.shape != manual.shape[1:] or not np.isfinite(bed).all():
                 raise ValueError("bed cannot supply scheduled particles")
         if self.surface is not None:
-            # Bound the initial total before reduction. All terms are
-            # nonnegative and neither bed can grow during the replay.
+            # Bound each stock and manual material lane before reduction.
+            # Round the cutoff down before scaling it. A valid fraction
+            # can slightly exceed one, and an implicit manual bed can
+            # span several records. Neither bed grows during replay.
             stock = self.surface.remaining[0]
-            limit = 2.0**1023 / (stock.size + manual.size + manual.shape[1])
+            terms = stock.size + manual.size + manual.shape[1]
+            limit = np.nextafter(2.0**1023 / terms, 0.0)
+            scale = max(
+                1.0, max(max(d.fractions) for d in self.surface.classes)
+            )
             if (
-                stock.max() >= limit
-                or manual.max(initial=0) >= limit
+                stock.max() >= limit / scale
+                or manual.max(initial=0) >= limit / max(1, len(manual))
                 or (bed is not None and bed.max() >= limit)
             ):
                 reserved = _exact_totals(manual)
@@ -318,7 +324,10 @@ class GridRun:
                 # the declared stock matches a rounded-up reservation,
                 # keep even the sub-spacing remainder after launch.
                 self._exact_free = (
-                    np.maximum(0, np.array(list(map(Fraction, bed))) - reserved)
+                    np.maximum(
+                        Fraction(),
+                        np.array(list(map(Fraction, bed))) - reserved,
+                    )
                     if bed is not None
                     else reserved * 0
                 )
@@ -862,7 +871,13 @@ class GridRun:
         return total.numpy()
 
     def budget(self):
-        """Reduce fields and resolved count, charge and kg by fate."""
+        """Reduce fields and resolved count, charge and kg by fate.
+
+        Raises:
+            RuntimeError: A grid step is incomplete.
+            FloatingPointError: A surface bed material or pending inventory
+                exceeds float64 range in the exact accounting path.
+        """
         self._require_consistent()
         result = {}
         for name in ("state", "imports", "exports"):

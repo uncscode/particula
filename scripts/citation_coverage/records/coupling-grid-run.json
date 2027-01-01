@@ -182,19 +182,23 @@
         {"branch": "manual bed", "status": "no-independent-claim", "reason": "Keep manual stock separate from surface patches and retain its unrounded residual near the float64 ceiling."}
       ],
       "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Represent zero free mass identically for equivalent declared and implicit beds."},
         "ValueError": {"status": "reviewed", "reason": "Reject invalid or insufficient stock."},
         "_exact_totals": {"status": "reviewed", "reason": "Reserve the exact sum of scheduled manual payloads."},
         "_rounded": {"status": "reviewed", "reason": "Check representability of the reservation and residual."},
         "bed.max": {"status": "reviewed", "reason": "Check declared stock before reducing."},
+        "len": {"status": "reviewed", "reason": "Bound an implicit bed across all its scheduled manual records."},
         "list": {"status": "reviewed", "reason": "Materialize the exact declared stock."},
         "manual.max": {"status": "reviewed", "reason": "Check individual scheduled payloads before reducing."},
         "manual.sum": {"status": "reviewed", "reason": "Total reservations in the ordinary range."},
         "map": {"status": "reviewed", "reason": "Preserve the declared stock as binary rationals."},
+        "max": {"status": "reviewed", "reason": "Allow for accepted fractions above one and for multiple manual records."},
         "np.any": {"status": "reviewed", "reason": "Detect insufficient stock in any material."},
         "np.array": {"status": "reviewed", "reason": "Read stock by material."},
         "np.isfinite": {"status": "reviewed", "reason": "Check the independent stock for nonfinite values."},
         "np.isfinite(bed).all": {"status": "reviewed", "reason": "Require finite stock in every material."},
         "np.maximum": {"status": "reviewed", "reason": "Assign no free mass when the reservation rounds down to the available stock."},
+        "np.nextafter": {"status": "reviewed", "reason": "Round the cutoff down before dividing by the largest material fraction."},
         "stock.max": {"status": "reviewed", "reason": "Check individual patch balances before reducing."}
       }
     },
