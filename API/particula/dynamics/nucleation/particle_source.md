@@ -27,7 +27,7 @@ package namespaces.
 _NORMAL_SPACING = np.finfo(float).tiny / np.finfo(float).eps
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L1016-L1016)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L1023-L1023)
 
 ## particula.dynamics.nucleation.particle_source.FinalizedSourceDiagnostics
 
@@ -1006,7 +1006,7 @@ def _conservation_mass(particles: ParticleData) -> NDArray[np.float64]
 
 Sum all slots independently of the source debit, in native kg/m³.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L1019-L1040)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L1026-L1047)
 
 ## particula.dynamics.nucleation.particle_source._is_real_scalar
 
@@ -1095,7 +1095,7 @@ Copy a rank-one record payload into owned, read-only storage.
 *function*
 
 ```python
-def _request_counts(event_count: NDArray[np.float64], maximum_slot_weight: float, capacity: int, *, enforce_capacity: bool = True) -> NDArray[np.int32]
+def _request_counts(event_count: NDArray[np.float64], maximum_slot_weight: float, capacity: int, *, native: bool = False, enforce_capacity: bool = True) -> NDArray[np.int32]
 ```
 
 Calculate checked equal-weight source-slot requests per box.
@@ -1105,9 +1105,10 @@ slots; zero count requests zero slots.
 
 **Parameters**
 
-- `event_count` (`NDArray[np.float64]`) — Final or provisional represented event count [#/m³].
-- `maximum_slot_weight` (`float`) — Positive maximum represented events per slot [#/m³].
+- `event_count` (`NDArray[np.float64]`) — Provisional or final represented counts (legacy #/m³).
+- `maximum_slot_weight` (`float`) — Positive per-slot limit in the same units.
 - `capacity` (`int`) — Fixed particle-slot capacity available in each box.
+- `native` (`bool`) (default: `False`) — Enforce the exact ceiling for a single native resolved box.
 - `enforce_capacity` (`bool`) (default: `True`) — Whether to reject requests above ``capacity``. Policy resolution uses unchecked provisional requests before scaling; activation always enforces capacity.
 
 **Returns**
@@ -1119,7 +1120,7 @@ slots; zero count requests zero slots.
 - `ValueError` — If the derived request count is nonfinite, negative, or
 exceeds fixed particle capacity when ``enforce_capacity`` is true.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L940-L985)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L940-L992)
 
 ## particula.dynamics.nucleation.particle_source._stage_small_debits
 
@@ -1131,7 +1132,7 @@ def _stage_small_debits(carry: _GasCarry, gas: NDArray[np.float64], mass: NDArra
 
 Round the realized transfer and remaining balance independently.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L1043-L1104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L1050-L1111)
 
 ## particula.dynamics.nucleation.particle_source._validate_commit_inputs
 
@@ -1235,7 +1236,7 @@ def _validate_scaled_counts(original: ParticleData, scaled: ParticleData) -> Non
 
 Check density preservation before adding births to a scaled box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L993-L1011)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L1000-L1018)
 
 ## particula.dynamics.nucleation.particle_source._weighted_particle_mass
 
@@ -1247,7 +1248,7 @@ def _weighted_particle_mass(particles: ParticleData) -> NDArray[np.float64]
 
 Return population-weighted mass per box and species, in kg for counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L988-L990)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L995-L997)
 
 ## particula.dynamics.nucleation.particle_source.commit_particle_source
 
@@ -1294,7 +1295,7 @@ own read-only arrays. Only caller ``masses``, ``concentration``, ``charge``,
 capacity policy,
 scaling, activation, gas inventory, or conservation are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L1107-L1480)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L1114-L1490)
 
 ## particula.dynamics.nucleation.particle_source.finalize_particle_source
 
