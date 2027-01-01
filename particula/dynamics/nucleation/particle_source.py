@@ -418,7 +418,8 @@ def _plan_particle_source(  # noqa: C901
         if balances:
             # A positive remainder may even have rounded to zero in GasData.
             # Compare in events before rounding a demand to kg/m³.
-            for column, lane in enumerate(participating):
+            for column, index in enumerate(participating):
+                lane = int(index)
                 if lane in balances:
                     limit = balances[lane] / Fraction(per_event_mass[lane])
                     ratios[0, column] = (
