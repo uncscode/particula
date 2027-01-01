@@ -380,6 +380,79 @@ def test_motion_uses_original_sounding_clock(wide_index, tmp_path):
     assert schedule(GridReplay.load(path), capacity=1).identity == surf.identity
 
 
+@pytest.mark.parametrize(
+    ("dtype", "east", "north", "kg"),
+    [
+        (np.float16, 300.0, 0.0, 4.0),
+        (np.float16, 200.0, 200.0, 4.0),
+        (np.float16, 2.0**-20, 0.0, 0.0),
+        (np.float32, 2.0**-80, 0.0, 0.0),
+        (np.float16, 1.0, 1.0, 0.0),
+    ],
+)
+def test_narrow_wind_diagnostic_preserves_speed(dtype, east, north, kg):
+    """Keep a representable speed even when its square overflows or vanishes."""
+
+    class NarrowWind(SpatialFlow):
+        def sample(self, xyz, time, *, device="cpu"):
+            row = np.array(
+                [east, north, 0.0, 290.0, 5e4, 0.005],
+                dtype=dtype if time == 0 else np.float64,
+            )
+            return np.tile(row, (len(xyz), 1))
+
+    flow = NarrowWind()
+    forcing = GridReplay.record(GRID, flow, [0.0, 1.0], provenance="mixed")
+    surf = SurfaceEmission(
+        forcing,
+        flow,
+        [BedPatch("bed", 0, 1.0, (4.0,))],
+        [CLASSES[0]],
+        LAYOUT.materials,
+        reference_height=1.0,
+        ejection_height=0.25,
+        drag_coefficient=1e-4,
+        representation="resolved",
+        capacity=1,
+    )
+    speed = np.hypot(east, north)
+    # An ordinary float16 norm keeps its original rounding.
+    first = float(dtype(speed)) if east == 1.0 else speed
+    np.testing.assert_array_equal(
+        surf.friction_velocity[:, 0], [0.01 * first, 0.01 * speed]
+    )
+    np.testing.assert_array_equal(surf.emitted, kg)
+
+
+def test_reused_wind_buffer_does_not_overwrite_a_completed_frame():
+    """A provider can reuse one array across all calls, including a new start."""
+
+    class BorrowedWind:
+        def reference_air(self, grid, coord, time, device):
+            self.buffer[:, 0] = 2 - 2 * min(time, 0.5)
+            return self.buffer
+
+    flow = BorrowedWind()
+    flow.buffer = np.zeros((1, 6))
+    calm = UniformFlow((0.0, 0.0, 0.0), 290.0, 1e5, 0.005)
+    first = GridReplay.record(
+        GRID, calm, [0, np.longdouble(0.5)], provenance="first"
+    )
+    last = GridReplay.record(
+        GRID, calm, [0.5, np.longdouble(1)], provenance="last"
+    )
+    both = GridReplay(GRID, first.frames + last.frames, "joined")
+    patches = [BedPatch("bed", 0, 1.0, (1.0, 0.0))]
+    surf = source(both, flow, "resolved", patches=patches, capacity=1)
+    np.testing.assert_array_equal(surf.friction_velocity[:, 0], [2, 1, 1])
+    np.testing.assert_allclose(
+        surf.emitted[:, 0, 0], [2 / 3, 0], rtol=1e-15, atol=0
+    )
+    np.testing.assert_array_equal(surf.records, [[0, 0, 0]])
+    with pytest.raises(ValueError, match="capacity"):
+        source(both, flow, "resolved", patches=patches, capacity=0)
+
+
 class _ClockWind(SpatialFlow):
     """Return horizontal components at the sampling clock's precision."""
 
