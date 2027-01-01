@@ -265,3 +265,41 @@ def test_multiple_clock_values_rejected():
     flow = UniformFlow((1, 0, 0), 290, 1e5, 0.008)
     with pytest.raises(ValueError):
         flow.interval(grid, np.zeros(2), np.ones(2), None)
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize(
+    "dt, rounded",
+    [
+        (2.0**-555, 0.0),  # Half the minimum subnormal.
+        (2.0**-556, 0.0),
+        (2.0**-560, 0.0),  # Outside the exact arithmetic band.
+        (1.5 * 2.0**-555, 2.0**-1074),
+    ],
+)
+def test_inexact_tiny_volume_policy(sign, dt, rounded):
+    """Respect NumPy underflow traps even when a tiny transfer rounds up."""
+    bounds = ((0, 1), (0, 2.0**-520), (0, 1))
+    grid = FlowGrid((1, 1, 1), bounds, ("open", "open", *["closed"] * 4))
+    flow = UniformFlow((sign, 0, 0), 290, 1e5, 0.008)
+    with np.errstate(under="ignore"):
+        frame = flow.interval(grid, 0.0, dt, None)
+    expected = np.array([-sign * rounded, sign * rounded])
+    assert frame.transfer[0, :2].tobytes() == expected.tobytes()
+    with np.errstate(under="raise"):
+        with pytest.raises(FloatingPointError, match="underflow"):
+            flow.interval(grid, 0.0, dt, None)
+
+
+def test_exact_minimum_and_zero_volumes_do_not_trap():
+    """Exact minimum transfers and still or closed faces need no rounding."""
+    bounds = ((0, 1), (0, 2.0**-520), (0, 1))
+    grid = FlowGrid((1, 1, 1), bounds, ("open",) * 6)
+    closed = FlowGrid((1, 1, 1), bounds)
+    flow = UniformFlow((1, 0, 0), 290, 1e5, 0.008)
+    with np.errstate(under="raise"):
+        frame = flow.interval(grid, 0.0, 2.0**-554, None)
+        blocked = flow.interval(closed, 0.0, 2.0**-555, None)
+    tiny = np.finfo(float).smallest_subnormal
+    np.testing.assert_array_equal(frame.transfer, [[-tiny, tiny, 0, 0, 0, 0]])
+    np.testing.assert_array_equal(blocked.transfer, 0)
