@@ -468,12 +468,108 @@ def test_scaling_accepts_exact_subnormal_counts():
     assert state.gas.concentration[0, 0] == 200 * q
 
 
-def _birth_mass(state):
-    """Compute realized B in kg/m³ from stored counts before rounding."""
+@pytest.mark.parametrize("steps", [1, 2])
+@pytest.mark.parametrize(
+    ("density", "volume", "scale"),
+    [
+        (1e-250, 2.569141358381888e-62, 0.5),
+        # Only A's debit has subnormal spacing, but B limits the transfer.
+        (1e-270, 2.569141358381888e-42, 0.5),
+        (1e-250, 8.893181625149552e-62, 1.0),
+    ],
+)
+def test_subnormal_weights_bill_both_gases(density, volume, scale, steps):
+    """Three rounded slots can differ from the count before splitting."""
+    state, process = _case(density * 1e-20, 4, (volume,))
+    process.source_config = replace(process.source_config, precursor_index=1)
+    gas_data = state.gas
+    if density == 1e-270:
+        gas_data.molar_mass[0] = np.nextafter(AVOGADRO_NUMBER, np.inf)
+    mass = gas_data.molar_mass * (1 / AVOGADRO_NUMBER)
+    gas_data.concentration[0, 0] = density * mass[0]
+    gas_data.concentration[0, 2] = 2 * density * mass[2]
+    before = gas_data.concentration.copy()
+    process.commit_config = replace(
+        process.commit_config,
+        maximum_slot_weight=density * volume * scale / 2.5,
+        exhaustion_controls=ExhaustionControls(False, scale < 1),
+        minimum_volume=np.array([volume / 4]),
+        requested_scale=np.array([scale]),
+        minimum_scale=np.array([scale]),
+    )
+    if scale == 1 and steps == 2:
+        # The positive remainder cannot fill a second step accurately.
+        with pytest.raises(ValueError, match="count lost precision"):
+            process.execute(state, 2.0, sub_steps=2)
+    else:
+        process.execute(state, float(steps), sub_steps=steps)
+    p = state.particles
+    assert p.volume[0] == volume * scale
+    assert np.count_nonzero(p.population) == 3
+    assert 0 < p.population[0, 0] < np.finfo(float).tiny
+    assert gas_data.concentration[0, 1] == before[0, 1]
+    with localcontext() as context:
+        context.prec = 400
+        for lane, material in ((0, 1), (2, 0)):
+            gain = _birth_mass(state, material)
+            budget = Decimal(before[0, lane])
+            assert gain - budget <= budget / 10**12
+            assert gas_data.concentration[0, lane] == max(
+                0, float(budget - gain)
+            )
+    assert (gas_data.concentration[0, 0] > 0) == (scale == 1)
+
+
+@pytest.mark.parametrize(
+    ("scale", "supported"),
+    [(5.9999999998848e-5, True), (3.9999999998848e-5, False)],
+)
+def test_subnormal_scaled_volume_bills_normal_weights(scale, supported):
+    """Rounding the final volume alone changes both represented debits."""
+    volume = 10**16 * np.finfo(float).smallest_subnormal
+    coefficient = 1e35 / (0.15 / 0.029 * AVOGADRO_NUMBER)
+    state, process = _case(coefficient, 4, (volume,))
+    process.source_config = replace(process.source_config, precursor_index=1)
+    mass = state.gas.molar_mass * (1 / AVOGADRO_NUMBER)
+    state.gas.concentration[0, [0, 2]] = 2e35 * mass[[0, 2]]
+    before = state.gas.concentration.copy()
+    process.commit_config = replace(
+        process.commit_config,
+        maximum_slot_weight=2e35 * volume * scale,
+        exhaustion_controls=ExhaustionControls(False, True),
+        minimum_volume=np.array([volume * scale / 2]),
+        requested_scale=np.array([scale]),
+        minimum_scale=np.array([scale]),
+    )
+    p = state.particles
+    if not supported:
+        with pytest.raises(ValueError, match="count lost precision"):
+            process.execute(state, 1.0)
+        np.testing.assert_array_equal(p.volume, volume)
+        np.testing.assert_array_equal(p.population, 0.0)
+        np.testing.assert_array_equal(p.masses, 0.0)
+        np.testing.assert_array_equal(state.gas.concentration, before)
+        return
+    process.execute(state, 1.0)
+    assert 0 < p.volume[0] < np.finfo(float).tiny < p.population[0, 0]
+    assert np.count_nonzero(p.population) == 1
+    with localcontext() as context:
+        context.prec = 400
+        for lane, material in ((0, 1), (2, 0)):
+            assert state.gas.concentration[0, lane] == float(
+                Decimal(before[0, lane]) - _birth_mass(state, material)
+            )
+    assert state.gas.concentration[0, 1] == before[0, 1]
+
+
+def _birth_mass(state, material=1):
+    """Compute realized kg/m³ of a material from stored counts."""
     p = state.particles
     return sum(
         Decimal(weight) * Decimal(mass)
-        for weight, mass in zip(p.population[0], p.masses[0, :, 1], strict=True)
+        for weight, mass in zip(
+            p.population[0], p.masses[0, :, material], strict=True
+        )
     ) / Decimal(p.volume[0])
 
 

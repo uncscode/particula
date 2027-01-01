@@ -1259,6 +1259,7 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
         (boxes, request_capacity), dtype=np.float64
     )
     request_charge = np.zeros((boxes, request_capacity), dtype=np.float64)
+    subnormal_transfer = False
     for box_index, count in enumerate(requested_counts):
         prefix = int(count)
         if prefix:
@@ -1271,6 +1272,7 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
         admitted = diagnostics.gas_admitted_event_count[box_index]
         volume = staged_particles.volume[box_index]
         if native and min(weight, admitted, volume) < np.finfo(float).tiny:
+            subnormal_transfer = True
             # Dividing the rounded count by volume can round straight
             # back to the admitted density and conceal a large error.
             actual = Fraction(weight) * prefix
@@ -1321,10 +1323,10 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
         debit = gas_mass_removed[0]
         with np.errstate(under="ignore"):
             bound = _NORMAL_SPACING + 2e-12 * debit
+        # With subnormal counts or volume, the pre-split count can even
+        # hide the limiting gas. Bill every reactant from the stored slots.
         small = (demand.per_event_mass > 0) & (
-            (debit <= bound)
-            | (staged_gas[0] <= bound)
-            | (diagnostics.gas_admitted_event_count[0] < np.finfo(float).tiny)
+            (debit <= bound) | (staged_gas[0] <= bound) | subnormal_transfer
         )
         lanes.update(np.flatnonzero(small))
         if carry is not None:
