@@ -332,6 +332,7 @@
         "_uptake_factors": {"status": "reviewed", "reason": "Prepare shared NumPy and Warp factors for first-order uptake."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "np.any": {"status": "reviewed", "reason": "Check all materials in the receiving bin before depositing product."},
+        "np.asarray": {"status": "reviewed", "reason": "Round surviving gas to inventory precision before calculating the product balance."},
         "np.errstate": {"status": "reviewed", "reason": "Allow a surviving mass below float64 range to round to zero."},
         "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},
         "wp.launch": {"status": "reviewed", "reason": "Transfer to the occupied material lane."}

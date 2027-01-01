@@ -645,7 +645,11 @@ class GridRun:
             if retain:
                 initial = self.state[occupied, gas]
                 with np.errstate(under="ignore"):
-                    remaining = initial * fraction * scale
+                    # A wider clock can defer underflow until storage.
+                    # Use the stored gas mass for the product balance too.
+                    remaining = np.asarray(
+                        initial * fraction * scale, dtype=initial.dtype
+                    )
                 self.state[occupied, gas] = remaining
                 self.state[occupied, mat] += initial - remaining
             else:

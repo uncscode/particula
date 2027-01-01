@@ -257,6 +257,64 @@ def test_uptake_small_component(device, rate, gas):
     np.testing.assert_allclose(direct.numpy(), state, rtol=ROUNDOFF, atol=0)
 
 
+@pytest.mark.parametrize("clock", [np.float64, np.longdouble])
+@pytest.mark.parametrize(
+    "seconds, rate", [(708, 1), (710, 1), (750, 1), (1, 800)]
+)
+@pytest.mark.parametrize("policy", ["raise", "warn"])
+def test_uptake_storage_rounding(device, clock, seconds, rate, policy):
+    """Round subnormal and vanishing gas only after computing survival."""
+    grid = _two_cells()
+    end = clock(seconds)
+    if seconds == 708:
+        # The larger inventory resolves a quarter of a float64 clock tick
+        # on wider clocks, just before exp(-dt) becomes subnormal.
+        end += clock(2.0**-45)
+    frame = replace(_still_interval(grid), start=clock(0), end=end)
+    run = GridRun(
+        GridReplay(grid, [frame], "storage precision"),
+        InventoryLayout(("gas",), ("fine",), ("seed", "product")),
+        [[1e-3, 1, 1, 0], [1e100, 1, 1, 0]],
+        uptake=Uptake("gas", "fine", "product", rate),
+        device=device,
+    )
+    with np.errstate(under=policy):
+        settings = np.geterr()
+        run.advance()
+        assert np.geterr() == settings
+    state = run.snapshot()["state"]
+    numerator, denominator = end.as_integer_ratio()
+    survival = (-Decimal(numerator) * rate / denominator).exp()
+    assert state[0, 0] == float(Decimal(1e-3) * survival)
+    assert state[1, 0] == pytest.approx(
+        float(Decimal(1e100) * survival), rel=ROUNDOFF, abs=0
+    )
+    np.testing.assert_array_equal(state[:, 3], [1e-3, 1e100])
+
+
+def test_strong_uptake_product_overflow_rolls_back(device):
+    """A permissible gas underflow must not hide an overflowing product."""
+    grid = _two_cells()
+    run = GridRun(
+        LiveGrid(grid, 0, "product overflow"),
+        InventoryLayout(("gas",), ("fine",), ("product",)),
+        [[1e-3, 1, 1], [1e308, 1, 1e308]],
+        uptake=Uptake("gas", "fine", "product", 1.0),
+        device=device,
+    )
+    frame = replace(_still_interval(grid), end=np.longdouble(710))
+    before = run.snapshot()
+    with np.errstate(under="raise"):
+        settings = np.geterr()
+        with pytest.raises(ValueError, match="overflow|invalid grid"):
+            run.advance_interval(frame)
+        assert np.geterr() == settings
+    assert run.index == 0
+    after = run.snapshot()
+    for key, value in before.items():
+        np.testing.assert_array_equal(after[key], value)
+
+
 def test_host_boundary_budget_closes_for_each_species_before_publication():
     """Opposite mass errors cancel in the aggregate but misroute two tracers."""
     grid = _two_cells(open_ends=True)
