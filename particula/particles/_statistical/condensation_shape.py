@@ -164,12 +164,88 @@ def _split_corrected_flanks(
     counts[edge, small] = corrected[edge] - large
 
 
-def _refine_flanks(packet, intervals):
+@np.errstate(under="ignore")
+def _stored_minimum(scale):
+    """Get the smallest normal stored count that stays normal at scale."""
+    tiny = _MIN_POSITIVE_COUNT
+    minimum = np.maximum(tiny, tiny / scale)
+    previous = np.nextafter(minimum, tiny)
+    return np.where(
+        previous * scale >= tiny,
+        previous,
+        np.where(
+            minimum * scale < tiny, np.nextafter(minimum, np.inf), minimum
+        ),
+    )
+
+
+def _reserve_flank_counts(pair, required, minimum):
+    """Reserve each live endpoint's floor before assigning the residual."""
+    pair[(pair > 0) & (pair < minimum)] = minimum
+    floor = minimum * np.count_nonzero(pair, axis=1)
+    # Sum in packet order. Subtracting rounded flanks backwards alone
+    # can leave the leading flanks below their minimum feasible sum.
+    prefix = np.cumsum(floor)
+    if prefix[-1] > required:
+        return False
+    flank = pair.sum(1)
+    corrected = flank.copy()
+    for i in range(len(pair) - 1, 0, -1):
+        before = max(required - flank[i], prefix[i - 1])
+        if not _flank_sum_matches(before, flank[i], required):
+            corrected[i] = max(floor[i], required - before)
+            # At a halfway tie the rounded prefix can leave less than
+            # the minimum. Take one spacing from it if there is room.
+            if not _flank_sum_matches(before, corrected[i], required):
+                before = max(np.nextafter(before, 0), prefix[i - 1])
+                corrected[i] = max(floor[i], required - before)
+        required = before
+    corrected[0] = required
+    _split_corrected_flanks(pair, flank, corrected, minimum)
+    return True
+
+
+def _close_refined_counts(group, counts, packet, row_weights):
+    """Keep a downward correction from consuming a live endpoint's minimum."""
+    totals = packet["count"]
+    original = counts.copy()
+    _close_subgroup_counts(group, counts, totals)
+    floors = None
+    if row_weights is not None and np.any(row_weights < 1):
+        floors = _stored_minimum(row_weights)[packet["row"]]
+    minimum = _MIN_POSITIVE_COUNT if floors is None else floors[group, None]
+    unsafe = ((original > 0) & (counts < minimum)).any(1)
+    if not unsafe.any():
+        return
+    for parent in np.unique(group[unsafe]):
+        edges = group == parent
+        pair = original[edges]
+        floor = _MIN_POSITIVE_COUNT if floors is None else floors[parent]
+        live = pair > 0
+        # Redistribute only the correction. Never lift a genuinely
+        # undersized subdivision at the expense of another material.
+        if np.any(pair[live] < floor):
+            raise ValueError(
+                "insufficient count for refined statistical endpoints"
+            )
+        if (
+            not _reserve_flank_counts(pair, totals[parent], floor)
+            or np.any(pair[live] < floor)
+            or np.cumsum(pair.sum(1))[-1] != totals[parent]
+        ):
+            raise ValueError(
+                "insufficient count for refined statistical endpoints"
+            )
+        counts[edges] = pair
+
+
+def _refine_flanks(packet, intervals, *, row_weights=None):
     """Subdivide live nondegenerate flanks into equal-number intervals.
 
     Args:
         packet: Existing shape with affine per-member masses on each segment.
         intervals: Minimum requested subdivisions per original flank.
+        row_weights: Optional physical multiplicity of each stored row.
 
     Returns:
         Statistically equivalent continuous initial shape, with additional
@@ -216,7 +292,7 @@ def _refine_flanks(packet, intervals):
     mass[unchanged] = packet["node_mass"][edge[unchanged]]
     new_count[unchanged] = count[edge[unchanged]]
     group = packet["edge_group"][edge]
-    _close_subgroup_counts(group, new_count, packet["count"])
+    _close_refined_counts(group, new_count, packet, row_weights)
     # Round to nearest, ties to even, without converting large point budgets
     # to float when another flank in the same parcel needs refinement.
     divisors = parts.astype(np.uint64)
@@ -621,6 +697,8 @@ def compress_shape_packet(packet, *, mode="flank"):
         Bounded version-four packet with exact conserved inventories.
 
     Raises:
+        ValueError: The mode is invalid or a row and charge class has a
+            nonfinite count.
         OverflowError: A projected segment requires more diagnostic draws
             than a version-four packet can store as an unsigned 64-bit integer.
     """
@@ -665,6 +743,8 @@ def compress_shape_packet(packet, *, mode="flank"):
         unique_keys, inverse = np.unique(keys, axis=0, return_inverse=True)
         n_classes = len(unique_keys)
         class_counts = np.bincount(inverse, weights=counts, minlength=n_classes)
+        if not np.isfinite(class_counts).all():
+            raise ValueError("nonfinite statistical row count")
         class_inv = _sum_by_group(inverse, inv, n_classes)
         mean_mass = class_inv / class_counts[:, None]
         mass = np.zeros((n_classes, 2, n_materials), dtype=float)
@@ -711,7 +791,11 @@ def compress_shape_packet(packet, *, mode="flank"):
         g_count = g_count[order]
         total_count = shape["count"][g]
         half = 0.5 * total_count
-        cum = np.cumsum(g_count)
+        # Only the first crossing of half the finite parent is used.
+        # A later prefix in mass order can overflow even though the
+        # packet-order sum is finite.
+        with np.errstate(over="ignore"):
+            cum = np.cumsum(g_count)
         split_idx = int(np.searchsorted(cum, half, side="left"))
         lo_count = g_count[:split_idx].copy()
         lo_mass = g_mass[:split_idx]

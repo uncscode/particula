@@ -110,6 +110,11 @@ class StatisticalCondensationLayout:
         Returns:
             Detached layout and a native weighted-node ParticleData. Idle slots
             pad unequal boxes; all physical node arrays have float64 precision.
+
+        Raises:
+            ValueError: An input or quadrature setting is invalid, the
+                requested refinement leaves too little count for a live
+                endpoint, or a solver node's physical count overflows.
         """
         particles.validate_representation()
         if quadrature not in ("flank", "rank", "subgroup", "row"):
@@ -131,16 +136,18 @@ class StatisticalCondensationLayout:
         )
         template = particles.copy()
 
-        def _build_packet(raw_packet):
+        def _build_packet(box):
             """Decode one packet, preserving chemistry ranks when requested."""
             shape = _get_condensation_shape(
-                raw_packet, max_ranks=None if quadrature == "rank" else 1
+                box.packet, max_ranks=None if quadrature == "rank" else 1
             )
             if quadrature in ("subgroup", "row"):
                 shape = compress_shape_packet(shape, mode=quadrature)
-            return _refine_flanks(shape, flank_intervals)
+            return _refine_flanks(
+                shape, flank_intervals, row_weights=box.weight
+            )
 
-        packets = tuple(_build_packet(box.packet) for box in template.boxes)
+        packets = tuple(_build_packet(box) for box in template.boxes)
         indices, node_index = zip(
             *(_get_distinct_nodes(packet) for packet in packets), strict=True
         )
@@ -156,14 +163,35 @@ class StatisticalCondensationLayout:
             masses[index, :size] = packet["node_mass"].reshape(
                 -1, particles.n_species + 1
             )[active]
-            population[index, :size] = (
-                np.bincount(
-                    node_index[index],
-                    weights=packet["node_count"][packet["node_count"] > 0],
-                    minlength=size,
+            counts = packet["node_count"]
+            live = counts > 0
+            mapping = node_index[index]
+            weight = box.weight[packet["row"][group]]
+            with np.errstate(over="ignore"):
+                physical = (
+                    np.bincount(mapping, weights=counts[live], minlength=size)
+                    * weight
                 )
-                * box.weight[packet["row"][group]]
-            )
+                overflow = ~np.isfinite(physical)
+                if overflow.any():
+                    # Flattening coincident endpoints changes the addition
+                    # order. Retry only overflowing nodes in packet order,
+                    # adding both ends of each flank before combining flanks.
+                    owner = np.full(counts.shape, -1, dtype=int)
+                    owner[live] = mapping
+                    paired = (owner[:, 0] == owner[:, 1]) & live[:, 0]
+                    grouped = counts.copy()
+                    grouped[paired, 0] = counts[paired].sum(1)
+                    grouped[paired, 1] = 0
+                    retry = np.bincount(
+                        mapping, weights=grouped[live], minlength=size
+                    )
+                    physical[overflow] = retry[overflow] * weight[overflow]
+                    if not np.isfinite(physical).all():
+                        raise ValueError(
+                            "nonfinite statistical node population"
+                        )
+            population[index, :size] = physical
             charge[index, :size] = packet["charge"][group]
         nodes = ParticleData(
             masses=masses[:, :, material_order],
