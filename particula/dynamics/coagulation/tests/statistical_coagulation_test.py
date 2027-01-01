@@ -684,10 +684,16 @@ def test_trace_receivers_keep_headroom_for_counts_and_inventory():
 
 
 @pytest.mark.parametrize(
-    "masses, counts",
-    [([0, 4e-18], [0, 1e-150]), ([4e-18, 4e-18], [5e-151, 5e-151])],
+    "masses, counts, physical",
+    [
+        ([0, 4e-18], [0, 1e-150], 1e-300),
+        ([4e-18, 4e-18], [5e-151, 5e-151], 1e-300),
+        ([4e-18, 4e-18], [5e-149, 5e-149], 1e-298),
+    ],
 )
-def test_trace_receiver_uses_surviving_counts_after_dilution(masses, counts):
+def test_trace_receiver_uses_surviving_counts_after_dilution(
+    masses, counts, physical
+):
     """A row weight alone does not reveal a tiny surviving subgroup."""
     # A diluted cohort has both a small relative count and a small row
     # weight. A dimer from the other row has the same per-member mass.
@@ -696,7 +702,7 @@ def test_trace_receiver_uses_surviving_counts_after_dilution(masses, counts):
     packet = box.packet
     np.testing.assert_array_equal(packet["row"], [0, 0, 1])
     np.testing.assert_array_equal(
-        packet["count"] * box.weight[packet["row"]], [1e-300, 1, 1]
+        packet["count"] * box.weight[packet["row"]], [physical, 1, 1]
     )
     diameter = np.cbrt(6 / np.pi * 4e-18 / 1500)
     np.testing.assert_allclose(
