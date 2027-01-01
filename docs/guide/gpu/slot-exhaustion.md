@@ -189,22 +189,21 @@ rational products. Warp tracks product residuals within the supported
 range of its charge accumulator. To avoid overflow in a partial sum,
 Warp halves both the numerator and denominator of the mean. It scales
 the larger factor of each subsequent product and retains any subnormal
-bits lost to scaling in the original charge units. When the leading term
-and its first correction cancel exactly, Warp reuses both slots and keeps
-the remaining signed terms. Otherwise it combines the two corrections
-when an addition would lose bits or before restoring bits lost to scaling.
-After cancellation, those bits can decide a rounding tie or supply the
-entire numerator. When the leading term alone
-could overflow on restoration, Warp keeps it scaled and combines the
-smaller terms first. It restores the final residual in the original
-units so its sign can decide which way a midpoint rounds.
+bits lost to scaling in the original charge units.
 
-The three signed parts have finite precision. If four widely separated
-charge scales coexist before cancellation, the smallest term can be
-lost. For example, a subnormal contribution arriving between two opposite
-corrections can disappear while the leading term and a midpoint correction
-are still present. The stored mean can then round to the other side of
-the midpoint even when the box passes its inventory check.
+Warp accumulates each survivor's charge in three signed parts. Opposite
+leading terms cancel exactly and free space for the remaining terms.
+When an addition would lose bits, Warp also checks whether the two
+leading terms can combine into one finite value without rounding.
+It saves any remaining signed correction with the bits lost to scaling.
+After cancellation, this correction can supply the entire numerator or
+decide which way a midpoint rounds. If restoring the leading term alone
+could overflow, Warp keeps it scaled and combines the smaller terms first.
+
+The saved correction is itself a single binary64 value. If several
+widely separated contributions reach it before cancellation, it can
+lose the smallest one. The stored mean can then round to the other
+side of a midpoint even when the box passes its inventory check.
 
 Prepared Warp nucleation with additive fields reserves up to six transport
 entries per slot for the overlaps and their corrections. Each entry stores

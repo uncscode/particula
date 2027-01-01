@@ -597,8 +597,10 @@ def test_charge_restoration_below_overflow_tie(device, sign):
         (1.5e308, 1, False),
         (1.5e308, -1, False),
         (1.5e308, 2, False),
+        (1.5e308, 1, True),
         (1.7e308, 1, False),
         (1.7e308, 1, True),
+        (1.7e308, 2, True),
     ],
 )
 def test_charge_cancelled_pair_at_midpoint(
@@ -663,6 +665,32 @@ def test_charge_cancelled_slots_keep_residual(device, sign):
     middle = [high, low, 1.0, -high, -low, 0, 0, 0]
     charges = [-high] + [0] * 7 + middle + [high, -1.0] + [0] * 6
     _check_unit_charge_means(device, np.array(charges) * sign)
+
+
+@pytest.mark.parametrize("path", ["direct", "nucleation"])
+@pytest.mark.parametrize("sign", [1, -1])
+@pytest.mark.parametrize("terms", [8, 10, 12])
+@pytest.mark.parametrize(
+    "unit,last", [(1.0, 2.0**163), (1.0, 2.0**185), (0.0, 2.0**185)]
+)
+def test_charge_neutral_order(device, path, sign, terms, unit, last):
+    """Check exact cancellation and the result with one unit removed."""
+    a, b, c = 2.0**55, 2.0**163, 2.0**111
+    middle = {
+        8: [-2 * b, -c, c, -a, -1.0, 2 * b, unit, a],
+        10: [-b, -b, -c, c, -a, -1.0, b, b, unit, a],
+        12: [a, -b, -b, -c, c, -a, -1.0, -a, b, b, unit, a],
+    }[terms]
+    width = 8 if terms == 8 else 16
+    source = np.zeros((3, width))
+    source[1, :terms] = middle
+    source[2, 0] = last
+    source *= sign
+    counts, means = _remap_unit_charges(source.ravel(), 3, device, path)
+    expected = [sum(map(Fraction, group)) for group in source]
+    assert expected[1] == sign * (unit - 1)
+    np.testing.assert_array_equal(counts[:3], width)
+    assert [Fraction(q) * width for q in means[:3]] == expected
 
 
 @pytest.mark.parametrize("sign", [1, -1])
