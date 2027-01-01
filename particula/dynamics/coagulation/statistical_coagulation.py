@@ -133,27 +133,39 @@ def _parent_wet_means(rows, count, wet_mass):
 
 def _scale_receiving_rows(weights, rows, daughter_rows, count, wet_mass):
     """Adjust source weights in place before storing daughter counts."""
-    # A new daughter can overflow the row sum even when each relative
-    # count fits. Avoid magnifying counts and masses on receiving rows.
     receiving = np.zeros(len(weights), dtype=bool)
     receiving[daughter_rows] = True
-    # A unit weight can erase a trace parent's dry-diameter moment
-    # (relative count times mass times diameter). Split the exponent
-    # range between the row weight and the relative counts instead.
-    # Keep unity for rows that need the headroom for large inventories.
-    midpoint = np.sqrt(MIN_POSITIVE_COUNT)
-    trace = receiving & (weights <= midpoint)
-    if trace.any():
-        trace &= np.bincount(rows, weights=count) < 1 / midpoint
-        with np.errstate(over="ignore", under="ignore"):
-            inventory = np.bincount(rows, weights=count * wet_mass)
-        # The shape cache also sums dry mass times dry diameter. Its
-        # diameter is a cube root of a finite float64 volume factor,
-        # and wet inventory bounds the dry inventory from above.
-        max_diameter = np.cbrt(np.finfo(float).max)
-        trace &= inventory < 1 / midpoint / max_diameter
+    # Unit weight avoids magnifying daughter counts, but can erase a
+    # trace parent's mass and dry-diameter moment. For trace rows keep
+    # as much of the original scale as the new inventories allow.
+    tiny = MIN_POSITIVE_COUNT
+    with np.errstate(over="ignore", under="ignore"):
+        physical_mass = count * wet_mass
+    # A small subgroup can share a larger row after dilution. Check
+    # individual inventories before combining them with the daughters.
+    trace = weights <= np.sqrt(tiny)
+    trace[rows[physical_mass <= tiny]] = True
+    trace &= receiving & (weights < 1)
+    original = weights[trace]
     weights[receiving] = np.maximum(1.0, weights[receiving])
-    weights[trace] = midpoint
+    if not trace.any():
+        return
+
+    # Bound relative counts and dry mass times diameter by 1/tiny.
+    # Wet mass bounds dry mass, and the cached diameter is a cube root
+    # of a finite float64 volume factor. Form the small factors first.
+    max_diameter = np.cbrt(np.finfo(float).max)
+    total = np.bincount(rows, weights=count, minlength=len(weights))[trace]
+    inventory = np.bincount(
+        rows, weights=physical_mass, minlength=len(weights)
+    )[trace]
+    with np.errstate(under="ignore"):
+        floor = np.maximum(total * tiny, inventory * (tiny * max_diameter))
+    # Round up to a binary scale for exact count round trips. Fall back
+    # to unit weight when a large inventory needs the full exponent range.
+    lower = np.minimum(np.maximum(original, floor), 1.0)
+    fraction, exponent = np.frexp(lower)
+    weights[trace] = np.ldexp(1.0, exponent - (fraction == 0.5))
 
 
 def _daughter_rows(box, old_rows, daughter_mass, capacity, buffer, wet_mean):
