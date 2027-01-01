@@ -3,6 +3,9 @@
 Two particles can collide only if the sampler makes them available to
 each other. Choose the comparison that matches what a record represents.
 
+Use the [kernel matrix](kernel-matrix.md) to check whether your sampler
+can evaluate the requested encounter law as particle properties change.
+
 For **one particle per record**, the [work budget study](scalable_coagulation.py)
 reports scheduled trials, attempted trials and accepted collisions on Warp CPU.
 The [Gillespie comparison](convergence.md) tests CUDA trajectories against
@@ -39,6 +42,7 @@ the idle checks, warmup and final audit.
 ## Studies
 
 <!-- STUDY_LIST_START -->
+- [Coagulation kernel support and first-jump validation](kernel-matrix.md)
 - [Fixed steps for super-droplet coagulation](super-droplet-refinement.md)
 - [Native coagulation work budgets](scalable_coagulation.py)
 - [Super-droplet timestep refinement](super-droplet.md)
