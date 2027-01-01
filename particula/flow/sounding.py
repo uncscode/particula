@@ -150,9 +150,12 @@ class SoundingSequence:
             )
         object.__setattr__(self, "_sources", tuple(sources))
         aligned = []
+        underflow = []
         for i, p in enumerate(profiles):
-            east = self._vertical_wind(i, "east", heights)
-            north = self._vertical_wind(i, "north", heights)
+            lost = {}
+            east = self._vertical_wind(i, "east", heights, lost=lost)
+            north = self._vertical_wind(i, "north", heights, lost=lost)
+            underflow.append(lost)
             aligned.append(
                 _AlignedSounding(
                     heights,
@@ -166,6 +169,7 @@ class SoundingSequence:
                 )
             )
         object.__setattr__(self, "profiles", tuple(aligned))
+        object.__setattr__(self, "_alignment_underflow", tuple(underflow))
         object.__setattr__(self, "times", tuple(times))
 
     @classmethod
@@ -223,7 +227,9 @@ class SoundingSequence:
             underflow.add(field)
         return value
 
-    def _vertical_wind(self, i, field, heights, profile=None, times=None):
+    def _vertical_wind(
+        self, i, field, heights, profile=None, times=None, *, lost=None
+    ):
         """Resolve small vertical residuals from the original measurements."""
         if profile is None:
             z, wind = self._sources[i][field]
@@ -242,9 +248,12 @@ class SoundingSequence:
         ) | (np.abs(values) < np.finfo(float).tiny)
         fragile &= (scale > 0) & (heights != z[upper]) & (heights != z[lower])
         if np.any(fragile):
-            if times is None:
+            if lost is not None:
                 for j in np.flatnonzero(fragile):
-                    values[j] = float(self._wind_at(i, field, heights[j]))
+                    exact = self._wind_at(i, field, heights[j])
+                    values[j] = float(exact)
+                    if not values[j] and exact:
+                        lost.setdefault(field, []).append(j)
             else:
                 weight = self._exact_weight(i, times)
                 for j in np.flatnonzero(fragile):
@@ -273,9 +282,11 @@ class SoundingSequence:
     def _at(self, time, levels=None):
         """Require representable wind only at the requested sample heights."""
         i = self.bracket(time)
-        if time == self.times[i] or time == self.times[i + 1]:
-            profile = self.profiles[i if time == self.times[i] else i + 1]
-            return self._layer_profile(profile, i, levels, (time, time))
+        for knot in (i, i + 1):
+            if time == self.times[knot] and not self._alignment_underflow[knot]:
+                return self._layer_profile(
+                    self.profiles[knot], i, levels, (time, time)
+                )
         scale = self._time_scale(i)
         a, b = self.times[i : i + 2]
         w = (time * scale - a * scale) / (b * scale - a * scale)
@@ -312,6 +323,11 @@ class SoundingSequence:
             left, right = getattr(a, field), getattr(b, field)
             if field in ("east", "north"):
                 values, small = self._blend_wind(left, right, w)
+                # Two apparent zeros may hide opposite winds at an inserted
+                # height. Revisit their exact mean even at a sounding knot.
+                for lost in self._alignment_underflow[i : i + 2]:
+                    if field in lost:
+                        small[lost[field]] = True
                 if np.any(small):
                     exact = self._exact_weight(i, times)
                     for j in np.flatnonzero(small):
