@@ -2,9 +2,14 @@
 
 import logging
 from abc import ABC, abstractmethod
-from typing import Any, Dict, Generic, Optional, TypeVar
+from collections.abc import Mapping
+from typing import Any, ClassVar, Dict, Generic, Optional, TypeVar
+
+from particula._json import _document, _keys
+from particula._strategy_description import DiscreteStrategy
 
 logger = logging.getLogger("particula")
+_DEFAULT_VERSION = "1"
 
 # Define a generic type variable for the strategy type, to get good type hints
 BuilderT = TypeVar("BuilderT")
@@ -15,7 +20,8 @@ class StrategyFactoryABC(ABC, Generic[BuilderT, StrategyT]):
     """Abstract base class for strategy factories.
 
     This class provides a generic interface for creating strategy objects
-    using builder objects.
+    using builder objects. Standalone JSON is opt-in. Only strategies with
+    an explicit description appear in available().
 
     Methods:
         - get_builders:
@@ -37,6 +43,64 @@ class StrategyFactoryABC(ABC, Generic[BuilderT, StrategyT]):
     [Wikipedia](https://en.wikipedia.org/wiki/Factory_method_pattern)
     """
 
+    _descriptions: ClassVar[tuple[DiscreteStrategy, ...]] = ()
+
+    def available(self) -> tuple[str, ...]:
+        """List local types that accept standalone JSON descriptions."""
+        return tuple(item.builder_key for item in self._descriptions)
+
+    def _description(
+        self, strategy_type: str, version: str
+    ) -> DiscreteStrategy:
+        if isinstance(strategy_type, str) and isinstance(version, str):
+            for item in self._descriptions:
+                if (
+                    item.builder_key == strategy_type
+                    and item.version == version
+                ):
+                    return item
+        raise ValueError("unsupported strategy type or version")
+
+    def schema(self, strategy_type: str) -> dict:
+        """Return a detached JSON Schema for a supported local type.
+
+        Version defaults to "1". Use validate for numerical range checks.
+        Unknown types raise ValueError.
+        """
+        return self._description(strategy_type, _DEFAULT_VERSION).schema()
+
+    def _resolve(self, config: Mapping[str, Any]) -> tuple[str, dict]:
+        _keys(config, "strategy", ("type", "parameters"), ("version",))
+        description = self._description(
+            config["type"], config.get("version", _DEFAULT_VERSION)
+        )
+        return description.builder_key, description.bind(config["parameters"])
+
+    def validate(self, config_json: str | bytes) -> None:
+        """Check raw JSON without creating builders or strategies.
+
+        Returns None on success. Invalid descriptions, including duplicate
+        keys and unsupported versions, raise ValueError.
+        """
+        self._resolve(_document(config_json, "strategy"))
+
+    def from_json(self, config_json: str | bytes) -> StrategyT:
+        """Validate raw JSON text or bytes and build the described strategy.
+
+        Duplicate keys, nonfinite constants and unsupported descriptions
+        raise ValueError before dispatch to get_strategy.
+        """
+        return self.from_dict(_document(config_json, "strategy"))
+
+    def from_dict(self, config: Mapping[str, Any]) -> StrategyT:
+        """Build from a mapping with the same fields and units as the JSON.
+
+        Invalid descriptions raise ValueError. Use from_json for raw input
+        to detect duplicate keys and retain precision during parsing.
+        """
+        strategy_type, parameters = self._resolve(config)
+        return self.get_strategy(strategy_type, parameters)
+
     @abstractmethod
     def get_builders(self) -> Dict[str, BuilderT]:
         """Retrieve a mapping of strategy types to builder instances.
@@ -47,7 +111,7 @@ class StrategyFactoryABC(ABC, Generic[BuilderT, StrategyT]):
 
         Examples:
             ```py title="Coagulation Factory Example"
-            from particula.coagulation_factory import CoagulationFactory
+            from particula.dynamics import CoagulationFactory
 
             builders = CoagulationFactory().get_builders()
             # Example result:

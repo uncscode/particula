@@ -514,3 +514,28 @@ def test_water_preflight_uses_configured_diffusion_path():
         rtol=2e-14,
         atol=0,
     )
+
+
+def test_isothermal_dispatch_stays_state_dependent(tmp_path):
+    """Only execution binds gas order and live strategies to condensation."""
+    binding = tmp_path / "water"
+    save_aerosol(water_box(), binding)
+    factory = par.dynamics.CondensationFactory()
+    with patch.object(
+        type(factory), "get_strategy", wraps=factory.get_strategy
+    ) as build:
+        plan = resolve_simulation(WATER, aerosol=binding)
+        build.assert_not_called()
+        result = run_simulation(
+            WATER, aerosol=binding, output=tmp_path / "result"
+        )
+    build.assert_called_once()
+    name, params = build.call_args.args
+    assert name == "isothermal"
+    np.testing.assert_array_equal(params["molar_mass"], [0.029, 0.01801528])
+    assert isinstance(
+        params["vapor_pressure_strategy"], par.gas.WaterBuckStrategy
+    )
+    assert (
+        result.metadata["source_identity"]["simulation_sha256"] == plan.sha256
+    )

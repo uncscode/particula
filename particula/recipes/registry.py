@@ -5,25 +5,29 @@ from copy import deepcopy
 from importlib.resources import files
 
 from particula.dynamics import Coagulation, CoagulationFactory
+from particula.dynamics.coagulation.coagulation_factories import BROWNIAN_V1
 from particula.execution.recording import OBSERVABLES
 from particula.recipes._condensation import build_condensation
 from particula.recipes.aerosol import _AXES, _UNITS
 
 # Only reviewed factory names are executable. No recipe supplies a class.
-BROWNIAN = "coagulation.brownian"
+BROWNIAN = BROWNIAN_V1.operation
 ISOTHERMAL = "condensation.isothermal"
 
 
 def _brownian(process, state):
     strategy = CoagulationFactory().get_strategy(
-        "brownian", process["parameters"]
+        BROWNIAN_V1.builder_key, process["parameters"]
     )
     return Coagulation(
         coagulation_strategy=strategy, algorithm_mode=process["algorithm_mode"]
     )
 
 
-_FACTORIES = {(BROWNIAN, "1"): _brownian, (ISOTHERMAL, "1"): build_condensation}
+_FACTORIES = {
+    (BROWNIAN, BROWNIAN_V1.version): _brownian,
+    (ISOTHERMAL, "1"): build_condensation,
+}
 _FIELDS = (
     "number_density",
     "particle_mass_density",

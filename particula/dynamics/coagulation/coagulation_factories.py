@@ -2,6 +2,7 @@
 
 from typing import Any, Dict, Union
 
+from particula._strategy_description import DiscreteStrategy
 from particula.abc_factory import StrategyFactoryABC
 
 from .coagulation_builder.brownian_coagulation_builder import (
@@ -28,6 +29,8 @@ from .coagulation_builder.van_der_waals_coagulation_builder import (
 from .coagulation_strategy.coagulation_strategy_abc import (
     CoagulationStrategyABC,
 )
+
+BROWNIAN_V1 = DiscreteStrategy("coagulation.brownian", "1")
 
 
 class CoagulationFactory(
@@ -63,6 +66,8 @@ class CoagulationFactory(
             'turbulent_dns', or 'combine'.
     """
 
+    _descriptions = (BROWNIAN_V1,)
+
     def get_builders(self) -> Dict[str, Any]:
         """Return the mapping of strategy types to builder instances.
 
@@ -70,7 +75,7 @@ class CoagulationFactory(
             Dictionary mapping strategy names to their corresponding builders.
         """
         return {
-            "brownian": BrownianCoagulationBuilder(),
+            BROWNIAN_V1.builder_key: BrownianCoagulationBuilder(),
             "van_der_waals": VanDerWaalsCoagulationBuilder(),
             "charged": ChargedCoagulationBuilder(),
             "sedimentation": SedimentationCoagulationBuilder(),

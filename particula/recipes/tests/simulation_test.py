@@ -272,3 +272,44 @@ def test_factory_schedule_and_substeps(binding, tmp_path):
     ]
     with pytest.raises(ValueError, match="output"):
         run_simulation(source, aerosol=binding, output=binding)
+
+
+def test_offline_strategy_binding(binding):
+    """Share Brownian rules without admitting standalone wall loss."""
+    with (
+        patch.object(CoagulationFactory, "get_builders") as builders,
+        patch.object(CoagulationFactory, "get_strategy") as strategy,
+        patch.object(Coagulation, "execute") as execute,
+    ):
+        process = simulation_schema("coagulation.brownian")["properties"][
+            "processes"
+        ]["items"]
+        standalone = CoagulationFactory().schema("brownian")
+        assert (
+            process["properties"]["parameters"]
+            == standalone["properties"]["parameters"]
+        )
+        resolve_simulation(RECIPE, aerosol=binding)
+        duplicate = RECIPE.replace(
+            b'"distribution_type":',
+            b'"distribution_type": null, "distribution_type":',
+        )
+        for source, message in [
+            (duplicate, "duplicate.*distribution_type"),
+            (changed("processes.0.version", "2"), "version"),
+            (
+                changed("processes.0.operation", "wall_loss.spherical"),
+                "operation",
+            ),
+            (
+                changed(
+                    "processes.0.parameters.distribution_type", "continuous_pdf"
+                ),
+                "distribution_type",
+            ),
+        ]:
+            with pytest.raises(ValueError, match=message):
+                resolve_simulation(source, aerosol=binding)
+        builders.assert_not_called()
+        strategy.assert_not_called()
+        execute.assert_not_called()

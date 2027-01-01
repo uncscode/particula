@@ -148,6 +148,65 @@ free-slot contract. Surviving and untouched inactive storage is preserved. This
 amends v0.3.0 charge retention without changing the CPU removal law. GPU removal
 also clears charge. See [wall-loss contracts](wall-loss.md).
 
+## Configure a discrete strategy from JSON
+
+On the development branch, you can check a standalone strategy description
+before creating any builders or loading particle data. The base installation
+supports Brownian coagulation and neutral spherical wall loss for discrete
+bins. Each factory lists the local names it accepts in JSON.
+
+For a spherical chamber, specify the **radius** in metres and the wall eddy
+diffusivity in inverse seconds. Both quantities must be positive and finite.
+Use the exact unit strings shown here. The example checks the values that
+reach the native strategy.
+
+```python
+from particula.dynamics import WallLossFactory
+
+factory = WallLossFactory()
+assert "spherical" in factory.available()
+schema = factory.schema("spherical")
+assert schema["properties"]["version"]["default"] == "1"
+config_json = """{
+    "type": "spherical",
+    "parameters": {
+        "distribution_type": "discrete",
+        "chamber_radius": "0.5 m",
+        "wall_eddy_diffusivity": "0.001 1/s"
+    }
+}"""
+factory.validate(config_json)
+wall = factory.from_json(config_json)
+assert wall.chamber_radius == 0.5
+assert wall.wall_eddy_diffusivity == 0.001
+```
+
+`validate` returns `None` on success and raises `ValueError` for invalid
+input. Both `validate` and `from_json` take raw text or bytes and reject
+duplicate keys. When you already have a Python mapping, use `from_dict`.
+It applies the same parameter checks but cannot recover duplicate keys or
+precision lost during earlier parsing. Omitting `version` selects `"1"`.
+Here the Brownian description pins it explicitly.
+
+```python
+from particula.dynamics import CoagulationFactory
+
+brownian = CoagulationFactory().from_dict({
+    "type": "brownian",
+    "version": "1",
+    "parameters": {"distribution_type": "discrete"},
+})
+assert brownian.distribution_type == "discrete"
+```
+
+Both constructors return native strategies without advancing a simulation.
+Use `get_strategy` or the builders for other representations and advanced
+options. Standalone descriptions reject runnable settings such as
+`algorithm_mode` and `sub_steps`. [Simulation recipes](../getting-started/simulation-recipes.md)
+have their own operation list and require an explicit version. They accept
+`coagulation.brownian` and `condensation.isothermal` in v1. Spherical wall
+loss is available here only as a standalone strategy.
+
 ## Direct/prepared Warp boundary
 
 Transfers are explicit and preserve raw values and supported representation

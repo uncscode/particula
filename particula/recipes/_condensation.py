@@ -5,6 +5,7 @@ import math
 import numpy as np
 
 from particula import Aerosol
+from particula._json import _integer, _keys, _number
 from particula.dynamics import (
     CondensationFactory,
     MassCondensation,
@@ -27,7 +28,6 @@ from particula.particles import (
     SurfaceStrategyVolume,
     get_vapor_transition_correction,
 )
-from particula.recipes._validation import _integer, _keys, _number
 from particula.recipes.aerosol import _check_names
 
 
