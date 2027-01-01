@@ -1410,12 +1410,29 @@ def test_ode_partial_pressure_precedes_activity_retry(mode, method, failure):
         assert ode.solver.statistics.domain_rejected == 0
 
 
+class _ReadOnlyContext:
+    """Model a provider exception that protects its exception chain."""
+
+    def __setattr__(self, name, value):
+        if name == "__context__":
+            raise AttributeError("read-only context")
+        super().__setattr__(name, value)
+
+
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
 @pytest.mark.parametrize("method", ["rk23", "ros2", "ros3"])
 @pytest.mark.parametrize("per_gas", [True, False])
 @pytest.mark.parametrize(
     "failure",
-    ["subclass", "conversion", "pressure_retry", "activity", "forcing"],
+    [
+        "subclass",
+        "conversion",
+        "pressure_retry",
+        "guarded_error",
+        "guarded_retry",
+        "activity",
+        "forcing",
+    ],
 )
 def test_ode_partial_pressure_preserves_error_source(
     mode, method, per_gas, failure
@@ -1425,12 +1442,19 @@ def test_ode_partial_pressure_preserves_error_source(
     class LimitError(ValueError):
         pass
 
+    class GuardedLimitError(_ReadOnlyContext, LimitError):
+        pass
+
+    class GuardedTrialError(_ReadOnlyContext, TrialDomainError):
+        pass
+
     class Activity(par.particles.ActivityIdealMass):
         # Prepared ROS3 checks its endpoint through the same rate handler.
         prepared_provider_version = 1 if method == "ros3" else None
         trial_failure_types = {
             "conversion": (Exception,),
             "pressure_retry": (ValueError,),
+            "guarded_retry": (ValueError,),
         }.get(failure, (LimitError,))
 
         def neutral_activities(self, masses, temperature, targets, active):
@@ -1448,6 +1472,8 @@ def test_ode_partial_pressure_preserves_error_source(
                 error = {
                     "subclass": LimitError,
                     "pressure_retry": TrialDomainError,
+                    "guarded_error": GuardedLimitError,
+                    "guarded_retry": GuardedTrialError,
                 }.get(failure)
                 if error:
                     raise error("pressure range")
@@ -1475,8 +1501,13 @@ def test_ode_partial_pressure_preserves_error_source(
     )
     assert ode.step(dt) == dt
     before = ode.solver.state
-    if failure in ("subclass", "conversion"):
-        with pytest.raises(LimitError if failure == "subclass" else TypeError):
+    expected = {
+        "subclass": LimitError,
+        "conversion": TypeError,
+        "guarded_error": GuardedLimitError,
+    }.get(failure)
+    if expected:
+        with pytest.raises(expected):
             ode.step(2 * dt)
         assert ode.time == dt
         np.testing.assert_array_equal(ode.solver.state, before)
