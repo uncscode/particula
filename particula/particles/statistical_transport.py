@@ -263,11 +263,11 @@ def _reunite_origins(row, charge, origins, edge_group, role, totals):
     )
 
 
-def _get_floor_row(stored, group, totals, source, mass):
+def _get_floor_row(stored, group, totals, source, mass, density):
     """Choose a common count scale for a row at the normal float64 limit."""
     from particula.particles._statistical.condensation_shape import (
         _close_subgroup_counts,
-        _get_node_inventory,
+        _populate_shape_caches,
     )
 
     tiny = packet_ops.MIN_POSITIVE_COUNT
@@ -285,7 +285,12 @@ def _get_floor_row(stored, group, totals, source, mass):
         # Retain the original representation, including material caches,
         # when the entire row already shares one scale.
         candidates = np.insert(candidates, 0, source[0])
-    row = np.zeros(len(totals), dtype=int)
+    packet = dict(
+        row=np.zeros(len(totals), dtype=int),
+        edge_group=group,
+        node_mass=mass,
+        rho=density,
+    )
     fallback = None
     for value in candidates:
         with np.errstate(over="ignore", under="ignore"):
@@ -300,26 +305,18 @@ def _get_floor_row(stored, group, totals, source, mass):
         trial[same] = stored[same]
         _close_subgroup_counts(group, trial, target)
         recovered = trial * value
-        if (
-            np.any(trial[active] < tiny)
-            or np.any(recovered[active] < tiny)
-            or not np.array_equal(
-                np.bincount(group, weights=trial.sum(1)) * value, totals
-            )
+        if np.any(trial[active] < tiny) or np.any(recovered[active] < tiny):
+            continue
+        # A small scale can overflow even the diameter moment of a row
+        # with finite dry and water inventories. Test the actual caches.
+        packet["node_count"] = trial
+        with np.errstate(over="ignore", invalid="ignore"):
+            _populate_shape_caches(packet)
+        if not np.array_equal(packet["count"] * value, totals) or not all(
+            np.isfinite(packet[key]).all()
+            for key in ("total", "water", "target")
         ):
             continue
-        # Dividing counts by a small scale can overflow the stored dry
-        # or water cache even if the physical inventories are finite.
-        with np.errstate(over="ignore"):
-            inventory = _get_node_inventory(
-                dict(
-                    edge_group=group, node_mass=mass, node_count=trial, row=row
-                )
-            )
-            dry = np.bincount(row, weights=inventory[:, :-1].sum(1))
-            water = np.bincount(row, weights=inventory[:, -1])
-            if not np.isfinite(dry[0]) or not np.isfinite(water[0]):
-                continue
         if np.array_equal(recovered, original):
             return trial, value
         # As for ordinary detachment, the separately rounded endpoints
@@ -332,7 +329,7 @@ def _get_floor_row(stored, group, totals, source, mass):
     return fallback
 
 
-def _detach_counts(stored, group, totals, weights, rows, size, mass):
+def _detach_counts(stored, group, totals, weights, rows, size, mass, density):
     """Fold in ledger weights while retaining a valid scale at the floor.
 
     Each flank has its source weight. Totals and storage scales belong to
@@ -359,7 +356,7 @@ def _detach_counts(stored, group, totals, weights, rows, size, mass):
         parents, local = np.unique(group[edges], return_inverse=True)
         expected = totals[parents]
         counts[edges], scale[index] = _get_floor_row(
-            stored[edges], local, expected, source, mass[edges]
+            stored[edges], local, expected, source, mass[edges], density
         )
     return counts, scale
 
@@ -789,6 +786,7 @@ class StatisticalParticleTransport:
             row[edge_group],
             len(role),
             node_mass,
+            density,
         )
         packet = _get_shape_packet(
             registry,

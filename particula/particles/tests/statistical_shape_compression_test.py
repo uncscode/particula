@@ -371,6 +371,57 @@ def test_detached_floor_can_reuse_the_other_flanks_scale():
     )
 
 
+def test_detached_floor_rejects_an_overflowing_diameter_moment():
+    """Finite stored dry mass alone does not guarantee a finite diameter."""
+    tiny = np.finfo(float).tiny
+    endpoint = np.nextafter(2 * tiny, 0) / 0.559 / 2
+    peer = np.ldexp([2.850714611951787, 1.7418640932198508], 1020)
+
+    def make_box(origin, weight, mass, counts):
+        packet = _get_shape_packet(
+            np.array([7]),
+            np.array([1.0]),
+            np.array([0]),
+            np.array([0]),
+            np.array([0]),
+            np.array([mass]),
+            np.array([counts]),
+            np.array([1]),
+            exchange_origin=np.array([origin]),
+        )
+        return StatisticalParticleBox.from_packet(packet, weight=[weight])
+
+    boxes = (
+        make_box(93, 0.559, [[1.7, 0.2], [1.9, 0.4]], [endpoint, endpoint]),
+        make_box(94, 1.0, [[1.8, 0.1]] * 2, peer),
+    )
+    source = StatisticalParticleData(boxes, ("organic",), np.ones(2), 1, 0)
+    pair = StatisticalParticleTransport.from_populations(
+        source, source, boxes=(0, 1)
+    )
+    pair.exchange(1, 1.0)
+    result = pair.to_statistical_particles(0)
+    result.validate_representation()
+    box = result.boxes[0]
+    order = np.argsort(box.packet["exchange_origin"])
+    np.testing.assert_array_equal(
+        box.packet["count"][order] * box.weight[0],
+        [np.nextafter(2 * tiny, 0), peer.sum()],
+    )
+    physical = box.packet["node_count"] * box.weight[0]
+    assert np.all(physical >= tiny)
+    # Both peer endpoints are identical spheres of volume 1.8 m³.
+    np.testing.assert_allclose(
+        box.packet["target"][order[1]], np.cbrt(6 * 1.8 / np.pi), rtol=1e-15
+    )
+    np.testing.assert_allclose(
+        result.species_mass_inventory, [[1.8 * peer.sum()]], rtol=1e-15
+    )
+    np.testing.assert_allclose(
+        result.water_mass_inventory, [0.1 * peer.sum()], rtol=1e-15
+    )
+
+
 @pytest.mark.parametrize(
     "counts,weight,floor",
     [
