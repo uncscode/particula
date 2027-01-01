@@ -401,9 +401,10 @@ def get_dilution_step(
             # Even for the largest float64 input, a nonzero product needs
             # fewer than 1455 e-folds. Quarter factors stay normal throughout
             # that range. Multiply into the inventory before combining them.
-            rate, initial, duration, deep = np.broadcast_arrays(
-                coefficient_array, concentration_array, time_step_array, deep
+            rate, initial, duration = np.broadcast_arrays(
+                coefficient_array, concentration_array, time_step_array
             )
+            deep = np.broadcast_to(deep, result.shape)
             quarter = np.exp(-rate[deep] * duration[deep] * 0.25)
             before_last = initial[deep] * quarter * quarter * quarter
             survivors = before_last * quarter

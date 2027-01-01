@@ -168,6 +168,7 @@
         "np.any": {"status": "reviewed", "reason": "Restrict scaling and high precision to the affected products."},
         "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
         "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy broadcast_arrays for local array arithmetic or validation."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Align the Boolean decay mask with the result shape."},
         "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
         "np.exp": {"status": "reviewed", "reason": "NumPy exp for local array arithmetic or validation."},
         "np.finfo": {"status": "reviewed", "reason": "Identify the smallest normal float64 decay factor."},
