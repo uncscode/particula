@@ -5,6 +5,7 @@
   "topic": "chamber-loss/methods.json",
   "imports": [
     "from copy import deepcopy",
+    "from fractions import Fraction",
     "from numbers import Integral",
     "from particula import _cpu_batch",
     "from particula.aerosol_validation import validate_aerosol_structure",
@@ -12,9 +13,10 @@
     "from particula.dynamics.dilution import DilutionStrategy",
     "from particula.dynamics.wall_loss.wall_loss_strategies import WallLossStrategy",
     "from particula.execution import CPUExecutionContext",
-    "from particula.particles._statistical.condensation_shape import _get_initial_cloud_allocation, _get_shape_packet",
+    "from particula.particles._statistical.condensation_shape import _get_initial_cloud_allocation",
+    "from particula.particles._statistical.condensation_shape import _get_shape_packet",
     "from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT",
-    "from particula.particles.statistical_exchange import _get_rebuilt_origins",
+    "from particula.particles.statistical_exchange import _get_rebuilt_origins, _stored_trace_sums",
     "import numpy as np"
   ],
   "symbols": {
@@ -152,15 +154,67 @@
         "validate_aerosol_structure": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
       }
     },
+    "_loss_trace_shifts": {
+      "decisions": [
+        {"branch": "trace inventory", "status": "no-independent-claim", "reason": "Round the combined trace mass once per material and row and check the packet sum under bounded binary shifts."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Accumulate exact physical endpoint mass products before rounding."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an unrecoverable trace inventory."},
+        "_stored_trace_sums": {"status": "reviewed", "reason": "Use the shared particle inventory reduction order."},
+        "len": {"status": "reviewed", "reason": "Size the per-row shift array."},
+        "np.any": {"status": "reviewed", "reason": "Check whether any combined mass changed."},
+        "np.asarray": {"status": "reviewed", "reason": "Round the exact totals to float64."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow subnormal products while checking for loss."},
+        "np.finfo": {"status": "reviewed", "reason": "Locate the normal floor and bound the shift search by significand precision."},
+        "np.ldexp": {"status": "reviewed", "reason": "Scale counts and recover represented kilograms by powers of two."},
+        "np.nonzero": {"status": "reviewed", "reason": "Select affected endpoint products below the normal mass range."},
+        "np.unique": {"status": "reviewed", "reason": "Group contributions by row and material."},
+        "np.zeros": {"status": "reviewed", "reason": "Initialize unchanged row exponents."},
+        "range": {"status": "reviewed", "reason": "Bound the number of candidate scales."},
+        "zip": {"status": "reviewed", "reason": "Pair the material, count and row for each endpoint."}
+      }
+    },
+    "_get_loss_packet": {
+      "decisions": [
+        {"branch": "binary row scale", "status": "no-independent-claim", "reason": "Test binary scales for affected rows, bounding the dry diameter moment and preserving endpoint counts and material."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible scale before publication."},
+        "_loss_trace_shifts": {"status": "reviewed", "reason": "Choose a scale for combined trace masses."},
+        "build": {"status": "reviewed", "reason": "Evaluate packet fields at a trial weight."},
+        "len": {"status": "reviewed", "reason": "Size per-row arrays."},
+        "np.any": {"status": "reviewed", "reason": "Test for affected or infeasible rows."},
+        "np.array_equal": {"status": "reviewed", "reason": "Check convergence and exact material recovery."},
+        "np.errstate": {"status": "reviewed", "reason": "Inspect candidate moment overflow and trace underflow before accepting a scale."},
+        "np.finfo": {"status": "reviewed", "reason": "Bound the binary exponent range."},
+        "np.frexp": {"status": "reviewed", "reason": "Compute endpoint exponent limits without ratio overflow."},
+        "np.isfinite": {"status": "reviewed", "reason": "Detect nonfinite diameter moments."},
+        "np.isfinite(stored_counts).all": {"status": "reviewed", "reason": "Require finite stored counts before rebuilding the packet."},
+        "np.ldexp": {"status": "reviewed", "reason": "Scale by powers of two without changing the endpoint split."},
+        "np.minimum.at": {"status": "reviewed", "reason": "Restrict each row by its smallest active count."},
+        "np.nonzero": {"status": "reviewed", "reason": "Locate occupied endpoints."},
+        "np.zeros": {"status": "reviewed", "reason": "Mark affected and overflowing rows."},
+        "shift.copy": {"status": "reviewed", "reason": "Keep independent exponent bounds."}
+      }
+    },
+    "_get_loss_packet.build": {
+      "decisions": [
+        {"branch": "candidate packet", "status": "no-independent-claim", "reason": "Reconstruct the same survivor packet at a candidate scale."}
+      ],
+      "calls": {
+        "_get_shape_packet": {"status": "reviewed", "reason": "Compute stored counts, material inventories and dry diameter targets."}
+      }
+    },
     "_restore_loss_box": {
       "decisions": [
-        {"branch": "restore loss box", "status": "no-independent-claim", "reason": "Restore unchanged or extinct cohorts directly. Use unit weight where a binary row scale would underflow an occupied survivor endpoint, preserving profile proportions and row identity."}
+        {"branch": "restore loss box", "status": "no-independent-claim", "reason": "Restore unchanged or extinct cohorts directly. Start at unit weight where a binary row scale would underflow an occupied survivor endpoint and check the resulting packet scale."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
         "_get_initial_cloud_allocation": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."},
+        "_get_loss_packet": {"status": "reviewed", "reason": "Validate the affected row scales against trace mass and moment constraints."},
         "_get_rebuilt_origins": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."},
-        "_get_shape_packet": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."},
         "deepcopy": {"status": "reviewed", "reason": "Stage local storage without changing the physical law."},
         "fraction.argmin": {"status": "reviewed", "reason": "Reconstruct the smaller endpoint first to preserve small flanks."},
         "fraction.sum": {"status": "reviewed", "reason": "Reconstruct the smaller endpoint first to preserve small flanks."},

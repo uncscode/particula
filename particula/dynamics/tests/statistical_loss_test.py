@@ -195,12 +195,19 @@ def test_shared_row_expected_dilution(receiver, backend):
     _assert_budget(before, _inventories(aerosol), sink)
 
 
-def test_shared_row_scale_uses_smaller_occupied_endpoint():
+@pytest.mark.parametrize(
+    "amount,divisor,remaining,removed", [(10, 2, 3, 3), (4, 4, 1, 2)]
+)
+def test_shared_row_scale_uses_smaller_occupied_endpoint(
+    amount, divisor, remaining, removed
+):
     """Only the row containing the asymmetric trace flank needs rescaling."""
     tiny = np.finfo(float).tiny
-    counts = np.array([[10 * tiny, 20 * tiny], [50.0, 50.0], [50.0, 50.0]])
-    # Only the trace flank carries water. After dilution its endpoints
-    # contribute one and two units of the smallest float64 mass in kg.
+    counts = np.array(
+        [[amount * tiny, 2 * amount * tiny], [50.0, 50.0], [50.0, 50.0]]
+    )
+    # Only the trace flank carries water. At quarter survival its two
+    # endpoint products are 0.2 and 0.4 of the smallest float64 kg unit.
     masses = np.zeros((3, 2, 2))
     masses[:, :, 0] = 1e-12
     masses[0, :, 1] = np.spacing(1.0) / 5
@@ -222,18 +229,135 @@ def test_shared_row_scale_uses_smaller_occupied_endpoint():
         0,
     )
     aerosol = _build_test_aerosol(particles)
-    Dilution(DilutionStrategy(np.log(2))).execute(aerosol, 1.0)
+    unit = np.nextafter(0.0, 1.0)
+    before = _inventories(aerosol)
+    np.testing.assert_array_equal(
+        before["water_mass"], [(remaining + removed) * unit]
+    )
+    process = Dilution(DilutionStrategy(np.log(divisor)))
+    process.execute(aerosol, 1.0)
+    particles.validate_representation()
     box = particles.boxes[0]
     np.testing.assert_array_equal(
-        particles.water_mass_inventory, [3 * np.nextafter(0.0, 1.0)]
+        particles.water_mass_inventory, [remaining * unit]
     )
-    assert box.weight[1] == 32.0
+    sink = process.last_statistical_sink
+    np.testing.assert_array_equal(sink["water_mass"], [removed * unit])
     np.testing.assert_allclose(
-        box.packet["node_count"] * box.weight[[0, 0, 1], None],
-        counts / 2,
+        particles.species_mass_inventory,
+        [[200e-12 / divisor]],
         rtol=1e-14,
         atol=0,
     )
+    np.testing.assert_allclose(
+        sink["dry_species_mass"],
+        [[200e-12 * (1 - 1 / divisor)]],
+        rtol=1e-14,
+        atol=0,
+    )
+    _assert_budget(before, _inventories(aerosol), sink)
+    assert box.weight[1] == 64.0 / divisor
+    np.testing.assert_allclose(
+        box.packet["node_count"] * box.weight[[0, 0, 1], None],
+        counts / divisor,
+        rtol=1e-14,
+        atol=0,
+    )
+
+
+def _large_moment_aerosol(trace, weight, water=0.0):
+    """Use separate species so the bulk dry inventory cannot hide the trace."""
+    counts = np.array([[0.0, 2 * trace], [0.0, 3 * 2.0**1007]])
+    masses = np.zeros((2, 2, 3))
+    masses[0, 1] = [0.0, 1024.0, water]
+    masses[1, 1, 0] = 32768.0
+    packet = _get_shape_packet(
+        np.array([7, 8]),
+        np.array([1500.0, 1500.0]),
+        np.zeros(2, dtype=int),
+        np.array([1, 0]),
+        np.arange(2),
+        masses,
+        counts / weight,
+        np.ones(2, dtype=int),
+        controller=True,
+    )
+    particles = StatisticalParticleData(
+        (StatisticalParticleBox.from_packet(packet, weight=[weight]),),
+        ("bulk", "trace"),
+        np.ones(1),
+        1,
+        0,
+    )
+    return _build_test_aerosol(particles)
+
+
+@pytest.mark.parametrize("fraction", [1.25, 1.0, np.nextafter(1.0, 0.0), 0.75])
+def test_shared_row_survival_with_large_diameter_moment(fraction):
+    """Keep both dry species and the diameter across the stored count floor."""
+    scale = 2.0**1007
+    trace = fraction * (scale * np.finfo(float).tiny)
+    aerosol = _large_moment_aerosol(trace, scale / 2)
+    particles = aerosol.particles
+    process = Dilution(DilutionStrategy(np.log(2)))
+    with np.errstate(over="raise", invalid="raise"):
+        process.execute(aerosol, 1.0)
+        particles.validate_representation()
+    box = particles.boxes[0]
+    if fraction >= 1:
+        np.testing.assert_array_equal(box.weight, [scale])
+    np.testing.assert_array_equal(
+        box.packet["node_count"][:, 1] * box.weight[0], [trace, 1.5 * scale]
+    )
+    np.testing.assert_array_equal(
+        particles.species_mass_inventory,
+        [[1.5 * scale * 32768.0, trace * 1024.0]],
+    )
+    np.testing.assert_array_equal(
+        process.last_statistical_sink["dry_species_mass"],
+        particles.species_mass_inventory,
+    )
+    np.testing.assert_allclose(
+        box.packet["target"][1],
+        np.cbrt(6 * 32768.0 / (np.pi * 1500.0)),
+        rtol=1e-14,
+        atol=0,
+    )
+
+
+def test_shared_row_moment_preserves_trace_water():
+    """Only weight two keeps both the moment and two mass units of water."""
+    aerosol = _large_moment_aerosol(2.0**-16, 4.0, water=2.0**-1057)
+    process = Dilution(DilutionStrategy(np.log(2)))
+    process.execute(aerosol, 1.0)
+    np.testing.assert_array_equal(aerosol.particles.boxes[0].weight, [2.0])
+    np.testing.assert_array_equal(
+        aerosol.particles.water_mass_inventory, [2 * np.nextafter(0.0, 1.0)]
+    )
+
+
+@pytest.mark.parametrize(
+    "trace,weight,water,error",
+    [
+        (1.5 * np.finfo(float).tiny, 3.0, 0.0, "moment"),
+        (3 * 2.0**-17, 6.0, 2.0**-1057, "inventory"),
+    ],
+)
+def test_shared_row_moment_rejects_incompatible_binary_scales(
+    trace, weight, water, error
+):
+    """Weight two would lose the count floor or an odd unit of water mass."""
+    aerosol = _large_moment_aerosol(trace, weight, water)
+    aerosol.gas.concentration[:] = 0.02
+    boxes = aerosol.particles.boxes
+    before = _inventories(aerosol)
+    process = Dilution(DilutionStrategy(np.log(2)))
+    with pytest.raises(ValueError, match=error):
+        process.execute(aerosol, 1.0)
+    assert aerosol.particles.boxes is boxes
+    assert process.last_statistical_sink is None
+    for name, value in _inventories(aerosol).items():
+        np.testing.assert_array_equal(value, before[name])
 
 
 def test_shared_row_below_physical_floor_rejects_entire_substep():
