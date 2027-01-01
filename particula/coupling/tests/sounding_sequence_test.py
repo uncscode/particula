@@ -370,6 +370,68 @@ def test_near_origin_reversals_remain_distinct():
     )
 
 
+@pytest.mark.parametrize(
+    ("clock", "knots", "turn"),
+    [(np.float64, (-45, 0), -13), (np.longdouble, (-45, -4), -15)],
+)
+@pytest.mark.parametrize("sign", [1, -1])
+def test_interior_reversal_between_adjacent_requests(
+    clock, knots, turn, sign, device
+):
+    """Keep both donor triangles when the exact turn is the only inner tick."""
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1),) * 3,
+        ("open", "open", *("closed",) * 4),
+    )
+    flow = changing(knots, tuple(profile(u=sign * (t - turn)) for t in knots))
+    t = clock(turn)
+    full = GridReplay.record(
+        grid,
+        flow,
+        [clock(k) for k in knots],
+        provenance="unit slope",
+        device=device,
+    )
+    np.testing.assert_array_equal(full.times, [knots[0], t, knots[1]])
+    start, end = (np.nextafter(t, clock(knot)) for knot in knots)
+    for times in ([start, end], [start, t, end]):
+        run = GridReplay.record(
+            grid, flow, times, provenance="unit slope", device=device
+        )
+        np.testing.assert_array_equal(run.times, [start, t, end])
+        np.testing.assert_array_equal(
+            [f.transfer[0, :2] for f in run.frames],
+            np.array([[1, -1], [-1, 1]]) * sign * (end - t) ** 2 / 2,
+        )
+
+
+@pytest.mark.parametrize("clock", [np.float64, np.longdouble])
+@pytest.mark.parametrize("sign", [1, -1])
+def test_layer_wind_zero_at_knot(clock, sign, device):
+    """Keep both triangles when vertical interpolation gives zero at a knot."""
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1),) * 3,
+        (*("open",) * 4, "closed", "closed"),
+    )
+    knots = (-1, 0, 1)
+    profiles = []
+    for t in knots:
+        wind = sign * np.array([t - 1, t + 1])
+        profiles.append(profile(u=wind, v=-wind))
+    flow = changing(knots, profiles)
+    dt = clock(1) - np.nextafter(clock(1), clock(0))
+    run = GridReplay.record(
+        grid, flow, [-dt, dt], provenance="knot turn", device=device
+    )
+    np.testing.assert_array_equal(run.times, [-dt, 0, dt])
+    positive = np.array([-1, 1, 1, -1]) * sign * dt**2 / 2
+    np.testing.assert_array_equal(
+        [f.transfer[0, :4] for f in run.frames], [-positive, positive]
+    )
+
+
 @pytest.mark.parametrize("stationary_layer", [False, True])
 def test_adjacent_layer_reversals(device, stationary_layer):
     """Two exact successive turns leave a one-tick frame with both donors."""

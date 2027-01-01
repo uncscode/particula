@@ -21,7 +21,7 @@ from particula.flow.sounding import (
 
 
 def _rounded_reversal(knot, other, wind, opposite):
-    """Round a cancellation-prone reversal once on the requested clock."""
+    """Round a linear wind reversal once on the requested clock."""
     a, b, u, v = (
         Fraction(*value.as_integer_ratio())
         for value in (knot, other, wind, opposite)
@@ -38,6 +38,39 @@ def _rounded_reversal(knot, other, wind, opposite):
         exponent -= 1
     shift = max(exponent, info.minexp) - info.nmant
     return np.ldexp(clock(round(root / Fraction(2) ** shift)), shift)
+
+
+def _reversal_candidates(a, b, start, left, right):
+    """Round only crossings that can determine the next accepted time."""
+    # Order crossings by fraction of the knot interval. Dividing by the
+    # larger speed first keeps the normalized sum between one and two.
+    u, v = np.abs(left), np.abs(right)
+    ratio = np.minimum(u, v) / np.maximum(u, v)
+    fraction = np.where(u <= v, ratio, 1) / (1 + ratio)
+
+    # A crossing must round strictly past start. Keep ties at the midpoint
+    # to the next tick for exact rounding. At the first knot also keep any
+    # crossing that would round back onto it, so the caller can reject it.
+    boundary = -1.0
+    if start > a:
+        following = np.nextafter(start, b)
+        boundary = ((start - a) / (b - a) + (following - a) / (b - a)) / 2
+
+    # The fraction uses a ratio, sum and division. The boundary averages
+    # two ratios of time differences. Allow eight float64 epsilons for
+    # their combined rounding in [0, 1]. This only widens the search.
+    margin = 8 * np.finfo(float).eps
+    first = np.min(fraction[fraction > boundary + margin], initial=np.inf)
+    keep = (fraction >= boundary - margin) & (fraction <= first + margin)
+    pairs = np.column_stack((left[keep], right[keep]))
+    if len(pairs) > 1:
+        # A uniform column needs just one exact calculation and no sort.
+        pairs = (
+            pairs[:1] if np.all(pairs == pairs[0]) else np.unique(pairs, axis=0)
+        )
+    return np.array(
+        [_rounded_reversal(a, b, x, y) for x, y in pairs], dtype=type(a)
+    )
 
 
 def _short_frame_profile(profile, profiles, levels, times):
@@ -218,7 +251,6 @@ class ChangingSoundingFlow(SpatialFlow):
         stop = min(b, end)
         unresolved_end = False
         threshold = np.sqrt(np.finfo(float).eps) * (b - a)
-        reversals = []
         for axis, field in enumerate(("east", "north")):
             sides = grid.boundaries[2 * axis : 2 * axis + 2]
             if grid.shape[axis] == 1 and all(
@@ -232,25 +264,9 @@ class ChangingSoundingFlow(SpatialFlow):
             flip = ((left < 0) & (right > 0)) | ((left > 0) & (right < 0))
             if not np.any(flip):
                 continue
-            left = left[flip].astype(clock, copy=False)
-            right = right[flip].astype(clock, copy=False)
-            # The larger fractional distance can round to one even when
-            # the shorter distance spans a full tick at the nearer knot.
-            near_left = np.abs(left) <= np.abs(right)
-            offset = np.where(near_left, left, right) / (left - right)
-            roots = np.where(near_left, a, b) + (b - a) * offset
-            # Rounding the offset before adding it to the knot can move a
-            # crossing across the half-tick boundary in either direction.
-            # A nearly cancelling knot and offset can also erase the
-            # crossing in a short request around the time origin.
-            exact = (roots <= np.nextafter(a, b)) | (
-                roots >= np.nextafter(b, a)
+            roots = _reversal_candidates(
+                a, b, clock(start), left[flip], right[flip]
             )
-            if a < 0 < b:
-                exact |= np.abs(roots) <= threshold
-            for j in np.flatnonzero(exact):
-                roots[j] = _rounded_reversal(a, b, left[j], right[j])
-            reversals.append(roots)
             if start == a and np.any(roots <= a):
                 raise ValueError("clock cannot resolve wind reversal")
             unresolved_end |= np.any(roots >= b)
@@ -265,11 +281,10 @@ class ChangingSoundingFlow(SpatialFlow):
         profile = self.sequence._interpolate(
             i, fraction, from_right=after < before
         )
-        # Near a reversal, a frame this short can lose at least half the
-        # significant bits of the mean to cancellation.
-        if stop - start <= threshold and any(
-            np.any(np.abs(roots - start) <= threshold) for roots in reversals
-        ):
+        # A frame this short can lose half the significant bits of its
+        # mean, even when vertical interpolation gives zero at a knot
+        # without a sign change.
+        if stop - start <= threshold:
             profile = _short_frame_profile(
                 profile,
                 self.sequence.profiles[i : i + 2],
