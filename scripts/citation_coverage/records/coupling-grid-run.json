@@ -353,7 +353,7 @@
         "np.allclose": {"status": "reviewed", "reason": "Compare numerical values with the specified tolerances."},
         "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
         "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
-        "np.errstate": {"status": "reviewed", "reason": "Allow a relative tolerance on a trace inventory to round to zero."},
+        "np.errstate": {"status": "reviewed", "reason": "Round trace host inventories and ledgers to float64 and allow a relative tolerance to round to zero."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
         "np.isfinite(v).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
         "self._field_total": {"status": "reviewed", "reason": "Reduce extensive lanes for budget checks."},
