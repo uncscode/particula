@@ -61,7 +61,7 @@ def _valid_small_vector(value, rule)
 
 Recognize valid short double vectors without allocating two masks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L144-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L144-L156)
 
 ## particula.util.validate_inputs._validate_constraint
 
@@ -73,7 +73,7 @@ def _validate_constraint(value, name, comp)
 
 Check the sign before finiteness for every constrained argument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L157-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L159-L188)
 
 ## particula.util.validate_inputs._validation_value
 
@@ -142,7 +142,7 @@ def some_function(mass, temperature):
     return mass * temperature
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L182-L252)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L191-L261)
 
 ## particula.util.validate_inputs.validate_negative
 
