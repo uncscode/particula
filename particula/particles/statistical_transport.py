@@ -232,7 +232,7 @@ def _get_shared_origin_starts(population, boxes):
     return tuple(starts[index] for index in boxes)
 
 
-def _reunite_origins(row, charge, origins, edge_group, role):
+def _reunite_origins(row, charge, origins, edge_group, role, totals):
     """Keep all flanks of a finite parent in one detached subgroup.
 
     Transport sorts and weights source fragments separately. In a mapped
@@ -244,7 +244,7 @@ def _reunite_origins(row, charge, origins, edge_group, role):
         origins, return_index=True, return_inverse=True
     )
     if len(first) == len(origins):
-        return row, charge, origins, edge_group, role
+        return row, charge, origins, edge_group, role, totals
     if not np.array_equal(charge, charge[first][inverse]):
         raise ValueError(
             "inconsistent charges for a statistical exchange subgroup"
@@ -252,8 +252,83 @@ def _reunite_origins(row, charge, origins, edge_group, role):
     order = np.argsort(first)
     keep = first[order]
     live, row = np.unique(row[keep], return_inverse=True)
-    group = np.argsort(order)[inverse[edge_group]]
-    return row, charge[keep], origins[keep], group, role[live]
+    parent = np.argsort(order)[inverse]
+    return (
+        row,
+        charge[keep],
+        origins[keep],
+        parent[edge_group],
+        role[live],
+        np.bincount(parent, weights=totals),
+    )
+
+
+def _detach_counts(stored, group, totals, weights, rows, size):
+    """Fold in ledger weights while retaining a valid scale at the floor.
+
+    Each flank has its source weight. Totals and storage scales belong to
+    the final parents and rows, including any reunited fragments.
+    """
+    from particula.particles._statistical.condensation_shape import (
+        _close_subgroup_counts,
+    )
+
+    scale = np.ones(size)
+    counts = stored * weights[:, None]
+    _close_subgroup_counts(group, counts, totals)
+    # Separately rounded endpoints can both equal tiny even when the
+    # weighted parent is one spacing below 2*tiny. A unit scale cannot
+    # encode that total without making an active endpoint subnormal.
+    tiny = packet_ops.MIN_POSITIVE_COUNT
+    unsafe = ((stored > 0) & (counts < tiny)).any(1)
+    if not unsafe.any():
+        return counts, scale
+
+    for index in np.unique(rows[unsafe]):
+        edges = rows == index
+        source = weights[edges]
+        parents, local = np.unique(group[edges], return_inverse=True)
+        expected = totals[parents]
+        if np.all(source == source[0]) and np.array_equal(
+            np.bincount(local, weights=stored[edges].sum(1)) * source[0],
+            expected,
+        ):
+            scale[index] = source[0]
+            counts[edges] = stored[edges]
+            continue
+
+        # A regrouped row can mix scales. Test the affected source scales
+        # and their floating-point neighbors against every parent in the row.
+        original = stored[edges] * source[:, None]
+        flank_totals = stored[edges].sum(1) * source
+        candidates = np.unique(weights[unsafe & edges])
+        for value in np.concatenate(
+            (
+                candidates,
+                np.nextafter(candidates, 1),
+                np.nextafter(candidates, 0),
+            )
+        ):
+            if value < tiny:
+                continue
+            with np.errstate(over="ignore", under="ignore"):
+                target = expected / value
+                trial = original / value
+            if not np.array_equal(target * value, expected):
+                continue
+            _close_subgroup_counts(local, trial, target)
+            # Only a floor-constrained flank may need its split adjusted.
+            # Preserve its physical total and both active endpoints.
+            recovered = trial * value
+            intact = (recovered == original).all(1)
+            intact |= unsafe[edges] & (trial.sum(1) * value == flank_totals)
+            if intact.all() and np.all(recovered[original > 0] >= tiny):
+                scale[index] = value
+                counts[edges] = trial
+                break
+        else:
+            raise ValueError("cannot preserve detached row endpoint counts")
+    return counts, scale
 
 
 class StatisticalParticleTransport:
@@ -618,7 +693,6 @@ class StatisticalParticleTransport:
             use the common stable registry order.
         """
         from particula.particles._statistical.condensation_shape import (
-            _close_subgroup_counts,
             _get_condensation_shape,
             _get_shape_packet,
             _pack_draw_budgets,
@@ -655,29 +729,32 @@ class StatisticalParticleTransport:
             values[:, :, columns] = packet["node_mass"][keep, :, :-1]
             values[:, :, -1] = packet["node_mass"][keep, :, -1]
             masses.append(values)
-            counts.append(
-                packet["node_count"][keep]
-                * self._weights[parcel, member[selected[keep]], None]
-            )
+            counts.append(packet["node_count"][keep])
             draws.append(packet["draws"][keep])
             resolutions.append(packet["resolution"][keep])
         edge_group = np.concatenate(groups)
-        node_count = np.concatenate(counts)
-        # Fold in each source weight once, before any shared parents reunite.
-        _close_subgroup_counts(
-            edge_group,
-            node_count,
-            self._counts[member] * self._weights[parcel, member],
-        )
+        weights = self._weights[parcel, member]
+        totals = self._counts[member] * weights
+        edge_weights = weights[edge_group]
         charge = self._charge[member]
         role = self.get_row_inventories(parcel)["role"]
         origins = self._get_transport_origins()
         if origins is not None:
             origins = origins[self._order[member]]
         if self._shared_origin_starts is not None and self._mapped[parcel]:
-            row, charge, origins, edge_group, role = _reunite_origins(
-                row, charge, origins, edge_group, role
+            row, charge, origins, edge_group, role, totals = _reunite_origins(
+                row, charge, origins, edge_group, role, totals
             )
+        # A second fragment adds to a nonzero prefix. Close the endpoints
+        # in the same parent groups that the detached packet will sum.
+        node_count, scale = _detach_counts(
+            np.concatenate(counts),
+            edge_group,
+            totals,
+            edge_weights,
+            row[edge_group],
+            len(role),
+        )
         packet = _get_shape_packet(
             registry,
             density,
@@ -694,7 +771,7 @@ class StatisticalParticleTransport:
             controller=True,
             exchange_origin=origins,
         )
-        box = StatisticalParticleBox.from_packet(packet)
+        box = StatisticalParticleBox.from_packet(packet, weight=scale)
         box.role = role
         source_box = self._sources[parcel]
         if not self._relabeled[parcel] and len(member):
