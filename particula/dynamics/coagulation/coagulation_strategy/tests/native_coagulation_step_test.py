@@ -20,6 +20,7 @@ from particula.dynamics.coagulation.coagulation_strategy.tests.native_rates_test
     CHARGED,
     MECHANISMS,
     _particle,
+    _reference,
     _strategy,
 )
 from particula.dynamics.coagulation.particle_resolved_step import (
@@ -377,6 +378,93 @@ def test_real_selector_conserves_species_and_charge(name, volume):
     npt.assert_allclose(_inventory(particle)[0], inventory[0], rtol=2e-15)
     npt.assert_allclose(_inventory(particle)[1], inventory[1], rtol=2e-15)
     assert np.all(particle.population >= 0)
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_direct_adjacent_radii_on_automatic_grid(mode):
+    """Different 53 nm compositions can give identical occupied-bin means."""
+    density = np.array([1200.0, 1800.0])
+    fraction = np.array([0.01, 0.07, 0.45])
+    masses = (
+        np.column_stack((fraction, 1 - fraction))
+        * density
+        * (4 * np.pi / 3)
+        * (53 * 1e-9) ** 3
+    )
+    particle = create_resolved_particle_data(
+        masses=masses,
+        density=density,
+        charge=[-2, -2, 1],
+        population=1e10,
+        volume=0.25,
+    )
+    strategy = _strategy("dyachkov", "particle_resolved")
+    strategy.use_direct_kernel = True
+    strategy.random_generator = np.random.default_rng(0)
+    before = _state(particle)
+    rng = strategy.random_generator.bit_generator.state
+    strategy.step(particle, 298.15, 101325.0, 0.0, algorithm_mode=mode)
+    _unchanged(particle, before)
+    assert strategy.random_generator.bit_generator.state == rng
+
+    species, signed = _inventory(particle)
+    strategy.step(particle, 298.15, 101325.0, 1000.0, algorithm_mode=mode)
+    assert strategy.random_generator.bit_generator.state != rng
+    after, charge = _inventory(particle)
+    npt.assert_allclose(after, species, rtol=2e-15, atol=0)
+    assert charge == signed
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_direct_rounded_means_preserve_cross_bin_bound(
+    monkeypatch, mode, reverse
+):
+    """Use the original slot groups for both trial limits and acceptance."""
+    particle = create_resolved_particle_data(
+        masses=np.array([[1e-18], [1e-18 * (1 + 1e-14)]] * 2),
+        density=[1500.0],
+        charge=[-2, 1, -6, 1],
+        population=1e10,
+        volume=0.25,
+    )
+    strategy = _strategy("dyachkov", "particle_resolved")
+    strategy.use_direct_kernel = True
+    strategy.random_generator = np.random.default_rng(9)
+    edge = particle.radii[0, 1]
+    strategy.particle_resolved_radius = np.array([1e-9, edge, 1e-6])
+    original = _native_step.binned_kernel_data
+
+    def rounded(material, edges):
+        # Force the rounding case independently of platform cube roots.
+        binned = original(material, edges)
+        binned.masses[0] = material.masses[0, [1, 0 if reverse else 1]]
+        return binned
+
+    monkeypatch.setattr(_native_step, "binned_kernel_data", rounded)
+    rates = _reference("dyachkov", particle)
+    # Cross-bin trials = 4 * 5.5 > 20. Pooling all four slots instead
+    # would admit 6 * 5.5 < 40, as would using the median charge of -4.
+    maximum = np.max(rates[np.ix_([0, 2], [1, 3])])
+    scale = 0.25 / (1e10 * maximum)
+    before = _state(particle)
+    rng = strategy.random_generator.bit_generator.state
+    with pytest.raises(ValueError, match="direct resolved.*smaller timestep"):
+        strategy.step(
+            particle, 298.15, 101325.0, 5.5 * scale, algorithm_mode=mode
+        )
+    _unchanged(particle, before)
+    assert strategy.random_generator.bit_generator.state == rng
+
+    # One cross trial. Seed 9 selects (2, 1) and draws 0.778, below
+    # the actual acceptance probability (0.96) but above the median's.
+    strategy.step(particle, 298.15, 101325.0, 0.24 * scale, algorithm_mode=mode)
+    npt.assert_array_equal(particle.population, [[1e10, 1e10, 0, 1e10]])
+    npt.assert_array_equal(particle.charge, [[-2, -5, 0, 1]])
+    masses = before["masses"][1]
+    masses[0, 1] += masses[0, 2]
+    masses[0, 2] = 0
+    npt.assert_array_equal(particle.masses, masses)
 
 
 @pytest.mark.parametrize("reverse", [False, True])
