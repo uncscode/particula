@@ -143,7 +143,7 @@ def _transport_number(
     rate: NDArray[np.floating],
     length: NDArray[np.floating],
     scale: NDArray[np.floating],
-    speed: float | NDArray[np.floating],
+    speed: NDArray[np.floating],
     coefficient: float,
 ) -> NDArray[np.float64]:
     """Form coefficient * rate * length / (scale * speed) without overflow."""
@@ -221,7 +221,7 @@ def get_tube_diffusion_ratio(
         _input(diffusivity, "diffusivity", allow_zero=True),
         _input(tube_length, "tube_length", allow_zero=True),
         _input(volumetric_flow, "volumetric_flow"),
-        1.0,
+        np.asarray(1.0),
         np.pi,
     )
     # Bound the unused branches. Beyond ξ=210 even the slowest exponential
