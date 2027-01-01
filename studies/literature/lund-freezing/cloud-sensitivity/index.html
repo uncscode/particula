@@ -42,6 +42,32 @@
 <p><em>Figure 1. The first two panels come from the measured sampling volumes and counted hold-entry wells. The third uses those filter-specific concentrations to predict freezing on arrivals per litre of cloud air over six hours in the reference eddy. Error bars describe paired particle sampling. Each label represents one environmental filter, divided among five plates.</em> <a href="https://acp.copernicus.org/articles/22/6717/2022/acp-22-6717-2022-t01.xlsx">Published sampling volumes</a></p>
 <div class="sl-heading-wrapper level-h2"><h2 id="the-resident-aerosol-changes-how-much-freezing-the-cloud-can-lose">The resident aerosol changes how much freezing the cloud can lose</h2><a class="sl-anchor-link" href="#the-resident-aerosol-changes-how-much-freezing-the-cloud-can-lose"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “The resident aerosol changes how much freezing the cloud can lose”</span></a></div>
 <p>Opening the cloud top increases total freezing when incoming particles produce enough events to offset the decline in freezing on residents. Using the concentrations inferred from the filters, the reference eddy needed 2.85 freezing events per 100 admitted dust equivalents to offset lost resident production. The incoming dust delivered 10.28. In the ISDAC profile under rapid exchange, dust delivered 2.59 against 3.97 required. The open and closed simulations give the change in resident freezing. Dividing this change by the number of arrivals gives the threshold a source must exceed in that cloud.</p>
+<p>The same rapid ISDAC exchange appears twice in the <a href="/studies/literature/lund-freezing/">main study</a> because the aerosol loading changes. In the 100-cell runs, subtract the lost resident events from the events on arrivals. All three columns count six-hour events per litre of layer air.</p>
+<table>
+<thead>
+<tr>
+<th>Dust loading</th>
+<th align="right">On arrivals</th>
+<th align="right">Lost on residents</th>
+<th align="right">Net change from a closed top</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inferred from filter volumes</td>
+<td align="right">0.01315</td>
+<td align="right">0.02012</td>
+<td align="right">−0.0070</td>
+</tr>
+<tr>
+<td>One carrier per litre for both populations</td>
+<td align="right">0.02680</td>
+<td align="right">0.05924</td>
+<td align="right">−0.0324</td>
+</tr>
+</tbody>
+</table>
+<p>The filter estimate changes both sides of the balance. The dust filter supplied 375 liquid wells at entry but only 259 two-hour survivors. At 1.525 L per well, that gives 0.492 incoming and 0.340 initial resident equivalents per litre. Scaling the entire equal-loading deficit by 0.492 would miss the smaller resident population. The net column uses unrounded values from <code dir="auto">resident-balance.csv</code> in the <a href="https://github.com/uncscode/particula/blob/main/docs/data/lund-freezing/supporting-tables.zip">supporting tables</a>.</p>
 <p>Source identity alone could also change the sign. In the vigorous, dry eddy, exchanging the same air with the same carrier loading produced 0.236 more events L⁻¹ than closing the top when the marine extract supplied the aerosol (0.231–0.241 more). The rural continental extract instead produced 0.013 fewer (0.008–0.017 fewer). Both labels refer to the air sampled on a particular date. Diluting that marine inflow with inactive carriers while keeping total carrier number fixed also moved the cloud across zero. With 25% carrying the marine spectrum, the change was −0.009 L⁻¹. At 100% it was +0.236 L⁻¹.</p>
 <p>The sign of the ISDAC response also depended on the resident aerosol. With the same fresh dust arriving in rapid-exchange ISDAC, the change relative to closing the top was +0.006 events L⁻¹ with rural continental survivors (paired interval +0.004 to +0.009), −0.050 with marine survivors (−0.055 to −0.044), and −0.032 with dust survivors. The two alternative resident populations each had six matched realizations. Incoming activity, initial carrier number and air motion stayed fixed.</p>
 <p>A core can freeze again after its ice sublimates and it forms a new droplet. This matters where the net change is small. In ISDAC, pristine continental inflow increased the cumulative event count by 0.0055 L⁻¹ on the 100-cell grid. The change in distinct cores ever frozen was −0.0034 L⁻¹ and its interval spanned zero. At 900 cells the distinct-core estimate was +0.0034 L⁻¹, again with an interval spanning zero. The event increase is clearer than a change in how many different cores formed ice.</p>

@@ -49,7 +49,30 @@
 <div class="sl-heading-wrapper level-h2"><h2 id="a-fixed-rate-for-each-well-gave-no-clear-gain-in-predicting-late-ice-counts">A fixed rate for each well gave no clear gain in predicting late ice counts</h2><a class="sl-anchor-link" href="#a-fixed-rate-for-each-well-gave-no-clear-gain-in-predicting-late-ice-counts"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “A fixed rate for each well gave no clear gain in predicting late ice counts”</span></a></div>
 <p>The archive cannot establish what caused the apparent bursts of freezing on two plates. Keeping or excluding those plates led to the same conclusion about the forecasts. With all 30 plates included, assigning each well its own constant rate reduced mean absolute error by 0.7 freezes per 100 droplets relative to the population clock. The paired 95% interval (−1.6 to +3.0) allowed either model to be more accurate.</p>
 <p>The fixed-rate model overpredicted late freezing in the combustion extract, at 22.7 freezes per 100 droplets liquid at hold entry against 8.9 measured. Its largest single-plate error went the other way. On pristine continental plate 3, 35 of the 69 droplets still liquid at hold entry froze between hours two and ten. The model predicted 14.5 freezes per 100 against 50.7 recorded. Of those 35 freezes, 34 shared one timestamp. On polluted continental plate 4, ten freezes shared one timestamp. Excluding both plates lowered the measured late yield from 12.1 to 10.1 per 100. The estimated error reduction then fell to 0.1 per 100 (paired 95% interval −2.3 to +2.5).</p>
-<p>Across all 30 plates, 256 droplets froze between hours two and ten. Weighting plates equally gave a measured yield of <strong>12.1 freezes per 100 droplets liquid at hold entry</strong> (95% interval 8.7–16.0). All four forecasts below use that denominator.</p>
+<p>All 30 plates together recorded 256 freezes during hours 2–10. Which yield to use depends on how you select a droplet.</p>
+<table>
+<thead>
+<tr>
+<th>Sampling question</th>
+<th align="right">Late freezes per 100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pick a plate with equal probability, then a droplet liquid at hold entry on that plate</td>
+<td align="right"><strong>12.1</strong></td>
+</tr>
+<tr>
+<td>Pick from all 2,164 droplets liquid at entry</td>
+<td align="right">11.8</td>
+</tr>
+<tr>
+<td>Pick from the 1,556 droplets still liquid at two hours</td>
+<td align="right">16.5</td>
+</tr>
+</tbody>
+</table>
+<p>For the forecast table, divide each plate’s late count by its own entry count, then average the 30 percentages (95% interval 8.7–16.0). Pooling the wells gives plates with more liquid at entry more weight. Conditioning on survival to two hours also removes the early freezes from the denominator. Use that last calculation when asking about the remaining risk for a droplet still liquid at two hours.</p>
 <table>
 <thead>
 <tr>
