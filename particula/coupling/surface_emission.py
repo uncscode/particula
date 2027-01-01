@@ -136,7 +136,7 @@ def _excess_integral(u0, u1, threshold, cd):
             ):
                 raise FloatingPointError("shear factors outside normal range")
             with np.errstate(all="raise"):
-                terms = _shear_quadratic(u0, u1, threshold, cd)
+                terms = _shear_quadratic(u0, u1, threshold, cd, tiny=tiny)
                 try:
                     excess = _integrate_shear(terms)
                 except FloatingPointError:
@@ -155,10 +155,25 @@ def _excess_integral(u0, u1, threshold, cd):
     )
 
 
-def _shear_quadratic(u0, u1, threshold, cd):
+def _shear_quadratic(u0, u1, threshold, cd, *, tiny=None):
     """Return excess shear coefficients and the crossing discriminant."""
     d = u1 - u0
-    a, b, c = cd * (d @ d), 2 * cd * (u0 @ d), cd * (u0 @ u0) - threshold**2
+    dd, ud, uu = d @ d, u0 @ d, u0 @ u0
+    # A dot product can lose a component without signaling underflow.
+    # Check before drag rescales it. Keep genuine zero norms and exactly
+    # perpendicular changes on the original arithmetic path.
+    if tiny is not None and (
+        (dd < tiny and d.any())
+        or (uu < tiny and u0.any())
+        or (
+            abs(ud) < tiny
+            and dd
+            and uu
+            and u0.astype(np.float64) @ d.astype(np.float64) != 0
+        )
+    ):
+        raise FloatingPointError("wind dot product outside normal range")
+    a, b, c = cd * dd, 2 * cd * ud, cd * uu - threshold**2
     return a, b, c, b * b - 4 * a * c
 
 

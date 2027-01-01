@@ -111,7 +111,14 @@
       "decisions": [
         {"branch": "linear wind", "status": "mapped", "scope": "coupling.emission.excess", "reason": "Expand squared linear wind into a quadratic and compute the discriminant for threshold crossings."}
       ],
-      "calls": {}
+      "calls": {
+        "FloatingPointError": {"status": "reviewed", "reason": "Retry a nonzero wind product below the normal range before applying drag."},
+        "abs": {"status": "reviewed", "reason": "Check the magnitude of the signed linear term."},
+        "d.any": {"status": "reviewed", "reason": "Identify a genuine zero wind change."},
+        "d.astype": {"status": "reviewed", "reason": "Check orthogonality using the wider wind difference."},
+        "u0.any": {"status": "reviewed", "reason": "Identify a genuine calm starting wind."},
+        "u0.astype": {"status": "reviewed", "reason": "Check orthogonality using the wider starting components."}
+      }
     },
     "_integrate_shear": {
       "decisions": [
