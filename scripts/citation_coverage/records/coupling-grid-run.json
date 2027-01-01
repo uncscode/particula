@@ -12,6 +12,7 @@
     "from particula.coupling.flow_replay import GridReplay",
     "from particula.coupling.flow_replay import LiveGrid, _clock_value, same_carrier, save_archive, validated_interval",
     "from particula.coupling.flows import _interval_duration",
+    "from particula.coupling.grid_inventory import _host_field",
     "from particula.dynamics.parcel_motion import Particle",
     "import hashlib",
     "import json",
@@ -24,17 +25,6 @@
         {"branch": "module bindings", "status": "no-independent-claim", "reason": "Imports Warp kernels, forcing validation and weighted records. Importing the runner supplies no method evidence."}
       ],
       "calls": {}
-    },
-    "_host_field": {
-      "decisions": [
-        {"branch": "host storage", "status": "no-independent-claim", "reason": "Check the sign of wider floating fields before converting to float64. This selects no transport or uptake method."}
-      ],
-      "calls": {
-        "ValueError": {"status": "reviewed", "reason": "Reject a negative field before it can round to signed zero."},
-        "np.any": {"status": "reviewed", "reason": "Check wider floating values for negatives."},
-        "np.asarray": {"status": "reviewed", "reason": "Inspect the original dtype and convert host fields to inventory precision."},
-        "np.errstate": {"status": "reviewed", "reason": "Allow tiny positive shares to round to subnormals or zero."}
-      }
     },
     "_uptake_factors": {
       "decisions": [
@@ -98,6 +88,7 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_host_field": {"status": "reviewed", "reason": "Prepare validated inlet values at device precision before upload."},
         "a.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
         "arr.tobytes": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "asdict": {"status": "reviewed", "reason": "Read or copy dataclass fields."},
@@ -356,7 +347,7 @@
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "_clock_value": {"status": "reviewed", "reason": "Validate both host timestamps before matching the accepted interval."},
-        "_host_field": {"status": "reviewed", "reason": "Convert inventories and both boundary ledgers without losing negative signs."},
+        "_host_field": {"status": "reviewed", "reason": "Convert both boundary ledgers without losing negative signs."},
         "a.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
         "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "exp.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},

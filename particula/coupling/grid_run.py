@@ -19,19 +19,8 @@ from particula.coupling.flow_replay import (
     validated_interval,
 )
 from particula.coupling.flows import _interval_duration
+from particula.coupling.grid_inventory import _host_field
 from particula.dynamics.parcel_motion import Particle
-
-
-def _host_field(values, error):
-    """Keep a negative host value from rounding to an admissible zero."""
-    field = np.asarray(values)
-    if field.dtype == np.float64:
-        return field
-    if field.dtype.type is np.longdouble and np.any(field < 0):
-        raise ValueError(error)
-    # Positive trace amounts may round to a subnormal mass or to zero.
-    with np.errstate(under="ignore"):
-        return np.asarray(field, dtype=float)
 
 
 def _uptake_factors(rate, dt):
@@ -224,6 +213,9 @@ class GridRun:
             digest.update(arr.tobytes())
         self.signature = digest.hexdigest()
         if self.gpu:
+            # Avoid repeating the inlet cast inside Warp under the caller's
+            # error policy. Keep the original bytes for the signature.
+            self.inlet = _host_field(inlet, "invalid grid inventories")
             for name in ("state", "imports", "exports", "inlet", "volume"):
                 setattr(self, name, self._device_array(getattr(self, name)))
             self.neighbor = self._device_array(self.neighbor, wp.int32)
@@ -678,10 +670,9 @@ class GridRun:
         n = len(self.grid.volume)
         # Host transport supplies extensive lanes. As for internal transport,
         # the final mass per particle is known only after local uptake.
-        a = _host_field(h.inventories, "invalid grid inventories")
+        a = self.layout._validate(h.inventories, n, before_uptake=True)
         imp = _host_field(h.imports, "invalid host boundary ledgers")
         exp = _host_field(h.exports, "invalid host boundary ledgers")
-        a = self.layout._validate(a, n, before_uptake=True)
         if any(
             v.shape != a.shape or not np.isfinite(v).all() or np.any(v < 0)
             for v in (imp, exp)

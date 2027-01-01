@@ -495,7 +495,8 @@ def test_wide_host_after_strong_uptake(device, policy, wide):
 )
 @pytest.mark.parametrize("field", ["inventories", "imports", "exports"])
 @pytest.mark.parametrize("policy", ["ignore", "raise", "warn"])
-def test_host_rejects_negative_before_rounding(device, field, policy):
+@pytest.mark.parametrize("dtype", [np.longdouble, object])
+def test_host_rejects_negative_before_rounding(device, field, policy, dtype):
     """A negative trace must not become an admissible signed zero."""
     grid = _two_cells()
     initial = np.zeros((2, 2))
@@ -508,7 +509,7 @@ def test_host_rejects_negative_before_rounding(device, field, policy):
     )
     frame = _still_interval(grid)
     host = HostTransport(0, 1, initial, initial, initial)
-    values = initial.astype(np.longdouble)
+    values = initial.astype(dtype)
     tiny = np.finfo(np.longdouble).smallest_subnormal
     values[0, 0] = -tiny
     candidate = replace(host, **{field: values})

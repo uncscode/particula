@@ -3,6 +3,7 @@
 import json
 import sys
 from dataclasses import replace
+from decimal import Decimal
 from fractions import Fraction
 from importlib.util import find_spec
 
@@ -1775,6 +1776,97 @@ def test_zero_exchange_needs_no_donor_concentration(device, cells, gas_only):
         run.advance()
     assert run.index == 1
     np.testing.assert_array_equal(run.snapshot()["state"], initial)
+
+
+def _trace_box(volume):
+    """One occupied cell with matching physical and sample volumes."""
+    grid = FlowGrid((1, 1, 1), ((0, volume), (0, 1), (0, 1)))
+    layout = InventoryLayout(("gas",), ("fine",), ("seed", "product"))
+    gas = GasData(["gas"], [0.18], np.ones((1, 1)), [True])
+    particles = ParticleData(
+        masses=np.array([[[1.0, 0.0]]]),
+        population=np.ones((1, 1)),
+        charge=np.zeros((1, 1)),
+        density=np.ones(2),
+        volume=grid.volume.copy(),
+        distribution_type="discrete",
+    )
+    return grid, layout, gas, particles
+
+
+@pytest.mark.parametrize("volume", [1.5, 0.7, 0.3])
+@pytest.mark.parametrize("policy", ["raise", "warn"])
+def test_pack_after_strong_uptake(device, volume, policy):
+    """The subnormal gas survives conversion to kg/m³ and back to kg."""
+    grid, layout, gas, particles = _trace_box(volume)
+    still = UniformFlow((0, 0, 0), 290, 101325, 0)
+    run = GridRun(
+        record(grid, still, (0, 715)),
+        layout,
+        [[1, 1, 1, 0]],
+        uptake=Uptake("gas", "fine", "product", 1.0),
+        device=device,
+    )
+    run.advance()
+    state = run.snapshot()["state"]
+    assert state[0, 0] == float(Decimal(-715).exp())
+    with np.errstate(under=policy):
+        settings = np.geterr()
+        native = layout.unpack(grid, state, gas, particles)
+        packed = layout.pack(grid, *native)
+        assert np.geterr() == settings
+    np.testing.assert_array_equal(packed, state)
+
+
+@pytest.mark.parametrize("policy", ["raise", "warn"])
+def test_wide_trace_inventory(device, policy):
+    """Reinitialize from the 70% share retained after a host export."""
+    grid, layout, gas, particles = _trace_box(1.0)
+    survivor = float(Decimal(-715).exp())
+    wide = np.array([[survivor, 1, 1, 1]], dtype=np.longdouble)
+    with np.errstate(under="ignore"):
+        wide *= np.longdouble("0.7")
+    retained = float(Decimal(survivor) * Decimal("0.7"))
+    expected = [[retained, 0.7, 0.7, 0.7]]
+    replay = record(grid)
+    with np.errstate(under=policy):
+        settings = np.geterr()
+        validated = layout.validate(wide, 1)
+        native, _ = layout.unpack(grid, wide, gas, particles)
+        run = GridRun(replay, layout, wide, device=device, inlet=wide)
+        assert np.geterr() == settings
+    np.testing.assert_array_equal(validated, expected)
+    assert native.concentration[0, 0] == retained
+    if run.gpu:
+        np.testing.assert_array_equal(run.inlet.numpy()[:, 0], expected)
+    else:
+        np.testing.assert_array_equal(run.inlet[:, 0], wide)
+    np.testing.assert_array_equal(run.snapshot()["state"], expected)
+
+
+@pytest.mark.parametrize("dtype", [np.float64, np.longdouble])
+def test_pack_rejects_gas_range_loss(dtype):
+    """Rounding a nonzero concentration to zero kg loses the entire gas."""
+    grid, layout, gas, particles = _trace_box(0.3)
+    gas.concentration = np.array(
+        [[np.finfo(float).smallest_subnormal]], dtype=dtype
+    )
+    with np.errstate(under="raise"):
+        with pytest.raises(ValueError, match="gas inventory"):
+            layout.pack(grid, gas, particles)
+
+
+def test_wide_trace_inventory_rejects_invalid_lanes():
+    """A cast cannot hide negative traces or admit an unoccupied bin."""
+    layout = InventoryLayout(("gas",), ("fine",), ("seed",))
+    wide = np.ones((1, 3), dtype=np.longdouble)
+    with np.errstate(under="raise"):
+        wide[0, 0] = -np.finfo(np.longdouble).smallest_subnormal
+        with pytest.raises(ValueError, match="invalid grid inventories"):
+            layout.validate(wide, 1)
+        wide[0] = [3.016097934134e-311, 0, 1]
+        with pytest.raises(ValueError, match="same bins"):
+            layout.validate(wide, 1)
 
 
 def test_unpack_gas_concentration_range():

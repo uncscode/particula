@@ -14,6 +14,19 @@
       ],
       "calls": {}
     },
+    "_host_field": {
+      "decisions": [
+        {"branch": "host storage", "status": "no-independent-claim", "reason": "Check the sign of wider floating fields before converting to float64. This selects no transport or uptake method."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject a negative field before it can round to signed zero."},
+        "any": {"status": "reviewed", "reason": "Reject negative extended-precision scalars in an object array."},
+        "isinstance": {"status": "reviewed", "reason": "Recognize extended-precision NumPy scalars before rounding."},
+        "np.any": {"status": "reviewed", "reason": "Check wider floating values for negatives."},
+        "np.asarray": {"status": "reviewed", "reason": "Inspect the original dtype and convert host fields to inventory precision."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow tiny positive shares to round to subnormals or zero."}
+      }
+    },
     "InventoryLayout": {
       "decisions": [
         {"branch": "InventoryLayout", "status": "no-independent-claim", "reason": "Lane order defines gas kg, bin counts and bin-major material kg."}
@@ -86,11 +99,11 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_host_field": {"status": "reviewed", "reason": "Convert inventories to float64 without losing negative signs."},
         "a[:, g + b:].reshape": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "np.all": {"status": "reviewed", "reason": "Reduce an array of conditions."},
         "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
-        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
         "np.divide": {"status": "reviewed", "reason": "Divide material kg by occupied-bin count with an explicit mask."},
         "np.errstate": {"status": "reviewed", "reason": "Inspect each quotient and total for range loss explicitly."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
@@ -117,8 +130,11 @@
         {"branch": "pack", "status": "no-independent-claim", "reason": "Gas kg/m³ times grid m³ gives kg. Scale the represented count by cell/sample volume and multiply per-grain kg by the scaled count. These conversions supply inputs to transport."}
       ],
       "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject a nonzero gas concentration that gives zero kg."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "mass.reshape": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "np.any": {"status": "reviewed", "reason": "Detect complete loss of any gas lane."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow rounded subnormal gas masses before checking for range loss."},
         "np.column_stack": {"status": "reviewed", "reason": "Assemble arrays along the required axis."},
         "self._check_native": {"status": "reviewed", "reason": "Require compatible neutral discrete boxes."},
         "self.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."}
