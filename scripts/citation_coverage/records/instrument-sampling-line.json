@@ -102,6 +102,7 @@
         "_input": {"status": "reviewed", "reason": "Delegate to the reviewed _input path in this module."},
         "_transport_number": {"status": "reviewed", "reason": "Delegate to the reviewed _transport_number path in this module."},
         "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for get_tube_diffusion_ratio."},
+        "np.asarray": {"status": "reviewed", "reason": "Represent the dimensionless factor 1 as a zero-dimensional array for the shared transport calculation."},
         "np.errstate": {"status": "reviewed", "reason": "Limit floating-point warning policy to this calculation."},
         "np.exp": {"status": "reviewed", "reason": "Evaluate the exponential factor in the stated model."},
         "np.minimum": {"status": "reviewed", "reason": "Bound the numerical argument for the selected branch."},
