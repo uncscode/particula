@@ -1,16 +1,18 @@
 """Direct split cycles share elapsed time across statistical particle steps."""
 
+from copy import deepcopy
 from dataclasses import replace
 
 import numpy as np
 import pytest
+from particula import Aerosol
 from particula.dynamics import Dilution, DilutionStrategy
 from particula.dynamics.chemistry.tests.statistical_test import _get_gas_growth
 from particula.dynamics.tests.multibox_runnable_test import batch
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.execution.tests.nucleation_saturation_test import _case
 from particula.gas import ConstantVaporPressureStrategy
-from particula.particles import StatisticalParticleData
+from particula.particles import StatisticalParticleBox, StatisticalParticleData
 from particula.particles.statistical_archive import (
     load_statistical_particles,
     save_statistical_particles,
@@ -294,10 +296,18 @@ def test_clock_validation_before_staging(kind):
     np.testing.assert_array_equal(edit.clock, 21)
 
 
-def test_detached_array_clock_cannot_change_shared_start():
+@pytest.mark.parametrize("shared_copy", [False, True])
+def test_detached_array_clock_cannot_change_shared_start(shared_copy):
     """Editing the prior input after growth must not retime nucleation."""
+
+    class SharedClock(np.ndarray):
+        def __copy__(self):
+            return self
+
     state, growth, source = _two_boxes()
     original = np.array(20.0)
+    if shared_copy:
+        original = original.view(SharedClock)
     state.particles.boxes[0].clock = original
 
     class EditDetached(RunnableABC):
@@ -393,3 +403,113 @@ def test_pressure_callback_sees_committed_growth(reject):
     assert state.gas is gas
     assert state.environment is env
     assert particles.boxes[0].clock == 21
+
+
+def test_native_step_debits_original_gas_with_independent_copy():
+    """A caller's copy policy cannot split the gas and particle commits."""
+
+    class IndependentCopy(Aerosol):
+        def __copy__(self):
+            return deepcopy(self)
+
+    original, source, growth = _case(True)
+    state = IndependentCopy(
+        particles=original.particles,
+        gas=original.gas,
+        environment=original.environment,
+    )
+    gas = state.gas.concentration
+    ratios = state.environment.saturation_ratio
+    initial = gas[0, 2]
+    assert (growth | source).execute(state, 1) is state
+    assert state.particles is original.particles
+    assert state.gas.concentration is gas
+    assert state.environment.saturation_ratio is ratios
+    assert state.particles.population.sum() == pytest.approx(6)
+    # Four births in 0.25 m³ remove 16 of the original 64 molecules/m³.
+    assert gas[0, 2] / initial == pytest.approx(0.75)
+    assert ratios[0, 2] == pytest.approx(1.5)
+    assert state.particles.boxes[0].clock == 1
+
+
+@pytest.mark.parametrize("kind", ["getter", "particles", "box"])
+def test_rejected_source_keeps_subclass_inputs(kind):
+    """Neither cached accessors nor shared copies may expose staged clocks."""
+
+    class CachedParticles(Aerosol):
+        def _bind_data(self, particles, gas, environment):
+            super()._bind_data(particles, gas, environment)
+            self.cached = particles
+
+        @property
+        def particles(self):
+            return self.cached
+
+        @particles.setter
+        def particles(self, particles):
+            self._replace_data(
+                particles=particles, gas=self.gas, environment=self.environment
+            )
+
+    class SharedParticles(StatisticalParticleData):
+        def __copy__(self):
+            return self
+
+    class SharedBox(StatisticalParticleBox):
+        def __copy__(self):
+            return self
+
+    class Boundary(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            particles = aerosol.particles
+            if kind == "box":
+                particles.boxes = (SharedBox(**vars(particles.boxes[0])),)
+            self.boxes = particles.boxes
+            return aerosol
+
+    state, source, growth = _case(True)
+    if kind == "getter":
+        state = CachedParticles(
+            particles=state.particles,
+            gas=state.gas,
+            environment=state.environment,
+        )
+    elif kind == "particles":
+        state.particles = SharedParticles(**vars(state.particles))
+    particles = state.particles
+    particles.boxes[0].clock = 20.0
+    state.gas.concentration[0, 2] *= 2
+    gas = state.gas.concentration.copy()
+    boundary = Boundary()
+    with pytest.raises(ValueError, match="saturation outside validity domain"):
+        (growth | boundary | source).execute(state, 1)
+    assert state.particles is particles
+    assert particles.boxes is boundary.boxes
+    assert particles.boxes[0].clock == 21
+    np.testing.assert_array_equal(state.gas.concentration, gas)
+
+
+def test_staging_preserves_caller_validation_and_single_publication():
+    """Validate the supplied population and publish each accepted tuple once."""
+
+    class CheckedParticles(StatisticalParticleData):
+        commits = 0
+
+        def __setattr__(self, name, value):
+            if name == "boxes" and hasattr(self, "boxes"):
+                self.commits += 1
+            super().__setattr__(name, value)
+
+        def validate_representation(self):
+            super().validate_representation()
+            if self.commits:
+                raise ValueError("population requires inspection")
+
+    state, source, growth = _case(True)
+    state.particles = CheckedParticles(**vars(state.particles))
+    initial = state.gas.concentration.copy()
+    with pytest.raises(ValueError, match="population requires inspection"):
+        (growth | source).execute(state, 1)
+    assert state.particles.commits == 1
+    assert state.particles.boxes[0].clock == 1
+    np.testing.assert_array_equal(state.gas.concentration, initial)
