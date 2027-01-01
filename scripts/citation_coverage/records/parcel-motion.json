@@ -454,7 +454,7 @@
         "arrivals.get": {"status": "reviewed", "reason": "Use the precise instant when a wider start required correction."},
         "arrivals.items": {"status": "reviewed", "reason": "Correct remaining flight durations before applying the ordinary grouping window."},
         "_float64_instant": {"status": "reviewed", "reason": "Check a corrected arrival against the float64 endpoint before grouping it with an earlier crossing."},
-        "_ordinary_batch": {"status": "reviewed", "reason": "Apply the same finite cutoff to ordinary arrivals and competing corrected departures."},
+        "_ordinary_batch": {"status": "reviewed", "reason": "Select ordinary arrivals and retain the first duration for the absolute departure window."},
         "_remaining_flight_time": {"status": "reviewed", "reason": "Compute the time to the endpoint."},
         "_subtract_travel": {"status": "reviewed", "reason": "Remove time already flown before grouping hits."},
         "abs": {"status": "reviewed", "reason": "Scale the timing window by clock magnitude."},
@@ -504,6 +504,27 @@
         "np.isfinite": {"status": "reviewed", "reason": "Identify positions requiring recovery."}
       }
     },
+    "_withheld_axes": {
+      "decisions": [
+        {"branch": "event handling", "status": "no-independent-claim", "reason": "Map deferred flight records to current device rows."}
+      ],
+      "calls": {
+        "enumerate": {"status": "reviewed", "reason": "Locate each active particle in device order."},
+        "held.items": {"status": "reviewed", "reason": "Visit deferred contacts from this step."},
+        "live.get": {"status": "reviewed", "reason": "Retain only deferrals belonging to the same flight."}
+      }
+    },
+    "_ordinary_displacement": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Dispatch the displacement on the selected device before committing the batch."}
+      ],
+      "calls": {
+        "_mixed_steps": {"status": "reviewed", "reason": "Prepare full durations for flights with distinct start times before device displacement."},
+        "out.numpy": {"status": "reviewed", "reason": "Read back the candidate coordinates."},
+        "wp.empty": {"status": "reviewed", "reason": "Allocate the candidate device positions."},
+        "wp.launch": {"status": "reviewed", "reason": "Use the existing displacement kernels for both initial and reselected batches."}
+      }
+    },
     "_advance_to_face": {
       "decisions": [
         {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
@@ -512,8 +533,10 @@
         "_bound_hits": {"status": "reviewed", "reason": "Limit overshoot at accepted faces."},
         "_endpoint_entries": {"status": "reviewed", "reason": "Defer competing late transfers before publishing a batch."},
         "_late_hits": {"status": "reviewed", "reason": "Check the actual impact time before deferring an ordinary entry."},
-        "len": {"status": "reviewed", "reason": "Prepare a full checkpoint if every selected entry could be deferred."},
-        "_mixed_steps": {"status": "reviewed", "reason": "Prepare full durations for flights with distinct start times before device displacement."},
+        "_ordinary_displacement": {"status": "reviewed", "reason": "Use the same device to displace each proposed batch."},
+        "_withheld_axes": {"status": "reviewed", "reason": "Exclude deferred contacts until the particle starts another flight."},
+        "trial.update": {"status": "reviewed", "reason": "Stage the positions for routing before accepting an event time."},
+        "withheld.extend": {"status": "reviewed", "reason": "Exclude each newly deferred axis before selecting the next batch."},
         "_ordinary_positions": {"status": "reviewed", "reason": "Recover published coordinates across unrelated batches."},
         "_ordinary_starts": {"status": "reviewed", "reason": "Load current flight origins for device timing."},
         "_ordinary_step": {"status": "reviewed", "reason": "Time the ordinary batch from its original flight durations."},
@@ -559,7 +582,8 @@
         "min": {"status": "reviewed", "reason": "Use the same axis order as the crossing loop."},
         "set": {"status": "reviewed", "reason": "Track cells and transfers without duplicates."},
         "waiting.add": {"status": "reviewed", "reason": "Keep a source slot occupied when a transfer waits."},
-        "waiting.pop": {"status": "reviewed", "reason": "Follow the chain of competing entries."}
+        "waiting.pop": {"status": "reviewed", "reason": "Follow the chain of competing entries."},
+        "waiting.update": {"status": "reviewed", "reason": "Account for occupied slots after an earlier deferral."}
       }
     },
     "_excluded_departures": {
