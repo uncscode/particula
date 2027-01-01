@@ -21,7 +21,7 @@ Configure seeded particle dispersion on the accepted forcing sequence.
 - `seed` (`int`) — Unsigned 64-bit integer selecting an independent ensemble.
 - `max_step` (`float`) — Maximum particle substep in seconds. Decrease this when resolving first contact with an open or depositing boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L61-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L59-L169)
 
 ### particula.coupling.particle_dispersion.ParticleDispersion.algorithm
 
@@ -31,7 +31,7 @@ Configure seeded particle dispersion on the accepted forcing sequence.
 algorithm: str = 'prescribed-dispersion-v1'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L73-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L71-L71)
 
 ### particula.coupling.particle_dispersion.ParticleDispersion.max_step
 
@@ -41,7 +41,7 @@ algorithm: str = 'prescribed-dispersion-v1'
 max_step: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L72-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L70-L70)
 
 ### particula.coupling.particle_dispersion.ParticleDispersion.seed
 
@@ -51,7 +51,7 @@ max_step: float
 seed: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L71-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L69-L69)
 
 ### particula.coupling.particle_dispersion.ParticleDispersion.__init__
 
@@ -73,7 +73,7 @@ def __post_init__()
 
 Validate the seed and duration before allocating particle arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L75-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L73-L80)
 
 ### particula.coupling.particle_dispersion.ParticleDispersion._uniform_cartesian
 
@@ -85,7 +85,7 @@ def _uniform_cartesian(grid, frame, k, active)
 
 Check both cell samples and face conductances against constant K.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L148-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L145-L169)
 
 ### particula.coupling.particle_dispersion.ParticleDispersion.coefficients
 
@@ -105,7 +105,7 @@ Inside `citations.collect()`, nonzero coefficients identify the
 selected walk. A grid run can calculate these before any particle
 launches, so this observation alone cannot establish a random draw.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L106-L146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L104-L143)
 
 ### particula.coupling.particle_dispersion.ParticleDispersion.configuration
 
@@ -117,7 +117,7 @@ def configuration()
 
 Return the restart contract for counter-based particle draws.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L84-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L82-L86)
 
 ### particula.coupling.particle_dispersion.ParticleDispersion.keys
 
@@ -129,7 +129,7 @@ def keys(particle_ids)
 
 Derive one stable key per identity, independent of storage order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L90-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L88-L102)
 
 ## particula.coupling.particle_dispersion._coefficients
 
@@ -141,7 +141,7 @@ def _coefficients(owner, frame, k, jumps=None)
 
 Observe nonzero walk coefficients before any device transfer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L40-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L38-L56)
 
 ## particula.coupling.particle_dispersion._eligible_walk
 
@@ -153,7 +153,7 @@ def _eligible_walk(owner, frame)
 
 Require forward time and the native rule for selecting the walk.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L28-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L26-L35)
 
 ## particula.coupling.particle_dispersion._forward_interval
 
@@ -163,6 +163,6 @@ Require forward time and the native rule for selecting the walk.
 def _forward_interval(start, end)
 ```
 
-Check the duration in the supplied arithmetic without changing it.
+Require a positive duration in the same precision as the walk.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L13-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L14-L23)

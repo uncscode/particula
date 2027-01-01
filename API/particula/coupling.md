@@ -300,7 +300,7 @@ Re-exported from: `particula.coupling.flows`
 
 A forcing provider exposing the operations its data support.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L36-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L49-L58)
 
 ### particula.coupling.FlowStrategy.interval
 
@@ -312,7 +312,7 @@ def interval(grid, start, end, mixing, *, device='cpu')
 
 Offer a grid interval or reject an incompatible provider.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L52-L54)
 
 ### particula.coupling.FlowStrategy.trajectory
 
@@ -324,7 +324,7 @@ def trajectory(parcel_id)
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L43-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L56-L58)
 
 **Modules**
 

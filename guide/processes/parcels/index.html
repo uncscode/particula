@@ -652,11 +652,35 @@ If the grain reaches an internal, closed or periodic face at the same
 computed time, the snapshot records the cell it came from and the position
 before any wrap. A wind reversal leaves the grain’s count, charge and
 material masses in the original <code dir="auto">escaped</code> or <code dir="auto">deposited</code> budget.</p>
+<p>If none of the faces absorbs the grain, it crosses every internal face
+and wraps at every periodic seam reached at the same computed time, even
+at the end of a substep. Contact with a closed wall keeps the grain
+inside without blocking those crossings. The resulting cell determines
+which face exchanges the next mixing calculation can sample.</p>
 <p>Within a substep, crossing another layer leaves the computed outlet time
 unchanged. Each new substep starts from the stored position, so changing
 the step schedule can affect borderline arrivals through rounding. A
 position can round to the outlet even when the computed arrival falls
 after the substep. Use the recorded fate to check for escape.</p>
+<p>The default <code dir="auto">SpatialFlow.interval()</code> subtracts the accepted endpoints at
+float64 precision or higher to integrate face transfers. Providers that
+override <code dir="auto">interval()</code> control their own clock precision, sampling times
+and face totals. <code dir="auto">GridRun</code> keeps the supplied totals and independently
+subtracts the accepted endpoints at float64 precision or higher for uptake
+and particle transport. Particle motion and mixing use the resulting
+duration in float64 seconds.</p>
+<p>If an endpoint or duration exceeds the float64 range or a particle substep
+rounds to zero, the run rejects the particle interval before changing fields
+or particles. A live driver can retry from the same boundary.</p>
+<p>For the next interval, use the time returned by <code dir="auto">advance_interval()</code>.
+It preserves the original accepted endpoint, including any extra precision
+used by the host.</p>
+<p>Use a local time origin when possible. At large absolute times, rounding
+substep starts and event times to float64 can place an event past the
+accepted endpoint, causing checkpoint restore to fail. Replay archives and
+their identities also use float64 timestamps. Closely spaced endpoints
+from a wider clock can coincide on load or change a particle’s fate on
+replay even when the forcing identity matches.</p>
 <p><code dir="auto">forcing.save(path)</code> writes versioned gridded forcing for
 <code dir="auto">FlowFactory().get_strategy("grid_replay", {"path": path})</code>. It retains
 geometry, air, diffusivity, actual face transfers and effective mixing over

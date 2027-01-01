@@ -195,7 +195,7 @@ Inherited from: `particula.coupling.flows.FlowStrategy`
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L43-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L56-L58)
 
 ## particula.coupling.flow_replay.LiveGrid
 
@@ -366,7 +366,7 @@ Inherited from: `particula.coupling.flows.FlowStrategy`
 
 Offer a grid interval or reject an incompatible provider.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L52-L54)
 
 ## particula.coupling.flow_replay._dry_mass
 
