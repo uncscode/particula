@@ -122,6 +122,42 @@ def test_conversion_and_uptake_order(order, scale, k):
     assert abs(debit - gain) <= 2 * np.spacing(initial)
 
 
+def test_mixed_gas_intermediate_overflow():
+    """Late cancellation and paired conversions both leave only uptake."""
+    initial = 0.006
+    # Each smaller flux is a quarter of the spacing at the float64 limit.
+    # Together three cross the overflow threshold before cancellation.
+    limit, small = float(np.finfo(float).max), 2.0**969
+    paired = [limit, -limit, small, -small, small, -small, small, -small]
+    delayed = [limit, small, small, small, -small, -small, -small, -limit]
+    solver = ChemistrySolver(
+        first_step=125.0, max_step=125.0, max_trials=64, rtol=1e-13, atol=1e-21
+    )
+    reference, uptake = _conversion_case((1,), initial, 0.0)
+    kinetics = _BoxKinetics(uptake, reference)
+    expected = kinetics.rate(0, kinetics.initial)
+    ResolvedChemistry(uptake, solver).execute(reference, 125.0)
+
+    for rates in (paired, delayed):
+        state, bound = _conversion_case((0, 1, 2), initial, 1.0)
+        record = bound.mechanism.to_dict()
+        forward, deposit, reverse = record["reactions"]
+        rows = []
+        for i, rate in enumerate(rates):
+            row = deepcopy(forward if rate > 0 else reverse)
+            row["id"] = f"conversion{i}"
+            row["rate"]["k"] = abs(rate)
+            rows.append(row)
+        record["reactions"] = [*rows, deposit]
+        bound = ReactionMechanism(record).bind_resolved(
+            state, {"particle:B": 1}, gas_overrides={"gas:A": "vapor"}
+        )
+        kinetics = _BoxKinetics(bound, state)
+        assert_array_equal(kinetics.rate(0, kinetics.initial), expected)
+        ResolvedChemistry(bound, solver).execute(state, 125.0)
+        _same_state(state, reference)
+
+
 def test_mixed_gas_overflow_rejects_trial():
     """Two finite sources overflow their sum without publishing either phase."""
     state, bound = _conversion_case((0, 1), 0.006, 1e308)

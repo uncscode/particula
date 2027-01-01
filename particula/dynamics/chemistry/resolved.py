@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import astuple
+from fractions import Fraction
 from math import fsum
 
 import numpy as np
@@ -80,12 +81,20 @@ class _BoxKinetics:
 
     def _sum_gas_rates(self, dg, fluxes):
         """Combine gas and uptake fluxes in mol/m³-air/s for one stage."""
-        try:
-            for lane, terms in self.gas_terms.items():
+        for lane, terms in self.gas_terms.items():
+            try:
                 dg[lane] = fsum(nu * fluxes[r] for r, nu in terms)
-        except OverflowError as error:
-            # Keep overflow on the solver's normal trial rejection path.
-            raise FloatingPointError("gas rate overflow") from error
+            except OverflowError:
+                # A partial sum can overflow before opposing terms cancel.
+                # Sum the same finite float64 contributions exactly, then
+                # round once. Nonfinite terms or overflow reject the trial.
+                try:
+                    total = sum(
+                        Fraction(float(nu * fluxes[r])) for r, nu in terms
+                    )
+                    dg[lane] = float(total)
+                except (OverflowError, ValueError) as error:
+                    raise FloatingPointError("gas rate overflow") from error
 
     def rate(self, time, state):
         """Return gas mol/m³-air/s and material mol/m³-initial-particle/s."""
