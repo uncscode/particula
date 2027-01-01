@@ -559,6 +559,24 @@ inventory. Attached ion material already travels with each shape. At
 capacity, incoming shapes share nearby rows in wet mass while retaining
 separate composition and charge. Distinct flanks can increase storage
 inside those rows. The transfer leaves gas, air volumes and clocks local.</p>
+<p>For <a href="/guide/processes/wall-loss/#wall-deposition-of-statistical-particles">binomial loss</a>,
+check the physical count on each flank after exchange. A shared row can
+change its storage weight to preserve those counts. Moving half of a
+two-member flank leaves one member in each box. Splitting either one
+in half again gives fractional counts that require expected survival.</p>
+<p>For dry species and water, exchange checks each positive contribution
+whose stored mass per unit row weight is subnormal in float64 or rounds
+to zero. When several such contributions share a material and row, it
+also checks their combined mass. For this subset, it sums the exact
+products of per-particle mass and physical count before rounding once.</p>
+<p>With a row weight below one, a normal stored mass can yield a subnormal
+physical mass or round to zero. These contributions fall outside the
+trace check. Rounding during storage and again when applying the weight
+can erase even a single contribution without raising an error. A reported
+total can also differ from the exact sum rounded once.</p>
+<p>Exchange tries a bounded set of weights and can reject
+a transfer before changing the boxes, for example if splitting the
+smallest positive mass in kg equally would round both halves to zero.</p>
 <p>Each subgroup has an integer origin within the closed network. Surviving
 groups keep that identity through condensation, chemistry, particle loss,
 exchange and restart on CPU and GPU. If a two-member group splits into

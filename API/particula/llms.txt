@@ -252981,7 +252981,7 @@ Simultaneous, closed transport of aerosols and optional free ions.
 
 - `edges` (`tuple[tuple[int, int, float], ...]`) — Directed (donor ID, receiver ID, fractional rate in 1/s) triples. One explicit step transfers rate times duration of the initial physical count. The sum leaving a donor cannot exceed one. Gas, air volume and thermodynamic forcing remain local.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L19-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L21-L101)
 
 ### particula.particles.statistical_exchange.StatisticalExchange.edges
 
@@ -252991,7 +252991,7 @@ Simultaneous, closed transport of aerosols and optional free ions.
 edges: tuple[tuple[int, int, float], ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L32-L32)
 
 ### particula.particles.statistical_exchange.StatisticalExchange.__init__
 
@@ -253024,7 +253024,7 @@ Commit all destination boxes only after successful reconstruction.
 - Detached updated ion inventory or None. Attached material travels
 - only as part of the fitted shapes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L70-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L72-L101)
 
 ### particula.particles.statistical_exchange.StatisticalExchange.matrix
 
@@ -253045,7 +253045,31 @@ Return receiver-by-donor fractions for a single synchronous step.
 
 - Column-stochastic transfer matrix including retained material.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L32-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L34-L70)
+
+## particula.particles.statistical_exchange._close_exchange_counts
+
+*function*
+
+```python
+def _close_exchange_counts(relative, totals, scale)
+```
+
+Close each split in place and reject nonfinite stored counts.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L443-L465)
+
+## particula.particles.statistical_exchange._combine_flank
+
+*function*
+
+```python
+def _combine_flank(mass, parts, draws, original)
+```
+
+Sum compatible fragments once, retaining the first diagnostic budget.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L636-L645)
 
 ## particula.particles.statistical_exchange._get_exchange_packets
 
@@ -253061,7 +253085,7 @@ Surviving fractions keep their key through subsequent transfers and
 checkpoints. Otherwise a bidirectional split doubles the number of
 stored copies on every step. Fresh fits receive new keys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L142-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L144-L168)
 
 ## particula.particles.statistical_exchange._get_rebuilt_origins
 
@@ -253084,7 +253108,7 @@ Retain surviving origins and allocate disjoint IDs for new products.
 - Network-wide IDs in output order, or None for a box that has never
 - participated in exchange. Its first transfer assigns its IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L169-L199)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L171-L201)
 
 ## particula.particles.statistical_exchange._group_products
 
@@ -253107,7 +253131,31 @@ Map flanks to products in encounter order before assigning buffer rows.
 - First flank per product, product index per flank and mean wet mass
 - per member of each product in kg.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L202-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L204-L224)
+
+## particula.particles.statistical_exchange._limit_exchange_weights
+
+*function*
+
+```python
+def _limit_exchange_weights(counts, totals, rows, weights, masses, edge_group)
+```
+
+Protect small endpoints and trace mass while limiting moment growth.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L243-L319)
+
+## particula.particles.statistical_exchange._lost_trace
+
+*function*
+
+```python
+def _lost_trace(masses, counts, relative, scale, rows, edge_group)
+```
+
+Return lost flanks, limits, alternatives and rows with wide sums.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L342-L440)
 
 ## particula.particles.statistical_exchange._next_exchange_origin
 
@@ -253119,7 +253167,34 @@ def _next_exchange_origin(packets)
 
 Return the first unused subgroup ID above the live network range.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L130-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L132-L141)
+
+## particula.particles.statistical_exchange._pack_exchange_counts
+
+*function*
+
+```python
+def _pack_exchange_counts(counts, totals, rows, weights, masses, originals=(), *, edge_group=None, repack_rows=None)
+```
+
+Pack physical flanks at their source totals, adjusting weights in place.
+
+Each total comes from summing the source endpoints *before* scaling.
+Independently scaled endpoints need not add back to that same value.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L468-L542)
+
+## particula.particles.statistical_exchange._physical_count_sums
+
+*function*
+
+```python
+def _physical_count_sums(keys, totals, size)
+```
+
+Sum the represented flank counts independently of packet order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L227-L240)
 
 ## particula.particles.statistical_exchange._receiver
 
@@ -253135,7 +253210,43 @@ Identical flanks within an incoming subgroup add their endpoint counts.
 Separate donor subgroups keep their distinct-member corrections even
 when the row budget places them together.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L225-L346)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L648-L788)
+
+## particula.particles.statistical_exchange._retain_donor
+
+*function*
+
+```python
+def _retain_donor(box, packet, fraction)
+```
+
+Reuse the donor's geometry if scaling preserves counts and traces.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L560-L633)
+
+## particula.particles.statistical_exchange._retained_count_drift
+
+*function*
+
+```python
+def _retained_count_drift(relative, before, after, fraction, expected)
+```
+
+Detect lost integers and exactly representable shares of a count.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L545-L557)
+
+## particula.particles.statistical_exchange._stored_trace_sums
+
+*function*
+
+```python
+def _stored_trace_sums(amount, index, edge, edge_group)
+```
+
+Add the selected endpoint masses in the inventory readers' order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L322-L339)
 
 ## particula.particles.statistical_exchange.mix_statistical_particles
 
@@ -253156,7 +253267,7 @@ Rebuild detached receivers from physical fractions of frozen sources.
 
 - Detached boxes with the same capacities, clocks and physical IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L102-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_exchange.py#L104-L129)
 
 ---
 
