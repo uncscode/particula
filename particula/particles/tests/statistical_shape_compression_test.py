@@ -371,6 +371,61 @@ def test_detached_floor_can_reuse_the_other_flanks_scale():
     )
 
 
+def _multiflank_transport(left, right, targets):
+    """Exchange two parents into a single receiver row."""
+
+    def make_box(origin, scale, counts):
+        n = len(counts)
+        packet = _get_shape_packet(
+            np.array([7]),
+            np.array([1.0]),
+            np.array([0]),
+            np.array([1]),
+            np.zeros(n, dtype=int),
+            np.array([[[1.0, 0.1], [2.0, 0.2]]] * n),
+            counts,
+            np.ones(n, dtype=int),
+            exchange_origin=np.array([origin]),
+        )
+        return StatisticalParticleBox.from_packet(packet, weight=[scale])
+
+    boxes = (make_box(93, *left), make_box(94, *right))
+    source = StatisticalParticleData(boxes, ("organic",), np.ones(2), 1, 0)
+    np.testing.assert_array_equal(source.population[:, 0], targets)
+    pair = StatisticalParticleTransport.from_populations(
+        source, source, boxes=(0, 1)
+    )
+    pair.exchange(1, 1.0)
+    return source, pair
+
+
+def _check_multiflank_detachment(left, right, targets):
+    """Check the counts and material inventories of the detached row."""
+    tiny = np.finfo(float).tiny
+    source, pair = _multiflank_transport(left, right, targets)
+    result = pair.to_statistical_particles(0)
+    result.validate_representation()
+    box = result.boxes[0]
+    order = np.argsort(box.packet["exchange_origin"])
+    np.testing.assert_array_equal(
+        box.packet["exchange_origin"][order], [93, 94]
+    )
+    np.testing.assert_array_equal(
+        box.packet["count"][order] * box.weight[0], targets
+    )
+    assert np.all(box.packet["node_count"] >= tiny)
+    assert np.all(box.packet["node_count"] * box.weight[0] >= tiny)
+    np.testing.assert_array_equal(result.charge_inventory, [sum(targets)])
+    for field in ("species_mass_inventory", "water_mass_inventory"):
+        np.testing.assert_allclose(
+            getattr(result, field)[0],
+            getattr(source, field).sum(0),
+            rtol=5e-16,
+            atol=0,
+        )
+    return box.packet["node_count"] * box.weight[0]
+
+
 @pytest.mark.parametrize(
     "weight,endpoint,left,right,expected",
     [
@@ -395,55 +450,59 @@ def test_detached_floor_closes_multiple_flanks_per_parent(
 ):
     """The rounded parent can be several spacings below its endpoint sum."""
     tiny = np.finfo(float).tiny
+    _check_multiflank_detachment(
+        (weight, np.full((left, 2), float.fromhex(endpoint))),
+        (1.0, np.tile([tiny, np.nextafter(tiny, np.inf)], (right, 1))),
+        [float.fromhex(expected), 2 * right * tiny],
+    )
 
-    def make_box(origin, scale, counts):
-        n = len(counts)
-        packet = _get_shape_packet(
-            np.array([7]),
-            np.array([1.0]),
-            np.array([0]),
-            np.array([1]),
-            np.zeros(n, dtype=int),
-            np.array([[[1.0, 0.1], [2.0, 0.2]]] * n),
-            counts,
-            np.ones(n, dtype=int),
-            exchange_origin=np.array([origin]),
-        )
-        return StatisticalParticleBox.from_packet(packet, weight=[scale])
 
-    boxes = (
-        make_box(93, weight, np.full((left, 2), float.fromhex(endpoint))),
-        make_box(
-            94, 1.0, np.tile([tiny, np.nextafter(tiny, np.inf)], (right, 1))
+def test_detached_floor_finds_an_interior_scale():
+    """Neither source scale nor a near-unit weight can encode both parents."""
+    left = (
+        float.fromhex("0x1.49efa7c522ae9p-3"),
+        np.full((12, 2), float.fromhex("0x1.8d43c5efb87e3p-1020")),
+    )
+    right = (
+        float.fromhex("0x1.b98b4c9508aabp-1"),
+        np.full((39, 2), float.fromhex("0x1.28d9619ed9ccfp-1022")),
+    )
+    tiny = np.finfo(float).tiny
+    for weight, counts in (left, right):
+        np.testing.assert_array_equal(counts * weight, tiny)
+    physical = _check_multiflank_detachment(
+        left,
+        right,
+        [
+            float.fromhex("0x1.7fffffffffffep-1018"),
+            float.fromhex("0x1.37ffffffffffbp-1016"),
+        ],
+    )
+    np.testing.assert_array_equal(physical, np.full((51, 2), tiny))
+
+
+def test_incompatible_floor_counts_leave_transport_intact():
+    """The two weighted sums cannot share a scale with all endpoints normal."""
+    _, pair = _multiflank_transport(
+        (
+            float.fromhex("0x1.3f6b0e0bc6e90p-4"),
+            np.full((10, 2), float.fromhex("0x1.9a5898d7637d4p-1019")),
         ),
+        (
+            float.fromhex("0x1.38a0da0e1820fp-2"),
+            np.full((60, 2), float.fromhex("0x1.a3421b8b00710p-1021")),
+        ),
+        [
+            float.fromhex("0x1.3fffffffffffep-1018"),
+            float.fromhex("0x1.dfffffffffff4p-1016"),
+        ],
     )
-    source = StatisticalParticleData(boxes, ("organic",), np.ones(2), 1, 0)
-    targets = [float.fromhex(expected), 2 * right * tiny]
-    np.testing.assert_array_equal(source.population[:, 0], targets)
-    pair = StatisticalParticleTransport.from_populations(
-        source, source, boxes=(0, 1)
-    )
-    pair.exchange(1, 1.0)
-    result = pair.to_statistical_particles(0)
-    result.validate_representation()
-    box = result.boxes[0]
-    order = np.argsort(box.packet["exchange_origin"])
-    np.testing.assert_array_equal(
-        box.packet["exchange_origin"][order], [93, 94]
-    )
-    np.testing.assert_array_equal(
-        box.packet["count"][order] * box.weight[0], targets
-    )
-    assert np.all(box.packet["node_count"] >= tiny)
-    assert np.all(box.packet["node_count"] * box.weight[0] >= tiny)
-    np.testing.assert_array_equal(result.charge_inventory, [sum(targets)])
-    for field in ("species_mass_inventory", "water_mass_inventory"):
-        np.testing.assert_allclose(
-            getattr(result, field)[0],
-            getattr(source, field).sum(0),
-            rtol=5e-16,
-            atol=0,
-        )
+    before = pair.get_inventory(0)
+    with pytest.raises(ValueError, match="cannot preserve detached row"):
+        pair.to_statistical_particles(0)
+    after = pair.get_inventory(0)
+    for key, value in before.items():
+        np.testing.assert_array_equal(after[key], value)
 
 
 def test_detached_floor_rejects_an_overflowing_diameter_moment():

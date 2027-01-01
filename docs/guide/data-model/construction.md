@@ -516,6 +516,13 @@ value while their weighted subgroup total rounds just below twice that
 value. Detachment can retain a non-unit row weight to preserve both the
 endpoints and the total. Use `population` to read the physical row counts.
 
+Each detached row needs one weight for all its subgroups. At the float64
+limit, separately weighted subgroups can have incompatible rounded totals
+even after a successful exchange. If the bounded search finds no common
+weight that preserves the totals and keeps active endpoints normal,
+`to_statistical_particles` raises `ValueError`. The transport session
+remains available with its original weights.
+
 Even when each subgroup fits separately, the receiver's total count and
 number density (count divided by its air volume in m³) must remain finite.
 If either overflows or an endpoint in either parcel falls below the limit,
