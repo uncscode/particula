@@ -166,9 +166,11 @@ class SoundingSequence:
         w = (time - self.times[i]) / (self.times[i + 1] - self.times[i])
         return self._interpolate(i, w)
 
-    def _interpolate(self, i, w):
-        """Blend aligned columns at fraction w of sounding interval i."""
+    def _interpolate(self, i, w, *, from_right=False):
+        """Blend aligned columns at fraction w from the selected knot."""
         a, b = self.profiles[i : i + 2]
+        if from_right:
+            a, b = b, a
         return Sounding(
             a.height,
             *(

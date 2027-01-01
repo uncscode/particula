@@ -177,6 +177,35 @@ def test_reversals_advance_across_knots():
     )
 
 
+@pytest.mark.parametrize("clock", [np.float64, np.longdouble])
+@pytest.mark.parametrize("near_end", [True, False])
+@pytest.mark.parametrize("sign", [1, -1])
+def test_one_tick_reversal(clock, near_end, sign):
+    """Resolve the weak donor one tick from either knot, even at unit time."""
+    tick = clock(1) - np.nextafter(clock(1), clock(0))
+    if near_end:
+        start, end = clock(0), clock(1)
+        winds = (-sign, sign * tick)
+    else:
+        start, end = clock(-1), clock(0)
+        winds = (sign * tick, -sign)
+    turn = np.nextafter(end, start) if near_end else np.nextafter(start, end)
+    flow = changing((start, end), tuple(profile(u=u) for u in winds))
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1),) * 3,
+        ("open", "open", *("closed",) * 4),
+    )
+    # Triangular areas for a unit face and unit duration. The weak wind
+    # lasts tick / (1 + tick) seconds before rounding to the clock.
+    expected = np.array([1, tick**2])[::sign] / (2 * (1 + tick))
+    for times in ([start, end], [start, turn, end]):
+        record = GridReplay.record(grid, flow, times, provenance="weak wind")
+        np.testing.assert_array_equal(record.times, [start, turn, end])
+        out = sum(np.maximum(f.transfer[0, :2], 0) for f in record.frames)
+        np.testing.assert_allclose(out, expected, rtol=1e-14, atol=0)
+
+
 @pytest.mark.parametrize("winds", [(-1, 3), (3, -1)])
 def test_unresolved_reversal(winds):
     """Reject a reversal rounded onto either sounding knot."""
