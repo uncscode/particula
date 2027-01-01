@@ -965,6 +965,92 @@ def test_partial_pressure_overflow_rejects_whole_cycle(mode, boxes, box):
     )
 
 
+def _evaporation_pressure_boundary(boxes, mode):
+    """Evaporate material 0 into gas 1 in 1 m³ at two temperatures."""
+    state, strategy = _multivapor_fixture(
+        boxes=boxes,
+        slots=1,
+        n_mat=2,
+        n_vol=2,
+        permute=True,
+        activity_kind="ideal_mass",
+    )
+    state.particles.masses[:] = [1e-4, 1e-6]
+    state.particles.population[:] = 1e307
+    state.particles.volume[:] = 1.0
+    state.gas.concentration[:] = [1e-6, 7e302]
+    state.environment.temperature[:] = 200.0
+    state.environment.temperature[-1] = 300.0
+    strategy.vapor_pressure_strategy = par.gas.ConstantVaporPressureStrategy(
+        np.array([0.01, 1.7e308])
+    )
+    return state, par.dynamics.MassCondensation(strategy, algorithm_mode=mode)
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize("boxes", [1, 4])
+def test_partial_pressure_after_evaporation(mode, boxes):
+    """Both schedules retain exactly the first substep in every box."""
+    state, process = _evaporation_pressure_boundary(boxes, mode)
+    split = detached(state)
+    retry = detached(state)
+    dt = 1e-297
+    # Evaporation adds 1e-4 kg/member × 1e307 members/m³. Solve for the
+    # limiting concentration without forming the overflowing pressure.
+    limit = np.finfo(float).max * 0.018 / GAS_CONSTANT
+    assert 7e302 < limit / 300 < 1.7e303 < limit / 200
+    process.execute(split, dt)
+    np.testing.assert_array_equal(split.particles.masses[..., 0], 0.0)
+    np.testing.assert_array_equal(split.gas.concentration[:, 1], 1.7e303)
+    accepted = arrays(detached(split))
+    with np.errstate(over="ignore"):
+        with pytest.raises(ValueError, match="partial gas pressure"):
+            process.execute(split, dt)
+        with (
+            citations.collect() as run,
+            pytest.raises(ValueError, match="partial gas pressure"),
+        ):
+            process.execute(state, 2 * dt, sub_steps=2)
+    assert not run.cite().snapshots()
+    for result in (state, split):
+        for name, value in arrays(result).items():
+            np.testing.assert_array_equal(value, accepted[name], err_msg=name)
+
+    # Only the hot box needs a smaller inventory. The second step can now
+    # condense the available gas in every box, using the same process.
+    retry.particles.population[-1] = 3e306
+    with citations.collect() as success:
+        process.execute(retry, 2 * dt, sub_steps=2)
+    assert success.cite().snapshots()
+    expected = 1e-4 + 7e302 / retry.particles.population
+    np.testing.assert_allclose(
+        retry.particles.masses[..., 0], expected, rtol=1e-14, atol=0
+    )
+    assert np.all(retry.gas.concentration[:, 1] < 1e-14 * 7e302)
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+def test_partial_pressure_after_evaporation_rejects_cycle(mode):
+    """Two evaluations in one managed cycle publish neither on failure."""
+    state, process = _evaporation_pressure_boundary(4, mode)
+    dt = 1e-297
+    owner = CPUSimulation(
+        state, process | process, time_step=dt, capture_citations=True
+    )
+    initial = arrays(owner.snapshot())
+    rng = owner.checkpoint().rng
+    with (
+        np.errstate(over="ignore"),
+        pytest.raises(ValueError, match="partial gas pressure"),
+    ):
+        owner.step(dt)
+    assert owner.time == owner.completed_steps == 0
+    assert owner.checkpoint().rng == rng
+    assert not owner.cite(mode="observed").snapshots()
+    for name, value in arrays(owner.snapshot()).items():
+        np.testing.assert_array_equal(value, initial[name], err_msg=name)
+
+
 def _unmapped_pressure_boundary(boxes=4, row=-1):
     """Build an unmapped gas whose partial pressure overflows at 350 K."""
     state, strategy = _multivapor_fixture(

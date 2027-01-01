@@ -182,6 +182,18 @@
         "zip": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
       }
     },
+    "_validate_ambient_pressures": {
+      "decisions": [
+        {"branch": "ambient pressure", "reason": "Check every gas at its box temperature before evaluating rates. Validation alone establishes no transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject a nonfinite pressure before evaluating any box."},
+        "get_partial_pressure": {"status": "reviewed", "reason": "Evaluate cRT/M in full gas order before mapping to particle materials."},
+        "np.all": {"status": "reviewed", "reason": "Require every box and species to pass."},
+        "np.errstate": {"status": "reviewed", "reason": "Convert ambient pressure overflow to an explicit rejection during admission."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check each ambient pressure in Pa."}
+      }
+    },
     "build_fast_cpu_plan": {
       "decisions": [
         {"branch": "preparation", "reason": "Precompute per-box transport and gas laws. A plan alone is never a calculation result. Fixed-step consumers use the selected sources, targets and temperature.", "status": "no-independent-claim"}
@@ -196,6 +208,7 @@
         "_native_gas_pressures": {"status": "reviewed", "reason": "Delegate to _native_gas_pressures within the enclosing branch. No additional independent selection."},
         "_native_pure_pressures": {"status": "reviewed", "reason": "Validate full pure pressures per box or cached temperature. Adaptive ambient pressures depend on stage concentrations and temperatures."},
         "_region_tuple": {"status": "reviewed", "reason": "Delegate to _region_tuple within the enclosing branch. No additional independent selection."},
+        "_validate_ambient_pressures": {"status": "reviewed", "reason": "Check initial gas for batched rate queries and fixed steps. Adaptive forcing can supply different temperatures."},
         "_vapor_path": {"status": "reviewed", "reason": "Delegate to _vapor_path within the enclosing branch. No additional independent selection."},
         "acc0[sources].astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "accommodation[sources].astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
@@ -210,7 +223,6 @@
         "diffusion[sources].astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "float": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
         "get_molar_mass_ratio": {"status": "reviewed", "reason": "Delegate to get_molar_mass_ratio within the enclosing branch. No additional independent selection."},
-        "get_partial_pressure": {"status": "reviewed", "reason": "Check each box and gas lane at its stored temperature for rates and fixed steps. Adaptive forcing can supply different temperatures."},
         "get_thermal_conductivity": {"status": "reviewed", "reason": "Use the reviewed transport or curvature equation for the selected rate."},
         "heat_full[sources].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "int": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
@@ -224,7 +236,6 @@
         "np.asarray(activity.density).item": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.asarray(mmr_oh).item": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.asarray(o2c_oh).item": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
-        "np.errstate": {"status": "reviewed", "reason": "Convert ambient pressure overflow to an explicit rejection during admission."},
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.ones": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.size": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
@@ -534,6 +545,7 @@
         "_cpu_batch.validate": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
         "_evaluate_batched_3d_rates": {"status": "reviewed", "reason": "Delegate to _evaluate_batched_3d_rates within the enclosing branch. No additional independent selection."},
         "_finalize_species_fast": {"status": "reviewed", "reason": "Delegate to _finalize_species_fast within the enclosing branch. No additional independent selection."},
+        "_validate_ambient_pressures": {"status": "reviewed", "reason": "Recheck updated gas before each subsequent fixed substep. A rejected call publishes no method evidence."},
         "aerosol.gas.concentration.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "aerosol.particles.charge.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "aerosol.particles.masses.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},

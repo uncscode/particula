@@ -526,11 +526,14 @@ particles/bins:
 
 - dm/dt = 4π × r × D × M × f(Kn, α) × Δp / (R × T)
 
-For rate queries and fixed steps, CPU `MassCondensation` checks the ambient
-partial pressure of every gas species in each box, including unmapped species.
-The ideal gas law uses each box's own concentration and temperature in
-cRT/M (Pa). If any partial pressure is nonfinite, `CPUSimulation.step`
-rejects the cycle without changing the state, time or completed step count.
+Before a rate query or each fixed substep, CPU `MassCondensation` checks
+the ambient partial pressure of every gas species, including unmapped
+species. The ideal gas law uses each box's current concentration and
+temperature in cRT/M (Pa). Evaporation can leave a finite concentration
+whose pressure overflows on the next evaluation. In that case, a direct
+`execute` call retains completed substeps and rejects the next substep
+in all boxes. `CPUSimulation.step` rejects the entire failing cycle without
+changing the state, time or completed step count.
 
 The calculation fills zero radii and enforces a minimum radius of `1e-10 m`.
 If a pressure difference (Δp) becomes nonfinite after the input pressures

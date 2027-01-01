@@ -402,6 +402,16 @@ def _batched_vapor_paths(molar, diffusion, temps, press, viscosity):
     return _vapor_path(molar, diffusion, temps[:, None], press, None)
 
 
+def _validate_ambient_pressures(concentrations, molar_mass, temperatures):
+    """Check ideal partial pressures (Pa) in full gas order for each box."""
+    with np.errstate(over="ignore"):
+        partial = get_partial_pressure(
+            concentrations, molar_mass, temperatures[:, None]
+        )
+    if not np.all(np.isfinite(partial)):
+        raise ValueError("partial gas pressure must be finite")
+
+
 def build_fast_cpu_plan(  # noqa: C901
     strategy: Any,
     aerosol: Aerosol,
@@ -412,7 +422,7 @@ def build_fast_cpu_plan(  # noqa: C901
     """Prepare transport for fixed steps or the adaptive solver.
 
     With fixed_step=True, validate ambient pressures for a rate query or
-    fixed step here. Adaptive rates check the full gas at each stage instead.
+    first fixed step here. Adaptive rates check the full gas at each stage.
     """
     particles = aerosol.particles
     # Shared transport can skip per-box admission. Adaptive trials have
@@ -590,12 +600,7 @@ def build_fast_cpu_plan(  # noqa: C901
         )
         strategy._resolve_strategies()
         if fixed_step:
-            with np.errstate(over="ignore"):
-                partial = get_partial_pressure(
-                    concentrations, molar0, temps_all[:, None]
-                )
-            if not np.all(np.isfinite(partial)):
-                raise ValueError("partial gas pressure must be finite")
+            _validate_ambient_pressures(concentrations, molar0, temps_all)
         sources = sources0.astype(np.intp, copy=True)
         targets = targets0.astype(np.intp, copy=True)
         vol_molar = molar0[sources].astype(np.float64, copy=True)
@@ -1715,6 +1720,13 @@ def execute_mass_condensation_cpu(  # noqa: C901
             np.copyto(next_masses, aerosol.particles.masses)
             if plan.update_gases:
                 np.copyto(next_gas, aerosol.gas.concentration)
+                # Evaporation can leave finite gas with overflowing pressure.
+                # Check all boxes before evaluating any new transfer.
+                _validate_ambient_pressures(
+                    next_gas,
+                    aerosol.gas.molar_mass,
+                    aerosol.environment.temperature,
+                )
             if plan.is_resolved:
                 np.copyto(next_pop, aerosol.particles.population)
                 np.copyto(next_charge, aerosol.particles.charge)
@@ -2011,6 +2023,7 @@ _RATE_BINDINGS = {
         "_compute_surface_tension",
         "_vapor_path",
         "_batched_vapor_paths",
+        "_validate_ambient_pressures",
         "get_partial_pressure",
         "get_thermal_conductivity",
         "_native_gas_pressures",
