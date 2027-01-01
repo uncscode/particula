@@ -208,6 +208,31 @@ def test_dispersion_duration_independent_of_time_origin(device, variable):
         np.testing.assert_array_equal(states[0][key], states[1][key])
 
 
+def test_exterior_jump_clock(device):
+    """Mapped jumps land on the accepted half-step or full-step boundary."""
+    start = float(2**30)
+    duration = 1 + 3 * float(np.spacing(start))
+    grid = FlowGrid(
+        (2, 1, 1), ((0, 2), (0, 1), (0, 1)), ("open",) * 2 + ("closed",) * 4
+    )
+    frame = STILL.interval(grid, start, start + duration, None)
+    # Only the west exterior conducts. Each half-step loses about half
+    # the remaining grains, all at the same substep boundary.
+    frame.diffusivity[0, 0] = 0.5
+    run = _runner(
+        GridReplay(grid, [frame], "jump clock"),
+        _records([(0.5, 0.5, 0.5)] * 64, [0] * 64),
+        ParticleDispersion(17, 1.0),
+        device,
+    )
+    run.advance()
+    state = run.snapshot()
+    events = state["event_time"][state["status"] == 3]
+    np.testing.assert_array_equal(
+        np.unique(events), [start + duration / 2, start + duration]
+    )
+
+
 def test_internal_corner_before_vertical_mixing(device):
     """Use the eastern lower cell for mixing even at an exact x/z tie."""
     grid = FlowGrid(

@@ -820,6 +820,87 @@ def test_substep_contact_time_at_nonzero_start(device):
     np.testing.assert_array_equal(run.budget()["escaped"], [4, -8, 4e-15])
 
 
+@pytest.mark.parametrize(
+    "start,cells,units",
+    [
+        (0.0, 1, 3),
+        (2.0**30, 1, 3),  # Second substep rounds up at the origin.
+        (2.0**30, 1, 1),  # Second substep rounds down.
+        (0.0, 8, 11),
+        (2.0**30, 8, 11),  # Ten exactly representable substeps.
+        (0.0, 5, 5),  # Seven exact substeps, but 6 * duration rounds.
+        (np.longdouble(2**30), 1, 3),
+    ],
+)
+def test_grid_escape_clock(tmp_path, device, start, cells, units):
+    """A translated clock preserves interior and endpoint flights at 1 m/s."""
+    from particula.coupling.flow_replay import LiveGrid
+
+    unit = float(np.spacing(1.0 if cells == 5 else 2.0**30))
+    if isinstance(start, np.longdouble):
+        start += 0.75 * unit
+        if start - 2**30 != 0.75 * unit:
+            pytest.skip("longdouble has no extra precision on this platform")
+    width = 1 + units * unit
+    end = start + width
+    grid = FlowGrid((cells, 1, 1), ((0, width), (0, 1), (0, 1)), OPEN)
+    releases = [
+        Release(
+            Particle(name, "0", (x, 0.5, 0.5), 1e-6, 1000, 4, (1e-15,), -2), 0
+        )
+        for name, x in (("endpoint", 0), ("interior", 2 * unit))
+    ]
+
+    def make(forcing):
+        return GridRun(
+            forcing, GAS, np.zeros((cells, 1)), releases=releases, device=device
+        )
+
+    live = LiveGrid(grid, start, "clock")
+    run = make(live)
+    frame = WIND.interval(grid, start, end, None, device=device)
+    assert run.advance_interval(frame) == end
+    expected = run.snapshot()
+    np.testing.assert_array_equal(
+        expected["event_time"], [float(end), float(end - 2 * unit)]
+    )
+    np.testing.assert_array_equal(expected["status"], [3, 3])
+    np.testing.assert_array_equal(expected["cells"], [cells - 1] * 2)
+    np.testing.assert_array_equal(expected["world"], [[width, 0.5, 0.5]] * 2)
+
+    path = tmp_path / "escape.npz"
+    run.checkpoint(path)
+    history = live.recording()
+    resumed = make(LiveGrid(grid, start, "clock", history=history))
+    resumed.restore(path)
+    replay = make(history)
+    assert replay.advance() == end
+    for current in (run, resumed, replay):
+        np.testing.assert_array_equal(
+            current.budget()["escaped"], [8, -16, 8e-15]
+        )
+        actual = current.snapshot()
+        for key, value in expected.items():
+            np.testing.assert_array_equal(actual[key], value)
+
+    if start:
+        with np.load(path) as archive:
+            data = dict(archive)
+        for bad in (
+            np.nextafter(float(start), -np.inf),
+            np.nextafter(float(end), np.inf),
+        ):
+            data["event_time"][0] = bad
+            np.savez(path, **data)
+            with pytest.raises(
+                ValueError, match="invalid particle event times"
+            ):
+                resumed.restore(path)
+        np.testing.assert_array_equal(
+            resumed.snapshot()["event_time"], expected["event_time"]
+        )
+
+
 def test_large_finite_third_substep_contact(device):
     """The last launch offsets by two thirds of a finite 1e308 s interval."""
     grid = FlowGrid((1, 1, 1), ((0, 1e8), (0, 1), (0, 1)), OPEN)
