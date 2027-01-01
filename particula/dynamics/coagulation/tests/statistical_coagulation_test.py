@@ -672,19 +672,43 @@ def test_trace_receivers_keep_headroom_for_counts_and_inventory():
         relative = counts / weights[rows]
         np.testing.assert_array_equal(relative * weights[rows], counts)
         assert np.isfinite(relative * masses).all()
-    np.testing.assert_array_equal(weights, [np.sqrt(tiny), 1, 1, tiny])
+    # Each row uses its own bound. Even the largest finite diameter
+    # factor must fit alongside the relative inventory.
+    assert np.isfinite(
+        relative[4:] * masses[4:] * np.cbrt(np.finfo(float).max)
+    ).all()
+    assert tiny < weights[0] < weights[1] < weights[2] < 1.0
+    assert weights[3] == tiny
 
 
-def test_trace_receiver_preserves_large_diameter_moment():
-    """A large dimer's mass fits at the trace scale but its moment does not."""
+def test_trace_receiver_uses_surviving_counts_after_dilution():
+    """A row weight alone does not reveal a tiny surviving subgroup."""
+    # A diluted point has both a small relative count and a small row
+    # weight. A dimer from the other row has the same per-member mass.
+    data = _selective_collision([0, 4e-18], [0, 1e-150], 1e-150, 3)
+    box = data.boxes[0]
+    packet = box.packet
+    np.testing.assert_array_equal(packet["row"], [0, 0, 1])
+    np.testing.assert_array_equal(
+        packet["count"] * box.weight[packet["row"]], [1e-300, 1, 1]
+    )
+    diameter = np.cbrt(6 / np.pi * 4e-18 / 1500)
+    np.testing.assert_allclose(
+        packet["target"][:2], diameter, rtol=2e-15, atol=0
+    )
+
+
+@pytest.mark.parametrize("mass", [1e-200, 1e118])
+def test_trace_receiver_preserves_diameter_moment(mass):
+    """Keep the parent and dimer diameters when their moments span scales."""
 
     class MonomerKernel(_UnitKernel):
         def kernel(self, particle, temperature, pressure):
-            active = particle.masses[0, :, 0] == 1e118
+            active = particle.masses[0, :, 0] == mass
             return 10.0 * np.outer(active, active)
 
     source = create_resolved_particle_data(
-        masses=[1e118, 2e118],
+        masses=[mass, 2 * mass],
         population=[3, 1e4 * np.finfo(float).tiny],
         density=1500.0,
         charge=[1, -3],
@@ -700,7 +724,7 @@ def test_trace_receiver_preserves_large_diameter_moment():
     np.testing.assert_array_equal(packet["charge"], [1, -3, 2])
     np.testing.assert_allclose(
         packet["target"],
-        np.cbrt(6 / np.pi * np.array([1, 2, 2]) * 1e118 / 1500),
+        np.cbrt(6 / np.pi * np.array([1, 2, 2]) * mass / 1500),
         rtol=2e-15,
         atol=0,
     )
