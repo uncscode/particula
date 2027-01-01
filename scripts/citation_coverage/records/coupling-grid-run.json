@@ -25,6 +25,18 @@
       ],
       "calls": {}
     },
+    "_particle_clocks": {
+      "decisions": [
+        {"branch": "substep timestamps", "status": "no-independent-claim", "reason": "Split the accepted clock into equal intervals and retain the start rounding residual for event reporting. This does not select a transport method."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Compute substep boundaries and the start residual as exact ratios."},
+        "end.as_integer_ratio": {"status": "reviewed", "reason": "Retain the accepted end time at its supplied precision."},
+        "float": {"status": "reviewed", "reason": "Convert the boundary times and residual to float64 seconds for Warp."},
+        "range": {"status": "reviewed", "reason": "Emit one clock per scheduled substep."},
+        "start.as_integer_ratio": {"status": "reviewed", "reason": "Retain the accepted start time at its supplied precision."}
+      }
+    },
     "_face_amount": {
       "decisions": [
         {"branch": "donor fraction", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Multiply each extensive donor lane by the transferred carrier fraction. Rescale subnormal fractions by powers of two to preserve representable transfers."}
@@ -175,13 +187,13 @@
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "_interval_duration": {"status": "reviewed", "reason": "Use the same elapsed seconds for field uptake and the particle schedule."},
-        "float": {"status": "reviewed", "reason": "Round the flight duration and absolute launch time for Warp."},
+        "_particle_clocks": {"status": "reviewed", "reason": "Supply shared boundary times for resolved motion and face jumps."},
+        "enumerate": {"status": "reviewed", "reason": "Pair each clock with its substep index."},
+        "float": {"status": "reviewed", "reason": "Round the flight duration for Warp."},
         "np.errstate": {"status": "reviewed", "reason": "Allow a tiny outgoing fraction to round to zero for the substep bound."},
-        "np.float64": {"status": "reviewed", "reason": "Promote the offset before adding it to a narrow time scalar."},
         "np.max": {"status": "reviewed", "reason": "Select a bound or limiting value."},
         "np.maximum": {"status": "reviewed", "reason": "Apply elementwise bounds."},
         "outgoing.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
-        "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "self._advance_fields": {"status": "reviewed", "reason": "Advance gas-only fields directly."},
         "self._advance_particles": {"status": "reviewed", "reason": "Launch frozen-velocity motion and optional face jumps."},
         "self._device_array": {"status": "reviewed", "reason": "Copy to the selected Warp device."},
@@ -488,7 +500,9 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "float": {"status": "reviewed", "reason": "Compare saved event times with the float64 forcing boundaries."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "max": {"status": "reviewed", "reason": "Accept the rounded endpoint while preserving the legacy upper tolerance."},
         "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
         "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
         "np.array_equal": {"status": "reviewed", "reason": "Check exact array agreement."},

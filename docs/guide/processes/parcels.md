@@ -941,13 +941,22 @@ For the next interval, use the time returned by `advance_interval()`.
 It preserves the original accepted endpoint, including any extra precision
 used by the host.
 
-GridRun records contact times in float64 seconds. A contact at a substep
-boundary and a mixing jump at that boundary use the same timestamp. At
-the end of the interval this is `float(frame.end)`, even if the host uses
-a wider clock. Restore checks event times against these float64 boundaries.
-Use a local time origin to distinguish nearby contacts that would round
-to the same timestamp. If an older run saved an escape past the accepted
-end, rerun from the preceding valid checkpoint to regenerate the event.
+`GridRun` records each new contact within the float64 boundaries of its
+substep. A contact and a mixing jump at the same boundary share a
+timestamp. At the end of the interval this is `float(frame.end)`, even
+if the host uses a wider clock.
+
+Use a local time origin when resolving very short flights. Nearby
+contacts can share a timestamp. If a wider clock starts halfway between
+two float64 times, a tiny positive flight can still be recorded at the
+lower time even when the exact sum would round to the upper one.
+
+For compatibility, checkpoint restore still allows event times up to
+`last + 1e-12` seconds, where `last` is the last accepted time. The
+allowance can round to zero at large times. Restore also accepts
+`float(last)` when a wider clock rounds up beyond that limit. If restore
+rejects an older checkpoint because an event was recorded too late,
+rerun from the preceding valid checkpoint to regenerate the event.
 
 Grid forcing and checkpoint history now distinguish accepted endpoints
 that round to the same float64 second. Ordinary float64 recordings keep
