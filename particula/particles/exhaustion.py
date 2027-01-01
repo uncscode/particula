@@ -998,18 +998,19 @@ def _build_box_remap(  # noqa: C901
         # A single addition needs no compensation. For longer groups, sum
         # each species separately without building a donor-by-species array.
         inventory = replacement_masses[target_index]
-        if len(mass_terms) <= 2:
-            for index, part in mass_terms:
-                inventory += part * masses[index]
-        else:
-            try:
-                for species in range(masses.shape[1]):
-                    inventory[species] = fsum(
-                        part * masses[index, species]
-                        for index, part in mass_terms
-                    )
-            except OverflowError as error:
-                raise ValueError("resampling mass must be finite") from error
+        try:
+            with np.errstate(over="raise"):
+                if len(mass_terms) <= 2:
+                    for index, part in mass_terms:
+                        inventory += part * masses[index]
+                else:
+                    for species in range(masses.shape[1]):
+                        inventory[species] = fsum(
+                            part * masses[index, species]
+                            for index, part in mass_terms
+                        )
+        except (FloatingPointError, OverflowError) as error:
+            raise ValueError("resampling mass must be finite") from error
         replacement_charges[target_index] = _resampled_charge(
             charge_terms, equal_concentration
         )
