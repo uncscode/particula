@@ -5,7 +5,8 @@ number densities, including radius quadrature for PDFs. Gas stays in its full
 ordered kg/m3 storage. No helper here mutates caller-owned arrays.
 """
 
-from math import frexp, fsum, ldexp
+from fractions import Fraction
+from math import fsum
 from numbers import Real
 
 import numpy as np
@@ -235,34 +236,36 @@ def check_underflow_transfer(
     missing = (population > 0) & (weights == 0)
     if not np.any(missing):
         return 0.0
-    # Scale both sides by the same power of two. A subnormal count times
-    # kg per member could otherwise disappear before the box sum. Keep
-    # the scaled volume below overflow and undo the scaling for joules.
-    volume = float(particle.volume[box])
-    shift = max(0, 1022 - frexp(volume)[1])
-    volume = ldexp(volume, shift)
-    counts = population[missing]
-    if particle.radius_grid is None:
-        counts = np.ldexp(counts, shift)
-    else:
-        widths = radius_node_widths(particle.radius_grid)[missing]
-        fraction, exponent = np.frexp(counts)
-        width, power = np.frexp(widths)
-        counts = np.ldexp(fraction * width, exponent + power + shift)
-    energy = 0.0
+    # A rounded mass difference or product can land on a false tie.
+    # Only this exceptional subset needs exact arithmetic. At precisely
+    # half the smallest float64 increment, ties-to-even selects zero.
+    volume = Fraction(float(particle.volume[box]))
+    limit = volume * Fraction(float(np.spacing(0.0))) / 2
+    indices = np.flatnonzero(missing)
+    counts = [Fraction(float(population[i])) for i in indices]
+    if particle.radius_grid is not None:
+        widths = radius_node_widths(particle.radius_grid)
+        for k, i in enumerate(indices):
+            counts[k] *= Fraction(float(widths[i]))
+    energy = Fraction()
     for lane, target in enumerate(targets):
-        delta = staged[missing, target] - particle.masses[box, missing, target]
-        changes = delta * counts
-        gain = fsum(changes[changes > 0])
-        loss = fsum(changes[changes < 0])
-        if gain / volume or loss / volume:
+        gain = loss = Fraction()
+        for i, count in zip(indices, counts, strict=True):
+            old = Fraction(float(particle.masses[box, i, target]))
+            new = Fraction(float(staged[i, target]))
+            change = (new - old) * count
+            if change > 0:
+                gain += change
+            else:
+                loss -= change
+        if gain > limit or loss > limit:
             raise ValueError(
                 "number density rounded to zero for a representable "
                 "condensation transfer"
             )
         if heat is not None:
-            energy += ldexp((gain + loss) * float(heat[lane]), -shift)
-    return energy
+            energy += (gain - loss) * Fraction(float(heat[lane]))
+    return float(energy)
 
 
 def _finalize_species(
