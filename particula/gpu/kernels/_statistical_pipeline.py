@@ -162,10 +162,9 @@ def _survive(
     # Each active end of a split flank carries at least a third of its
     # members. Near the floor, scale the smaller end directly so rounding
     # the larger one cannot push a legal remainder below the minimum.
-    first = int(0)
     near_floor = total <= wp.float64(4.0) * _MIN_COUNT
-    if near_floor and right < left:
-        first = int(1)
+    first = 1 if near_floor and right < left else 0
+    scaled_first = wp.float64(0.0)
     for position in range(2):
         endpoint = (first + position) % 2
         source = 2 * origin + endpoint
@@ -176,14 +175,18 @@ def _survive(
             # next draw. Assign the remainder to the last active endpoint.
             after = before
             if previous != total:
-                if position == 0:
-                    share = before / previous
-                    if near_floor:
-                        # As in native loss, split in binary-scaled units
-                        # before rounding back to physical endpoint counts.
-                        after = ((total / _MIN_COUNT) * share) * _MIN_COUNT
+                if near_floor:
+                    # Split and subtract in binary-scaled units as in native
+                    # loss. Rounding the first half to a physical count too
+                    # soon can put the other half below the floor at a tie.
+                    scaled_total = total / _MIN_COUNT
+                    if position == 0:
+                        scaled_first = scaled_total * (before / previous)
+                        after = scaled_first * _MIN_COUNT
                     else:
-                        after = total * share
+                        after = (scaled_total - scaled_first) * _MIN_COUNT
+                elif position == 0:
+                    after = total * (before / previous)
                 else:
                     after = (
                         total

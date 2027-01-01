@@ -1006,23 +1006,28 @@ def _point_pair(first_count, second_count, volume):
     )
 
 
-def _exchange_small_count(device, fraction, receiver=0.0):
-    """Isolate exchange of four minimum normal counts into a single row."""
+def _exchange_points(donor, receiver):
+    """Build single-row parcels with representable wet inventories."""
     from particula.particles import ParticleData, StatisticalParticleData
-    from particula.particles.statistical_exchange import StatisticalExchange
 
-    # Keep even the smallest incoming wet inventory representable.
     resolved = ParticleData(
         masses=np.array([[[1e-12]], [[3e-12 if receiver else 0.0]]]),
-        population=np.array([[4 * np.finfo(float).tiny], [receiver]]),
+        population=np.array([[donor], [receiver]]),
         charge=np.zeros((2, 1)),
         density=np.array([1500.0]),
         volume=np.array([0.8, 1.6]),
         distribution_type="particle_resolved",
     )
-    particles = StatisticalParticleData.from_resolved(
+    return StatisticalParticleData.from_resolved(
         resolved, species=("org",), capacity=1, buffer_capacity=0
     )
+
+
+def _exchange_small_count(device, fraction, receiver=0.0):
+    """Isolate exchange of four minimum normal counts into a single row."""
+    from particula.particles.statistical_exchange import StatisticalExchange
+
+    particles = _exchange_points(4 * np.finfo(float).tiny, receiver)
     exchange = StatisticalExchange(((0, 1, fraction),))
     return Dilution(DilutionStrategy(0.0)).prepare(
         _build_test_aerosol(particles),
@@ -1097,6 +1102,41 @@ def test_exchange_shared_row_floor(device, receiver):
                 np.testing.assert_array_equal(
                     np.sort(counts[counts > 0] * box.weight[0]),
                     [tiny, receiver],
+                )
+
+
+def test_returning_fraction_preserves_home_row(device):
+    """Different growth histories keep the returning fraction distinct."""
+    from particula.dynamics.condensation.tests.statistical_condensation_test import (
+        _make_case,
+    )
+    from particula.particles.statistical_exchange import StatisticalExchange
+
+    growth, sample, _ = _make_case(pairs=((2, 0),))
+    state = _build_test_aerosol(_exchange_points(100.0, 0.0))
+    state.particles.box_ids = (9, 2)
+    state.environment.saturation_ratio = np.ones((2, 3))
+    state.gas = replace(
+        sample.gas, concentration=sample.gas.concentration.repeat(2, axis=0)
+    )
+    state.gas.concentration[:, 2] = [4e-5, 0.0]
+    exchange = StatisticalExchange(((9, 2, 1e-309), (2, 9, 0.5)))
+    with growth.prepare(
+        state,
+        device=device,
+        time_step=1.0,
+        statistical_coupling=StatisticalCoupling(exchange=exchange),
+        statistical_capacity=16,
+    ) as owner:
+        _capture(owner)
+        owner.run(2)
+        with growth.resume(owner.checkpoint()) as replay:
+            for simulation in (owner, replay):
+                box = simulation.snapshot().particles.boxes[0]
+                assert box.weight.size == 1
+                counts = box.packet["node_count"] * box.weight[0]
+                np.testing.assert_array_equal(
+                    np.sort(counts[counts > 0]), [100.0 * 1e-309 * 0.5, 100.0]
                 )
 
 
@@ -1201,6 +1241,48 @@ def _weighted_flank(counts, weight):
     )
     box.weight[:] = weight
     return particles
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("depth_offset", [-1, 0, 1])
+@pytest.mark.parametrize("larger", [None, 0, 1])
+def test_survival_remainder_tie(device, mode, depth_offset, larger):
+    """Round each scaled half independently at the normal count boundary."""
+    tiny = np.finfo(float).tiny
+    counts = np.ones((1, 2))
+    if larger is not None:
+        counts[0, larger] = np.nextafter(1.0, 2.0)
+    tie = float.fromhex("0x1.62e42fefa39f0p-1")
+    depth = tie + depth_offset * np.spacing(tie)
+    loss = Dilution(DilutionStrategy(depth), algorithm_mode=mode)
+    state = _build_test_aerosol(_weighted_flank(counts, 2 * tiny))
+    with loss.prepare(
+        state,
+        device=device,
+        time_step=1.0,
+        statistical_coupling=StatisticalCoupling(),
+    ) as owner:
+        _capture(owner)
+        population = owner._session.particles.population
+        before = population.numpy().copy()
+        owner.step()
+        if depth_offset > 0:
+            with pytest.raises(ValueError, match="statistical event"):
+                owner.checkpoint()
+            np.testing.assert_array_equal(population.numpy(), before)
+            with pytest.raises(ValueError, match="survivor endpoint"):
+                loss.execute(state, 1.0)
+            return
+        with loss.resume(owner.checkpoint()) as replay:
+            result = replay.snapshot().particles.boxes[0]
+    loss.execute(state, 1.0)
+    if depth_offset == 0:
+        # The attenuated total is one float64 step below the stored sum.
+        assert before.sum() * np.exp(-depth) == np.nextafter(2 * tiny, 0.0)
+    for box in (state.particles.boxes[0], result):
+        stored = box.packet["node_count"] * box.weight[0]
+        np.testing.assert_array_equal(stored, [[tiny, tiny]])
+        assert stored.sum() == 2 * tiny
 
 
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
