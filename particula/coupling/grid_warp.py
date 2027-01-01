@@ -250,6 +250,8 @@ def move_particles(  # noqa: C901 - single-device face traversal
     keys: Keys,
     diffusivity: Position3,
     start: F,
+    residual: F,
+    end: F,
     dt: F,
     shape: Index3,
     lo: Position3,
@@ -340,7 +342,17 @@ def move_particles(  # noqa: C901 - single-device face traversal
                 vel[axis] = F(0.0)
         elif mode >= 2:
             status[p] = mode
-            event_time[p] = start + elapsed
+            # Only timestamp a confirmed contact. Preserve the fractional
+            # start until after the local flight and share exact endpoints
+            # with the mixing step, even when dt itself rounded.
+            if elapsed == F(0.0):
+                event_time[p] = start
+            elif elapsed == dt:
+                event_time[p] = end
+            else:
+                event_time[p] = wp.clamp(
+                    start + (residual + elapsed), start, end
+                )
             break
         if elapsed == dt:
             # This axis is at its final position. Exclude it from the next

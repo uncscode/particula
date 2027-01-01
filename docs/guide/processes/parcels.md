@@ -941,9 +941,13 @@ For the next interval, use the time returned by `advance_interval()`.
 It preserves the original accepted endpoint, including any extra precision
 used by the host.
 
-Use a local time origin when possible. At large absolute times, rounding
-substep starts and event times to float64 can place an event past the
-accepted endpoint, causing checkpoint restore to fail.
+GridRun records contact times in float64 seconds. A contact at a substep
+boundary and a mixing jump at that boundary use the same timestamp. At
+the end of the interval this is `float(frame.end)`, even if the host uses
+a wider clock. Restore checks event times against these float64 boundaries.
+Use a local time origin to distinguish nearby contacts that would round
+to the same timestamp. If an older run saved an escape past the accepted
+end, rerun from the preceding valid checkpoint to regenerate the event.
 
 Grid forcing and checkpoint history now distinguish accepted endpoints
 that round to the same float64 second. Ordinary float64 recordings keep
