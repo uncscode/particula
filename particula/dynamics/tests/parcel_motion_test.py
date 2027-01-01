@@ -2485,6 +2485,235 @@ def test_deferred_slot_on_another_axis(trace, device, axis, sign, capacity):
     assert [row.cell for row in end.particles] == ["a", "c", "b"]
 
 
+@pytest.mark.parametrize("retry", [False, True])
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize(
+    "wall", ["open", "deposit", "retain", "periodic", "cross"]
+)
+def test_deferred_corner_in_later_window(trace, device, retry, sign, wall):
+    """A new late axis cannot bypass a still-blocked first destination."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    end = 2.0 if retry else 1.0
+    u = math.ulp(end)
+    width = 1 - 10 * u if retry else 2.0
+    top = 1 + (8 if retry else 12) * u
+    bounds = {
+        "a": ((0, -1, 0), (width, top, 1)),
+        "b": ((width, -1, 0), (3, top, 1)),
+        "c": ((0, -4, 0), (width, -1, 1)),
+        "d": ((4, -8, 0), (6, -7, 1)),
+    }
+    if retry:
+        bounds["start"] = ((-2, -1, 0), (0, top, 1))
+    if wall == "cross":
+        bounds["e"] = ((0, top, 0), (width, 3, 1))
+    if sign < 0:
+        bounds = {
+            k: ((-hi[0], -hi[1], 0), (-lo[0], -lo[1], 1))
+            for k, (lo, hi) in bounds.items()
+        }
+    cluster = _motion_cluster(trace, bounds)
+    gap = 2.0**-62
+    # A grouped launch estimates x at 2 - 10u, so y at 2 + 8u first
+    # appears on retry. Otherwise the peer exits at 1 - 8u and only
+    # the next batch sees y at 1 + 12u. Both x impacts are late.
+    x = -1 - 12 * u if retry else 1 - 4 * u
+    p = tracer("p", "start" if retry else "a", (sign * x, 0, 0.5))
+    q = tracer("q", "c", (sign * 0.5, -sign * (end + top), 0.5))
+    r = tracer("r", "b", (sign * (np.longdouble(3) - gap), 0, 0.5))
+    s = tracer("s", "d", (sign * (5 if retry else 5 + 8 * u), -sign * 7.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {k: (sign, 0, slip) for k in bounds}
+    wind["a"] = (sign, sign, slip)
+    wind["b"] = (sign * gap / (end + 2 * u), 0, slip)
+    wind["c"] = (0, sign, slip)
+    rules = {("b", 0, sign): "open", ("d", 0, sign): "open"}
+    if wall != "cross":
+        rules["a", 1, sign] = wall
+    for duration in (end, np.longdouble(end)):
+        result = advance_motion(
+            cluster,
+            MotionState(0.0, (p, q, r, s)),
+            duration=duration,
+            air_velocity=wind,
+            boundaries=rules,
+            capacity=1,
+            device=device,
+        )
+        assert [(e.particle, e.kind) for e in result.events] == (
+            [("p", "cross"), ("s", "open")] if retry else [("s", "open")]
+        )
+        assert not result.retained
+        assert [row.cell for row in result.particles] == ["a", "c", "b"]
+
+
+@pytest.mark.parametrize("start", [0.0, 2.0**50])
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("capacity", [1, 2])
+def test_late_entry_after_source_opens(trace, device, start, sign, capacity):
+    """Only a committed departure frees a slot in the deferred chain."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    bounds = {
+        "a": ((0, 0, 0), (2, 1, 1)),
+        "b": ((2, 0, 0), (3, 1, 1)),
+        "c": ((0, -2, 0), (2, 0, 1)),
+        "d": ((0, 0, 2), (2, 1, 3)),
+    }
+    if sign < 0:
+        bounds = {
+            k: ((-hi[0], -hi[1], lo[2]), (-lo[0], -lo[1], hi[2]))
+            for k, (lo, hi) in bounds.items()
+        }
+    cluster = _motion_cluster(trace, bounds)
+    u = math.ulp(start + 1)
+    gap = 2.0**-62
+    p = tracer("p", "a", (sign * (1 - 2 * u), sign * 0.5, 0.5))
+    q = tracer("q", "c", (sign * 0.5, -sign * (1 + u), 0.5))
+    r = tracer("r", "b", (sign * (np.longdouble(3) - gap), sign * 0.5, 0.5))
+    t = tracer("t", "d", (sign, sign * 0.5, 2.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {
+        "a": (sign, 0, slip + 0.5),
+        "b": (sign * gap / (1 + 3 * u), 0, slip),
+        "c": (0, sign, slip),
+        "d": (sign, 0, slip),
+    }
+    opts = dict(
+        capacity=capacity,
+        boundaries={
+            ("a", 2, 1): "open",
+            ("b", 0, sign): "open",
+            ("d", 0, sign): "open",
+        },
+        device=device,
+    )
+    state = MotionState(start, (p, q, r, t))
+    # The unrelated x exit cannot release q. An on-time y entry must
+    # still find a slot before p's z exit, even at the same timestamp.
+    stay = advance_motion(
+        cluster,
+        state,
+        duration=1.0,
+        air_velocity={**wind, "a": (sign, 0, slip)},
+        **opts,
+    )
+    assert [e.particle for e in stay.events] == ["t"]
+    assert [row.cell for row in stay.particles] == ["a", "c", "b"]
+    on_time = {**wind, "c": (0, sign * (1 + u), slip)}
+    with pytest.raises(ValueError, match="capacity"):
+        advance_motion(
+            cluster,
+            state,
+            duration=1.0,
+            air_velocity=on_time,
+            **{**opts, "capacity": 1},
+        )
+    assert not state.events
+    strict = advance_motion(
+        cluster, state, duration=np.longdouble(1), air_velocity=wind, **opts
+    )
+    assert [row.cell for row in strict.particles] == ["c", "b"]
+    control = advance_motion(
+        cluster,
+        MotionState(start, (q, r)),
+        duration=1.0,
+        air_velocity=wind,
+        **opts,
+    )
+    result = advance_motion(
+        cluster, state, duration=1.0, air_velocity=wind, **opts
+    )
+    assert [(e.particle, e.kind, e.time) for e in result.events] == [
+        ("t", "open", start + 1),
+        ("p", "open", start + 1),
+        ("q", "cross", start + 1),
+    ]
+    assert result.events[-1:] == control.events
+    assert result.particles == control.particles
+
+
+@pytest.mark.parametrize("capacity", [1, 2])
+@pytest.mark.parametrize("direct", [False, True])
+def test_released_entry_frees_its_own_slot(trace, device, capacity, direct):
+    """An open exit can free a slot directly or through another transfer."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((0, 0, 0), (2, 1, 1)),
+            "b": ((2, 0, 0), (3, 1, 1)),
+            "c": ((0, 0, -2), (2, 1, 0)),
+            "d": ((0, 0, -4), (2, 1, -2)),
+        },
+    )
+    u = math.ulp(1.0)
+    gap = 2.0**-62
+    p = tracer("p", "a", (1 - 2 * u, 0.5, 0.5))
+    q = tracer("q", "c", (0.5, 0.5, -1 - u))
+    r = tracer("r", "b", (np.longdouble(3) - gap, 0.5, 0.5))
+    s = tracer("s", "d", (0.5, 0.75, -3.0))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        air_velocity={
+            "a": (1, 0 if direct else 0.5, slip),
+            "b": (gap / (1 + 3 * u), 0, slip + (0.5 if direct else 0)),
+            "c": (0, 0, 1 + slip),
+            "d": (0, 0, 1 + slip),
+        },
+        boundaries={
+            ("a", 1, 1): "open",
+            ("b", 0, 1): "open",
+            ("b", 2, 1): "open",
+        },
+        device=device,
+    )
+    if direct:
+        # The wide resident itself takes a different exit at 1 s.
+        state = MotionState(0.0, (p, r))
+        strict = advance_motion(
+            cluster, state, duration=np.longdouble(1), capacity=capacity, **opts
+        )
+        assert [row.cell for row in strict.particles] == ["a"]
+        result = advance_motion(
+            cluster, state, duration=1.0, capacity=capacity, **opts
+        )
+        assert [(e.particle, e.destination, e.time) for e in result.events] == [
+            ("r", None, 1.0),
+            ("p", "b", 1.0),
+        ]
+        assert [row.cell for row in result.particles] == ["b"]
+        return
+    state = MotionState(0.0, (p, q, r, s))
+    # The wider clock excludes q. With just one slot, s cannot enter c.
+    with pytest.raises(ValueError, match="capacity"):
+        advance_motion(
+            cluster, state, duration=np.longdouble(1), capacity=1, **opts
+        )
+    assert not state.events
+    strict = advance_motion(
+        cluster, state, duration=np.longdouble(1), capacity=2, **opts
+    )
+    assert [row.cell for row in strict.particles] == ["c", "b", "c"]
+    result = advance_motion(
+        cluster, state, duration=1.0, capacity=capacity, **opts
+    )
+    assert [(e.particle, e.destination, e.time) for e in result.events] == [
+        ("p", None, 1.0),
+        ("q", "a", 1.0),
+        ("s", "c", 1.0),
+    ]
+    assert [row.cell for row in result.particles] == ["a", "b", "c"]
+
+
 @pytest.mark.parametrize("arrival", [None, 1.0, 1.25])
 @pytest.mark.parametrize("sign", [-1, 1])
 def test_deferred_checkpoint_finishes_flights(trace, device, sign, arrival):
