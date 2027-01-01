@@ -311,7 +311,7 @@ def _deep_survivors(
     initial: NDArray[np.float64],
     duration: NDArray[np.float64],
 ) -> NDArray[np.float64]:
-    """Scale in high precision when the float64 decay factor loses precision."""
+    """Resolve deep decay and ambiguous retirement from original inputs."""
     # Native slots share one decay factor and may repeat the same amount.
     inverse = None
     if np.all(rate == rate[0]) and np.all(duration == duration[0]):
@@ -363,8 +363,9 @@ def get_dilution_step(
 
     This evaluates ``c_new = c * exp(-alpha * time_step)`` for constant
     exchange with clean air (Persily, 1988, NBSIR 88-3708, Eq. 5).
-    If the float64 decay factor is subnormal or zero, higher precision
-    preserves representable products. Zero coefficient, concentration,
+    Higher precision preserves representable products when the float64
+    factor is subnormal or zero and resolves rounding between zero and
+    the smallest positive float64. Zero coefficient, concentration,
     or elapsed time is an exact no-op. NumPy broadcasts the validated
     inputs without mutating them. All-scalar inputs return a scalar.
     Any array input returns an array with the broadcast shape. This helper
@@ -399,15 +400,32 @@ def get_dilution_step(
     with np.errstate(over="ignore", under="ignore"):
         factor = np.exp(-coefficient_array * time_step_array)
         result = np.asarray(concentration_array * factor)
-        deep = factor < np.finfo(np.float64).tiny
-        if np.any(deep):
-            # Even 2**1024 * exp(-1455) is below half a float64 quantum
-            # (2**-1075). Leave those zeros and signed input zeros alone.
+        info = np.finfo(np.float64)
+        deep = factor < info.tiny
+        refine = deep
+        if np.any(
+            (result <= info.smallest_subnormal)
+            & (concentration_array > 0)
+            & ~deep
+        ):
+            # For normal factors, test for half a quantum before the
+            # product underflows. Scaling by 2**1022 moves it to 2**-53.
+            # Rounding alpha * dt up to 709 shifts the exponent by at
+            # most 2**-44. Allow extra room for exp and multiplication.
+            scaled = concentration_array * (factor * 2.0**1022)
+            midpoint = 2.0**-53
+            refine = deep | (np.abs(scaled - midpoint) <= midpoint * 1e-12)
+        if np.any(refine):
             rate, initial, duration = np.broadcast_arrays(
                 coefficient_array, concentration_array, time_step_array
             )
-            in_range = coefficient_array * time_step_array < 1455
-            scale = deep & in_range & (initial != 0)
+            # For initial < 2**e, decay beyond (e + 1075) ln(2) leaves
+            # less than half a quantum. Pad the bound for rounding in
+            # the depth and cutoff (each below 1455 near the boundary).
+            exponent = np.frexp(initial)[1]
+            cutoff = (exponent + 1075) * np.log(2.0) + 1e-12
+            in_range = coefficient_array * time_step_array < cutoff
+            scale = refine & in_range & (initial != 0)
             if np.any(scale):
                 # A one-ulp error even in a normal survivor can change
                 # whether the next step retires a resolved slot.
