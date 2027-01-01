@@ -423,13 +423,19 @@ def test_subnormal_debit_rounds_after_count_and_volume(
         assert state.gas.concentration[0, 0] == float(Decimal(20 * q) - gain)
 
 
-def _cutoff_case(capacity):
-    """Split a debit near the smallest normal float across three slots."""
+def _cutoff_case(capacity, exponent=None):
+    """Split a near-depleting debit across three slots."""
     q = np.finfo(float).smallest_subnormal
-    state, process = _case(1e-288, capacity, (0.13,))
-    state.gas.concentration[0, [0, 2]] = [np.finfo(float).tiny + 2 * q, 1e-16]
-    duration = 0.0011125369292536006
-    count = process.rate(state)[0] * duration * 0.13
+    if exponent is None:
+        volume, duration = 0.13, 0.0011125369292536006
+        inventory = np.finfo(float).tiny + 2 * q
+    else:
+        volume = 0.35
+        duration = np.ldexp(0.0022250738585072017, exponent)
+        inventory = np.ldexp(2 * np.finfo(float).tiny + 6 * q, exponent)
+    state, process = _case(1e-288, capacity, (volume,))
+    state.gas.concentration[0, [0, 2]] = [inventory, 1e-16]
+    count = process.rate(state)[0] * duration * volume
     process.commit_config = replace(
         process.commit_config,
         maximum_slot_weight=float(count / 2.9),
@@ -439,9 +445,10 @@ def _cutoff_case(capacity):
 
 
 @pytest.mark.parametrize("steps", [1, 2])
-def test_normal_cutoff_bills_realized_slots_across_substeps(steps):
-    """The first step leaves about 2.702q for subsequent admission."""
-    state, process, duration = _cutoff_case(4)
+@pytest.mark.parametrize("exponent", [None, -1, 0, 1, 7, 24, 48])
+def test_normal_cutoff_bills_realized_slots_across_substeps(steps, exponent):
+    """Normal debits can leave subnormal gas after cancellation."""
+    state, process, duration = _cutoff_case(4, exponent)
     before = state.gas.concentration.copy()
     process.execute(state, duration * steps, sub_steps=steps)
     assert np.count_nonzero(state.particles.population) == steps + 2
@@ -451,19 +458,23 @@ def test_normal_cutoff_bills_realized_slots_across_substeps(steps):
         remaining = Decimal(before[0, 0]) - _birth_mass(state)
         q = Decimal(np.finfo(float).smallest_subnormal)
         if steps == 2:
-            # The last slot must spend the unrounded 2.702q balance.
-            assert abs(remaining / q) < Decimal("1e-12")
+            # The last slot must spend the unrounded balance.
+            assert abs(remaining / q) < min(
+                Decimal("0.5"), Decimal("1e-12") * Decimal(2) ** (exponent or 0)
+            )
         assert state.gas.concentration[0, 0] == float(remaining)
 
 
-def test_normal_cutoff_rollback_keeps_billed_prefix():
-    """No fourth slot exists, so the first step's rounded 3q must survive."""
-    state, process, duration = _cutoff_case(3)
+@pytest.mark.parametrize(("exponent", "left"), [(None, 3), (0, 7)])
+def test_normal_cutoff_rollback_keeps_billed_prefix(exponent, left):
+    """No fourth slot exists, so the first step's balance must survive."""
+    state, process, duration = _cutoff_case(3, exponent)
     with pytest.raises(ValueError, match="exhaustion policy"):
         process.execute(state, 2 * duration, sub_steps=2)
     assert np.count_nonzero(state.particles.population) == 3
     assert (
-        state.gas.concentration[0, 0] == 3 * np.finfo(float).smallest_subnormal
+        state.gas.concentration[0, 0]
+        == left * np.finfo(float).smallest_subnormal
     )
 
 
@@ -474,6 +485,10 @@ def test_normal_cutoff_rollback_keeps_billed_prefix():
         (0.13, 3.70549234380935, 1e-307, 1),
         (0.13, 0.0011125369292536006, 1e-288, 3),
         (0.29, 0.001112536929253601, 1e-288, 3),
+        (0.35, 0.0022250738585072017, 1e-288, 3),
+        # The approximate debit has normal spacing. The realized debit
+        # is just below it and still has subnormal spacing.
+        (0.35, np.ldexp(0.0022250738585072017, 51), 1e-288, 3),
     ],
 )
 def test_commit_reports_realized_debit(volume, duration, coefficient, slots):
@@ -511,3 +526,30 @@ def test_commit_reports_realized_debit(volume, duration, coefficient, slots):
         assert state.gas.concentration[0, 0] == float(
             Decimal(initial) - transfer
         )
+
+
+@pytest.mark.parametrize("steps", [1, 2])
+@pytest.mark.parametrize(
+    ("volume", "exponent"), [(0.13, 0), (0.25, 0), (0.29, 0), (0.29, 52)]
+)
+def test_gas_limit_preserves_representable_remainder(volume, exponent, steps):
+    """At 0.29 m³ even a debit with normal spacing leaves usable gas."""
+    q = np.finfo(float).smallest_subnormal
+    inventory = np.ldexp(np.finfo(float).tiny + q, exponent)
+    state, process = _case(np.ldexp(1e-288, exponent), 4, (volume,))
+    state.gas.concentration[0, [0, 2]] = [inventory, 1e-16]
+    count = inventory / (0.02 / AVOGADRO_NUMBER) * volume
+    process.commit_config = replace(
+        process.commit_config, maximum_slot_weight=float(count / 2.9)
+    )
+    process.execute(state, 0.01 * steps, sub_steps=steps)
+    p = state.particles
+    assert np.count_nonzero(p.population) == 3 + (volume == 0.29 and steps == 2)
+    with localcontext() as context:
+        context.prec = 400
+        left = Decimal(inventory) - _birth_mass(state)
+        assert state.gas.concentration[0, 0] == float(left)
+        if steps == 2 and volume == 0.29:
+            assert abs(left / Decimal(q)) < min(
+                Decimal("0.5"), Decimal("1e-12") * 2**exponent
+            )
