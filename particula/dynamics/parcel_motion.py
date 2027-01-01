@@ -338,7 +338,9 @@ def _face_time(origin, axis, face, speed):
     return Fraction(epoch[axis]) + distance / Fraction(speed)
 
 
-def _flight_batch(times, origins, keys, instant, finish, bounds, velocity):
+def _flight_batch(
+    times, origins, keys, instant, finish, endpoint, bounds, velocity
+):
     """Select the ordinary batch in absolute time once a slide is tracked."""
     epochs = np.array([origins[k][0] for k in keys], dtype=float)
     with np.errstate(over="ignore"):
@@ -367,7 +369,7 @@ def _flight_batch(times, origins, keys, instant, finish, bounds, velocity):
     first = float(arrivals.min())
     if first > finish or not np.isfinite(first):
         # An accepted hit can round down to the float64 endpoint.
-        return max(instant, finish), []
+        return max(instant, endpoint), []
     # Keep the selected instant through displacement. Never recover it by
     # adding a rounded remaining duration to the current clock.
     when = exact if float(exact) == first else first
@@ -457,10 +459,10 @@ def _merge_arrivals(
     )
 
 
-def _remaining_flight_time(clock, finish):
-    """Subtract before rounding a possibly extended NumPy endpoint."""
+def _remaining_flight_time(clock, endpoint):
+    """Round the remaining interval for comparison with device flight times."""
     try:
-        return float(Fraction(*finish.as_integer_ratio()) - clock)
+        return float(endpoint - clock)
     except OverflowError:
         # Even finite endpoints can span more than float64. Every finite
         # face time still falls within the remaining interval.
@@ -482,9 +484,12 @@ def _advance_to_face(
     deferred=None,
     pending_impacts=None,
 ):
-    # Round for Warp only. The next flight can be shorter than the error
-    # in its rounded start time, even though its duration is positive.
-    instant = now
+    # Keep both clocks exact across ordinary flights and slide tracking.
+    # Use the original finish precision for spacing and device comparisons.
+    instant = Fraction(now)
+    endpoint = (
+        Fraction(*finish.as_integer_ratio()) if np.isfinite(finish) else np.inf
+    )
     now = float(now)
     pos = wp.array(np.stack([positions[k] for k in keys]), **opts)
     # Rounding an intermediate position at a large coordinate can shift a
@@ -516,15 +521,13 @@ def _advance_to_face(
     arrivals_host = times.numpy()
     if origins is not None:
         next_time, hits = _flight_batch(
-            arrivals_host, origins, keys, instant, finish, bounds, v
+            arrivals_host, origins, keys, instant, finish, endpoint, bounds, v
         )
     else:
         first = float(arrivals_host.min())
         # Sum the float64 durations used by displace exactly. Rounding the
         # epoch after each unrelated exit would change the time left to fly.
-        # A wrap or retained contact can also start at a NumPy endpoint.
-        clock = Fraction(*instant.as_integer_ratio())
-        remaining = _remaining_flight_time(clock, finish)
+        remaining = _remaining_flight_time(instant, endpoint)
         tol = 16 * np.spacing(max(abs(now), abs(finish), 1.0))
         if first > remaining + tol or not np.isfinite(first):
             h = remaining
@@ -532,7 +535,7 @@ def _advance_to_face(
         else:
             h = min(first, remaining)
             hits = np.argwhere(arrivals_host <= first + tol).tolist()
-        next_time = finish if h == remaining else clock + Fraction(h)
+        next_time = endpoint if h == remaining else instant + Fraction(h)
         next_time = instant if h == 0 else next_time
     outer_hits = hits
     exact_hits: set[tuple[int, int]] = set()
@@ -554,8 +557,8 @@ def _advance_to_face(
     if origins is not None:
         # A hit can round down to the endpoint. Keep its exact time for
         # ordering, but never advance other particles past the checkpoint.
-        until = min(next_time, finish)
-        h = float(Fraction(until) - Fraction(min(instant, finish)))
+        until = min(next_time, endpoint)
+        h = float(Fraction(until) - min(instant, endpoint))
     out = wp.empty(v.shape, **opts)
     wp.launch(displace, v.shape, [pos, vel, h], [out], device=device)
     moved = out.numpy()
@@ -957,7 +960,7 @@ def advance_motion(
     now = float(state.time)
     # NumPy can otherwise narrow the absolute clock to the duration's
     # dtype. item() keeps extended precision when a Python float cannot.
-    if isinstance(duration, np.floating):
+    if isinstance(duration, (np.floating, np.ndarray)):
         duration = duration.item()
     finish = now + duration
     blocked = _retained_contacts(state.retained, live, velocity, mesh, speed)
