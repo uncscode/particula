@@ -19,7 +19,7 @@ def _active_slots(radius: NDArray[np.float64], count: NDArray[np.float64]) -> ND
 
 Exclude inactive slots before counting possible pairs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L437-L446)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L479-L488)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._bin_particles
 
@@ -56,7 +56,7 @@ n_in_bins, bin_idx = _bin_particles(rad, bin_edges)
 # bin_idx -> [0, 0, 0, 2]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L370-L405)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L412-L447)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._bin_to_particle_indices
 
@@ -97,7 +97,7 @@ s_idx, l_idx = _bin_to_particle_indices(lw_rel, up_rel, 1, 2, bins)
 # l_idx -> [22, 23]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L244-L292)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L256-L304)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._coagulation_events
 
@@ -109,7 +109,22 @@ def _coagulation_events(small_index: NDArray[np.int64], large_index: NDArray[np.
 
 Keep both indices of each accepted Bernoulli trial.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L353-L367)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L365-L379)
+
+## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._collection_counts
+
+*function*
+
+```python
+def _collection_counts(intensity: NDArray[np.float64], first: NDArray[np.float64], second: NDArray[np.float64], generator: np.random.Generator) -> NDArray[np.float64]
+```
+
+Round each expected collection count using one uniform ticket.
+
+Require enough donors for either outcome before drawing. Clipping at
+exhaustion would bias the expected number loss (Shima et al., §5.1.3).
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L382-L409)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._event_pairs
 
@@ -121,7 +136,7 @@ def _event_pairs(lower_bin: int, upper_bin: int, number_in_bins: NDArray[np.int6
 
 Count distinct unordered slot pairs before random matching.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L104-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L109-L118)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._filter_valid_indices
 
@@ -165,7 +180,7 @@ s_valid, l_valid = _filter_valid_indices(
 # Indices with r>0 remain in s_valid, l_valid
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L295-L350)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L307-L362)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._get_bin_pairs
 
@@ -198,14 +213,26 @@ pairs = _get_bin_pairs(bins)
 # pairs -> [(0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2)]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L408-L434)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L450-L476)
+
+## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._kernel_interpolator
+
+*function*
+
+```python
+def _kernel_interpolator(kernel: NDArray[np.float64], kernel_radius: NDArray[np.float64]) -> RectBivariateSpline
+```
+
+Validate the supplied kernel grid and build a bilinear lookup.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L491-L506)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._pair_probabilities
 
 *function*
 
 ```python
-def _pair_probabilities(weighted_kernel: NDArray[np.float64], pairs: int, trials: int, time_step: float, volume: float) -> NDArray[np.float64]
+def _pair_probabilities(weighted_kernel: NDArray[np.float64], pairs: int, trials: int, time_step: float, volume: float, *, multiple_collection: bool = False) -> NDArray[np.float64]
 ```
 
 Scale pair probabilities by the inverse chance of being sampled.
@@ -215,7 +242,7 @@ The kernel includes the larger multiplicity (m³/s). Use the original
 trial count even if some slots already collided in another bin pair.
 See Shima et al. (2009), Eq. 20 and §5.1.3, https://doi.org/10.1002/qj.441.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L116-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L121-L145)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._select_random_indices
 
@@ -260,14 +287,14 @@ i_lw, i_up = _select_random_indices(
 # i_up -> random indices in [0..6]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L194-L241)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L206-L253)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._super_droplet_update_step
 
 *function*
 
 ```python
-def _super_droplet_update_step(particle_radius: NDArray[np.float64], concentration: NDArray[np.float64], single_event_counter: NDArray[np.int64], small_index: NDArray[np.int64], large_index: NDArray[np.int64]) -> Tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.int64]]
+def _super_droplet_update_step(particle_radius: NDArray[np.float64], concentration: NDArray[np.float64], single_event_counter: NDArray[np.int64], small_index: NDArray[np.int64], large_index: NDArray[np.int64], collections: NDArray[np.float64] | None = None) -> Tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.int64]]
 ```
 
 Update particle radii and concentrations when two particles coagulate.
@@ -284,6 +311,7 @@ tracks how many coagulation events each particle has undergone.
 - `single_event_counter` (`NDArray[np.int64]`) — Tracks the number of coagulation events each particle has experienced in the current iteration.
 - `small_index` (`NDArray[np.int64]`) — Indices for smaller particles in a coagulation event.
 - `large_index` (`NDArray[np.int64]`) — Indices for larger particles in a coagulation event.
+- `collections` (`NDArray[np.float64] | None`) (default: `None`) — Positive integer collections per product for each accepted pair. Defaults to one. Counters track used slots.
 
 **Returns**
 
@@ -305,14 +333,14 @@ out_r, out_c, out_ev = _super_droplet_update_step(
 # Slot 0 retains 25 parents. Slot 2 holds 75 products.
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L15-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L15-L106)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method.get_super_droplet_coagulation_step
 
 *function*
 
 ```python
-def get_super_droplet_coagulation_step(particle_radius: NDArray[np.float64], particle_concentration: NDArray[np.float64], kernel: NDArray[np.float64], kernel_radius: NDArray[np.float64], volume: float, time_step: float, random_generator: np.random.Generator) -> Tuple[NDArray[np.float64], NDArray[np.float64]]
+def get_super_droplet_coagulation_step(particle_radius: NDArray[np.float64], particle_concentration: NDArray[np.float64], kernel: NDArray[np.float64], kernel_radius: NDArray[np.float64], volume: float, time_step: float, random_generator: np.random.Generator, *, multiple_collection: bool = False) -> Tuple[NDArray[np.float64], NDArray[np.float64]]
 ```
 
 Carry out one time-step of super-droplet-based coagulation.
@@ -320,7 +348,7 @@ Carry out one time-step of super-droplet-based coagulation.
 Randomly match disjoint slots within each pair of radius bins. Scale
 each probability by the larger represented count and by the ratio of
 all possible pairs to sampled pairs. Process bin pairs in random order.
-At most one collision per slot is allowed across the entire step, so
+Each slot can participate in only one accepted pair per step, so
 choose short steps where competing encounters are rare.
 
 Only slots with positive radius and count participate. Whole equal
@@ -337,6 +365,7 @@ is bilinear with radii clamped to the grid for lookup only.
 - `volume` (`float`) — System volume or domain size in m³.
 - `time_step` (`float`) — The length of this coagulation iteration in seconds.
 - `random_generator` (`np.random.Generator`) — Random number generator for sampling collisions.
+- `multiple_collection` (`bool`) (default: `False`) — By default reject probabilities above one. If true, stochastically round the expected collections per member of the less numerous group. The other group must supply even the rounded-up batch without clipping.
 
 **Returns**
 
@@ -345,7 +374,8 @@ is bilinear with radii clamped to the grid for lookup only.
 
 **Raises**
 
-- `ValueError` — For invalid inputs or a sampled probability above one.
+- `ValueError` — For invalid inputs, unrepresentable updates or a trial
+exceeding the selected mode capacity.
 Reduce the step in the latter case. Random draws are not undone.
 
 **Examples**
@@ -369,7 +399,7 @@ r_new, c_new = get_super_droplet_coagulation_step(
 > Shima et al. (2009), Eqs. (12)–(20) and §5.1.3,
 > https://doi.org/10.1002/qj.441.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L450-L574)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L510-L657)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method.random_choice_indices
 
@@ -412,4 +442,4 @@ lw_bin, up_bin = random_choice_indices(0, 1, 2, radius, bins, rng)
 # up_bin -> array of valid picks from bin 1
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L137-L191)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L149-L203)
