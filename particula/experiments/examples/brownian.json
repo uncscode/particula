@@ -1,0 +1,19 @@
+{
+  "schema_version": "1",
+  "kind": "experiment",
+  "name": "brownian_tutorial",
+  "profile": "tutorial-v1",
+  "aerosol": {
+    "type": "lognormal",
+    "parameters": {
+      "median_diameter": "160 nm",
+      "geometric_std": 1.5,
+      "number_density": "10000 /cm^3"
+    }
+  },
+  "processes": {
+    "coagulation": {"type": "coagulation.brownian", "parameters": {}}
+  },
+  "cases": {"coagulation_only": ["coagulation"]},
+  "integration": {"duration": "10 s"}
+}
