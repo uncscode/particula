@@ -27,6 +27,8 @@ The sign of the ice response depended on what was entrained. When only a quarter
 
 Incoming particle 15887 entered at cloud top after 1.62 h. It first carried a liquid droplet by 2.51 h, had lost all its modeled water by 3.08 h, and carried liquid again by 3.76 h. It froze at 4.04 h near 564 m and crossed the lower boundary by 4.38 h. The model followed the same core through each transition. The example was selected from particles that froze after drying. Across the full fresh-source ensemble, about 78% of resident ice formation and 13% of incoming ice formation followed a previous liquid-to-haze or dry transition.
 
+At 4.04 h the core added a freezing event to the cumulative count. By hour six it contributed nothing to the airborne count. The same distinction matters for the source comparison in the table. Switching from survivor-like to fresh inflow added about 70 freezing events per cubic metre over six hours, but only (0.0157 − 0.0077) × 1,000 = **8 extra airborne crystals per cubic metre** at the end. Dividing 8 by 70 would compare two differences between runs. To estimate what fraction of newly formed crystals stayed aloft, follow the fate of each crystal from its freezing time.
+
 ![Circulating cloud, freezing locations, and particle heights through successive dry, liquid and ice phases.](../../../images/lund-freezing/tagged_eddy.png)
 
 *Figure 2. Left, simulated mean liquid water during hours 4–6, prescribed air velocity (arrows), and first freezing locations during the same interval. Each symbol represents one weighted particle record. Right, two selected six-hour trajectories end when the particle leaves the domain. The star marks first freezing.*

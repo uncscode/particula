@@ -32,7 +32,15 @@ The archive cannot establish what caused the apparent bursts of freezing on two 
 
 The fixed-rate model overpredicted late freezing in the combustion extract, at 22.7 freezes per 100 droplets liquid at hold entry against 8.9 measured. Its largest single-plate error went the other way. On pristine continental plate 3, 35 of the 69 droplets still liquid at hold entry froze between hours two and ten. The model predicted 14.5 freezes per 100 against 50.7 recorded. Of those 35 freezes, 34 shared one timestamp. On polluted continental plate 4, ten freezes shared one timestamp. Excluding both plates lowered the measured late yield from 12.1 to 10.1 per 100. The estimated error reduction then fell to 0.1 per 100 (paired 95% interval −2.3 to +2.5).
 
-Across all 30 plates, 256 droplets froze between hours two and ten. Weighting plates equally gave a measured yield of **12.1 freezes per 100 droplets liquid at hold entry** (95% interval 8.7–16.0). All four forecasts below use that denominator.
+All 30 plates together recorded 256 freezes during hours 2–10. Which yield to use depends on how you select a droplet.
+
+| Sampling question | Late freezes per 100 |
+| --- | ---: |
+| Pick a plate with equal probability, then a droplet liquid at hold entry on that plate | **12.1** |
+| Pick from all 2,164 droplets liquid at entry | 11.8 |
+| Pick from the 1,556 droplets still liquid at two hours | 16.5 |
+
+For the forecast table, divide each plate’s late count by its own entry count, then average the 30 percentages (95% interval 8.7–16.0). Pooling the wells gives plates with more liquid at entry more weight. Conditioning on survival to two hours also removes the early freezes from the denominator. Use that last calculation when asking about the remaining risk for a droplet still liquid at two hours.
 
 | Short-hold rule | Mean late freezes per 100 | Mean absolute plate error per 100 |
 | --- | ---: | ---: |

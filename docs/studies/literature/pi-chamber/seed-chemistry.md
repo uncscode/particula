@@ -48,16 +48,22 @@ For **C\* = 10 µg/m³ and initial vapor = 1 µg/m³**, the organic flux changes
 
 | Initial RH | Initial BAT wet diameter | Initial equilibrium organic vapor | Change in particulate organic at 64 s, BAT | Same change, ideal solution |
 |---|---:|---:|---:|---:|
-| 90% | 153 nm | 1.28 µg/m³ | −0.135 µg/m³ | −0.152 µg/m³ |
-| 99.55% | 271 nm | 0.222 µg/m³ | +0.594 µg/m³ | +0.677 µg/m³ |
+| 90% | 153 nm | 1.28 µg/m³ | −0.1354 µg/m³ | −0.152 µg/m³ |
+| 99.55% | 271 nm | 0.222 µg/m³ | +0.5935 µg/m³ | +0.677 µg/m³ |
 
-The ideal-molar control also predicts the sign change. BAT reduces the predicted uptake at 99.55% RH by about 12% relative to the ideal control. Each control equilibrates its starting water content under its own activity law. The difference therefore includes both initial water uptake and subsequent exchange. Under BAT the final particle diameters were 150 and 294 nm, respectively. Both are below the chamber counter’s lower limit. A vapor measurement would still distinguish the two cases because the modeled gas ends at 1.135 and 0.407 µg/m³, respectively.
+The ideal-molar control also predicts the sign change. BAT reduces the predicted uptake at 99.55% RH by about 12% relative to the ideal control. Each control equilibrates its starting water content under its own activity law. The difference therefore includes both initial water uptake and subsequent exchange.
+
+### Check the organic transfer below the optical cutoff
+
+In the [saved time series](https://github.com/uncscode/particula/blob/main/docs/data/pi-chamber/organic-vapor.csv), select `ActivityBAT`, initial vapor 1 µg/m³, C\* = 10 µg/m³ and relative tolerance 0.0001. Compare 0 and 64 s at each initial humidity. Use the organic columns alone because the particles also exchange water.
+
+At 99.55% RH, particulate organic rises from 2.8609 to 3.4544 µg/m³. The gain of 0.5935 µg/m³ accounts for the drop in gas from 1.0000 to **0.4065 µg/m³**. At 90% RH the gas instead rises to **1.1354 µg/m³** as the particles lose 0.1354 µg/m³. In both boxes the sum stays at 3.8609 µg/m³ to the precision shown.
 
 ![Particle organic mass change over 64 seconds for two volatilities, three initial vapor doses and two humidities. Dashed curves show 90% RH and solid curves show 99.55% RH at initialization.](../../../images/thermodynamics/pi-chamber-organic-vapor.png)
 
 ## Pair wet sizes with a vapor measurement after a change in composition
 
-A counter with a lower size limit of 600 nm would miss the predicted sulfate haze at the fitted humidity. Measuring wet diameters below that limit for size-selected NaCl and sulfate seeds would test the predicted separation. For the separate organic test, a 1 µg/m³ initial vapor dose and a 10 µg/m³ saturation concentration give opposite gas responses. In 64 s the simulated vapor rises to 1.135 µg/m³ at 90% initial RH and falls to 0.407 µg/m³ at 99.55%. Both final particle diameters remain below the optical cutoff. Measuring the vapor alongside the wet sizes would reveal transfer that the original counter alone would miss.
+A counter with a lower size limit of 600 nm would miss the predicted sulfate haze at the fitted humidity. Measuring wet diameters below that limit for size-selected NaCl and sulfate seeds would test the predicted separation. For the separate organic test, a 1 µg/m³ initial vapor dose and a 10 µg/m³ saturation concentration give opposite gas responses. In 64 s the simulated vapor rises to 1.1354 µg/m³ at 90% initial RH and falls to 0.4065 µg/m³ at 99.55%. The final wet diameters of 150 and 294 nm, respectively, both fall below the optical cutoff. Measuring the vapor alongside the wet sizes would reveal transfer that the original counter alone would miss.
 
 The 64 s trajectories describe finite closed reservoirs at constant temperature with no additional injection, turbulence or deposition. They isolate local transfer. The two-region chamber calculation separately addresses transport and removal. Homogeneous binary BAT covers water and one organic here. A salt core with an organic coating introduces ion–organic interactions, possible phase separation and surface composition effects. A quantitative prediction for such a particle would need constraints on those interactions. One discriminating experiment would measure dry mobility size, particle organic mass and gas-phase organic concentration along with the wet optical spectrum after a vapor step.
 
