@@ -1255,6 +1255,12 @@ tracks gains and losses separately across batches and substeps of one
 would miss a representable transfer. Earlier successful substeps remain
 visible. A new call starts from the supplied gas concentration.
 
+This accounting across substeps applies to the built-in fixed steps and
+subclasses that inherit their execution and copy hooks. If you override
+`execute`, a batch execution hook, the strategy's `step` or `__copy__`,
+your implementation is responsible for carrying rounding errors between
+substeps, even if it calls `super()`.
+
 In an affected box, the latent heat diagnostic sums signed changes for all
 represented members before rounding the total to float64 joules. Opposing
 contributions can cancel even when each exceeds the float64 range. An

@@ -1,13 +1,17 @@
 """Publication of latent heat with reconstructed statistical particles."""
 
 from dataclasses import replace
+from fractions import Fraction
 
 import numpy as np
 import pytest
 from particula import Aerosol
-from particula.dynamics import CondensationLatentHeat
+from particula.dynamics import CondensationLatentHeat, MassCondensation
 from particula.dynamics.condensation.statistical_condensation import (
     StatisticalCondensationLayout,
+)
+from particula.dynamics.condensation.tests.condensation_occupancy_test import (
+    _split_case,
 )
 from particula.dynamics.condensation.tests.statistical_condensation_test import (
     _make_case,
@@ -126,3 +130,140 @@ def test_rejection_after_retirement_keeps_committed_substep(monkeypatch, mode):
     assert strategy.last_latent_heat_energy == pytest.approx(
         expected, rel=1e-12
     )
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize("registered", [False, True])
+def test_statistical_reconstruction_keeps_call_local_carry(mode, registered):
+    """The second release is visible only when combined with the first."""
+
+    class Registered(MassCondensation):
+        def __reduce_ex__(self, protocol):
+            return get_process, ()
+
+    def get_process():
+        return process
+
+    class PersistedFieldsOnly(MassCondensation):
+        def __getstate__(self):
+            return {
+                k: v for k, v in vars(self).items() if not k.startswith("_")
+            }
+
+    base, state, _ = _split_case(CondensationLatentHeat, mode, 1)
+    law = base.condensation_strategy
+    runner = Registered if registered else PersistedFieldsOnly
+    process = runner(law, algorithm_mode=mode)
+    state.particles.population.fill(2.0**-1022)
+    state.particles.volume.fill(2.0**54)
+    state.particles = StatisticalParticleData.from_resolved(
+        state.particles,
+        species=("organic",),
+        water_index=1,
+        capacity=1,
+        buffer_capacity=1,
+        attempts=0,
+    )
+    initial = Fraction(state.particles.water_mass_inventory.item())
+    rng = state.particles.boxes[0].rng.copy()
+    step = 10745285.55
+    with pytest.raises(ValueError, match="number density.*zero"):
+        process.execute(state, 2 * step, sub_steps=2)
+
+    quantum = Fraction(float(np.spacing(0.0))) * 2**54
+    prefix = Fraction(state.particles.water_mass_inventory.item())
+    assert 0 < initial - prefix < quantum / 2
+    assert state.particles.boxes[0].clock == step
+    np.testing.assert_allclose(
+        float(prefix), 4.1619756785420846e-308, rtol=1e-13, atol=0
+    )
+    np.testing.assert_allclose(
+        process.last_latent_heat_energy,
+        [-9.235896509001218e-302],
+        rtol=1e-13,
+        atol=0,
+    )
+    assert law.last_latent_heat_energy == process.last_latent_heat_energy.item()
+    assert process.condensation_strategy is law
+    np.testing.assert_array_equal(state.gas.concentration, 0)
+    np.testing.assert_array_equal(state.particles.boxes[0].rng, rng)
+    for owner in (process, law):
+        assert owner._gas_roundoff is owner._underflow_carry is None
+
+    assert process.execute(state, step) is state
+    end = Fraction(state.particles.water_mass_inventory.item())
+    assert 0 < prefix - end < quantum / 2 < initial - end < quantum
+    assert state.particles.boxes[0].clock == 2 * step
+    assert process.condensation_strategy is law
+    np.testing.assert_allclose(
+        process.last_latent_heat_energy,
+        [float((end - prefix) * 2400000)],
+        rtol=1e-13,
+        atol=0,
+    )
+    assert law.last_latent_heat_energy == process.last_latent_heat_energy.item()
+    np.testing.assert_array_equal(state.gas.concentration, 0)
+    np.testing.assert_array_equal(state.particles.boxes[0].rng, rng)
+
+
+@pytest.mark.parametrize("target", ["process", "strategy"])
+def test_shared_reconstruction_cannot_publish_failed_heat(monkeypatch, target):
+    """A distinct copy may share the live owner's attribute dictionary."""
+    process, state, _ = _make_case(CondensationLatentHeat)
+    law = process.condensation_strategy
+    owner = process if target == "process" else law
+
+    def shared():
+        alias = object.__new__(type(owner))
+        alias.__dict__ = vars(owner)
+        return alias
+
+    owner.__reduce_ex__ = lambda protocol: (shared, ())
+    boxes = state.particles.boxes
+    gas = state.gas.concentration.copy()
+
+    def reject(*args):
+        raise ValueError("rejected reconstruction")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(StatisticalCondensationLayout, "restore", reject)
+        with pytest.raises(ValueError, match="rejected reconstruction"):
+            process.execute(state, 0.5)
+    assert state.particles.boxes is boxes
+    np.testing.assert_array_equal(state.gas.concentration, gas)
+    assert process.condensation_strategy is law
+    assert not hasattr(process, "last_latent_heat_energy")
+    assert law.last_latent_heat_energy == 0
+    process.execute(state, 0.5)
+    assert process.condensation_strategy is law
+    assert (
+        law.last_latent_heat_energy
+        == process.last_latent_heat_energy.item()
+        != 0
+    )
+
+
+def test_statistical_custom_process_keeps_copy_and_execution_hooks():
+    """A custom runner owns the dispatch of each detached native step."""
+    calls = []
+
+    class CustomProcess(MassCondensation):
+        staged = False
+
+        def __copy__(self):
+            result = object.__new__(type(self))
+            vars(result).update(vars(self))
+            result.staged = True
+            return result
+
+        def _execute_steps(self, *args, **kwargs):
+            calls.append(self.staged)
+            assert self._underflow_carry is self._gas_roundoff is None
+            return super()._execute_steps(*args, **kwargs)
+
+    base, state, _ = _make_case(CondensationLatentHeat)
+    process = CustomProcess(base.condensation_strategy)
+    process.execute(state, 1.0, sub_steps=2)
+    assert calls == [False, True, True]
+    assert process.condensation_strategy is base.condensation_strategy
+    assert process.last_latent_heat_energy.item() != 0
