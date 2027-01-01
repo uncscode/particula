@@ -411,11 +411,18 @@ def _resolve_midpoint(total: wp.float64, low: wp.float64, tail: wp.float64):
 
 
 @wp.func
-def _rounded_sum(total: wp.float64, low: wp.float64, tail: wp.float64):
-    """Round a three-part sum once, including either side of a tie."""
+def _fold_sum(total: wp.float64, low: wp.float64, tail: wp.float64):
+    """Combine overlapping parts while retaining both signed residuals."""
     total, low = _sum_with_error(total, low)
     low, tail = _sum_with_error(low, tail)
     total, low = _sum_with_error(total, low)
+    return total, low, tail
+
+
+@wp.func
+def _rounded_sum(total: wp.float64, low: wp.float64, tail: wp.float64):
+    """Round a three-part sum once, including either side of a tie."""
+    total, low, tail = _fold_sum(total, low, tail)
     return _resolve_midpoint(total, low, tail)
 
 
@@ -442,8 +449,9 @@ def _charge_mean(
             count * (scale * wp.float64(0.5))
         )
     if unscaled != wp.float64(0.0):
-        # After cancellation the saved bits may be the entire numerator.
-        # Add them before dividing to avoid rounding the pieces separately.
+        # Fold before restoring the saved bits. A large tail can absorb
+        # them even when combining it with low would leave an exact tie.
+        total, low, tail = _fold_sum(total, low, tail)
         total, lost = _sum_with_error(total / scale, unscaled)
         low, lost = _sum_with_error(low / scale, lost)
         tail = tail / scale + lost
@@ -689,6 +697,13 @@ def _plan_resampling(  # noqa: C901, PLR0915
                         transport_counts[box] = entry + 1
                     q = charge[box, source_particle]
                     if q != 0.0:
+                        # Even without overflow, opposite donors can leave
+                        # one correction spread across both residuals. Free
+                        # the cancelled bits before the next product arrives.
+                        if charge_tail != wp.float64(0.0):
+                            charge_error, charge_tail = _sum_with_error(
+                                charge_error, charge_tail
+                            )
                         # A partial sum can overflow before opposite donors
                         # cancel. Halve the numerator and denominator together
                         # only when necessary, keeping all signed corrections.

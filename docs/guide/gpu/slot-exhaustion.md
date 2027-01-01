@@ -189,8 +189,10 @@ rational products. Warp tracks product residuals within the supported
 range of its charge accumulator. To avoid overflow in a partial sum,
 Warp halves both the numerator and denominator of the mean. It scales
 the larger factor of each subsequent product and retains any subnormal
-bits lost to scaling in the original charge units. After cancellation,
-those bits may supply the entire numerator. When the leading term alone
+bits lost to scaling in the original charge units. Warp combines
+overlapping residuals before adding the next product and before restoring
+the saved bits. After cancellation, those bits can decide a rounding tie
+or supply the entire numerator. When the leading term alone
 could overflow on restoration, Warp keeps it scaled and combines the
 smaller terms first. It restores the final residual in the original
 units so its sign can decide which way a midpoint rounds.
