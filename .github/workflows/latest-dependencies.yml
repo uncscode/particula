@@ -80,7 +80,7 @@ jobs:
       # Save only. The dependency check must still compile from scratch.
       - name: Save Warp CPU kernels for routine tests
         if: *save-warp
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         continue-on-error: true
         with:
           path: ${{ runner.temp }}/warp-cache
