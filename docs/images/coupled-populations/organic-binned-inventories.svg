@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
   <title id="title">When a size-distribution plot hides a composition error</title>
   <desc id="desc">A smooth size spectrum sits above species inventories that drift in opposite directions from their common starting reference during fixed-composition binned coagulation. The marks show directions schematically.</desc>
-  <rect width="300" height="300" rx="16" fill="#fbf2e3"/>
+  <rect width="300" height="300" fill="#fbf2e3"/>
   <g font-family="sans-serif" font-weight="600">
     <text x="30" y="39" text-anchor="start" font-size="20" fill="#243e43">Size spectrum</text>
     <path d="M33 128H267" fill="none" stroke="#617679" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
