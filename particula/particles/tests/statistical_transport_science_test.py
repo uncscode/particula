@@ -77,6 +77,30 @@ def test_shared_flank_sum_preserves_one_member():
     assert weights[1] == 47.0
 
 
+def test_shared_row_population_sums_each_subgroup_first():
+    """Already sorted flanks still need the packet's two reductions."""
+    totals = np.array([36.0, 11.0, 50.0, 8.0])
+    counts = np.column_stack((np.zeros(4), totals))
+    masses = np.zeros((4, 2, 2))
+    masses[:, 1, 0] = np.arange(1, 5) * 1e-18
+    masses[:, 1, 1] = (
+        np.array([31, 16, 31, 23]) * np.finfo(float).smallest_subnormal
+    )
+    groups = np.array([0, 1, 1, 2])
+    weights = np.array([36.0])
+    relative = _pack_exchange_counts(
+        counts,
+        totals,
+        np.zeros(4, dtype=int),
+        weights,
+        masses,
+        edge_group=groups,
+    )
+    assert_array_equal(relative * weights[0], counts)
+    published = np.bincount(groups, weights=relative.sum(1))
+    assert published.sum() * weights[0] == 105.0
+
+
 def _range_parcels(masses, counts, *, water_index=None):
     """Fit one point in each box for the float64 storage limits."""
     species = ("dry", "trace", "other")[
@@ -271,6 +295,37 @@ def test_shared_row_trace_sum_before_weight(water_index, counts, units):
     assert_array_equal(trace / unit, [expected.sum(), 0, 0])
 
 
+@pytest.mark.parametrize("water_index", [None, 1])
+@pytest.mark.parametrize(
+    "counts,units",
+    [
+        ([57.0, 95.0, 54.0], [3, 28, 24]),
+        ([37.0, 30.0, 51.0, 7.0], [43, 25, 45, 14]),
+        ([57.0, 95.0, 54.0], [0, 0, 0]),
+    ],
+)
+def test_shared_row_published_population(water_index, counts, units):
+    """Receiver-first flanks publish their subgroups in origin order."""
+    unit = np.finfo(float).smallest_subnormal
+    masses = [[(i + 1) * 1e-18, n * unit] for i, n in enumerate(units)]
+    particles = _range_parcels(masses, counts, water_index=water_index)
+    last = len(counts) - 1
+    edges = tuple((i, last, 1.0) for i in range(last))
+    StatisticalExchange(edges).apply(particles, 1.0)
+    box = particles.boxes[last]
+    assert_array_equal(
+        box.packet["node_count"].sum(1) * box.weight[0],
+        [counts[-1], *counts[:-1]],
+    )
+    trace = (
+        particles.species_mass_inventory[:, 1]
+        if water_index is None
+        else particles.water_mass_inventory
+    )
+    assert_array_equal(trace / unit, [0.0] * last + [np.dot(counts, units)])
+    assert_array_equal(particles.population[:, 0], [0.0] * last + [sum(counts)])
+
+
 @pytest.mark.parametrize(
     "counts,trace,water,expected",
     [
@@ -414,6 +469,8 @@ def test_shared_row_fractional_trace_sum(water_index, share, receiver, units):
         ((0.6, 0.6), 0.0, 2),
         ((0.65, 0.65), 0.0, 3),
         ((0.7, 0.7), 0.0, 3),
+        ((0.6, 0.6), 1.0, 2),
+        ((0.65, 0.65), 1.0, 3),
         ((0.7, 0.7), 2.0, 3),
         ((0.6, 0.7), 1.0, 3),
         ((0.51, 0.55), 1.5, 2),
@@ -440,6 +497,7 @@ def test_shared_row_subunit_trace(water_index, shares, receiver, initial):
             else particles.water_mass_inventory
         )
         assert_array_equal(trace / unit, expected)
+    assert particles.population[2, 0] == sum(shares) + receiver
     for index in (0, 2):
         box = particles.boxes[index]
         nodes = box.packet["node_count"]
