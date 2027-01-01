@@ -22,6 +22,18 @@ from particula.coupling.flows import _interval_duration
 from particula.dynamics.parcel_motion import Particle
 
 
+def _host_field(values, error):
+    """Keep a negative host value from rounding to an admissible zero."""
+    field = np.asarray(values)
+    if field.dtype == np.float64:
+        return field
+    if field.dtype.type is np.longdouble and np.any(field < 0):
+        raise ValueError(error)
+    # Positive trace amounts may round to a subnormal mass or to zero.
+    with np.errstate(under="ignore"):
+        return np.asarray(field, dtype=float)
+
+
 def _uptake_factors(rate, dt):
     """Return (retain, fraction, scale) for the smaller mass share.
 
@@ -104,8 +116,9 @@ class HostTransport:
     """Already transported extensive inventories at a completed host interval.
 
     imports and exports are nonnegative per-cell boundary totals over the
-    interval. Internal redistribution belongs to the host. GridRun rounds
-    inventories and both ledgers to float64 before comparing lane totals.
+    interval. Internal redistribution belongs to the host. GridRun rejects
+    negative values in wider floating arrays before rounding inventories
+    and both ledgers to float64 for the lane totals.
     """
 
     start: float
@@ -665,11 +678,9 @@ class GridRun:
         n = len(self.grid.volume)
         # Host transport supplies extensive lanes. As for internal transport,
         # the final mass per particle is known only after local uptake.
-        # A wider host can return subnormal shares of the surviving gas.
-        with np.errstate(under="ignore"):
-            a = np.asarray(h.inventories, dtype=float)
-            imp = np.asarray(h.imports, dtype=float)
-            exp = np.asarray(h.exports, dtype=float)
+        a = _host_field(h.inventories, "invalid grid inventories")
+        imp = _host_field(h.imports, "invalid host boundary ledgers")
+        exp = _host_field(h.exports, "invalid host boundary ledgers")
         a = self.layout._validate(a, n, before_uptake=True)
         if any(
             v.shape != a.shape or not np.isfinite(v).all() or np.any(v < 0)

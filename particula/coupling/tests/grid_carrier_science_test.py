@@ -486,6 +486,52 @@ def test_wide_host_after_strong_uptake(device, policy, wide):
     )
 
 
+@pytest.mark.skipif(
+    bool(
+        np.finfo(np.longdouble).smallest_subnormal
+        >= np.finfo(float).smallest_subnormal
+    ),
+    reason="longdouble has no smaller subnormals on this platform",
+)
+@pytest.mark.parametrize("field", ["inventories", "imports", "exports"])
+@pytest.mark.parametrize("policy", ["ignore", "raise", "warn"])
+def test_host_rejects_negative_before_rounding(device, field, policy):
+    """A negative trace must not become an admissible signed zero."""
+    grid = _two_cells()
+    initial = np.zeros((2, 2))
+    run = GridRun(
+        LiveGrid(grid, 0, "host sign check"),
+        GASES,
+        initial,
+        owner="host",
+        device=device,
+    )
+    frame = _still_interval(grid)
+    host = HostTransport(0, 1, initial, initial, initial)
+    values = initial.astype(np.longdouble)
+    tiny = np.finfo(np.longdouble).smallest_subnormal
+    values[0, 0] = -tiny
+    candidate = replace(host, **{field: values})
+    before = run.snapshot()
+    with np.errstate(under=policy):
+        settings = np.geterr()
+        with pytest.raises(ValueError, match="invalid"):
+            run.advance_interval(frame, candidate)
+        assert run.index == 0
+        assert not run.forcing.frames
+        after = run.snapshot()
+        for key, value in before.items():
+            np.testing.assert_array_equal(after[key], value)
+        # Genuine negative zero and a positive share below float64 range
+        # remain admissible on retry.
+        values[0] = [-0.0, tiny]
+        run.advance_interval(frame, candidate)
+        assert np.geterr() == settings
+    assert run.index == 1
+    for value in run.snapshot().values():
+        np.testing.assert_array_equal(value, initial)
+
+
 def test_host_boundary_budget_closes_for_each_species_before_publication():
     """Opposite mass errors cancel in the aggregate but misroute two tracers."""
     grid = _two_cells(open_ends=True)

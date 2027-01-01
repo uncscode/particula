@@ -25,6 +25,17 @@
       ],
       "calls": {}
     },
+    "_host_field": {
+      "decisions": [
+        {"branch": "host storage", "status": "no-independent-claim", "reason": "Check the sign of wider floating fields before converting to float64. This selects no transport or uptake method."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject a negative field before it can round to signed zero."},
+        "np.any": {"status": "reviewed", "reason": "Check wider floating values for negatives."},
+        "np.asarray": {"status": "reviewed", "reason": "Inspect the original dtype and convert host fields to inventory precision."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow tiny positive shares to round to subnormals or zero."}
+      }
+    },
     "_uptake_factors": {
       "decisions": [
         {"branch": "first-order partition", "status": "pending", "scope": "coupling.grid.uptake", "reason": "Evaluate the smaller of the transferred and surviving fractions for the same prescribed sink. Its split after transport remains unverified."}
@@ -345,6 +356,7 @@
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "_clock_value": {"status": "reviewed", "reason": "Validate both host timestamps before matching the accepted interval."},
+        "_host_field": {"status": "reviewed", "reason": "Convert inventories and both boundary ledgers without losing negative signs."},
         "a.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
         "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "exp.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
@@ -352,8 +364,7 @@
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "np.allclose": {"status": "reviewed", "reason": "Compare numerical values with the specified tolerances."},
         "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
-        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
-        "np.errstate": {"status": "reviewed", "reason": "Round trace host inventories and ledgers to float64 and allow a relative tolerance to round to zero."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow a relative tolerance on a trace inventory to round to zero."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
         "np.isfinite(v).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
         "self._field_total": {"status": "reviewed", "reason": "Reduce extensive lanes for budget checks."},
