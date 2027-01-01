@@ -1118,6 +1118,32 @@ def test_replay_clock_legacy(tmp_path, schema):
         )
 
 
+@pytest.mark.parametrize(
+    "start", [np.longdouble("-0"), np.longdouble("0"), -0.0]
+)
+def test_replay_clock_signed_zero(tmp_path, start):
+    """Rebind from the saved start without changing the live checkpoint key."""
+    from particula.coupling.flow_replay import LiveGrid
+
+    grid = FlowGrid((1, 1, 1), ((0, 1),) * 3)
+    live = LiveGrid(grid, start, "signed zero")
+    original = GridRun(live, GAS, [[1]])
+    original.advance_interval(WIND.interval(grid, start, 1.0, None))
+    checkpoint = tmp_path / "live.npz"
+    original.checkpoint(checkpoint)
+    path = tmp_path / "prefix.npz"
+    prefix = live.recording()
+    prefix.save(path)
+    loaded = GridReplay.load(path)
+    assert np.signbit(loaded.times[0]) == np.signbit(start)
+    assert loaded.identity == prefix.identity
+    rebound = LiveGrid(grid, loaded.times[0], live.provenance, history=loaded)
+    assert rebound.identity == live.identity
+    resumed = GridRun(rebound, GAS, [[1]])
+    resumed.restore(checkpoint)
+    assert resumed.index == 1
+
+
 def test_replay_precision_mixed_frames(tmp_path):
     """An extended prefix must not promote an ordinary frame's subtraction."""
     if np.finfo(np.longdouble).nmant <= 52:
@@ -1142,6 +1168,12 @@ def test_replay_precision_mixed_frames(tmp_path):
     meta["clock_format"][0] += 1
     np.savez(path, **{**arrays, "metadata": json.dumps(meta)})
     with pytest.raises(ValueError, match="incompatible extended grid clock"):
+        GridReplay.load(path)
+    # A different exponent still decodes to negative zero but is noncanonical.
+    malformed = arrays["time"].copy()
+    malformed[0, 0] = "-0p0"
+    np.savez(path, **{**arrays, "time": malformed})
+    with pytest.raises(ValueError, match="invalid extended grid time"):
         GridReplay.load(path)
     arrays["time"][0, 1] = "1p-99999"
     np.savez(path, **arrays)

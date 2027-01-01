@@ -64,7 +64,11 @@ def _encode_time(value):
         return repr(float(value))
     fraction, exponent = np.frexp(value)
     bits = _LONG.nmant + 1
-    return f"{int(np.ldexp(fraction, bits))}p{int(exponent) - bits}"
+    # Integer conversion drops the sign of zero used by the live restart key.
+    mantissa = int(np.ldexp(fraction, bits))
+    if value == 0 and np.signbit(value):
+        return f"-0p{-bits}"
+    return f"{mantissa}p{int(exponent) - bits}"
 
 
 def _decode_time(text):
@@ -73,6 +77,8 @@ def _decode_time(text):
         mantissa, exponent = map(int, text.split("p"))
         if abs(mantissa) >= 1 << (_LONG.nmant + 1):
             raise ValueError("invalid extended grid time")
+        if mantissa == 0 and text.startswith("-"):
+            mantissa = -0.0
         try:
             with np.errstate(over="ignore", under="ignore"):
                 value = np.ldexp(np.longdouble(mantissa), exponent)
