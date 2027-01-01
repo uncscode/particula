@@ -306,12 +306,12 @@ def get_dilution_rate(
     return _return_scalar_if_appropriate(result, coefficient, concentration)
 
 
-def _midpoint_survivors(
+def _deep_survivors(
     rate: NDArray[np.float64],
     initial: NDArray[np.float64],
     duration: NDArray[np.float64],
 ) -> NDArray[np.float64]:
-    """Round ambiguous subnormal products from the original float64 inputs."""
+    """Scale in high precision when the float64 decay factor loses precision."""
     # Native slots share one decay factor and may repeat the same amount.
     inverse = None
     if np.all(rate == rate[0]) and np.all(duration == duration[0]):
@@ -338,6 +338,9 @@ def _midpoint_survivors(
             key = (alpha, dt)
             if key not in factors:
                 depth = Decimal.from_float(alpha) * Decimal.from_float(dt)
+                # Bound temporary Decimal storage on heterogeneous grids.
+                if len(factors) == 1024:
+                    factors.clear()
                 factors[key] = (-depth).exp()
             result[i] = float(Decimal.from_float(initial[i]) * factors[key])
     return result if inverse is None else result[inverse]
@@ -360,12 +363,12 @@ def get_dilution_step(
 
     This evaluates ``c_new = c * exp(-alpha * time_step)`` for constant
     exchange with clean air (Persily, 1988, NBSIR 88-3708, Eq. 5).
-    A subnormal or zero decay factor is applied in stages to preserve
-    representable products. Zero coefficient, concentration, or elapsed time
-    is an exact no-op. Inputs are validated and broadcast with NumPy without
-    mutating them. All-scalar inputs return a scalar, and any array input
-    returns an array with the broadcast shape. This helper is deliberately
-    module-only and is not exported from ``particula.dynamics``.
+    If the float64 decay factor is subnormal or zero, higher precision
+    preserves representable products. Zero coefficient, concentration,
+    or elapsed time is an exact no-op. NumPy broadcasts the validated
+    inputs without mutating them. All-scalar inputs return a scalar.
+    Any array input returns an array with the broadcast shape. This helper
+    is module-only and is not exported from ``particula.dynamics``.
 
     Args:
         coefficient: Dilution coefficient ``alpha`` [s⁻¹], nonnegative and
@@ -398,37 +401,19 @@ def get_dilution_step(
         result = np.asarray(concentration_array * factor)
         deep = factor < np.finfo(np.float64).tiny
         if np.any(deep):
-            # Even for the largest float64 input, a nonzero product needs
-            # fewer than 1455 e-folds. Quarter factors stay normal throughout
-            # that range. Multiply into the inventory before combining them.
+            # Even 2**1024 * exp(-1455) is below half a float64 quantum
+            # (2**-1075). Leave those zeros and signed input zeros alone.
             rate, initial, duration = np.broadcast_arrays(
                 coefficient_array, concentration_array, time_step_array
             )
-            deep = np.broadcast_to(deep, result.shape)
-            quarter = np.exp(-rate[deep] * duration[deep] * 0.25)
-            before_last = initial[deep] * quarter * quarter * quarter
-            survivors = before_last * quarter
-            # Locate half-integers in units of 2**-1074 before rounding.
-            # Below 1455 e-folds, rounding alpha * dt shifts the exponent by
-            # at most 2**-43. Allow a margin for exp and the multiplications.
-            # Include products that could round across the normal boundary.
-            margin = 1e-12
-            candidates = np.flatnonzero(
-                survivors <= np.finfo(np.float64).tiny * (1 + margin)
-            )
-            if candidates.size:
-                units = before_last[candidates] * np.ldexp(
-                    quarter[candidates], 1074
+            in_range = coefficient_array * time_step_array < 1455
+            scale = deep & in_range & (initial != 0)
+            if np.any(scale):
+                # A one-ulp error even in a normal survivor can change
+                # whether the next step retires a resolved slot.
+                result[scale] = _deep_survivors(
+                    rate[scale], initial[scale], duration[scale]
                 )
-                distance = np.abs(np.modf(units)[0] - 0.5)
-                near = candidates[distance <= units * margin]
-                if near.size:
-                    survivors[near] = _midpoint_survivors(
-                        rate[deep][near],
-                        initial[deep][near],
-                        duration[deep][near],
-                    )
-            result[deep] = survivors
     result = _require_finite_result(result, "dilution step")
     return _return_scalar_if_appropriate(
         result,
