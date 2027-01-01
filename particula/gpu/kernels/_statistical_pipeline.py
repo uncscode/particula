@@ -163,7 +163,8 @@ def _survive(
     # members. Near the floor, scale the smaller end directly so rounding
     # the larger one cannot push a legal remainder below the minimum.
     first = int(0)
-    if total <= wp.float64(4.0) * _MIN_COUNT and right < left:
+    near_floor = total <= wp.float64(4.0) * _MIN_COUNT
+    if near_floor and right < left:
         first = int(1)
     for position in range(2):
         endpoint = (first + position) % 2
@@ -176,7 +177,13 @@ def _survive(
             after = before
             if previous != total:
                 if position == 0:
-                    after = total * (before / previous)
+                    share = before / previous
+                    if near_floor:
+                        # As in native loss, split in binary-scaled units
+                        # before rounding back to physical endpoint counts.
+                        after = ((total / _MIN_COUNT) * share) * _MIN_COUNT
+                    else:
+                        after = total * share
                 else:
                     after = (
                         total
@@ -231,7 +238,11 @@ def scatter(
     if status[box] == 94 or status[box] == 95:
         wp.atomic_max(failure, 0, status[box])
         return
-    if status[box] != 0 or not wp.isfinite(total) or total < wp.float64(0.0):
+    if (
+        status[box] != 0
+        or not wp.isfinite(total)
+        or (total != wp.float64(0.0) and total < _MIN_COUNT)
+    ):
         wp.atomic_max(failure, 0, 92)
         return
     if total == wp.float64(0.0):
@@ -479,9 +490,14 @@ def _check_exchange_counts(
     trial: Edges, receiver: int, used: int, failure: wp.array(dtype=wp.int32)
 ):
     """Check final endpoint counts after matching flanks combine."""
-    for endpoint in range(2 * used):
-        count = trial.particles.population[receiver, endpoint]
-        if count > wp.float64(0.0) and count < _MIN_COUNT:
+    for slot in range(used):
+        left = trial.particles.population[receiver, 2 * slot]
+        right = trial.particles.population[receiver, 2 * slot + 1]
+        if (
+            not wp.isfinite(left + right)
+            or (left > wp.float64(0.0) and left < _MIN_COUNT)
+            or (right > wp.float64(0.0) and right < _MIN_COUNT)
+        ):
             wp.atomic_max(failure, 0, 93)
             return
 

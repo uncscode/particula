@@ -104,6 +104,15 @@ def _get_endpoint_packets(particles, intervals, collision, capacity):
     return packets, capacity
 
 
+def _validate_endpoint_counts(counts, occupied):
+    """Require normal live counts and a finite physical total per flank."""
+    if np.any(occupied & (counts < MIN_POSITIVE_COUNT)):
+        raise ValueError("statistical endpoint count below MIN_POSITIVE_COUNT")
+    with np.errstate(over="ignore"):
+        if not np.isfinite(counts.sum(axis=1)).all():
+            raise ValueError("nonfinite statistical flank total")
+
+
 def build_endpoints(state, growth, collision, capacity):
     """Allocate two physical endpoints per flank with a fixed vacant reserve.
 
@@ -147,12 +156,9 @@ def build_endpoints(state, growth, collision, capacity):
         # Refinement can split a valid flank below the physical count floor.
         # Use the unscaled mask so underflow to zero cannot retire a live node.
         relative = packet["node_count"]
-        with np.errstate(under="ignore"):
+        with np.errstate(under="ignore", over="ignore"):
             physical = relative * weights[:, None]
-        if np.any((relative > 0) & (physical < MIN_POSITIVE_COUNT)):
-            raise ValueError(
-                "statistical endpoint count below MIN_POSITIVE_COUNT"
-            )
+        _validate_endpoint_counts(physical, relative > 0)
         counts[index, : 2 * size] = physical.ravel()
         charge[index, : 2 * size] = np.repeat(packet["charge"][groups], 2)
         masses[index, : 2 * size] = packet["node_mass"].reshape(
