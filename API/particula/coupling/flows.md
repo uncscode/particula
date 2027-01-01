@@ -16,7 +16,7 @@ class DirectionalMixing
 
 Prescribed directional K in m²/s along x, y and layer coordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L213-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L296-L311)
 
 ### particula.coupling.flows.DirectionalMixing.diffusivity
 
@@ -26,7 +26,7 @@ Prescribed directional K in m²/s along x, y and layer coordinates.
 diffusivity: tuple = (0.0, 0.0, 0.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L217-L217)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L300-L300)
 
 ### particula.coupling.flows.DirectionalMixing.__init__
 
@@ -48,7 +48,7 @@ def __post_init__()
 
 Require three finite nonnegative coefficients.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L219-L224)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L302-L307)
 
 ### particula.coupling.flows.DirectionalMixing.coefficient
 
@@ -60,7 +60,7 @@ def coefficient(flow, grid, ref, axis)
 
 Return K for one face direction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L226-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L309-L311)
 
 ## particula.coupling.flows.DuneFlowStrategy
 
@@ -74,7 +74,7 @@ Bases: `particula.coupling.flows.SpatialFlow`
 
 Adapt the moving-parcel dune to point and terrain-grid sampling.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L165-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L248-L293)
 
 ### particula.coupling.flows.DuneFlowStrategy.dune
 
@@ -84,7 +84,7 @@ Adapt the moving-parcel dune to point and terrain-grid sampling.
 dune: DuneFlow
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L169-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L252-L252)
 
 ### particula.coupling.flows.DuneFlowStrategy.__init__
 
@@ -106,7 +106,7 @@ def parcel_trace(parcel_id, xyz, time, aerosol, *, provenance)
 
 Use the terrain-coordinate integrator on continuous streamlines.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L171-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L254-L258)
 
 ### particula.coupling.flows.DuneFlowStrategy.reference_air
 
@@ -118,7 +118,7 @@ def reference_air(grid, coord, time, device)
 
 Evaluate the same streamlines on the piecewise-linear grid bed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L181-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L264-L293)
 
 ### particula.coupling.flows.DuneFlowStrategy.sample
 
@@ -130,7 +130,7 @@ def sample(xyz, time, *, device='cpu')
 
 Sample the continuous Gaussian dune at physical xyz.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L177-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L260-L262)
 
 ### particula.coupling.flows.DuneFlowStrategy.interval
 
@@ -144,7 +144,17 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Integrate steady face volume flux and mixing across one interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L109-L154)
+On each unblocked face, the outward-positive transfer (m³) is the
+midpoint normal wind (m/s) times face area (m²) times duration (s).
+Scaling the three factors together allows the volume to fit in
+float64 even when the intermediate rate (m³/s) would underflow or
+overflow. At the float64 range limits the product is rounded
+once. Underflow signaling at the smallest normal value follows
+the host's NumPy multiplication under round-to-nearest with
+gradual underflow. The wind and area must be representable. Flow
+along terrain layers gives zero transfer across their interfaces.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L177-L237)
 
 ### particula.coupling.flows.DuneFlowStrategy.trajectory
 
@@ -158,7 +168,7 @@ Inherited from: `particula.coupling.flows.FlowStrategy`
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L56-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L124-L126)
 
 ## particula.coupling.flows.FlowStrategy
 
@@ -170,7 +180,7 @@ class FlowStrategy
 
 A forcing provider exposing the operations its data support.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L49-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L117-L126)
 
 ### particula.coupling.flows.FlowStrategy.interval
 
@@ -182,7 +192,7 @@ def interval(grid, start, end, mixing, *, device='cpu')
 
 Offer a grid interval or reject an incompatible provider.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L52-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L120-L122)
 
 ### particula.coupling.flows.FlowStrategy.trajectory
 
@@ -194,7 +204,7 @@ def trajectory(parcel_id)
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L56-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L124-L126)
 
 ## particula.coupling.flows.GridInterval
 
@@ -211,7 +221,7 @@ speed contains cell-centered reference-coordinate velocities (m/s).
 With dry_air_mass absent, transfer and mixing are in m³. With fixed
 dry_air_mass (kg per cell), both face arrays are in kg of dry air.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L29-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L97-L114)
 
 ### particula.coupling.flows.GridInterval.air
 
@@ -221,7 +231,7 @@ dry_air_mass (kg per cell), both face arrays are in kg of dry air.
 air: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L109-L109)
 
 ### particula.coupling.flows.GridInterval.diffusivity
 
@@ -231,7 +241,7 @@ air: np.ndarray
 diffusivity: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L113-L113)
 
 ### particula.coupling.flows.GridInterval.dry_air_mass
 
@@ -241,7 +251,7 @@ diffusivity: np.ndarray
 dry_air_mass: np.ndarray | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L114-L114)
 
 ### particula.coupling.flows.GridInterval.end
 
@@ -251,7 +261,7 @@ dry_air_mass: np.ndarray | None = None
 end: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L108-L108)
 
 ### particula.coupling.flows.GridInterval.mixing
 
@@ -261,7 +271,7 @@ end: float
 mixing: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L111-L111)
 
 ### particula.coupling.flows.GridInterval.speed
 
@@ -271,7 +281,7 @@ mixing: np.ndarray
 speed: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L112-L112)
 
 ### particula.coupling.flows.GridInterval.start
 
@@ -281,7 +291,7 @@ speed: np.ndarray
 start: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L107-L107)
 
 ### particula.coupling.flows.GridInterval.transfer
 
@@ -291,7 +301,7 @@ start: float
 transfer: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L110-L110)
 
 ### particula.coupling.flows.GridInterval.__init__
 
@@ -315,7 +325,7 @@ Bases: `particula.flow.fields.SoundingAir`, `particula.coupling.flows.SpatialFlo
 
 Adapt a vertical sounding to parcel and grid transport.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L161-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L244-L245)
 
 ### particula.coupling.flows.SoundingFlow.sounding
 
@@ -367,7 +377,17 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Integrate steady face volume flux and mixing across one interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L109-L154)
+On each unblocked face, the outward-positive transfer (m³) is the
+midpoint normal wind (m/s) times face area (m²) times duration (s).
+Scaling the three factors together allows the volume to fit in
+float64 even when the intermediate rate (m³/s) would underflow or
+overflow. At the float64 range limits the product is rounded
+once. Underflow signaling at the smallest normal value follows
+the host's NumPy multiplication under round-to-nearest with
+gradual underflow. The wind and area must be representable. Flow
+along terrain layers gives zero transfer across their interfaces.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L177-L237)
 
 ### particula.coupling.flows.SoundingFlow.parcel_trace
 
@@ -381,7 +401,7 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Follow air with the point sampler and build a native replay trace.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L68-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L136-L169)
 
 ### particula.coupling.flows.SoundingFlow.reference_air
 
@@ -395,7 +415,7 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Sample physical fields on a flat grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L103-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L171-L175)
 
 ### particula.coupling.flows.SoundingFlow.trajectory
 
@@ -409,7 +429,7 @@ Inherited from: `particula.coupling.flows.FlowStrategy`
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L56-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L124-L126)
 
 ## particula.coupling.flows.SpatialFlow
 
@@ -423,7 +443,7 @@ Bases: `particula.coupling.flows.FlowStrategy`, `ABC`
 
 Spatial air sampling and fixed-grid face quadrature.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L61-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L129-L237)
 
 ### particula.coupling.flows.SpatialFlow.interval
 
@@ -435,7 +455,17 @@ def interval(grid, start, end, mixing, *, device='cpu')
 
 Integrate steady face volume flux and mixing across one interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L109-L154)
+On each unblocked face, the outward-positive transfer (m³) is the
+midpoint normal wind (m/s) times face area (m²) times duration (s).
+Scaling the three factors together allows the volume to fit in
+float64 even when the intermediate rate (m³/s) would underflow or
+overflow. At the float64 range limits the product is rounded
+once. Underflow signaling at the smallest normal value follows
+the host's NumPy multiplication under round-to-nearest with
+gradual underflow. The wind and area must be representable. Flow
+along terrain layers gives zero transfer across their interfaces.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L177-L237)
 
 ### particula.coupling.flows.SpatialFlow.parcel_trace
 
@@ -447,7 +477,7 @@ def parcel_trace(parcel_id, xyz, time, aerosol, *, provenance)
 
 Follow air with the point sampler and build a native replay trace.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L68-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L136-L169)
 
 ### particula.coupling.flows.SpatialFlow.reference_air
 
@@ -459,7 +489,7 @@ def reference_air(grid, coord, time, device)
 
 Sample physical fields on a flat grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L103-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L171-L175)
 
 ### particula.coupling.flows.SpatialFlow.sample
 
@@ -471,7 +501,7 @@ def sample(xyz, time, *, device='cpu')
 
 Sample the six air fields at (n,3) points in metres and seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L64-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L132-L134)
 
 ### particula.coupling.flows.SpatialFlow.trajectory
 
@@ -485,7 +515,7 @@ Inherited from: `particula.coupling.flows.FlowStrategy`
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L56-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L124-L126)
 
 ## particula.coupling.flows.StabilityMixing
 
@@ -504,7 +534,7 @@ pp. 13, 51). For classes A and B the vertical width follows Pasquill's
 curves only below 100 m. It reaches 100 m at 500 m downwind for A
 and about 830 m for B. The calculation does not enforce these limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L231-L288)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L314-L371)
 
 ### particula.coupling.flows.StabilityMixing.source_x
 
@@ -514,7 +544,7 @@ and about 830 m for B. The calculation does not enforce these limits.
 source_x: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L244-L244)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L327-L327)
 
 ### particula.coupling.flows.StabilityMixing.stability
 
@@ -524,7 +554,7 @@ source_x: float
 stability: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L243-L243)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L326-L326)
 
 ### particula.coupling.flows.StabilityMixing.__init__
 
@@ -546,7 +576,7 @@ def coefficient(flow, grid, ref, axis)
 
 Differentiate the Briggs open-country variance at positive fetch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L246-L288)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L329-L371)
 
 ## particula.coupling.flows.UniformFlow
 
@@ -560,7 +590,7 @@ Bases: `particula.flow.fields.UniformAir`, `particula.coupling.flows.SpatialFlow
 
 Adapt a uniform atmosphere to parcel and grid transport.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L157-L158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L240-L241)
 
 ### particula.coupling.flows.UniformFlow.pressure
 
@@ -662,7 +692,17 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Integrate steady face volume flux and mixing across one interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L109-L154)
+On each unblocked face, the outward-positive transfer (m³) is the
+midpoint normal wind (m/s) times face area (m²) times duration (s).
+Scaling the three factors together allows the volume to fit in
+float64 even when the intermediate rate (m³/s) would underflow or
+overflow. At the float64 range limits the product is rounded
+once. Underflow signaling at the smallest normal value follows
+the host's NumPy multiplication under round-to-nearest with
+gradual underflow. The wind and area must be representable. Flow
+along terrain layers gives zero transfer across their interfaces.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L177-L237)
 
 ### particula.coupling.flows.UniformFlow.parcel_trace
 
@@ -676,7 +716,7 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Follow air with the point sampler and build a native replay trace.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L68-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L136-L169)
 
 ### particula.coupling.flows.UniformFlow.reference_air
 
@@ -690,7 +730,7 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Sample physical fields on a flat grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L103-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L171-L175)
 
 ### particula.coupling.flows.UniformFlow.trajectory
 
@@ -704,7 +744,19 @@ Inherited from: `particula.coupling.flows.FlowStrategy`
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L56-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L124-L126)
+
+## particula.coupling.flows._factor_ratio
+
+*function*
+
+```python
+def _factor_ratio(value)
+```
+
+Extract a single factor without narrowing integers or long doubles.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L29-L33)
 
 ## particula.coupling.flows._interval_duration
 
@@ -717,3 +769,15 @@ def _interval_duration(start, end)
 Subtract accepted times at their precision or higher, in seconds.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L16-L26)
+
+## particula.coupling.flows._swept_volume
+
+*function*
+
+```python
+def _swept_volume(wind, area, dt, active, out)
+```
+
+Write signed volumes (m³) into a zeroed face column.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L36-L94)
