@@ -13,6 +13,7 @@ from particula.dynamics.condensation.species_mapping import (
 from particula.execution.condensation_ode import CondensationODE
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.execution.forcing import EnvironmentForcing
+from particula.execution.ode import TrialDomainError
 from particula.util.constants import GAS_CONSTANT
 
 
@@ -1407,6 +1408,83 @@ def test_ode_partial_pressure_precedes_activity_retry(mode, method, failure):
             ode.step(dt)
         assert ode.time == 0
         assert ode.solver.statistics.domain_rejected == 0
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("method", ["rk23", "ros2", "ros3"])
+@pytest.mark.parametrize("per_gas", [True, False])
+@pytest.mark.parametrize(
+    "failure",
+    ["subclass", "conversion", "pressure_retry", "activity", "forcing"],
+)
+def test_ode_partial_pressure_preserves_error_source(
+    mode, method, per_gas, failure
+):
+    """Only activity failures and explicit domain signals request a retry."""
+
+    class LimitError(ValueError):
+        pass
+
+    class Activity(par.particles.ActivityIdealMass):
+        # Prepared ROS3 checks its endpoint through the same rate handler.
+        prepared_provider_version = 1 if method == "ros3" else None
+        trial_failure_types = {
+            "conversion": (Exception,),
+            "pressure_retry": (ValueError,),
+        }.get(failure, (LimitError,))
+
+        def neutral_activities(self, masses, temperature, targets, active):
+            if temperature == 350 and failure == "activity":
+                raise LimitError("activity range")
+            return super().neutral_activities(
+                masses, temperature, targets, active
+            )
+
+    class Pressure(par.gas.ConstantVaporPressureStrategy):
+        def partial_pressure(self, temperature, **kwargs):
+            if temperature == 350:
+                if failure == "conversion":
+                    return object()
+                error = {
+                    "subclass": LimitError,
+                    "pressure_retry": TrialDomainError,
+                }.get(failure)
+                if error:
+                    raise error("pressure range")
+            return 1.0 if per_gas else np.array([1.0, 0.01])
+
+    dt = 1e-4
+    calls = []
+
+    def forcing(time):
+        calls.append(time)
+        if time == 2 * dt and failure == "forcing":
+            raise TrialDomainError("retry forcing")
+        return (350.0 if time == 2 * dt else 250.0), 101325.0
+
+    state, strategy = _unmapped_pressure_boundary()
+    state.environment.temperature[:] = 250
+    strategy.activity_strategy = Activity()
+    strategy.vapor_pressure_strategy = (
+        [Pressure(0.01), par.gas.ConstantVaporPressureStrategy(0.08)]
+        if per_gas
+        else Pressure(np.array([0.01, 0.08]))
+    )
+    ode = CondensationODE(
+        state, strategy, method=method, algorithm_mode=mode, forcing=forcing
+    )
+    assert ode.step(dt) == dt
+    before = ode.solver.state
+    if failure in ("subclass", "conversion"):
+        with pytest.raises(LimitError if failure == "subclass" else TypeError):
+            ode.step(2 * dt)
+        assert ode.time == dt
+        np.testing.assert_array_equal(ode.solver.state, before)
+        assert ode.solver.statistics.domain_rejected == 0
+    else:
+        assert ode.step(2 * dt) == 1.5 * dt
+        assert ode.solver.statistics.domain_rejected == 1
+    assert calls.count(2 * dt) == 1
 
 
 def test_ode_partial_pressure_keeps_other_overflow_policies():
