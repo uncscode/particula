@@ -145,28 +145,29 @@ def _excess_integral(u0, u1, threshold, cd):
     return result / threshold**2
 
 
-def _time_fraction(time):
-    """Keep the full binary timestamp when locating a threshold crossing."""
-    if isinstance(time, np.integer):
-        return Fraction(int(time))
-    return Fraction(*time.as_integer_ratio())
+def _binary_fraction(value):
+    """Keep the full binary time or wind when locating a threshold crossing."""
+    if isinstance(value, np.integer):
+        return Fraction(int(value))
+    return Fraction(*value.as_integer_ratio())
 
 
-def _linear_winds(knots, records, wind):
+def _linear_winds(knots, records, wind, p):
     """Interpolate the original binary inputs without rounding contacts."""
     i = 0
     for time in knots:
         while time > records[i + 1]:
             i += 1
         if time == records[i] or time == records[i + 1]:
-            row = wind[i if time == records[i] else i + 1]
-            yield tuple(Fraction(float(v)) for v in row)
+            row = wind[i if time == records[i] else i + 1][p]
+            yield tuple(map(_binary_fraction, row))
         else:
-            a, b = map(_time_fraction, records[i : i + 2])
-            weight = (_time_fraction(time) - a) / (b - a)
+            a, b = map(_binary_fraction, records[i : i + 2])
+            weight = (_binary_fraction(time) - a) / (b - a)
             yield tuple(
-                (1 - weight) * Fraction(float(u)) + weight * Fraction(float(v))
-                for u, v in zip(wind[i], wind[i + 1], strict=True)
+                (1 - weight) * _binary_fraction(u)
+                + weight * _binary_fraction(v)
+                for u, v in zip(wind[i][p], wind[i + 1][p], strict=True)
             )
 
 
@@ -218,7 +219,7 @@ def _motion_schedule(knots, records, samples, starts, p, stop, patch, cd):
     low = Fraction(float(stop)) ** 2
     high = Fraction(patch.start_threshold) ** 2
     drag = Fraction(float(cd))
-    winds = _linear_winds(knots, records, samples[:, p])
+    winds = _linear_winds(knots, records, samples, p)
     left = next(winds)
     speed_sq = drag * sum(v * v for v in left)
     moving = speed_sq > low and (patch.initially_moving or speed_sq >= high)
@@ -230,12 +231,33 @@ def _motion_schedule(knots, records, samples, starts, p, stop, patch, cd):
         if records is knots and knots[k] in starts:
             # Without bracketing soundings, the next frame can supply a
             # differently rounded point sample. Carry motion in the band.
-            left = tuple(Fraction(float(v)) for v in starts[knots[k]][p])
+            left = tuple(map(_binary_fraction, starts[knots[k]][p]))
             speed_sq = drag * sum(v * v for v in left)
             moving = speed_sq > low and (moving or speed_sq >= high)
         integral, moving = _motion_step(left, right, low, high, drag, moving)
         yield integral, moving
         left = right
+
+
+def _wind_segments(forcing, knots, wind, starts):
+    """Use a common wind dtype and clock within each accepted frame."""
+    k = 0
+    for i, frame in enumerate(forcing.frames):
+        first = k
+        while knots[k] < frame.end:
+            k += 1
+        # A provider may return a different dtype at each endpoint.
+        # Include the starting side of a shared time in this frame only.
+        rows = np.array(
+            [starts.get(frame.start, wind[first]), *wind[first + 1 : k + 1]]
+        )
+        start = frame.start
+        for j, (left, right) in enumerate(pairwise(rows), first + 1):
+            end = knots[j]
+            clock = np.result_type(frame.start, frame.end, start, end)
+            duration = np.subtract(end, start, dtype=clock)
+            yield i, j == k, duration, left, right
+            start = end
 
 
 def _complete_schedule(source):
@@ -259,8 +281,9 @@ class SurfaceEmission:
     moving is None when all patches use the memoryless law. Contact
     decisions use squared shear from the supplied binary wind and drag
     values. The rounded friction_velocity diagnostic can hide a near miss.
-    At a shared time it reports the preceding frame's end sample. A new
-    frame starting at a different precision samples its own wind there.
+    It uses each sample's own precision and reports the preceding frame's
+    end sample at a shared time. A frame starting at a different precision
+    samples its own wind there.
 
     Construct the schedule inside `citations.collect()` to record the
     emission law, even for a gust that releases zero mass. A later grid
@@ -365,9 +388,13 @@ class SurfaceEmission:
             self.friction_velocity,
             self.records,
         ):
-            if a is self.wind_times and a.dtype.itemsize > 8:
-                # Include interior sounding knots, excluding longdouble padding.
-                digest.update(json.dumps([_encode_time(t) for t in a]).encode())
+            if a.dtype.itemsize > 8:
+                # Extended times and friction speeds may have padding bytes.
+                values = [
+                    _encode_time(t) if np.isfinite(t) else str(t)
+                    for t in a.flat
+                ]
+                digest.update(json.dumps(values).encode())
             else:
                 digest.update(a.tobytes())
             a.setflags(write=False)
@@ -424,12 +451,10 @@ class SurfaceEmission:
             if records is knots
             else sorted(dict.fromkeys([*knots, *records]))
         )
-        samples = np.array(
-            [
-                flow.reference_air(grid, ref, t, device)[:, :2]
-                for t in sample_times
-            ]
-        )
+        samples = {
+            t: flow.reference_air(grid, ref, t, device)[:, :2]
+            for t in sample_times
+        }
         # A shared boundary can have distinct end and start clocks. Keep
         # one diagnostic per time, but sample both sides for integration.
         starts = {
@@ -439,18 +464,22 @@ class SurfaceEmission:
             for prev, frame in pairwise(forcing.frames)
             if prev.end.dtype != frame.start.dtype
         }
-        if not np.isfinite(samples).all() or any(
-            not np.isfinite(row).all() for row in starts.values()
+        if any(
+            not np.isfinite(row).all()
+            for group in (samples, starts)
+            for row in group.values()
         ):
             raise ValueError("patch winds must be finite")
-        wind = original = samples
-        if records is not knots:
-            wind = samples[np.searchsorted(sample_times, knots)]
-            original = samples[np.searchsorted(sample_times, records)]
+        wind = [samples[t] for t in knots]
+        original = wind if records is knots else [samples[t] for t in records]
         self.wind_times = np.array(knots)
-        self.friction_velocity = np.sqrt(cd) * np.linalg.norm(wind, axis=2)
+        root_cd = np.sqrt(cd)
+        self.friction_velocity = np.array(
+            [root_cd * np.linalg.norm(row, axis=1) for row in wind]
+        )
         schedules = self._motion_schedules(knots, records, original, starts, cd)
-        self._integrate(forcing, knots, wind, starts, schedules, cd)
+        segments = _wind_segments(forcing, knots, wind, starts)
+        self._integrate(forcing, segments, schedules, cd)
 
     def _motion_schedules(
         self, knots, records, samples, starts, drag_coefficient
@@ -479,9 +508,7 @@ class SurfaceEmission:
             )
         return schedules
 
-    def _integrate(
-        self, forcing, knots, wind, starts, schedules, drag_coefficient
-    ):
+    def _integrate(self, forcing, segments, schedules, drag_coefficient):
         mass = np.array([p.available for p in self.patches], dtype=float)
         self.remaining = np.empty((len(forcing.times), *mass.shape))
         self.remaining[0] = mass
@@ -495,15 +522,7 @@ class SurfaceEmission:
                 (len(forcing.times), len(motion)), dtype=bool
             )
             self.moving[0] = motion
-        i = 0
-        for k, (start, end) in enumerate(pairwise(knots)):
-            # Sounding knots subdivide the frame without narrowing its
-            # clock. The preceding end's type cannot widen this frame.
-            frame = forcing.frames[i]
-            start = frame.start if start == frame.start else start
-            clock = np.result_type(frame.start, frame.end, start, end)
-            duration = np.subtract(end, start, dtype=clock)
-            left = starts.get(start, wind[k])
+        for i, final, duration, left, right in segments:
             for p, patch in enumerate(self.patches):
                 if patch.start_threshold is not None:
                     integral, motion[p] = next(schedules[p])
@@ -511,7 +530,7 @@ class SurfaceEmission:
                     if patch.start_threshold is None:
                         integral = _excess_integral(
                             left[p],
-                            wind[k + 1, p],
+                            right[p],
                             dust.threshold,
                             drag_coefficient,
                         )
@@ -521,11 +540,10 @@ class SurfaceEmission:
                     )
                     mass[p, j] -= dm
                     self.emitted[i, p, j] += dm
-            if end == frame.end:
-                i += 1
-                self.remaining[i] = mass
+            if final:
+                self.remaining[i + 1] = mass
                 if self.moving is not None:
-                    self.moving[i] = motion
+                    self.moving[i + 1] = motion
 
         # Capacity and identity checks can still reject this schedule.
         selected("coupling.emission.excess")

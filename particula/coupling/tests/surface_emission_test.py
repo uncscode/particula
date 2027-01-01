@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 import warp as wp
 from particula.coupling.flow_replay import GridReplay
-from particula.coupling.flows import UniformFlow
+from particula.coupling.flows import SpatialFlow, UniformFlow
 from particula.coupling.grid import FlowGrid
 from particula.coupling.grid_inventory import InventoryLayout
 from particula.coupling.grid_run import GridRun
@@ -321,6 +321,75 @@ def test_shared_wind_uses_each_frames_clock(
     assert schedule(GridReplay.load(path), capacity=1).identity == surf.identity
 
 
+class _ClockWind(SpatialFlow):
+    """Return horizontal components at the sampling clock's precision."""
+
+    velocity = (1.0, 2.0**-31)
+
+    def sample(self, xyz, time, *, device="cpu"):
+        row = np.array(
+            [*self.velocity, 0, 290, 1e5, 0.005], dtype=np.asarray(time).dtype
+        )
+        return np.tile(row, (len(xyz), 1))
+
+
+@pytest.mark.parametrize("motion", [False, True])
+@pytest.mark.parametrize("wide_end", [False, True])
+def test_wind_precision_is_local_to_the_frame(wide_end, motion, tmp_path):
+    """Wind squared is 1 + 2⁻⁶², resolvable in wide or exact arithmetic."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("requires extended precision")
+    flow = _ClockWind()
+    end = np.longdouble(0) if wide_end else 0.0
+    first = GridReplay.record(GRID, flow, [-0.25, end], provenance="first")
+    last = GridReplay.record(
+        GRID, flow, [0.0, np.longdouble(0.25)], provenance="last"
+    )
+    both = GridReplay(GRID, first.frames + last.frames, "joined")
+    patch = BedPatch(
+        "bed", 0, 1.0, (1.0, 0.0), start_threshold=1.0 if motion else None
+    )
+
+    def schedule(forcing, capacity=None):
+        return source(
+            forcing, flow, "resolved", patches=[patch], capacity=capacity
+        )
+
+    prefix, suffix, joined = map(schedule, (first, last, both))
+    expected = [2.0**-64 if wide_end or motion else 0, 2.0**-64]
+    np.testing.assert_array_equal(joined.emitted[:, 0, 0], expected)
+    np.testing.assert_array_equal(
+        joined.emitted, np.concatenate([prefix.emitted, suffix.emitted])
+    )
+    np.testing.assert_array_equal(
+        joined.friction_velocity[:2], prefix.friction_velocity
+    )
+    if motion:
+        np.testing.assert_array_equal(joined.moving, True)
+    slots = int(np.count_nonzero(expected))
+    assert len(joined.records) == slots
+    with pytest.raises(ValueError, match="capacity"):
+        schedule(both, slots - 1)
+    path = tmp_path / "sample.npz"
+    both.save(path)
+    assert schedule(GridReplay.load(path), slots).identity == joined.identity
+
+
+def test_motion_preserves_extended_wind_components():
+    """A sampled speed above stop can round to stop in float64."""
+    if np.finfo(np.longdouble).nmant < 60:
+        pytest.skip("requires extended precision")
+    flow = _ClockWind()
+    flow.velocity = (np.longdouble(1) + 2.0**-60, 0.0)
+    forcing = GridReplay.record(
+        GRID, flow, [np.longdouble(0), np.longdouble(0.25)], provenance="wide"
+    )
+    patch = BedPatch("bed", 0, 1.0, (1.0, 0.0), start_threshold=1.0)
+    surf = source(forcing, flow, "resolved", patches=[patch])
+    np.testing.assert_array_equal(surf.moving, True)
+    assert surf.emitted[0, 0, 0] == 2.0**-61
+
+
 def test_sub_float64_wind_interval():
     """A 2⁻⁶⁰ s interval over 2 m² supplies 6 × 2⁻⁶⁰ kg per class."""
     dt = 2.0**-60
@@ -365,12 +434,15 @@ def test_extended_wind_knots_bind_surface_restart(tmp_path, monkeypatch):
 
     def padded(self, *args):
         sample(self, *args)
-        raw = self.wind_times.view(np.uint8).reshape(len(self.wind_times), -1)
-        raw[:, 10:] = padding
+        for values in (self.wind_times, self.friction_velocity):
+            if values.dtype == np.longdouble:
+                raw = values.view(np.uint8).reshape(values.size, -1)
+                raw[:, 10:] = padding
 
     monkeypatch.setattr(SurfaceEmission, "_sample_and_integrate", padded)
     padding = 0
     original = source(forcing, flow, "binned")
+    wide = source(forcing, _ClockWind(), "binned")
     assert original.identity != source(forcing, shifted, "binned").identity
     initial = np.zeros((1, LAYOUT.width))
     run = GridRun(forcing, LAYOUT, initial, surface=original)
@@ -382,6 +454,9 @@ def test_extended_wind_knots_bind_surface_restart(tmp_path, monkeypatch):
     loaded = GridReplay.load(path)
     padding = 255
     rebuilt = source(loaded, flow, "binned")
+    again = source(loaded, _ClockWind(), "binned")
+    assert again.friction_velocity.tobytes() != wide.friction_velocity.tobytes()
+    assert again.identity == wide.identity
     np.testing.assert_array_equal(rebuilt.wind_times, [0, 1, 2])
     assert rebuilt.wind_times.tobytes() != original.wind_times.tobytes()
     assert rebuilt.identity == original.identity
