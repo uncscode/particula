@@ -18,6 +18,7 @@ Examples:
 """
 
 from copy import copy
+from dataclasses import fields
 from typing import TYPE_CHECKING, Any, TypeAlias
 
 import numpy as np
@@ -452,11 +453,33 @@ def _same_clock(current, accepted):
         return False
 
 
+def _statistical_view(cls, original):
+    """Share native data without calling subclass copy or assignment hooks."""
+    # The leaf validates its own inputs. Reconstructing the population here
+    # would repeat the full packet quadrature. Keep extra arrays on boxes
+    # visible to the native writer's alias checks, too.
+    view = cls.__new__(cls)
+    vars(view).update(vars(original))
+    if type(original) is not cls:
+        # Public fields may be backed by slots or subclass properties.
+        for field in fields(cls):
+            setattr(view, field.name, getattr(original, field.name))
+    return view
+
+
+def _clock_snapshot(clock):
+    """Detach mutable zero-dimensional times without invoking copy hooks."""
+    return (
+        np.array(clock, copy=True) if isinstance(clock, np.ndarray) else clock
+    )
+
+
 def _statistical_cycle_executor(execute_leaf):
     """Share one interval per physical box across native particle steps."""
     from particula.dynamics.chemistry.statistical import StatisticalChemistry
     from particula.execution.cpu_configuration import NATIVE_PROCESSES
     from particula.particles.statistical_particle_data import (
+        StatisticalParticleBox,
         StatisticalParticleData,
     )
 
@@ -470,7 +493,7 @@ def _statistical_cycle_executor(execute_leaf):
             return box
         # Two IDs may share the same input box. Isolate the scalar clock
         # while preserving array aliases for the native writer checks.
-        staged = copy(box)
+        staged = _statistical_view(StatisticalParticleBox, box)
         staged.clock = previous[0]
         return staged
 
@@ -486,19 +509,24 @@ def _statistical_cycle_executor(execute_leaf):
 
         candidate = state
         if clocks:
-            # Equality with the accepted time does not establish that a
-            # replacement has valid scalar storage or independent memory.
-            if any(
-                type(box.clock) not in (float, int, np.float64)
+            # Preserve subclass validation and check replaced clock storage
+            # before either is hidden by the native view.
+            if type(particles) is not StatisticalParticleData or any(
+                type(box) is not StatisticalParticleBox
+                or type(box.clock) not in (float, int, np.float64)
                 for box in particles.boxes
             ):
                 _validate_clock_storage(state, process, provider)
             # Keep committed clocks visible to callbacks reading the caller.
             # Only the box tuple is staged. Retain gas, forcing, fields and
             # all array aliases for the native leaf's own transaction.
-            candidate = copy(state)
-            candidate._particles = copy(particles)
-            candidate.particles.boxes = tuple(
+            candidate = Aerosol.__new__(Aerosol)
+            candidate._gas = state.gas
+            candidate._environment = state.environment
+            candidate._fields = state.fields
+            staged = _statistical_view(StatisticalParticleData, particles)
+            candidate._particles = staged
+            staged.boxes = tuple(
                 stage_box(key, box)
                 for key, box in zip(
                     particles.box_ids, particles.boxes, strict=True
@@ -506,15 +534,15 @@ def _statistical_cycle_executor(execute_leaf):
             )
         # Valid 0-D clocks can still be edited through detached input boxes.
         inputs = candidate.particles.boxes
-        starts = tuple(copy(box.clock) for box in inputs)
+        starts = tuple(_clock_snapshot(box.clock) for box in inputs)
         result = execute_leaf(candidate, provider, process, interval, **options)
         published = candidate.particles.boxes
-        if published is not inputs:
+        if candidate is not state and published is not inputs:
             particles.boxes = published
         for key, start, after in zip(
             particles.box_ids, starts, published, strict=True
         ):
-            clocks[key] = start, copy(after.clock)
+            clocks[key] = start, _clock_snapshot(after.clock)
         return state if result is candidate else result
 
     return execute
