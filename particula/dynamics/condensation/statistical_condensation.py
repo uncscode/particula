@@ -1,6 +1,7 @@
 """Bind fitted statistical shapes to native condensation solvers."""
 
 import json
+from copy import copy
 from dataclasses import dataclass
 from io import BytesIO
 from numbers import Integral
@@ -609,8 +610,36 @@ def _staggered_nodes_coincide(process, layout, particles):
     return False
 
 
+def _stage_latent_heat(process):
+    """Return a native runner and a callback to publish its latest energy."""
+    from particula.dynamics.condensation.condensation_strategies import (
+        CondensationLatentHeat,
+    )
+
+    strategy = process.condensation_strategy
+    if not isinstance(strategy, CondensationLatentHeat):
+        return process, lambda: None
+
+    # Native steps replace both diagnostics before reconstruction can fail.
+    # Shallow copies keep them private but share the gas roundoff buffer.
+    runner = copy(process)
+    runner.condensation_strategy = copy(strategy)
+
+    def publish_energy():
+        process.last_latent_heat_energy = runner.last_latent_heat_energy
+        strategy.last_latent_heat_energy = (
+            runner.condensation_strategy.last_latent_heat_energy
+        )
+
+    return runner, publish_energy
+
+
 def _execute_statistical(process, aerosol, time_step, sub_steps, context, time):
     """Advance a batch transactionally with the existing native CPU box loop.
+
+    Latent heat (J per box) belongs to the last substep published with
+    the reconstructed particles. Failed reconstruction leaves both the
+    runnable and strategy diagnostics at their previous values.
 
     Args:
         process: Configured native mass condensation runnable.
@@ -634,16 +663,19 @@ def _execute_statistical(process, aerosol, time_step, sub_steps, context, time):
     active_nodes = np.count_nonzero(physical.particles.population)
     accepted = 0
 
+    runner, publish_energy = _stage_latent_heat(process)
+
     def publish():
         """Publish the successful stages since the most recent binding."""
         state = layout.restore(physical.particles, accepted * step)
         if process.condensation_strategy.update_gases:
             np.copyto(aerosol.gas.concentration, physical.gas.concentration)
         aerosol.particles.boxes = state.boxes
+        publish_energy()
 
     for substep in range(sub_steps):
         try:
-            process.execute(
+            runner.execute(
                 physical, step, context=context, time=time + substep * step
             )
         except Exception:
