@@ -1178,7 +1178,8 @@ def test_ode_partial_pressure_uses_trial_gas(mode):
 
 
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
-def test_ode_partial_pressure_respects_custom_law(mode):
+@pytest.mark.parametrize("invalid", [np.inf, np.nan])
+def test_ode_partial_pressure_respects_custom_law(mode, invalid):
     """A custom law alone defines the valid range for its gas at the endpoint."""
     hot_calls = []
 
@@ -1186,7 +1187,7 @@ def test_ode_partial_pressure_respects_custom_law(mode):
         def partial_pressure(self, temperature, **kwargs):
             if temperature > 350.0:
                 hot_calls.append(temperature)
-                return np.inf
+                return invalid
             return 1.0
 
     state, strategy = _unmapped_pressure_boundary()
@@ -1207,6 +1208,92 @@ def test_ode_partial_pressure_respects_custom_law(mode):
         ode.step(2 * dt)
     assert hot_calls == [351.0]
     assert ode.time == dt
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("method", ["rk23", "ros2", "ros3"])
+@pytest.mark.parametrize("capped", [True, False])
+@pytest.mark.parametrize("per_gas", [True, False])
+def test_ode_partial_pressure_checks_returned_value(
+    mode, method, capped, per_gas
+):
+    """Allow a finite cap on overflow and reject an infinite return once."""
+    state, strategy = _unmapped_pressure_boundary()
+    state.environment.temperature[:] = 250
+    # Keep the mapped gas's temperature jump within the error tolerance.
+    dt = 1e-4 if method == "ros3" else 1e-6
+    calls = []
+    hot_pressures = []
+
+    class PressureLaw(par.gas.ConstantVaporPressureStrategy):
+        def partial_pressure(self, temperature, **kwargs):
+            pressure = super().partial_pressure(
+                temperature=temperature, **kwargs
+            )
+            if capped:
+                pressure = np.minimum(1.0, pressure)
+            if temperature == 350:
+                hot_pressures.append(pressure if per_gas else pressure[0])
+            return pressure
+
+    def forcing(time):
+        calls.append(time)
+        temperatures = np.full(4, 250.0)
+        if time == 2 * dt:
+            temperatures[-1] = 350.0
+        return temperatures, 101325.0
+
+    strategy.vapor_pressure_strategy = (
+        [PressureLaw(0.01), par.gas.ConstantVaporPressureStrategy(0.08)]
+        if per_gas
+        else PressureLaw(np.array([0.01, 0.08]))
+    )
+    ode = CondensationODE(
+        state, strategy, method=method, algorithm_mode=mode, forcing=forcing
+    )
+    assert ode.step(dt) == dt
+    before = ode.solver.state
+    if capped:
+        assert ode.step(2 * dt) == 2 * dt
+        assert hot_pressures == [1.0]
+    else:
+        with pytest.raises(ValueError, match="partial gas pressure"):
+            ode.step(2 * dt)
+        assert hot_pressures == [np.inf]
+        assert ode.time == dt
+        np.testing.assert_array_equal(ode.solver.state, before)
+    assert calls[-1] == 2 * dt and calls.count(2 * dt) == 1
+    assert ode.solver.statistics.domain_rejected == 0
+
+
+def test_ode_partial_pressure_keeps_other_overflow_policies():
+    """Activity overflow still retries and a fixed rate honors caller traps."""
+
+    class TrialActivity(par.particles.ActivityIdealMass):
+        def neutral_activities(self, masses, temperature, targets, active):
+            if temperature == 300.0:
+                np.exp(1000.0)
+            return super().neutral_activities(
+                masses, temperature, targets, active
+            )
+
+    state, strategy = _unmapped_pressure_boundary()
+    strategy.activity_strategy = TrialActivity()
+    dt = 1e-4
+    ode = CondensationODE(
+        state,
+        strategy,
+        forcing=lambda t: (300.0 if t == dt else 250.0, 101325.0),
+    )
+    assert ode.step(dt) == dt / 2
+    assert ode.solver.statistics.domain_rejected == 1
+
+    strategy.activity_strategy = par.particles.ActivityIdealMass()
+    process = par.dynamics.MassCondensation(
+        strategy, algorithm_mode="reference"
+    )
+    with np.errstate(over="raise"), pytest.raises(FloatingPointError):
+        process.rate(state)
 
 
 @pytest.mark.parametrize("mode", ["optimized", "reference"])

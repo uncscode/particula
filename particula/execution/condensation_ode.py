@@ -27,20 +27,33 @@ from particula.dynamics.condensation.species_mapping import (
 )
 from particula.execution.forcing import _EnvironmentSegment, forcing_interval
 from particula.execution.ode import AdaptiveSolver, ODEProblem, TrialDomainError
-from particula.gas.vapor_pressure_strategies import VaporPressureStrategy
 from particula.particles import StatisticalParticleData
 from particula.util.constants import GAS_CONSTANT
 
 
-def _check_ideal_pressures(concentration, molar_mass, temperatures):
-    """Reject ideal gas overflow before the solver can retry a shorter step."""
-    # Keep get_partial_pressure's operation order even on the optimized path.
-    with np.errstate(over="ignore"):
-        partial = (
-            concentration * GAS_CONSTANT * temperatures[:, None] / molar_mass
-        )
-    if not np.isfinite(partial).all():
-        raise ValueError("partial gas pressure must be finite")
+class _AdaptivePressureLaw:
+    """Let native validation check the final partial pressure of a trial."""
+
+    def __init__(self, law):
+        self._law = law
+
+    def pure_vapor_pressure(self, temperature):
+        return self._law.pure_vapor_pressure(temperature)
+
+    def partial_pressure(self, **kwargs):
+        # The solver retries floating-point errors. Allow a custom law to
+        # cap an intermediate overflow before checking its returned value.
+        with np.errstate(over="ignore"):
+            return self._law.partial_pressure(**kwargs)
+
+
+def _adaptive_vapor(vapor):
+    """Preserve scalar per-gas dispatch and full-vector pressure laws."""
+    if vapor is None:
+        return None
+    if isinstance(vapor, Sequence):
+        return tuple(_AdaptivePressureLaw(law) for law in vapor)
+    return _AdaptivePressureLaw(vapor)
 
 
 class CondensationODE:
@@ -425,43 +438,24 @@ class CondensationODE:
             ]
         if temperatures is None:
             temperatures = self._base.environment.temperature
-        _check_ideal_pressures(self._work_gas, gas.molar_mass, temperatures)
-
-    def _native_stage(self, time, values, strategy):
-        """Unpack a trial and preflight only lanes using the built-in law."""
-        state = self._unpack(time, values)
-        vapor = strategy.vapor_pressure_strategy
-        gas = state.gas
-        # Custom laws must run exactly once through the native dispatch.
-        # Do not change NumPy's error handling for the rest of the rate.
-        per_gas = isinstance(vapor, Sequence)
-        if per_gas and len(vapor) != gas.n_species:
-            raise ValueError(
-                "vapor pressure strategies must follow full gas order"
+        # Fast plans admit only the ideal law. Preserve the operation
+        # order of get_partial_pressure for every gas before mapping.
+        with np.errstate(over="ignore"):
+            partial = (
+                self._work_gas
+                * GAS_CONSTANT
+                * temperatures[:, None]
+                / gas.molar_mass
             )
-        laws = vapor if per_gas else (vapor,)
-        ideal = []
-        for index, law in enumerate(laws):
-            partial = getattr(law, "partial_pressure", None)
-            if (
-                getattr(partial, "__func__", None)
-                is VaporPressureStrategy.partial_pressure
-            ):
-                ideal.append(index)
-        if ideal:
-            lanes = slice(None) if len(ideal) == len(laws) else ideal
-            _check_ideal_pressures(
-                gas.concentration[:, lanes],
-                gas.molar_mass[lanes],
-                state.environment.temperature,
-            )
-        return state
+        if not np.isfinite(partial).all():
+            raise ValueError("partial gas pressure must be finite")
 
     def _validate_forced_pressures(self, time, values):
         """Check endpoint pressures on the current forcing segment."""
         vapor = self._strategy.vapor_pressure_strategy
         if self._fast_plan is None:
-            state = self._native_stage(time, values, self._strategy)
+            state = self._unpack(time, values)
+            vapor = _adaptive_vapor(vapor)
             for box, temperature in enumerate(state.environment.temperature):
                 gas = _cpu_batch.box_view(state, box).gas
                 _native_gas_pressures(vapor, gas, float(temperature))
@@ -596,7 +590,12 @@ class CondensationODE:
                 return np.concatenate((m_rates, g_rates)) / self._scale
             return m_rates / self._scale
 
-        state = self._native_stage(time, values, strategy)
+        state = self._unpack(time, values)
+        # Keep the original configuration intact for checkpoint identity.
+        strategy = copy(strategy)
+        strategy.vapor_pressure_strategy = _adaptive_vapor(
+            strategy.vapor_pressure_strategy
+        )
         mass_rate = np.zeros_like(state.particles.masses)
         gas_rate = np.zeros_like(state.gas.concentration)
         for box, pairs in enumerate(self._maps):
