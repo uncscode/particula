@@ -119,8 +119,8 @@ leaves no free mass if its exact value is slightly higher.
 
 In this range, runs with manual records also sum pending count, charge
 and material mass exactly across manual and surface records. If a pending
-value is nonfinite or a total exceeds float64 range, `GridRun.budget()`
-raises `FloatingPointError` even when the bed mass fits.
+value is nonfinite or converting a total to float64 overflows,
+`GridRun.budget()` raises `FloatingPointError` even when the bed mass fits.
 
 For these runs the checkpoint identity includes the unrounded remainder.
 An implicit bed and a declared bed that exactly funds the same records
