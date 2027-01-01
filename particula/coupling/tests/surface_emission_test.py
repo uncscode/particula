@@ -61,14 +61,21 @@ def setup(winds, times, *, north=0.0, device="cpu"):
 
 
 def source(
-    forcing, flow, mode, *, patches=(PATCH,), device="cpu", capacity=None
+    forcing,
+    flow,
+    mode,
+    *,
+    patches=(PATCH,),
+    classes=CLASSES,
+    device="cpu",
+    capacity=None,
 ):
     """Use Cd=1 to let prescribed wind equal friction velocity."""
     return SurfaceEmission(
         forcing,
         flow,
         patches,
-        CLASSES,
+        classes,
         LAYOUT.materials,
         reference_height=0.5,
         ejection_height=0.25,
@@ -301,6 +308,81 @@ def test_subnormal_releases_conserve_grid_inventory(mode, clock, tmp_path):
         np.testing.assert_array_equal(value, clone.snapshot()[key])
 
 
+def _mixed_units(mode, fractions, patches, units, capacity=None):
+    """Request half the stock per patch in each of two equal frames."""
+    still = UniformFlow((0.0, 0.0, 0.0), 290.0, 1e5, 0.005)
+    forcing = GridReplay.record(
+        GRID, still, [0.0, 2.0**-56, 2.0**-55], provenance="mixture"
+    )
+    dust = replace(
+        CLASSES[0], coefficient=units * 2.0**-1019, fractions=fractions
+    )
+    schedule = SurfaceEmission(
+        forcing,
+        UniformFlow((1.0, 1.0, 0.0), 290.0, 1e5, 0.005),
+        [BedPatch(str(p), 0, 1.0, (units * ulp(0.0),)) for p in range(patches)],
+        [dust],
+        LAYOUT.materials,
+        reference_height=0.5,
+        ejection_height=0.25,
+        drag_coefficient=1.0,
+        representation=mode,
+        capacity=capacity,
+    )
+    return forcing, schedule
+
+
+@pytest.mark.parametrize(
+    ("patches", "fractions", "expected"),
+    [
+        (2, (0.5, 0.5), [1, 1]),
+        (4, (0.25, 0.75), [1, 3]),
+    ],
+)
+def test_binned_partition_after_cell_sum(patches, fractions, expected):
+    """Combine minimum units within a bin before taking material shares."""
+    forcing, surf = _mixed_units("binned", fractions, patches, 1)
+    kg = np.array(expected) * ulp(0.0)
+    run = GridRun(forcing, LAYOUT, np.zeros((1, LAYOUT.width)), surface=surf)
+    for _ in forcing.frames:
+        np.testing.assert_array_equal(run.budget()["bed_mass"], kg)
+        np.testing.assert_array_equal(run.budget()["state"], 0)
+        run.advance()
+    budget = run.budget()
+    np.testing.assert_array_equal(budget["bed_mass"], 0)
+    np.testing.assert_array_equal(budget["state"][2:], [*kg, 0, 0])
+    assert budget["state"][0] == patches * ulp(0.0) / CLASSES[0].mass
+    np.testing.assert_array_equal(budget["surface_emitted_kg"], ulp(0.0))
+
+
+@pytest.mark.parametrize("fractions", [(0.5, 0.5), (0.25, 0.75)])
+def test_unrepresentable_materials_rejected_before_capacity(fractions):
+    """A resolved slot cannot borrow material from a neighboring patch."""
+    with pytest.raises(ValueError, match="surface material"):
+        _mixed_units("resolved", fractions, 4, 1, capacity=0)
+    with pytest.raises(ValueError, match="surface material"):
+        _mixed_units("binned", fractions, 1, 1)
+
+
+def test_resolved_minimum_material_and_asymmetric_share():
+    """Each weighted slot delivers one and three minimum material units."""
+    forcing, surf = _mixed_units("resolved", (0.25, 0.75), 1, 8, capacity=2)
+    run = GridRun(forcing, LAYOUT, np.zeros((1, LAYOUT.width)), surface=surf)
+    kg = np.array([1, 3]) * ulp(0.0)
+    for i in range(3):
+        budget = run.budget()
+        np.testing.assert_array_equal(budget["bed_mass"], (2 - i) * kg)
+        np.testing.assert_array_equal(budget["pending"][2:], (2 - i) * kg)
+        np.testing.assert_array_equal(budget["airborne"][2:], i * kg)
+        if i < 2:
+            grain = run.releases[i].particle
+            assert grain.count == 4 * ulp(0.0) / CLASSES[0].mass
+            np.testing.assert_array_equal(
+                grain.masses, CLASSES[0].mass * np.array([0.25, 0.75])
+            )
+            run.advance()
+
+
 def test_fractional_units_accumulate_across_frames_and_wind_knots():
     """Keep independent quarter- and half-unit demands until representable."""
     unit = ulp(0.0)
@@ -313,8 +395,13 @@ def test_fractional_units_accumulate_across_frames_and_wind_knots():
         BedPatch("a", 0, 2.0**-1020, (2 * unit, 0.0)),
         BedPatch("b", 0, 2.0**-1019, (0.0, 4 * unit), start_threshold=1.0),
     ]
+    # A single minimum unit can only fund a pure-material slot.
+    pure = [
+        replace(CLASSES[0], fractions=(1.0, 0.0)),
+        replace(CLASSES[1], fractions=(0.0, 1.0)),
+    ]
     for wind in (steady, split):
-        surf = source(forcing, wind, "resolved", patches=patches)
+        surf = source(forcing, wind, "resolved", patches=patches, classes=pure)
         np.testing.assert_array_equal(
             surf.emitted[:, 0, 0] / unit, [0, 1, 0, 1]
         )
@@ -420,6 +507,143 @@ def test_largest_bed_closes_in_grid_and_budget(mode, wide):
     budget = run.budget()
     assert budget["surface_emitted_kg"][0, 0] == stock
     assert budget["state" if mode == "binned" else "airborne"][-1] == stock
+
+
+def _ceiling_schedule(mode, times, *, density=6.0, diameter=1.0, calm=False):
+    """Use a constant unit excess on a maximum bed unless wind is calm."""
+    still = UniformFlow((0.0, 0.0, 0.0), 290.0, 1e5, 0.005)
+    forcing = GridReplay.record(GRID, still, times, provenance="ceiling")
+    layout = InventoryLayout((), ("dust",), ("dry",))
+    dust = DustClass("dust", 1.0, 2.0**1023, diameter, density, (1.0,))
+    surf = SurfaceEmission(
+        forcing,
+        still if calm else UniformFlow((1.0, 1.0, 0.0), 290.0, 1e5, 0.005),
+        [BedPatch("bed", 0, 1.0, (float(np.finfo(float).max),))],
+        [dust],
+        layout.materials,
+        reference_height=0.5,
+        ejection_height=0.25,
+        drag_coefficient=1.0,
+        representation=mode,
+    )
+    return forcing, layout, surf
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+@pytest.mark.parametrize("exhaust", [True, False])
+def test_cannot_shorten_release_while_stock_remains(mode, exhaust):
+    """Sequential addition runs out of room before the physical bed does."""
+    step = 2.0**-52
+    a = -3 * step
+    b = a + step / 2 + 2.0**-60
+    c = b + step / 2 + 2.0**-60
+    times = [-2.0, a, b, c, c + (0.98 if exhaust else 0.75) * step]
+    if exhaust:
+        times.append(times[-1] + 0.02 * step)
+    with pytest.raises(ValueError, match="finite surface releases"):
+        _ceiling_schedule(mode, times)
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+@pytest.mark.parametrize("diameter", [1e-150, 1e150])
+def test_only_positive_emission_requires_finite_grain_conversion(
+    mode, diameter
+):
+    """Skip unused conversions and reject impossible payloads even under ignore."""
+    with np.errstate(all="raise"):
+        forcing, layout, surf = _ceiling_schedule(
+            mode, [0.0, 1.0], diameter=diameter, calm=True
+        )
+        assert len(surf.records) == 0
+        run = GridRun(
+            forcing, layout, np.zeros((1, layout.width)), surface=surf
+        )
+        run.advance()
+        assert run.budget()["bed_mass"][0] == np.finfo(float).max
+    for flag in ("ignore", "raise"):
+        with (
+            np.errstate(all=flag),
+            pytest.raises(ValueError, match="finite surface releases"),
+        ):
+            _ceiling_schedule(mode, [0.0, 1.0], diameter=diameter)
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+def test_ceiling_grain_count_must_fit_across_frames(mode):
+    """Each count fits for π/8 kg grains, but their sum would overflow."""
+    with pytest.raises(ValueError, match="finite surface releases"):
+        _ceiling_schedule(mode, [0.0, 0.5, 1.0, 1.5, 2.0], diameter=0.5)
+
+
+def test_resolved_closing_release_can_move_down_one_spacing():
+    """Keep two prefixes unchanged when the final payload rounds too high."""
+    if np.finfo(np.longdouble).nmant < 62:
+        pytest.skip("requires extended precision")
+    ticks = (0, 964250112079842224, 3461052887764002639, 2**62 - 512)
+    times = [np.longdouble(t) / 2.0**61 for t in ticks]
+    forcing, layout, surf = _ceiling_schedule("resolved", times)
+    expected = [
+        float((b - a) * 2**962)
+        for a, b in zip(ticks[:-1], ticks[1:], strict=True)
+    ]
+    expected[-1] = np.nextafter(expected[-1], 0.0)
+    np.testing.assert_array_equal(surf.emitted[:, 0, 0], expected)
+    assert len(surf.records) == 3
+    assert fsum(expected) == np.finfo(float).max
+    run = GridRun(forcing, layout, np.zeros((1, layout.width)), surface=surf)
+    for _ in forcing.frames:
+        run.advance()
+    assert run.budget()["airborne"][-1] == np.finfo(float).max
+    assert run.budget()["bed_mass"][0] == 0
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+def test_largest_prefix_independent_of_trailing_empty_frame(mode):
+    """Pairwise summation overflows on 15 frames but fits on 16."""
+    if np.finfo(np.longdouble).nmant < 62:
+        pytest.skip("requires extended precision")
+    ticks = [
+        0,
+        2708505601824500,
+        89826582568167149,
+        93490978276639539,
+        467483539375743498,
+        977621839315389857,
+        1059989449966901272,
+        1344516749713026395,
+        1512497167443914460,
+        2234164365950976414,
+        2452171812982356779,
+        2616443014339941537,
+        3641336444061031216,
+        3727859030201832016,
+        3755613617500506997,
+        2**62,
+        2**62 + 2**20,
+    ]
+    times = [np.longdouble(t) / 2.0**61 for t in ticks]
+    stock = float(np.finfo(float).max)
+    for clock in (times[:-1], times):
+        forcing, layout, surf = _ceiling_schedule(
+            mode, clock, density=12.0 / np.pi
+        )
+        run = GridRun(
+            forcing, layout, np.zeros((1, layout.width)), surface=surf
+        )
+        for i in range(len(clock)):
+            budget = run.budget()
+            assert budget["surface_emitted_kg"][0, 0] == fsum(
+                surf.emitted[:i, 0, 0]
+            )
+            if i >= 15:
+                assert budget["surface_emitted_kg"][0, 0] == stock
+                assert (
+                    budget["state" if mode == "binned" else "airborne"][-1]
+                    == stock
+                )
+                assert budget["bed_mass"][0] == 0
+            if i < len(forcing.frames):
+                run.advance()
 
 
 def test_largest_bed_rejects_overflow_after_grain_conversion():
