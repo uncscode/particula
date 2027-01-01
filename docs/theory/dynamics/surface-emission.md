@@ -67,13 +67,25 @@ and remaining mass each have float64 precision.
 The surface budget sums completed releases accurately for each patch and
 class. Appending an empty interval leaves every earlier total unchanged.
 Near the largest finite float64 mass, sequential addition can overflow even
-when the exact total fits. Only the release that empties a bed can be
-limited to the unissued stock and the amount that can still be added. If a
-single resolved material overflows after conversion to grain count and back,
-the schedule can try the adjacent smaller closing release. Both the emitted
-and delivered totals must still round to the initial stock. If a correction
-would erase a release, change an earlier interval, or fail these checks,
-construction raises `ValueError`.
+when the exact total fits. Earlier releases stay fixed. Only the release
+that empties a bed can be limited to the unissued stock and the amount
+that can still be added. If sequential rounding leaves less room than the
+unissued stock, the shortfall must fit both of these bounds.
+
+- Half a float64 spacing of the initial stock per preceding frame.
+- $10^{-14}$ times the closing release.
+
+This can leave a rounding residual in the delivered total even with an
+empty physical bed. For example, nine equal time steps covering 0.7 s at
+a constant rate of $3 \times 2^{1023}$ kg/s exhaust the largest finite
+float64 stock. The accurately summed releases fall one spacing short.
+
+An overflowing intermediate sum is retried with exact binary values.
+If a single resolved material still overflows after conversion to grain
+count and back, the schedule can try the adjacent smaller closing release.
+That adjustment requires both the emitted and delivered totals to round to
+the initial stock. Construction raises `ValueError` if the correction would
+erase a release, change an earlier interval, or fail the applicable bounds.
 
 <a id="theory-dust-bed-budget"></a>
 ## Closing the dry-material budget
@@ -88,8 +100,12 @@ unit of a 50/50 mixture in the same interval. A shared bin receives one unit
 of each material because the calculation combines the class mass in that
 cell before splitting it. Separate resolved slots cannot each hold half
 a unit per material. The schedule rejects such a partition before reserving
-records. Conversion checks apply only to positive releases. Rebuild affected
-schedules from the original forcing if a changed release history or binned
-partition invalidates a checkpoint.
+records. Conversion checks apply only to positive releases. All reserved
+resolved counts must fit together. Binned counts must fit until the first
+opportunity for outward transport. The grid checks the transported fields.
+
+Rebuild schedules from the original forcing after changing the accounting
+method. Even ordinary withdrawals can change the last bits of a balance and
+invalidate a checkpoint. If the identities differ, replay from the start.
 
 Return to [the three soils in V.2.2](dust-emission.md#theory-12.2.2-p26). That calculation assumes the sand never runs out. What changes if the field [runs out of loose sand before it runs out of dust](dust-emission.md#theory-12.2.2-p6)?

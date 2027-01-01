@@ -7,8 +7,8 @@
     "from copy import copy",
     "from dataclasses import asdict, dataclass",
     "from fractions import Fraction",
-    "from math import fsum",
     "from particula.coupling import grid_warp as kernels",
+    "from particula.coupling import surface_emission",
     "from particula.coupling._citations import selected, staged",
     "from particula.coupling.flow_replay import GridReplay",
     "from particula.coupling.flow_replay import LiveGrid, _clock_value, same_carrier, save_archive, validated_interval",
@@ -446,13 +446,21 @@
         "device_total.numpy": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
         "free.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
         "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
-        "np.apply_along_axis": {"status": "reviewed", "reason": "Use fsum for each patch and class over the completed frames."},
+        "map": {"status": "reviewed", "reason": "Read exact patch kg."},
+        "np.apply_along_axis": {"status": "reviewed", "reason": "Sum completed surface releases independently by patch and class."},
         "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.asarray": {"status": "reviewed", "reason": "Store final material totals as float64."},
+        "np.errstate": {"status": "reviewed", "reason": "Check whether total class kg fit before partition."},
+        "np.frompyfunc": {"status": "reviewed", "reason": "Apply the exact binary conversion to the material fractions."},
+        "np.frompyfunc(Fraction, 1, 1)": {"status": "reviewed", "reason": "Preserve fractions while multiplying out-of-range class totals."},
+        "np.isinf": {"status": "reviewed", "reason": "Detect overflow in a class total."},
+        "np.isinf(totals).any": {"status": "reviewed", "reason": "Retry if any class needs a wider sum."},
         "np.zeros": {"status": "reviewed", "reason": "Allocate the required array shape."},
         "remaining.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
         "self._device_array": {"status": "reviewed", "reason": "Copy to the selected Warp device."},
         "self._field_total": {"status": "reviewed", "reason": "Reduce extensive lanes for budget checks."},
         "self._require_consistent": {"status": "reviewed", "reason": "Guard against partial numerical state."},
+        "sum": {"status": "reviewed", "reason": "Add the free stocks without intermediate rounding."},
         "wp.launch": {"status": "reviewed", "reason": "Reduce payload by particle status."},
         "zip": {"status": "reviewed", "reason": "Iterate through ordered elements."}
       }
@@ -526,7 +534,7 @@
     },
     "GridRun._pending_mass": {
       "decisions": [
-        {"branch": "reserved inventory", "status": "no-independent-claim", "reason": "Retain finite checkpoint sums and retry overflowing sums of pending resolved surface material with fsum."}
+        {"branch": "reserved inventory", "status": "no-independent-claim", "reason": "Retain finite checkpoint sums and retry overflowing sums of pending resolved surface material with an accurate reduction."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject a pending inventory beyond the float64 range."},
