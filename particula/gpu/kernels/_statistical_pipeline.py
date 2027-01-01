@@ -156,23 +156,32 @@ def _survive(
     """Preserve shape and composition while changing multiplicity."""
     for field in range(live.labels.shape[2]):
         trial.labels[box, slot, field] = live.labels[box, origin, field]
-    previous = (
-        live.particles.population[box, 2 * origin]
-        + live.particles.population[box, 2 * origin + 1]
-    )
-    for endpoint in range(2):
+    left = live.particles.population[box, 2 * origin]
+    right = live.particles.population[box, 2 * origin + 1]
+    previous = left + right
+    # Each active end of a split flank carries at least a third of its
+    # members. Near the floor, scale the smaller end directly so rounding
+    # the larger one cannot push a legal remainder below the minimum.
+    first = int(0)
+    if total <= wp.float64(4.0) * _MIN_COUNT and right < left:
+        first = int(1)
+    for position in range(2):
+        endpoint = (first + position) % 2
         source = 2 * origin + endpoint
         target = 2 * slot + endpoint
         before = live.particles.population[box, source]
         if before > wp.float64(0.0):
             # An integer binomial survivor count must remain integral for the
-            # next draw. Assign the remainder to the second active endpoint.
+            # next draw. Assign the remainder to the last active endpoint.
             after = before
             if previous != total:
-                if endpoint == 0:
+                if position == 0:
                     after = total * (before / previous)
                 else:
-                    after = total - trial.particles.population[box, 2 * slot]
+                    after = (
+                        total
+                        - trial.particles.population[box, 2 * slot + first]
+                    )
             if not wp.isfinite(after) or after < _MIN_COUNT:
                 wp.atomic_max(failure, 0, 92)
                 return

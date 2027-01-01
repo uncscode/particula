@@ -1177,6 +1177,55 @@ def test_survival_endpoint_floor(device, depth):
             owner.checkpoint()
 
 
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("smaller", [1.0, 1.0 - 2**-52])
+def test_asymmetric_survival_floor(device, mode, reverse, smaller):
+    """Halving either orientation distinguishes the floor from one ULP below."""
+    from particula.particles._statistical.condensation_shape import (
+        _get_shape_packet,
+    )
+    from particula.particles.tests.statistical_condensation_shape_test import (
+        _one_flank,
+    )
+
+    tiny = np.finfo(float).tiny
+    particles = _one_flank()
+    box = particles.boxes[0]
+    packet = box.packet
+    counts = np.array([[2153 / 2048, smaller]])
+    if reverse:
+        counts = counts[:, ::-1].copy()
+    box.packet = _get_shape_packet(
+        packet["registry"],
+        packet["rho"],
+        packet["row"],
+        packet["charge"],
+        packet["edge_group"],
+        packet["node_mass"],
+        counts,
+        packet["draws"],
+    )
+    box.weight[:] = 2 * tiny
+    loss = Dilution(DilutionStrategy(np.log(2.0)), algorithm_mode=mode)
+    with loss.prepare(
+        _build_test_aerosol(particles),
+        device=device,
+        time_step=1.0,
+        statistical_coupling=StatisticalCoupling(),
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        if smaller < 1.0:
+            with pytest.raises(ValueError, match="statistical event"):
+                owner.synchronize()
+            return
+        result = owner.snapshot().particles.boxes[0]
+        np.testing.assert_array_equal(
+            result.packet["node_count"] * result.weight[0], counts * tiny
+        )
+
+
 def test_exchange_subnormal_checkpoint():
     """Reject old canonical endpoint bytes even with valid metadata."""
     from particula.execution.prepared_statistical_pipeline import (
