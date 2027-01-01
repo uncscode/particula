@@ -14,7 +14,7 @@ Abstract base class for factories that use builders to create strategies.
 BuilderT = TypeVar('BuilderT')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L10-L10)
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L15-L15)
 
 ## particula.abc_factory.StrategyT
 
@@ -24,7 +24,17 @@ BuilderT = TypeVar('BuilderT')
 StrategyT = TypeVar('StrategyT')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L11-L11)
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L16-L16)
+
+## particula.abc_factory._DEFAULT_VERSION
+
+*attribute* · *module attribute*
+
+```python
+_DEFAULT_VERSION = '1'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L12-L12)
 
 ## particula.abc_factory.logger
 
@@ -34,7 +44,7 @@ StrategyT = TypeVar('StrategyT')
 logger = logging.getLogger('particula')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L7-L7)
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L11-L11)
 
 ## particula.abc_factory.StrategyFactoryABC
 
@@ -49,7 +59,8 @@ Bases: `ABC`, ``
 Abstract base class for strategy factories.
 
 This class provides a generic interface for creating strategy objects
-using builder objects.
+using builder objects. Standalone JSON is opt-in. Only strategies with
+an explicit description appear in available().
 
 **Functions**
 
@@ -70,7 +81,79 @@ References:
 - "Factory Method Pattern,"
 [Wikipedia](https://en.wikipedia.org/wiki/Factory_method_pattern)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L14-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L19-L174)
+
+### particula.abc_factory.StrategyFactoryABC._descriptions
+
+*attribute* · *class attribute*
+
+```python
+_descriptions: tuple[DiscreteStrategy, ...] = ()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L46-L46)
+
+### particula.abc_factory.StrategyFactoryABC._description
+
+*method*
+
+```python
+def _description(strategy_type: str, version: str) -> DiscreteStrategy
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L52-L62)
+
+### particula.abc_factory.StrategyFactoryABC._resolve
+
+*method*
+
+```python
+def _resolve(config: Mapping[str, Any]) -> tuple[str, dict]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L72-L77)
+
+### particula.abc_factory.StrategyFactoryABC.available
+
+*method*
+
+```python
+def available() -> tuple[str, ...]
+```
+
+List local types that accept standalone JSON descriptions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L48-L50)
+
+### particula.abc_factory.StrategyFactoryABC.from_dict
+
+*method*
+
+```python
+def from_dict(config: Mapping[str, Any]) -> StrategyT
+```
+
+Build from a mapping with the same fields and units as the JSON.
+
+Invalid descriptions raise ValueError. Use from_json for raw input
+to detect duplicate keys and retain precision during parsing.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L95-L102)
+
+### particula.abc_factory.StrategyFactoryABC.from_json
+
+*method*
+
+```python
+def from_json(config_json: str | bytes) -> StrategyT
+```
+
+Validate raw JSON text or bytes and build the described strategy.
+
+Duplicate keys, nonfinite constants and unsupported descriptions
+raise ValueError before dispatch to get_strategy.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L87-L93)
 
 ### particula.abc_factory.StrategyFactoryABC.get_builders
 
@@ -90,7 +173,7 @@ Retrieve a mapping of strategy types to builder instances.
 **Examples**
 
 ```py title="Coagulation Factory Example"
-from particula.coagulation_factory import CoagulationFactory
+from particula.dynamics import CoagulationFactory
 
 builders = CoagulationFactory().get_builders()
 # Example result:
@@ -110,7 +193,7 @@ builders = CoagulationFactory().get_builders()
 
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L40-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L104-L131)
 
 ### particula.abc_factory.StrategyFactoryABC.get_strategy
 
@@ -151,4 +234,34 @@ my_strategy = my_factory.get_strategy(
 > - "Factory Method Pattern,"
 > [Wikipedia](https://en.wikipedia.org/wiki/Factory_method_pattern)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L69-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L133-L174)
+
+### particula.abc_factory.StrategyFactoryABC.schema
+
+*method*
+
+```python
+def schema(strategy_type: str) -> dict
+```
+
+Return a detached JSON Schema for a supported local type.
+
+Version defaults to "1". Use validate for numerical range checks.
+Unknown types raise ValueError.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L64-L70)
+
+### particula.abc_factory.StrategyFactoryABC.validate
+
+*method*
+
+```python
+def validate(config_json: str | bytes) -> None
+```
+
+Check raw JSON without creating builders or strategies.
+
+Returns None on success. Invalid descriptions, including duplicate
+keys and unsupported versions, raise ValueError.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L79-L85)

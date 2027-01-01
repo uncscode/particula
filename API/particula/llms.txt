@@ -56,6 +56,8 @@ Expose prepared simulation types without loading optional runtimes.
 - `particula._citation_guard`
 - `particula._cpu_batch`
 - `particula._doctor`
+- `particula._json`
+- `particula._strategy_description`
 - `particula._version`
 - `particula.abc_builder`
 - `particula.abc_factory`
@@ -412,6 +414,196 @@ Return 1 for broken imports or inconsistent versions, 0 otherwise.
 
 ---
 
+# particula._json
+
+*module*
+
+Strict JSON and scalar checks for archives, recipes and strategies.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_json.py#L1-L1)
+
+## particula._json._decode_json
+
+*function*
+
+```python
+def _decode_json(recipe, kind)
+```
+
+Decode JSON after the source document or archive has been bounded.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_json.py#L38-L46)
+
+## particula._json._document
+
+*function*
+
+```python
+def _document(recipe, kind, limit=65536)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_json.py#L30-L35)
+
+## particula._json._integer
+
+*function*
+
+```python
+def _integer(value, path, maximum=1000000, *, minimum=1)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_json.py#L64-L72)
+
+## particula._json._json_load
+
+*function*
+
+```python
+def _json_load(data, *, parse_float=None)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_json.py#L18-L27)
+
+## particula._json._keys
+
+*function*
+
+```python
+def _keys(value, path, required, optional=())
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_json.py#L49-L61)
+
+## particula._json._number
+
+*function*
+
+```python
+def _number(value, path)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_json.py#L75-L83)
+
+## particula._json._unique_object
+
+*function*
+
+```python
+def _unique_object(pairs)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_json.py#L9-L15)
+
+---
+
+# particula._strategy_description
+
+*module*
+
+Offline descriptions for discrete strategies with scalar SI parameters.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_strategy_description.py#L1-L1)
+
+## particula._strategy_description.DiscreteStrategy
+
+*class* · *dataclass*
+
+```python
+class DiscreteStrategy
+```
+
+Declare a versioned operation and its required positive SI quantities.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_strategy_description.py#L19-L83)
+
+### particula._strategy_description.DiscreteStrategy.operation
+
+*attribute* · *instance attribute*
+
+```python
+operation: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_strategy_description.py#L23-L23)
+
+### particula._strategy_description.DiscreteStrategy.quantities
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+quantities: tuple[tuple[str, str], ...] = ()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_strategy_description.py#L25-L25)
+
+### particula._strategy_description.DiscreteStrategy.version
+
+*attribute* · *instance attribute*
+
+```python
+version: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_strategy_description.py#L24-L24)
+
+### particula._strategy_description.DiscreteStrategy.builder_key
+
+*property*
+
+```python
+builder_key: str
+```
+
+Return the local name within the declaring factory.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_strategy_description.py#L28-L30)
+
+### particula._strategy_description.DiscreteStrategy.__init__
+
+*method*
+
+```python
+def __init__(operation: str, version: str, quantities: tuple[tuple[str, str], ...] = ()) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_strategy_description.py#L0-L0)
+
+### particula._strategy_description.DiscreteStrategy.bind
+
+*method*
+
+```python
+def bind(parameters: Mapping[str, object], *, path: str = 'parameters') -> dict
+```
+
+Return fresh native setter arguments without invoking a builder.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_strategy_description.py#L58-L83)
+
+### particula._strategy_description.DiscreteStrategy.schema
+
+*method*
+
+```python
+def schema() -> dict
+```
+
+Describe the standalone input, without runnable controls.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_strategy_description.py#L32-L56)
+
+## particula._strategy_description._quantity_pattern
+
+*function*
+
+```python
+def _quantity_pattern(unit: str) -> str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_strategy_description.py#L11-L16)
+
+---
+
 # particula._version
 
 *module*
@@ -678,7 +870,7 @@ Abstract base class for factories that use builders to create strategies.
 BuilderT = TypeVar('BuilderT')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L10-L10)
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L15-L15)
 
 ## particula.abc_factory.StrategyT
 
@@ -688,7 +880,17 @@ BuilderT = TypeVar('BuilderT')
 StrategyT = TypeVar('StrategyT')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L11-L11)
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L16-L16)
+
+## particula.abc_factory._DEFAULT_VERSION
+
+*attribute* · *module attribute*
+
+```python
+_DEFAULT_VERSION = '1'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L12-L12)
 
 ## particula.abc_factory.logger
 
@@ -698,7 +900,7 @@ StrategyT = TypeVar('StrategyT')
 logger = logging.getLogger('particula')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L7-L7)
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L11-L11)
 
 ## particula.abc_factory.StrategyFactoryABC
 
@@ -713,7 +915,8 @@ Bases: `ABC`, ``
 Abstract base class for strategy factories.
 
 This class provides a generic interface for creating strategy objects
-using builder objects.
+using builder objects. Standalone JSON is opt-in. Only strategies with
+an explicit description appear in available().
 
 **Functions**
 
@@ -734,7 +937,79 @@ References:
 - "Factory Method Pattern,"
 [Wikipedia](https://en.wikipedia.org/wiki/Factory_method_pattern)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L14-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L19-L174)
+
+### particula.abc_factory.StrategyFactoryABC._descriptions
+
+*attribute* · *class attribute*
+
+```python
+_descriptions: tuple[DiscreteStrategy, ...] = ()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L46-L46)
+
+### particula.abc_factory.StrategyFactoryABC._description
+
+*method*
+
+```python
+def _description(strategy_type: str, version: str) -> DiscreteStrategy
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L52-L62)
+
+### particula.abc_factory.StrategyFactoryABC._resolve
+
+*method*
+
+```python
+def _resolve(config: Mapping[str, Any]) -> tuple[str, dict]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L72-L77)
+
+### particula.abc_factory.StrategyFactoryABC.available
+
+*method*
+
+```python
+def available() -> tuple[str, ...]
+```
+
+List local types that accept standalone JSON descriptions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L48-L50)
+
+### particula.abc_factory.StrategyFactoryABC.from_dict
+
+*method*
+
+```python
+def from_dict(config: Mapping[str, Any]) -> StrategyT
+```
+
+Build from a mapping with the same fields and units as the JSON.
+
+Invalid descriptions raise ValueError. Use from_json for raw input
+to detect duplicate keys and retain precision during parsing.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L95-L102)
+
+### particula.abc_factory.StrategyFactoryABC.from_json
+
+*method*
+
+```python
+def from_json(config_json: str | bytes) -> StrategyT
+```
+
+Validate raw JSON text or bytes and build the described strategy.
+
+Duplicate keys, nonfinite constants and unsupported descriptions
+raise ValueError before dispatch to get_strategy.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L87-L93)
 
 ### particula.abc_factory.StrategyFactoryABC.get_builders
 
@@ -754,7 +1029,7 @@ Retrieve a mapping of strategy types to builder instances.
 **Examples**
 
 ```py title="Coagulation Factory Example"
-from particula.coagulation_factory import CoagulationFactory
+from particula.dynamics import CoagulationFactory
 
 builders = CoagulationFactory().get_builders()
 # Example result:
@@ -774,7 +1049,7 @@ builders = CoagulationFactory().get_builders()
 
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L40-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L104-L131)
 
 ### particula.abc_factory.StrategyFactoryABC.get_strategy
 
@@ -815,7 +1090,37 @@ my_strategy = my_factory.get_strategy(
 > - "Factory Method Pattern,"
 > [Wikipedia](https://en.wikipedia.org/wiki/Factory_method_pattern)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L69-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L133-L174)
+
+### particula.abc_factory.StrategyFactoryABC.schema
+
+*method*
+
+```python
+def schema(strategy_type: str) -> dict
+```
+
+Return a detached JSON Schema for a supported local type.
+
+Version defaults to "1". Use validate for numerical range checks.
+Unknown types raise ValueError.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L64-L70)
+
+### particula.abc_factory.StrategyFactoryABC.validate
+
+*method*
+
+```python
+def validate(config_json: str | bytes) -> None
+```
+
+Check raw JSON without creating builders or strategies.
+
+Returns None on success. Invalid descriptions, including duplicate
+keys and unsupported versions, raise ValueError.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L79-L85)
 
 ---
 
@@ -8273,6 +8578,18 @@ Construct an independent builder for each supported flow provider.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L175-L191)
 
+### particula.coupling.FlowFactory._descriptions
+
+*attribute* · *class attribute*
+
+```python
+_descriptions: tuple[DiscreteStrategy, ...] = ()
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L46-L46)
+
 ### particula.coupling.FlowFactory.get_builders
 
 *method*
@@ -8284,6 +8601,78 @@ def get_builders()
 Map flow names to fresh builders.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L178-L191)
+
+### particula.coupling.FlowFactory._description
+
+*method*
+
+```python
+def _description(strategy_type: str, version: str) -> DiscreteStrategy
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L52-L62)
+
+### particula.coupling.FlowFactory._resolve
+
+*method*
+
+```python
+def _resolve(config: Mapping[str, Any]) -> tuple[str, dict]
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L72-L77)
+
+### particula.coupling.FlowFactory.available
+
+*method*
+
+```python
+def available() -> tuple[str, ...]
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+List local types that accept standalone JSON descriptions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L48-L50)
+
+### particula.coupling.FlowFactory.from_dict
+
+*method*
+
+```python
+def from_dict(config: Mapping[str, Any]) -> StrategyT
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Build from a mapping with the same fields and units as the JSON.
+
+Invalid descriptions raise ValueError. Use from_json for raw input
+to detect duplicate keys and retain precision during parsing.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L95-L102)
+
+### particula.coupling.FlowFactory.from_json
+
+*method*
+
+```python
+def from_json(config_json: str | bytes) -> StrategyT
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Validate raw JSON text or bytes and build the described strategy.
+
+Duplicate keys, nonfinite constants and unsupported descriptions
+raise ValueError before dispatch to get_strategy.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L87-L93)
 
 ### particula.coupling.FlowFactory.get_strategy
 
@@ -8326,7 +8715,41 @@ my_strategy = my_factory.get_strategy(
 > - "Factory Method Pattern,"
 > [Wikipedia](https://en.wikipedia.org/wiki/Factory_method_pattern)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L69-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L133-L174)
+
+### particula.coupling.FlowFactory.schema
+
+*method*
+
+```python
+def schema(strategy_type: str) -> dict
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Return a detached JSON Schema for a supported local type.
+
+Version defaults to "1". Use validate for numerical range checks.
+Unknown types raise ValueError.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L64-L70)
+
+### particula.coupling.FlowFactory.validate
+
+*method*
+
+```python
+def validate(config_json: str | bytes) -> None
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Check raw JSON without creating builders or strategies.
+
+Returns None on success. Invalid descriptions, including duplicate
+keys and unsupported versions, raise ValueError.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L79-L85)
 
 ## particula.coupling.FlowGrid
 
@@ -9167,6 +9590,18 @@ Construct an independent builder for each supported flow provider.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L175-L191)
 
+### particula.coupling.flow_factory.FlowFactory._descriptions
+
+*attribute* · *class attribute*
+
+```python
+_descriptions: tuple[DiscreteStrategy, ...] = ()
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L46-L46)
+
 ### particula.coupling.flow_factory.FlowFactory.get_builders
 
 *method*
@@ -9178,6 +9613,78 @@ def get_builders()
 Map flow names to fresh builders.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L178-L191)
+
+### particula.coupling.flow_factory.FlowFactory._description
+
+*method*
+
+```python
+def _description(strategy_type: str, version: str) -> DiscreteStrategy
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L52-L62)
+
+### particula.coupling.flow_factory.FlowFactory._resolve
+
+*method*
+
+```python
+def _resolve(config: Mapping[str, Any]) -> tuple[str, dict]
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L72-L77)
+
+### particula.coupling.flow_factory.FlowFactory.available
+
+*method*
+
+```python
+def available() -> tuple[str, ...]
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+List local types that accept standalone JSON descriptions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L48-L50)
+
+### particula.coupling.flow_factory.FlowFactory.from_dict
+
+*method*
+
+```python
+def from_dict(config: Mapping[str, Any]) -> StrategyT
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Build from a mapping with the same fields and units as the JSON.
+
+Invalid descriptions raise ValueError. Use from_json for raw input
+to detect duplicate keys and retain precision during parsing.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L95-L102)
+
+### particula.coupling.flow_factory.FlowFactory.from_json
+
+*method*
+
+```python
+def from_json(config_json: str | bytes) -> StrategyT
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Validate raw JSON text or bytes and build the described strategy.
+
+Duplicate keys, nonfinite constants and unsupported descriptions
+raise ValueError before dispatch to get_strategy.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L87-L93)
 
 ### particula.coupling.flow_factory.FlowFactory.get_strategy
 
@@ -9220,7 +9727,41 @@ my_strategy = my_factory.get_strategy(
 > - "Factory Method Pattern,"
 > [Wikipedia](https://en.wikipedia.org/wiki/Factory_method_pattern)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L69-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L133-L174)
+
+### particula.coupling.flow_factory.FlowFactory.schema
+
+*method*
+
+```python
+def schema(strategy_type: str) -> dict
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Return a detached JSON Schema for a supported local type.
+
+Version defaults to "1". Use validate for numerical range checks.
+Unknown types raise ValueError.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L64-L70)
+
+### particula.coupling.flow_factory.FlowFactory.validate
+
+*method*
+
+```python
+def validate(config_json: str | bytes) -> None
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Check raw JSON without creating builders or strategies.
+
+Returns None on success. Invalid descriptions, including duplicate
+keys and unsupported versions, raise ValueError.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L79-L85)
 
 ## particula.coupling.flow_factory.GridReplayBuilder
 
@@ -55742,6 +56283,16 @@ Coagulation Factory Module.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L1-L1)
 
+## particula.dynamics.coagulation.coagulation_factories.BROWNIAN_V1
+
+*attribute* · *module attribute*
+
+```python
+BROWNIAN_V1 = DiscreteStrategy('coagulation.brownian', '1')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L33-L33)
+
 ## particula.dynamics.coagulation.coagulation_factories.CoagulationFactory
 
 *class*
@@ -55769,7 +56320,17 @@ based on a given type string. Supported types include:
         'brownian', 'charged', 'sedimentation', 'turbulent_shear',
         'turbulent_dns', or 'combine'.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L33-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L36-L85)
+
+### particula.dynamics.coagulation.coagulation_factories.CoagulationFactory._descriptions
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_descriptions = (BROWNIAN_V1)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L69-L69)
 
 ### particula.dynamics.coagulation.coagulation_factories.CoagulationFactory.get_builders
 
@@ -55785,7 +56346,7 @@ Return the mapping of strategy types to builder instances.
 
 - (`Dict[str, Any]`) — Dictionary mapping strategy names to their corresponding builders.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L66-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L71-L85)
 
 ---
 
@@ -108393,7 +108954,17 @@ Builds wall loss strategies using registered builders and the
 >   enhancement and optional electric-field drift; requires geometry
 >   and matching size parameters.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_factories.py#L28-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_factories.py#L35-L103)
+
+### particula.dynamics.wall_loss.WallLossFactory._descriptions
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_descriptions = (SPHERICAL_V1)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_factories.py#L52-L52)
 
 ### particula.dynamics.wall_loss.WallLossFactory.get_builders
 
@@ -108409,7 +108980,7 @@ Return available wall loss builders keyed by strategy name.
 
 - (`Dict[str, BuilderType]`) — Dict[str, BuilderType]: Mapping of strategy type to builder.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_factories.py#L45-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_factories.py#L54-L68)
 
 ### particula.dynamics.wall_loss.WallLossFactory.get_strategy
 
@@ -108435,7 +109006,113 @@ Create a wall loss strategy using its corresponding builder.
 - `ValueError` — If ``strategy_type`` is unknown or parameters are
 invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_factories.py#L61-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_factories.py#L70-L103)
+
+### particula.dynamics.wall_loss.WallLossFactory._description
+
+*method*
+
+```python
+def _description(strategy_type: str, version: str) -> DiscreteStrategy
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L52-L62)
+
+### particula.dynamics.wall_loss.WallLossFactory._resolve
+
+*method*
+
+```python
+def _resolve(config: Mapping[str, Any]) -> tuple[str, dict]
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L72-L77)
+
+### particula.dynamics.wall_loss.WallLossFactory.available
+
+*method*
+
+```python
+def available() -> tuple[str, ...]
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+List local types that accept standalone JSON descriptions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L48-L50)
+
+### particula.dynamics.wall_loss.WallLossFactory.from_dict
+
+*method*
+
+```python
+def from_dict(config: Mapping[str, Any]) -> StrategyT
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Build from a mapping with the same fields and units as the JSON.
+
+Invalid descriptions raise ValueError. Use from_json for raw input
+to detect duplicate keys and retain precision during parsing.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L95-L102)
+
+### particula.dynamics.wall_loss.WallLossFactory.from_json
+
+*method*
+
+```python
+def from_json(config_json: str | bytes) -> StrategyT
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Validate raw JSON text or bytes and build the described strategy.
+
+Duplicate keys, nonfinite constants and unsupported descriptions
+raise ValueError before dispatch to get_strategy.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L87-L93)
+
+### particula.dynamics.wall_loss.WallLossFactory.schema
+
+*method*
+
+```python
+def schema(strategy_type: str) -> dict
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Return a detached JSON Schema for a supported local type.
+
+Version defaults to "1". Use validate for numerical range checks.
+Unknown types raise ValueError.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L64-L70)
+
+### particula.dynamics.wall_loss.WallLossFactory.validate
+
+*method*
+
+```python
+def validate(config_json: str | bytes) -> None
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Check raw JSON without creating builders or strategies.
+
+Returns None on success. Invalid descriptions, including duplicate
+keys and unsupported versions, raise ValueError.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L79-L85)
 
 ## particula.dynamics.wall_loss.WallLossStrategy
 
@@ -111906,7 +112583,17 @@ name using registered builders.
 BuilderType = Union[SphericalWallLossBuilder, RectangularWallLossBuilder, ChargedWallLossBuilder, CylindricalWallLossBuilder]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_factories.py#L20-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_factories.py#L21-L26)
+
+## particula.dynamics.wall_loss.wall_loss_factories.SPHERICAL_V1
+
+*attribute* · *module attribute*
+
+```python
+SPHERICAL_V1 = DiscreteStrategy('wall_loss.spherical', '1', (('chamber_radius', 'm'), ('wall_eddy_diffusivity', '1/s')))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_factories.py#L28-L32)
 
 ## particula.dynamics.wall_loss.wall_loss_factories.WallLossFactory
 
@@ -111934,7 +112621,17 @@ Builds wall loss strategies using registered builders and the
 >   enhancement and optional electric-field drift; requires geometry
 >   and matching size parameters.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_factories.py#L28-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_factories.py#L35-L103)
+
+### particula.dynamics.wall_loss.wall_loss_factories.WallLossFactory._descriptions
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_descriptions = (SPHERICAL_V1)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_factories.py#L52-L52)
 
 ### particula.dynamics.wall_loss.wall_loss_factories.WallLossFactory.get_builders
 
@@ -111950,7 +112647,7 @@ Return available wall loss builders keyed by strategy name.
 
 - (`Dict[str, BuilderType]`) — Dict[str, BuilderType]: Mapping of strategy type to builder.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_factories.py#L45-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_factories.py#L54-L68)
 
 ### particula.dynamics.wall_loss.wall_loss_factories.WallLossFactory.get_strategy
 
@@ -111976,7 +112673,113 @@ Create a wall loss strategy using its corresponding builder.
 - `ValueError` — If ``strategy_type`` is unknown or parameters are
 invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_factories.py#L61-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_factories.py#L70-L103)
+
+### particula.dynamics.wall_loss.wall_loss_factories.WallLossFactory._description
+
+*method*
+
+```python
+def _description(strategy_type: str, version: str) -> DiscreteStrategy
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L52-L62)
+
+### particula.dynamics.wall_loss.wall_loss_factories.WallLossFactory._resolve
+
+*method*
+
+```python
+def _resolve(config: Mapping[str, Any]) -> tuple[str, dict]
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L72-L77)
+
+### particula.dynamics.wall_loss.wall_loss_factories.WallLossFactory.available
+
+*method*
+
+```python
+def available() -> tuple[str, ...]
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+List local types that accept standalone JSON descriptions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L48-L50)
+
+### particula.dynamics.wall_loss.wall_loss_factories.WallLossFactory.from_dict
+
+*method*
+
+```python
+def from_dict(config: Mapping[str, Any]) -> StrategyT
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Build from a mapping with the same fields and units as the JSON.
+
+Invalid descriptions raise ValueError. Use from_json for raw input
+to detect duplicate keys and retain precision during parsing.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L95-L102)
+
+### particula.dynamics.wall_loss.wall_loss_factories.WallLossFactory.from_json
+
+*method*
+
+```python
+def from_json(config_json: str | bytes) -> StrategyT
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Validate raw JSON text or bytes and build the described strategy.
+
+Duplicate keys, nonfinite constants and unsupported descriptions
+raise ValueError before dispatch to get_strategy.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L87-L93)
+
+### particula.dynamics.wall_loss.wall_loss_factories.WallLossFactory.schema
+
+*method*
+
+```python
+def schema(strategy_type: str) -> dict
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Return a detached JSON Schema for a supported local type.
+
+Version defaults to "1". Use validate for numerical range checks.
+Unknown types raise ValueError.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L64-L70)
+
+### particula.dynamics.wall_loss.wall_loss_factories.WallLossFactory.validate
+
+*method*
+
+```python
+def validate(config_json: str | bytes) -> None
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Check raw JSON without creating builders or strategies.
+
+Returns None on success. Invalid descriptions, including duplicate
+keys and unsupported versions, raise ValueError.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L79-L85)
 
 ---
 
@@ -131109,7 +131912,7 @@ detached before writing. Loading enforces a declared uncompressed byte budget.
 _FORMAT = 'particula-array-archive'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L24-L24)
 
 ## particula.execution.archive._check_aerosol_encoding
 
@@ -131121,7 +131924,7 @@ def _check_aerosol_encoding(stream, entries)
 
 Check the encoding in both ZIP headers before reading any member.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L164-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L145-L171)
 
 ## particula.execution.archive._decode_array
 
@@ -131133,7 +131936,7 @@ def _decode_array(data, descriptor)
 
 Validate NPY dimensions against actual bytes before allocating arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L143-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L124-L142)
 
 ## particula.execution.archive._json_bytes
 
@@ -131143,17 +131946,7 @@ Validate NPY dimensions against actual bytes before allocating arrays.
 def _json_bytes(value)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L25-L28)
-
-## particula.execution.archive._json_load
-
-*function*
-
-```python
-def _json_load(data, *, parse_float=None)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L40-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L27-L30)
 
 ## particula.execution.archive._numeric
 
@@ -131163,7 +131956,7 @@ def _json_load(data, *, parse_float=None)
 def _numeric(array)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L52-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L33-L39)
 
 ## particula.execution.archive._read_payloads
 
@@ -131175,17 +131968,7 @@ def _read_payloads(archive, manifest)
 
 Validate every named payload without extracting files.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L237-L258)
-
-## particula.execution.archive._unique_object
-
-*function*
-
-```python
-def _unique_object(pairs)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L31-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L218-L239)
 
 ## particula.execution.archive.read_archive
 
@@ -131202,7 +131985,7 @@ filesystem extraction is performed. Unknown versions/kinds fail explicitly.
 An optional schema preflight receives the manifest and member count before
 any numeric payload is read. It must raise ValueError for invalid layouts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L193-L234)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L174-L215)
 
 ## particula.execution.archive.write_archive
 
@@ -131218,7 +132001,7 @@ A failure before os.replace leaves an existing destination unchanged.
 Parent directories must already exist. Compression occurs on host outside
 simulation execution/capture. blobs stores immutable checkpoint bytes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L61-L140)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L42-L121)
 
 ---
 
@@ -257681,7 +258464,7 @@ Describe a validated run without constructing a process.
 - `total_substeps` (`int`) — Steps times equal substeps per execution call.
 - `slot_pair_steps` (`int`) — Zero for condensation. For Brownian coagulation this is squared bin count times total substeps. This measures dense pair scaling, independent of observation frequency. Actual arithmetic depends on the algorithm and state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L45-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L46-L69)
 
 ### particula.recipes.ResolvedSimulation.canonical_json
 
@@ -257691,7 +258474,7 @@ Describe a validated run without constructing a process.
 canonical_json: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L64-L64)
 
 ### particula.recipes.ResolvedSimulation.output_bytes
 
@@ -257701,7 +258484,7 @@ canonical_json: str
 output_bytes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L66-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L67-L67)
 
 ### particula.recipes.ResolvedSimulation.sha256
 
@@ -257711,7 +258494,7 @@ output_bytes: int
 sha256: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L65-L65)
 
 ### particula.recipes.ResolvedSimulation.slot_pair_steps
 
@@ -257721,7 +258504,7 @@ sha256: str
 slot_pair_steps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L68-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L69-L69)
 
 ### particula.recipes.ResolvedSimulation.state_bytes
 
@@ -257731,7 +258514,7 @@ slot_pair_steps: int
 state_bytes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L65-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L66-L66)
 
 ### particula.recipes.ResolvedSimulation.total_substeps
 
@@ -257741,7 +258524,7 @@ state_bytes: int
 total_substeps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L67-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L68-L68)
 
 ### particula.recipes.ResolvedSimulation.__init__
 
@@ -258075,7 +258858,7 @@ Describe installed operations for a particular execution mode.
 - (`list[dict]`) — Detached JSON records with operation, version, input and observable
 - (`list[dict]`) — axes and units, and parameter schemas. Unsupported modes return [].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L64-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L68-L115)
 
 ## particula.recipes.resolve_simulation
 
@@ -258104,7 +258887,7 @@ Validate a simulation and its single named input offline.
 - `ValueError` — For invalid JSON, unsupported settings or invalid state.
 - `OSError` — If the input file cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L261-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L262-L283)
 
 ## particula.recipes.run_analysis
 
@@ -258166,7 +258949,7 @@ Execute a fixed-step native CPU simulation and reopen its analysis.
 or a populated water bin depleted before the final substep.
 - `OSError` — If an input or output file cannot be accessed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L285-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L286-L364)
 
 ## particula.recipes.save_aerosol
 
@@ -258207,7 +258990,7 @@ Use resolve_simulation for input binding and numerical limits. A target
 restricted to one operation can request only that operation's schema.
 Unknown identifiers raise ValueError.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L41-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L45-L65)
 
 ## particula.recipes.sweep_schema
 
@@ -258229,7 +259012,6 @@ Use expand_sweep for scientific validity, distinct cases and output limits.
 
 - `particula.recipes._citations`
 - `particula.recipes._condensation`
-- `particula.recipes._validation`
 - `particula.recipes.aerosol`
 - `particula.recipes.analysis`
 - `particula.recipes.registry`
@@ -258478,68 +259260,6 @@ def validate_parameters(params, schema)
 Check the parameter set before loading data or building physics.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_condensation.py#L34-L56)
-
----
-
-# particula.recipes._validation
-
-*module*
-
-Strict JSON and scalar checks shared by the offline recipe formats.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_validation.py#L1-L1)
-
-## particula.recipes._validation._decode_json
-
-*function*
-
-```python
-def _decode_json(recipe, kind)
-```
-
-Decode JSON after the source document or archive has been bounded.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_validation.py#L17-L25)
-
-## particula.recipes._validation._document
-
-*function*
-
-```python
-def _document(recipe, kind, limit=65536)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_validation.py#L9-L14)
-
-## particula.recipes._validation._integer
-
-*function*
-
-```python
-def _integer(value, path, maximum=1000000, *, minimum=1)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_validation.py#L39-L47)
-
-## particula.recipes._validation._keys
-
-*function*
-
-```python
-def _keys(value, path, required, optional=())
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_validation.py#L28-L36)
-
-## particula.recipes._validation._number
-
-*function*
-
-```python
-def _number(value, path)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_validation.py#L50-L58)
 
 ---
 
@@ -258972,10 +259692,10 @@ Closed registry for offline simulation discovery and factory dispatch.
 *attribute* · *module attribute*
 
 ```python
-BROWNIAN = 'coagulation.brownian'
+BROWNIAN = BROWNIAN_V1.operation
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L13-L13)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L14-L14)
 
 ## particula.recipes.registry.ISOTHERMAL
 
@@ -258985,17 +259705,17 @@ BROWNIAN = 'coagulation.brownian'
 ISOTHERMAL = 'condensation.isothermal'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L14-L14)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L15-L15)
 
 ## particula.recipes.registry._FACTORIES
 
 *attribute* · *module attribute*
 
 ```python
-_FACTORIES = {(BROWNIAN, '1'): _brownian, (ISOTHERMAL, '1'): build_condensation}
+_FACTORIES = {(BROWNIAN, BROWNIAN_V1.version): _brownian, (ISOTHERMAL, '1'): build_condensation}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L27-L30)
 
 ## particula.recipes.registry._FIELDS
 
@@ -259005,7 +259725,7 @@ _FACTORIES = {(BROWNIAN, '1'): _brownian, (ISOTHERMAL, '1'): build_condensation}
 _FIELDS = ('number_density', 'particle_mass_density', 'volume', 'particle_population', 'particle_masses')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L27-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L31-L37)
 
 ## particula.recipes.registry._brownian
 
@@ -259015,7 +259735,7 @@ _FIELDS = ('number_density', 'particle_mass_density', 'volume', 'particle_popula
 def _brownian(process, state)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L17-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L18-L24)
 
 ## particula.recipes.registry._build_process
 
@@ -259025,7 +259745,7 @@ def _brownian(process, state)
 def _build_process(process, state)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L114-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L118-L119)
 
 ## particula.recipes.registry._schema
 
@@ -259035,7 +259755,7 @@ def _build_process(process, state)
 def _schema(name)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L36-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L40-L42)
 
 ## particula.recipes.registry.operation_catalog
 
@@ -259056,7 +259776,7 @@ Describe installed operations for a particular execution mode.
 - (`list[dict]`) — Detached JSON records with operation, version, input and observable
 - (`list[dict]`) — axes and units, and parameter schemas. Unsupported modes return [].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L64-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L68-L115)
 
 ## particula.recipes.registry.simulation_schema
 
@@ -259072,7 +259792,7 @@ Use resolve_simulation for input binding and numerical limits. A target
 restricted to one operation can request only that operation's schema.
 Unknown identifiers raise ValueError.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L41-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L45-L65)
 
 ---
 
@@ -259103,7 +259823,7 @@ Describe a validated run without constructing a process.
 - `total_substeps` (`int`) — Steps times equal substeps per execution call.
 - `slot_pair_steps` (`int`) — Zero for condensation. For Brownian coagulation this is squared bin count times total substeps. This measures dense pair scaling, independent of observation frequency. Actual arithmetic depends on the algorithm and state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L45-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L46-L69)
 
 ### particula.recipes.simulation.ResolvedSimulation.canonical_json
 
@@ -259113,7 +259833,7 @@ Describe a validated run without constructing a process.
 canonical_json: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L64-L64)
 
 ### particula.recipes.simulation.ResolvedSimulation.output_bytes
 
@@ -259123,7 +259843,7 @@ canonical_json: str
 output_bytes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L66-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L67-L67)
 
 ### particula.recipes.simulation.ResolvedSimulation.sha256
 
@@ -259133,7 +259853,7 @@ output_bytes: int
 sha256: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L65-L65)
 
 ### particula.recipes.simulation.ResolvedSimulation.slot_pair_steps
 
@@ -259143,7 +259863,7 @@ sha256: str
 slot_pair_steps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L68-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L69-L69)
 
 ### particula.recipes.simulation.ResolvedSimulation.state_bytes
 
@@ -259153,7 +259873,7 @@ slot_pair_steps: int
 state_bytes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L65-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L66-L66)
 
 ### particula.recipes.simulation.ResolvedSimulation.total_substeps
 
@@ -259163,7 +259883,7 @@ state_bytes: int
 total_substeps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L67-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L68-L68)
 
 ### particula.recipes.simulation.ResolvedSimulation.__init__
 
@@ -259185,7 +259905,7 @@ def _check_output_paths(aerosol, output, citations_path)
 
 Reject shared names, links and resolved paths before either write.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L366-L377)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L367-L378)
 
 ## particula.recipes.simulation._check_transport
 
@@ -259197,7 +259917,7 @@ def _check_transport(state: Aerosol) -> None
 
 Check the common per-bin Brownian inputs without a pair matrix.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L178-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L179-L203)
 
 ## particula.recipes.simulation._integration
 
@@ -259207,7 +259927,7 @@ Check the common per-bin Brownian inputs without a pair matrix.
 def _integration(settings, sub_steps)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L109-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L110-L127)
 
 ## particula.recipes.simulation._observations
 
@@ -259217,7 +259937,7 @@ def _integration(settings, sub_steps)
 def _observations(obs, steps, operation)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L129-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L130-L150)
 
 ## particula.recipes.simulation._process
 
@@ -259227,7 +259947,7 @@ def _observations(obs, steps, operation)
 def _process(processes)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L71-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L72-L107)
 
 ## particula.recipes.simulation._resolve
 
@@ -259237,7 +259957,7 @@ def _process(processes)
 def _resolve(recipe: str | bytes, aerosol: str | Path, required_operation: str | None = None) -> tuple[ResolvedSimulation, Aerosol]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L205-L217)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L206-L218)
 
 ## particula.recipes.simulation._resolve_bound
 
@@ -259249,7 +259969,7 @@ def _resolve_bound(config, indices, binding) -> ResolvedSimulation
 
 Resolve a validated document against one immutable input snapshot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L220-L258)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L221-L259)
 
 ## particula.recipes.simulation._run_steps
 
@@ -259261,7 +259981,7 @@ def _run_steps(config, output_bytes, state, evidence)
 
 Advance the detached state and retain evidence only for this recipe.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L380-L419)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L381-L420)
 
 ## particula.recipes.simulation._validate
 
@@ -259271,7 +259991,7 @@ Advance the detached state and retain evidence only for this recipe.
 def _validate(config)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L152-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L153-L176)
 
 ## particula.recipes.simulation.resolve_simulation
 
@@ -259298,7 +260018,7 @@ Validate a simulation and its single named input offline.
 - `ValueError` — For invalid JSON, unsupported settings or invalid state.
 - `OSError` — If the input file cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L261-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L262-L283)
 
 ## particula.recipes.simulation.run_simulation
 
@@ -259329,7 +260049,7 @@ Execute a fixed-step native CPU simulation and reopen its analysis.
 or a populated water bin depleted before the final substep.
 - `OSError` — If an input or output file cannot be accessed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L285-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L286-L364)
 
 ---
 

@@ -27,7 +27,7 @@ Describe a validated run without constructing a process.
 - `total_substeps` (`int`) — Steps times equal substeps per execution call.
 - `slot_pair_steps` (`int`) — Zero for condensation. For Brownian coagulation this is squared bin count times total substeps. This measures dense pair scaling, independent of observation frequency. Actual arithmetic depends on the algorithm and state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L45-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L46-L69)
 
 ### particula.recipes.ResolvedSimulation.canonical_json
 
@@ -37,7 +37,7 @@ Describe a validated run without constructing a process.
 canonical_json: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L64-L64)
 
 ### particula.recipes.ResolvedSimulation.output_bytes
 
@@ -47,7 +47,7 @@ canonical_json: str
 output_bytes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L66-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L67-L67)
 
 ### particula.recipes.ResolvedSimulation.sha256
 
@@ -57,7 +57,7 @@ output_bytes: int
 sha256: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L65-L65)
 
 ### particula.recipes.ResolvedSimulation.slot_pair_steps
 
@@ -67,7 +67,7 @@ sha256: str
 slot_pair_steps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L68-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L69-L69)
 
 ### particula.recipes.ResolvedSimulation.state_bytes
 
@@ -77,7 +77,7 @@ slot_pair_steps: int
 state_bytes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L65-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L66-L66)
 
 ### particula.recipes.ResolvedSimulation.total_substeps
 
@@ -87,7 +87,7 @@ state_bytes: int
 total_substeps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L67-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L68-L68)
 
 ### particula.recipes.ResolvedSimulation.__init__
 
@@ -421,7 +421,7 @@ Describe installed operations for a particular execution mode.
 - (`list[dict]`) — Detached JSON records with operation, version, input and observable
 - (`list[dict]`) — axes and units, and parameter schemas. Unsupported modes return [].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L64-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L68-L115)
 
 ## particula.recipes.resolve_simulation
 
@@ -450,7 +450,7 @@ Validate a simulation and its single named input offline.
 - `ValueError` — For invalid JSON, unsupported settings or invalid state.
 - `OSError` — If the input file cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L261-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L262-L283)
 
 ## particula.recipes.run_analysis
 
@@ -512,7 +512,7 @@ Execute a fixed-step native CPU simulation and reopen its analysis.
 or a populated water bin depleted before the final substep.
 - `OSError` — If an input or output file cannot be accessed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L285-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L286-L364)
 
 ## particula.recipes.save_aerosol
 
@@ -553,7 +553,7 @@ Use resolve_simulation for input binding and numerical limits. A target
 restricted to one operation can request only that operation's schema.
 Unknown identifiers raise ValueError.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L41-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L45-L65)
 
 ## particula.recipes.sweep_schema
 
@@ -575,7 +575,6 @@ Use expand_sweep for scientific validity, distinct cases and output limits.
 
 - `particula.recipes._citations`
 - `particula.recipes._condensation`
-- `particula.recipes._validation`
 - `particula.recipes.aerosol`
 - `particula.recipes.analysis`
 - `particula.recipes.registry`

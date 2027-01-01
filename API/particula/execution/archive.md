@@ -19,7 +19,7 @@ detached before writing. Loading enforces a declared uncompressed byte budget.
 _FORMAT = 'particula-array-archive'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L24-L24)
 
 ## particula.execution.archive._check_aerosol_encoding
 
@@ -31,7 +31,7 @@ def _check_aerosol_encoding(stream, entries)
 
 Check the encoding in both ZIP headers before reading any member.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L164-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L145-L171)
 
 ## particula.execution.archive._decode_array
 
@@ -43,7 +43,7 @@ def _decode_array(data, descriptor)
 
 Validate NPY dimensions against actual bytes before allocating arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L143-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L124-L142)
 
 ## particula.execution.archive._json_bytes
 
@@ -53,17 +53,7 @@ Validate NPY dimensions against actual bytes before allocating arrays.
 def _json_bytes(value)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L25-L28)
-
-## particula.execution.archive._json_load
-
-*function*
-
-```python
-def _json_load(data, *, parse_float=None)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L40-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L27-L30)
 
 ## particula.execution.archive._numeric
 
@@ -73,7 +63,7 @@ def _json_load(data, *, parse_float=None)
 def _numeric(array)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L52-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L33-L39)
 
 ## particula.execution.archive._read_payloads
 
@@ -85,17 +75,7 @@ def _read_payloads(archive, manifest)
 
 Validate every named payload without extracting files.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L237-L258)
-
-## particula.execution.archive._unique_object
-
-*function*
-
-```python
-def _unique_object(pairs)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L31-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L218-L239)
 
 ## particula.execution.archive.read_archive
 
@@ -112,7 +92,7 @@ filesystem extraction is performed. Unknown versions/kinds fail explicitly.
 An optional schema preflight receives the manifest and member count before
 any numeric payload is read. It must raise ValueError for invalid layouts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L193-L234)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L174-L215)
 
 ## particula.execution.archive.write_archive
 
@@ -128,4 +108,4 @@ A failure before os.replace leaves an existing destination unchanged.
 Parent directories must already exist. Compression occurs on host outside
 simulation execution/capture. blobs stores immutable checkpoint bytes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L61-L140)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L42-L121)

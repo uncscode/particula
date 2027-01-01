@@ -22,6 +22,18 @@ Construct an independent builder for each supported flow provider.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L175-L191)
 
+### particula.coupling.FlowFactory._descriptions
+
+*attribute* · *class attribute*
+
+```python
+_descriptions: tuple[DiscreteStrategy, ...] = ()
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L46-L46)
+
 ### particula.coupling.FlowFactory.get_builders
 
 *method*
@@ -33,6 +45,78 @@ def get_builders()
 Map flow names to fresh builders.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L178-L191)
+
+### particula.coupling.FlowFactory._description
+
+*method*
+
+```python
+def _description(strategy_type: str, version: str) -> DiscreteStrategy
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L52-L62)
+
+### particula.coupling.FlowFactory._resolve
+
+*method*
+
+```python
+def _resolve(config: Mapping[str, Any]) -> tuple[str, dict]
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L72-L77)
+
+### particula.coupling.FlowFactory.available
+
+*method*
+
+```python
+def available() -> tuple[str, ...]
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+List local types that accept standalone JSON descriptions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L48-L50)
+
+### particula.coupling.FlowFactory.from_dict
+
+*method*
+
+```python
+def from_dict(config: Mapping[str, Any]) -> StrategyT
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Build from a mapping with the same fields and units as the JSON.
+
+Invalid descriptions raise ValueError. Use from_json for raw input
+to detect duplicate keys and retain precision during parsing.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L95-L102)
+
+### particula.coupling.FlowFactory.from_json
+
+*method*
+
+```python
+def from_json(config_json: str | bytes) -> StrategyT
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Validate raw JSON text or bytes and build the described strategy.
+
+Duplicate keys, nonfinite constants and unsupported descriptions
+raise ValueError before dispatch to get_strategy.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L87-L93)
 
 ### particula.coupling.FlowFactory.get_strategy
 
@@ -75,7 +159,41 @@ my_strategy = my_factory.get_strategy(
 > - "Factory Method Pattern,"
 > [Wikipedia](https://en.wikipedia.org/wiki/Factory_method_pattern)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L69-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L133-L174)
+
+### particula.coupling.FlowFactory.schema
+
+*method*
+
+```python
+def schema(strategy_type: str) -> dict
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Return a detached JSON Schema for a supported local type.
+
+Version defaults to "1". Use validate for numerical range checks.
+Unknown types raise ValueError.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L64-L70)
+
+### particula.coupling.FlowFactory.validate
+
+*method*
+
+```python
+def validate(config_json: str | bytes) -> None
+```
+
+Inherited from: `particula.abc_factory.StrategyFactoryABC`
+
+Check raw JSON without creating builders or strategies.
+
+Returns None on success. Invalid descriptions, including duplicate
+keys and unsupported versions, raise ValueError.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_factory.py#L79-L85)
 
 ## particula.coupling.FlowGrid
 

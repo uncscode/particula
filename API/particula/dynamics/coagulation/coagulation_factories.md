@@ -6,6 +6,16 @@ Coagulation Factory Module.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L1-L1)
 
+## particula.dynamics.coagulation.coagulation_factories.BROWNIAN_V1
+
+*attribute* · *module attribute*
+
+```python
+BROWNIAN_V1 = DiscreteStrategy('coagulation.brownian', '1')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L33-L33)
+
 ## particula.dynamics.coagulation.coagulation_factories.CoagulationFactory
 
 *class*
@@ -33,7 +43,17 @@ based on a given type string. Supported types include:
         'brownian', 'charged', 'sedimentation', 'turbulent_shear',
         'turbulent_dns', or 'combine'.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L33-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L36-L85)
+
+### particula.dynamics.coagulation.coagulation_factories.CoagulationFactory._descriptions
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_descriptions = (BROWNIAN_V1)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L69-L69)
 
 ### particula.dynamics.coagulation.coagulation_factories.CoagulationFactory.get_builders
 
@@ -49,4 +69,4 @@ Return the mapping of strategy types to builder instances.
 
 - (`Dict[str, Any]`) — Dictionary mapping strategy names to their corresponding builders.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L66-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L71-L85)

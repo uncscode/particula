@@ -11,10 +11,10 @@ Closed registry for offline simulation discovery and factory dispatch.
 *attribute* · *module attribute*
 
 ```python
-BROWNIAN = 'coagulation.brownian'
+BROWNIAN = BROWNIAN_V1.operation
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L13-L13)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L14-L14)
 
 ## particula.recipes.registry.ISOTHERMAL
 
@@ -24,17 +24,17 @@ BROWNIAN = 'coagulation.brownian'
 ISOTHERMAL = 'condensation.isothermal'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L14-L14)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L15-L15)
 
 ## particula.recipes.registry._FACTORIES
 
 *attribute* · *module attribute*
 
 ```python
-_FACTORIES = {(BROWNIAN, '1'): _brownian, (ISOTHERMAL, '1'): build_condensation}
+_FACTORIES = {(BROWNIAN, BROWNIAN_V1.version): _brownian, (ISOTHERMAL, '1'): build_condensation}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L27-L30)
 
 ## particula.recipes.registry._FIELDS
 
@@ -44,7 +44,7 @@ _FACTORIES = {(BROWNIAN, '1'): _brownian, (ISOTHERMAL, '1'): build_condensation}
 _FIELDS = ('number_density', 'particle_mass_density', 'volume', 'particle_population', 'particle_masses')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L27-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L31-L37)
 
 ## particula.recipes.registry._brownian
 
@@ -54,7 +54,7 @@ _FIELDS = ('number_density', 'particle_mass_density', 'volume', 'particle_popula
 def _brownian(process, state)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L17-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L18-L24)
 
 ## particula.recipes.registry._build_process
 
@@ -64,7 +64,7 @@ def _brownian(process, state)
 def _build_process(process, state)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L114-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L118-L119)
 
 ## particula.recipes.registry._schema
 
@@ -74,7 +74,7 @@ def _build_process(process, state)
 def _schema(name)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L36-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L40-L42)
 
 ## particula.recipes.registry.operation_catalog
 
@@ -95,7 +95,7 @@ Describe installed operations for a particular execution mode.
 - (`list[dict]`) — Detached JSON records with operation, version, input and observable
 - (`list[dict]`) — axes and units, and parameter schemas. Unsupported modes return [].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L64-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L68-L115)
 
 ## particula.recipes.registry.simulation_schema
 
@@ -111,4 +111,4 @@ Use resolve_simulation for input binding and numerical limits. A target
 restricted to one operation can request only that operation's schema.
 Unknown identifiers raise ValueError.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L41-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L45-L65)

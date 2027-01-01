@@ -51,6 +51,8 @@ Expose prepared simulation types without loading optional runtimes.
 - `particula._citation_guard`
 - `particula._cpu_batch`
 - `particula._doctor`
+- `particula._json`
+- `particula._strategy_description`
 - `particula._version`
 - `particula.abc_builder`
 - `particula.abc_factory`
