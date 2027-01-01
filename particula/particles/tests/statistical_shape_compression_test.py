@@ -659,6 +659,41 @@ def test_detached_ceiling_avoids_overflowing_unit_sums(flanks, ordinary_row):
             assert result.population[0, 1] == 6.0
 
 
+@pytest.mark.filterwarnings("error")
+@pytest.mark.parametrize("mode", ["warn", "raise"])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_detached_ceiling_recovers_from_overflowing_residual(mode, reverse):
+    """A finite first sum can need a trial complement that rounds up to inf."""
+    weight = 1.1
+    maximum = np.finfo(float).max
+    small = float.fromhex("0x1.779af0e57310bp+1022")
+    large = float.fromhex("0x1.15a6e4a48c490p+1023")
+    assert (small + large) * weight == maximum
+    assert small * weight + large * weight == np.nextafter(maximum, 0)
+    counts = np.array([[0.0, small], [0.0, large]])
+    if reverse:
+        counts = counts[::-1].copy()
+    original = counts.copy()
+    pair = _boundary_transport(weight, counts, np.array([0.001, 0.0001]))
+    before = pair.get_inventory(0)
+    with np.errstate(over=mode, invalid="raise"):
+        settings = np.geterr()
+        result = pair.to_statistical_particles(0)
+        result.validate_representation()
+        assert np.geterr() == settings
+        np.testing.assert_array_equal(result.population, [[maximum]])
+        box = result.boxes[0]
+        np.testing.assert_array_max_ulp(
+            box.packet["node_count"] * box.weight[0],
+            original * weight,
+            maxulp=1,
+        )
+    np.testing.assert_array_equal(counts, original)
+    after = pair.get_inventory(0)
+    for key, value in before.items():
+        np.testing.assert_array_equal(after[key], value)
+
+
 def test_detached_ceiling_checks_unit_row_in_reader_order():
     """Eight finite parents sum to infinity only after folding in the weight."""
     maximum = np.finfo(float).max
