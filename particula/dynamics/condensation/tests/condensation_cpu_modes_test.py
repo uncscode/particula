@@ -1138,6 +1138,46 @@ def test_partial_pressure_uses_own_temperature_before_mapping(mode):
     )
 
 
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize("operation", ["rate", "execute"])
+def test_partial_pressure_checks_masked_concentration(mode, operation):
+    """A mask cannot hide an overflowing unmapped gas from admission."""
+    state, strategy = _unmapped_pressure_boundary()
+    before = arrays(detached(state))
+    mask = np.zeros_like(state.gas.concentration, dtype=bool)
+    mask[-1, 0] = True
+    gas = np.ma.array(state.gas.concentration, mask=mask.copy())
+    state.gas.concentration = gas
+    process = par.dynamics.MassCondensation(strategy, algorithm_mode=mode)
+
+    def evaluate(sample):
+        if operation == "rate":
+            return process.rate(sample)
+        process.execute(sample, 2e-3, sub_steps=2)
+        return sample.particles.masses
+
+    with (
+        np.errstate(over="ignore" if mode == "reference" else "raise"),
+        citations.collect() as run,
+        pytest.raises(ValueError, match="partial gas pressure"),
+    ):
+        evaluate(state)
+    assert not run.cite().snapshots()
+    for name, value in arrays(state).items():
+        np.testing.assert_array_equal(
+            np.asarray(value), before[name], err_msg=name
+        )
+    assert state.gas.concentration is gas
+    np.testing.assert_array_equal(gas.mask, mask)
+
+    # The same underlying concentration is admissible in the cold box.
+    state.environment.temperature[-1] = 250.0
+    plain = detached(state)
+    np.testing.assert_array_equal(evaluate(state), evaluate(plain))
+    np.testing.assert_array_equal(gas.data, plain.gas.concentration)
+    np.testing.assert_array_equal(gas.mask, mask)
+
+
 @pytest.mark.parametrize("boxes", [3, 4])
 @pytest.mark.parametrize("row", [0, -1])
 def test_forced_ode_partial_pressure_uses_stage_temperature(boxes, row):

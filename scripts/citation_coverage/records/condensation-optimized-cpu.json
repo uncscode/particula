@@ -190,6 +190,7 @@
         "ValueError": {"status": "reviewed", "reason": "Reject a nonfinite pressure before evaluating any box."},
         "get_partial_pressure": {"status": "reviewed", "reason": "Evaluate cRT/M in full gas order before mapping to particle materials."},
         "np.all": {"status": "reviewed", "reason": "Require every box and species to pass."},
+        "np.asarray": {"status": "reviewed", "reason": "Check underlying concentrations, molar masses and temperatures as plain float64 arrays so masks cannot hide overflow."},
         "np.errstate": {"status": "reviewed", "reason": "Convert ambient pressure overflow to an explicit rejection during admission."},
         "np.isfinite": {"status": "reviewed", "reason": "Check each ambient pressure in Pa."}
       }
@@ -569,7 +570,6 @@
         "np.arange": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.array": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.array_equal": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
-        "np.asarray": {"status": "reviewed", "reason": "Check updated gas with the same plain float64 molar masses and temperatures used to prepare rates."},
         "move_empty_pdf_pivots": {"status": "reviewed", "reason": "Extend the staged volume map between occupied PDF nodes after transfer accounting."},
         "np.copyto": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.dot": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
