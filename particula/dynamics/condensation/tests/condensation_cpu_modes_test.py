@@ -1,5 +1,7 @@
 """Verify CPU fixed-step and adaptive condensation algorithm modes."""
 
+from contextlib import nullcontext
+
 import numpy as np
 import particula as par
 import pytest
@@ -1178,7 +1180,10 @@ def test_ode_partial_pressure_uses_trial_gas(mode):
 
 
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
-@pytest.mark.parametrize("invalid", [np.inf, np.nan])
+@pytest.mark.parametrize(
+    "invalid",
+    [np.inf, np.nan, FloatingPointError, ZeroDivisionError, OverflowError],
+)
 def test_ode_partial_pressure_respects_custom_law(mode, invalid):
     """A custom law alone defines the valid range for its gas at the endpoint."""
     hot_calls = []
@@ -1187,6 +1192,8 @@ def test_ode_partial_pressure_respects_custom_law(mode, invalid):
         def partial_pressure(self, temperature, **kwargs):
             if temperature > 350.0:
                 hot_calls.append(temperature)
+                if isinstance(invalid, type):
+                    raise invalid
                 return invalid
             return 1.0
 
@@ -1210,14 +1217,33 @@ def test_ode_partial_pressure_respects_custom_law(mode, invalid):
     assert ode.time == dt
 
 
+def _custom_pressure(pressure, temperature, operation, capped):
+    """Exercise intermediate arithmetic in a scalar or vector pressure law."""
+    if operation == "invalid":
+        # np.where evaluates inf / inf even on the guarded branch.
+        ratio = pressure / (1.0 + pressure)
+        return np.where(np.isfinite(pressure), ratio, 1.0) if capped else ratio
+    if operation == "divide":
+        # Put the pole only in the unmapped gas.
+        value = np.divide(1.0, 350.0 - temperature)
+        if capped:
+            value = np.minimum(1.0, value)
+        if np.ndim(pressure) == 0:
+            return value
+        pressure[0] = value
+        return pressure
+    return np.minimum(1.0, pressure) if capped else pressure
+
+
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
 @pytest.mark.parametrize("method", ["rk23", "ros2", "ros3"])
 @pytest.mark.parametrize("capped", [True, False])
 @pytest.mark.parametrize("per_gas", [True, False])
+@pytest.mark.parametrize("operation", ["overflow", "invalid", "divide"])
 def test_ode_partial_pressure_checks_returned_value(
-    mode, method, capped, per_gas
+    mode, method, capped, per_gas, operation
 ):
-    """Allow a finite cap on overflow and reject an infinite return once."""
+    """Use the law's final value at construction, rate stages and endpoints."""
     state, strategy = _unmapped_pressure_boundary()
     state.environment.temperature[:] = 250
     # Keep the mapped gas's temperature jump within the error tolerance.
@@ -1230,8 +1256,9 @@ def test_ode_partial_pressure_checks_returned_value(
             pressure = super().partial_pressure(
                 temperature=temperature, **kwargs
             )
-            if capped:
-                pressure = np.minimum(1.0, pressure)
+            pressure = _custom_pressure(
+                pressure, temperature, operation, capped
+            )
             if temperature == 350:
                 hot_pressures.append(pressure if per_gas else pressure[0])
             return pressure
@@ -1253,17 +1280,31 @@ def test_ode_partial_pressure_checks_returned_value(
     )
     assert ode.step(dt) == dt
     before = ode.solver.state
+    expected = 1.0 if capped else (np.nan if operation == "invalid" else np.inf)
     if capped:
         assert ode.step(2 * dt) == 2 * dt
-        assert hot_pressures == [1.0]
     else:
         with pytest.raises(ValueError, match="partial gas pressure"):
             ode.step(2 * dt)
-        assert hot_pressures == [np.inf]
         assert ode.time == dt
         np.testing.assert_array_equal(ode.solver.state, before)
+    np.testing.assert_array_equal(hot_pressures, [expected])
     assert calls[-1] == 2 * dt and calls.count(2 * dt) == 1
     assert ode.solver.statistics.domain_rejected == 0
+
+    calls.clear()
+    hot_pressures.clear()
+    with (
+        np.errstate(invalid="raise", divide="raise", over="raise"),
+        nullcontext()
+        if capped
+        else pytest.raises(ValueError, match="partial gas pressure"),
+    ):
+        CondensationODE(
+            state, strategy, algorithm_mode=mode, time=2 * dt, forcing=forcing
+        )
+    np.testing.assert_array_equal(hot_pressures, [expected])
+    assert calls == [2 * dt]
 
 
 def test_ode_partial_pressure_keeps_other_overflow_policies():
