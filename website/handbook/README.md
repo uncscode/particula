@@ -31,9 +31,15 @@ with the printer before preparing a physical jacket.
 
 ## Verify without publishing
 
+For a release PR, verify the proposed edition on the branch that contains
+the Handbook changes. Use the local steps below or select that branch in
+Actions. The automatic PR checks cover release selection and fonts. They
+do not build the candidate books.
+
 In Actions, run **Handbook editions** at the desired revision. Leave the
-edition blank to use VERSION or enter a candidate such as `v0.2.1`. Manual
-runs only verify. Download and extract the workflow artifact and run
+edition blank to use [VERSION](VERSION) from that revision or enter a
+candidate version if the bump will come later. Manual runs only verify.
+Download and extract the workflow artifact and run
 `sha256sum --check SHA256SUMS` inside it. This path has read-only repository
 access. There is no scheduled publication or Pages deployment.
 
@@ -48,6 +54,8 @@ archives, extracts them to a new directory and lists the hashes of the
 tests and rendering so the PDF uses only the credited fonts. Allow memory
 for printing thousands of pages. Use the repository resource wrapper
 where required. Run in a fresh checkout or rebuild the site after any edit.
+If you are testing a future version before editing VERSION, assign that
+version to `EDITION` in the block below.
 
 ```bash
 (
@@ -62,7 +70,8 @@ export CHROMIUM_EXECUTABLE="$(command -v chromium || command -v google-chrome)"
 node --test website/scripts/handbook.test.mjs
 python -m unittest discover -s website/handbook
 npm --prefix website run build
-export EDITION=v0.2.1
+EDITION=$(cat website/handbook/VERSION)
+export EDITION
 python website/handbook/build.py "$EDITION" --output combined
 python website/handbook/verify.py combined
 python website/handbook/volumes.py "$EDITION" --output volumes
@@ -93,14 +102,19 @@ build, even when the edition and sources match.
 
 ## Publish an approved edition
 
-1. Review rights, reader results and the candidate artifact before merging a
-   separate increase to [VERSION](VERSION). Use a fresh identifier with three
-   decimal components and no leading zeroes. A normal push to upstream
-   `uncscode/particula` main compares the version before the entire push with
-   the final version. Introducing the file, retaining or lowering the version,
-   PRs, forks and manual builds cannot publish.
-2. A strict increase rebuilds and verifies the books. Only the publication
-   job has write access. It checks the artifact again, refuses an existing
+1. You can increase [VERSION](VERSION) in the same PR as the Handbook
+   changes. To publish later, leave it unchanged and bump it in a separate
+   PR when ready. Choose an unused, higher `vMAJOR.MINOR.PATCH` with no
+   leading zeroes. Before merging the bump,
+   [verify the candidate](#verify-without-publishing) and review rights,
+   reader results and the candidate files. Repeat verification if the
+   book inputs or proposed version change.
+2. Merging the bump triggers publication automatically. On a normal push
+   to `uncscode/particula` main, the workflow compares VERSION before the
+   entire push with its final value. Only a strict increase to an existing
+   version rebuilds and verifies the books for publication. PRs, forks
+   and manual runs cannot publish. Only the publication job has write
+   access. It checks the artifact again, refuses an existing
    tag or draft, uploads to a new draft and compares all 18 asset names,
    sizes and SHA-256 digests. It then creates a new tag at the verified
    push SHA and checks the returned ref and commit before publishing.
