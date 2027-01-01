@@ -1177,11 +1177,8 @@ def test_survival_endpoint_floor(device, depth):
             owner.checkpoint()
 
 
-@pytest.mark.parametrize("mode", ["optimized", "reference"])
-@pytest.mark.parametrize("reverse", [False, True])
-@pytest.mark.parametrize("smaller", [1.0, 1.0 - 2**-52])
-def test_asymmetric_survival_floor(device, mode, reverse, smaller):
-    """Halving either orientation distinguishes the floor from one ULP below."""
+def _weighted_flank(counts, weight):
+    """Rebuild one affine flank with specified relative counts and scale."""
     from particula.particles._statistical.condensation_shape import (
         _get_shape_packet,
     )
@@ -1189,13 +1186,9 @@ def test_asymmetric_survival_floor(device, mode, reverse, smaller):
         _one_flank,
     )
 
-    tiny = np.finfo(float).tiny
     particles = _one_flank()
     box = particles.boxes[0]
     packet = box.packet
-    counts = np.array([[2153 / 2048, smaller]])
-    if reverse:
-        counts = counts[:, ::-1].copy()
     box.packet = _get_shape_packet(
         packet["registry"],
         packet["rho"],
@@ -1206,7 +1199,20 @@ def test_asymmetric_survival_floor(device, mode, reverse, smaller):
         counts,
         packet["draws"],
     )
-    box.weight[:] = 2 * tiny
+    box.weight[:] = weight
+    return particles
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("smaller", [1.0, np.nextafter(1.0, 0.0), 1.0 - 2**-52])
+def test_asymmetric_survival_floor(device, mode, reverse, smaller):
+    """Halving either orientation distinguishes the floor from one ULP below."""
+    tiny = np.finfo(float).tiny
+    counts = np.array([[2153 / 2048, smaller]])
+    if reverse:
+        counts = counts[:, ::-1].copy()
+    particles = _weighted_flank(counts, 2 * tiny)
     loss = Dilution(DilutionStrategy(np.log(2.0)), algorithm_mode=mode)
     with loss.prepare(
         _build_test_aerosol(particles),
@@ -1216,23 +1222,145 @@ def test_asymmetric_survival_floor(device, mode, reverse, smaller):
     ) as owner:
         _capture(owner)
         owner.step()
-        if smaller < 1.0:
+        # Halfway between the minimum and its predecessor rounds to even.
+        expected = counts * tiny
+        if expected.min() < tiny:
             with pytest.raises(ValueError, match="statistical event"):
                 owner.synchronize()
             return
         result = owner.snapshot().particles.boxes[0]
         np.testing.assert_array_equal(
-            result.packet["node_count"] * result.weight[0], counts * tiny
+            result.packet["node_count"] * result.weight[0], expected
         )
 
 
-def test_exchange_subnormal_checkpoint():
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize(
+    ("larger", "smaller"),
+    [
+        (float.fromhex("0x1.5caeaaaaaaaaap+0"), 4 / 3),
+        (2.0, np.nextafter(4 / 3, 0.0)),
+    ],
+)
+def test_rounded_survival_projection(device, mode, reverse, larger, smaller):
+    """Both native scaled splits reach the floor despite different products."""
+    tiny = np.finfo(float).tiny
+    counts = np.array([[larger, smaller]])
+    if reverse:
+        counts = counts[:, ::-1].copy()
+    direct = tiny if smaller == 4 / 3 else np.nextafter(tiny, 0.0)
+    assert smaller * tiny * 0.75 == direct
+    loss = Dilution(DilutionStrategy(-np.log(0.75)), algorithm_mode=mode)
+    state = _build_test_aerosol(_weighted_flank(counts, tiny))
+    with loss.prepare(
+        state,
+        device=device,
+        time_step=1.0,
+        statistical_coupling=StatisticalCoupling(),
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        result = owner.snapshot().particles.boxes[0]
+    loss.execute(state, 1.0)
+    native = state.particles.boxes[0]
+    expected = native.packet["node_count"] * native.weight[0]
+    assert expected.min() == tiny
+    np.testing.assert_array_equal(
+        result.packet["node_count"] * result.weight[0], expected
+    )
+
+
+@pytest.mark.parametrize("ions", [0, 4])
+def test_ion_daughter_floor(device, ions):
+    """Keep diluted parents and pools when a new point is subnormal."""
+    tiny = np.finfo(float).tiny
+    state = _parcel(count=15 * tiny)
+    state.particles.volume[:] = tiny
+    coupling = StatisticalCoupling(
+        _inventory(state, [ions * tiny, 0, 0]),
+        StatisticalIonConfig(
+            production_rate=0.0, recombination=0.0, max_events=16
+        ),
+    )
+    with Dilution(DilutionStrategy(2.3e-14)).prepare(
+        state,
+        device=device,
+        time_step=1e14,
+        statistical_coupling=coupling,
+        statistical_capacity=16,
+        root_seed=5,
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        if ions:
+            with pytest.raises(ValueError, match="statistical event"):
+                owner.synchronize()
+            with pytest.raises(RuntimeError, match="fault"):
+                owner.checkpoint()
+            assert 0 < owner._pipeline.side[1].numpy()[0, 0] < tiny
+        else:
+            owner.checkpoint()
+        counts = owner._session.particles.population.numpy()
+        assert np.count_nonzero(counts) == 1
+        np.testing.assert_allclose(
+            counts.sum() / tiny, 15 * np.exp(-2.3), rtol=1e-14, atol=0
+        )
+
+
+def _rejoin_flank(device, weight):
+    """Reunite copies with one origin and equal, finite endpoint counts."""
+    from particula.particles import StatisticalParticleData
+    from particula.particles.statistical_exchange import StatisticalExchange
+
+    fit = _weighted_flank(np.array([[0.5, 0.5]]), weight)
+    fit.boxes[0].packet["exchange_origin"] = np.array([0], dtype=np.int64)
+    particles = StatisticalParticleData(
+        (fit.boxes[0], fit.copy().boxes[0]), fit.species, np.ones(2), 2, 1
+    )
+    exchange = StatisticalExchange(((0, 1, 1.0),))
+    return Dilution(DilutionStrategy(0.0)).prepare(
+        _build_test_aerosol(particles),
+        device=device,
+        time_step=1.0,
+        statistical_coupling=StatisticalCoupling(exchange=exchange),
+    )
+
+
+@pytest.mark.parametrize("weight", [8e307, np.finfo(float).max / 2, 1.1e308])
+def test_exchange_combined_flank_total(device, weight):
+    """Reject overflow of a pair even when both endpoints remain finite."""
+    with _rejoin_flank(device, weight) as owner:
+        _capture(owner)
+        population = owner._session.particles.population
+        before = population.numpy().copy()
+        owner.step()
+        if weight > np.finfo(float).max / 2:
+            with pytest.raises(ValueError, match="exchange capacity"):
+                owner.checkpoint()
+            np.testing.assert_array_equal(population.numpy(), before)
+            with pytest.raises(RuntimeError, match="fault"):
+                owner.step()
+            return
+        saved = owner.checkpoint()
+        with Dilution(DilutionStrategy(0.0)).resume(saved) as replay:
+            np.testing.assert_array_equal(
+                replay.snapshot().particles.population.sum(1), [0.0, 2 * weight]
+            )
+
+
+@pytest.mark.parametrize("overflow", [False, True])
+def test_exchange_invalid_count_checkpoint(overflow):
     """Reject old canonical endpoint bytes even with valid metadata."""
     from particula.execution.prepared_statistical_pipeline import (
         validate_pipeline,
     )
 
-    with _exchange_small_count("cpu", 0.25) as owner:
+    with (
+        _rejoin_flank("cpu", 8e307)
+        if overflow
+        else _exchange_small_count("cpu", 0.25)
+    ) as owner:
         owner.step()
         saved = owner.checkpoint()
     resident = saved.inner.resident
@@ -1240,13 +1368,19 @@ def test_exchange_subnormal_checkpoint():
     for index, item in enumerate(payloads):
         if item.role == "population":
             counts = np.frombuffer(item.data, dtype=item.dtype).copy()
-            counts[counts > 0] *= 0.5
+            if overflow:
+                counts[counts > 0] = 1.1e308
+            else:
+                counts[counts > 0] *= 0.5
             payloads[index] = replace(item, data=counts.tobytes())
     damaged = replace(resident, payloads=tuple(payloads))
     invalid = replace(saved, inner=replace(saved.inner, resident=damaged))
-    with pytest.raises(ValueError, match="statistical endpoint count"):
+    message = (
+        "statistical flank total" if overflow else "statistical endpoint count"
+    )
+    with pytest.raises(ValueError, match=message):
         validate_pipeline(invalid)
-    with pytest.raises(ValueError, match="statistical endpoint count"):
+    with pytest.raises(ValueError, match=message):
         Dilution(DilutionStrategy(0.0)).resume(invalid)
 
 

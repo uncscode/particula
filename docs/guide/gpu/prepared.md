@@ -309,11 +309,18 @@ flank is valid. In that case `prepare()` raises `ValueError` before
 upload. Fewer `statistical_flank_intervals` can help if the coarser
 resolution is suitable for your calculation.
 
-Losses check each surviving endpoint. Exchange checks retained and
-incoming counts after combining matching flanks. A smaller positive
-count faults the cycle at synchronization, including when `checkpoint()`
-synchronizes the device. Resume from an earlier valid checkpoint.
-Restart also rejects saved subnormal endpoint counts.
+The two endpoint counts of each flank must also have a finite sum.
+Exchange checks these limits after combining matching flanks. New
+point products and survivors must meet the same limits. Losses split
+the rounded surviving flank total between its endpoints. At the
+float64 limit this can round differently from multiplying each
+endpoint by the survival fraction independently. The limits apply
+to the stored counts.
+
+A violation during a step faults the cycle at synchronization,
+including when `checkpoint()` synchronizes the device. Resume from
+an earlier valid checkpoint. Restart also rejects saved subnormal
+endpoint counts and overflowing flank totals.
 
 When small and large populations share a row, `snapshot()` limits
 the row weight so that dividing by it keeps every positive endpoint

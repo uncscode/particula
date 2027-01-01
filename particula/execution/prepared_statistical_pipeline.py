@@ -21,11 +21,11 @@ from particula.execution.cpu_configuration import cpu_process_identity
 from particula.execution.statistical_coupling import StatisticalCoupling
 from particula.execution.statistical_endpoints import (
     StatisticalPipeline,
+    _validate_endpoint_counts,
     build_endpoints,
     initial_side,
 )
 from particula.gpu.statistical_pipeline import StatisticalWorkspace
-from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
 
 _NODE_TYPES = (MassCondensation, StatisticalChemistry, GasChemistry)
 
@@ -291,8 +291,7 @@ def _validate_labels(particles, nodes, labels, slots, next_origin):
     for index, box in enumerate(particles.boxes):
         counts = nodes.population[index].reshape(-1, 2)
         occupied = counts > 0
-        if np.any(occupied & (counts < MIN_POSITIVE_COUNT)):
-            raise ValueError("subnormal statistical endpoint count")
+        _validate_endpoint_counts(counts, occupied)
         live = occupied.any(1)
         charge = nodes.charge[index].reshape(-1, 2)
         if (
