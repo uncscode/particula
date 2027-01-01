@@ -32,7 +32,7 @@ down each group to shorten the step from 0.5 to 0.125 to 0.03125 s.
 The orange rows independently change `statistical_max_batch_size` in
 NumPy `full_pairs`, with two 0.5 s calls throughout.
 
-![Settling errors for all settings. Shorter steps reduce tail bias at 24 records. Grouping increases number variance and delays onset.](collection-settling.png)
+![Settling errors for all settings. Shorter steps reduce tail bias at 24 records. Grouping increases number variance and delays onset.](../../../../images/coagulation/collection-settling.png)
 
 With six records even 32 steps gave only 30.1% onset by 1 s. With 24
 records, shortening the step raised onset from 12.5% to 66.4% and mean
@@ -41,7 +41,7 @@ the number variance difference was −1.71 drops², with a 95% interval
 of −3.19 to −0.23. That interval excludes zero but crosses the −2
 tolerance. The result remains unresolved.
 
-![Constant-kernel differences. At 24 slots and 32 steps the intervals fit the margins. Larger caps inflate variance even at small number bias.](collection-constant.png)
+![Constant-kernel differences. At 24 slots and 32 steps the intervals fit the margins. Larger caps inflate variance even at small number bias.](../../../../images/coagulation/collection-constant.png)
 
 Only **24 records at 32 steps and native cap 1** met every constant-kernel
 margin. No setting cleared every settling margin. For cap 1 the sole
