@@ -167,8 +167,8 @@ def _scale_receiving_rows(
         return
 
     # Bound relative counts and dry mass times diameter by 1/tiny.
-    # Each active endpoint holds at least a third of its flank count.
-    # Its volume is at most three times the mean, so twice the cohort
+    # Each active endpoint holds more than a quarter of its flank count.
+    # Its volume is at most four times the mean, so twice the cohort
     # diameter bounds both endpoints. Reserve space for the mass itself
     # when diameters are below one metre.
     tiny = MIN_POSITIVE_COUNT
@@ -412,11 +412,12 @@ class StatisticalCoagulationLayout:
         )
         limits = np.full_like(weights, np.inf)
         np.minimum.at(limits, rows, upper)
-        # A debited split can still have a normal total when the smaller
-        # endpoint would fall below the storage floor at weights above one.
+        # Validated linear flanks allow a share just below one third.
+        # Reserve four times the floor for the total so a rounded binary
+        # weight cannot push the smaller endpoint below the floor.
         split_parent = packet["node_count"][source].all(axis=1)
         with np.errstate(over="ignore"):
-            split_limit = parent_count[split_parent] / (3 * MIN_POSITIVE_COUNT)
+            split_limit = parent_count[split_parent] / (4 * MIN_POSITIVE_COUNT)
         np.minimum.at(
             limits, parent_row[split_parent], np.maximum(1.0, split_limit)
         )
@@ -474,8 +475,7 @@ class StatisticalCoagulationLayout:
         smaller = fractions.argmin(axis=1)
         small = total * (fractions.min(axis=1) / fractions.sum(axis=1))
         large = total - small
-        # Each active endpoint on a linear flank carries at least a third
-        # of its count. Near the lower limit, round the exact share once:
+        # Near the lower limit, round the exact endpoint share once:
         # rounding the row division and endpoint ratio separately can move
         # a valid endpoint below the normal range (or the reverse).
         near_floor = np.minimum(total, count[flank]) <= 4 * MIN_POSITIVE_COUNT

@@ -866,13 +866,25 @@ def test_floor_split_preserves_trace_daughter(daughter):
     assert packet["water"][0] / packet["count"][-1] == daughter[1]
 
 
-def test_debited_split_keeps_both_relative_endpoints_normal():
+@pytest.mark.parametrize(
+    "unit, right, weight, remaining",
+    [
+        (np.finfo(float).tiny, 2.0, 10.0, 4),
+        (np.finfo(float).tiny, np.nextafter(2.0, np.inf), 100.0, 12),
+        (1.0, np.nextafter(2.0, np.inf), 100.0, 6),
+    ],
+)
+def test_debited_split_keeps_both_relative_endpoints_normal(
+    unit, right, weight, remaining
+):
     """A row weight that fits the flank total can lose the smaller endpoint."""
     tiny = np.finfo(float).tiny
-    data = _two_row_aerosol([8.0, 12.0], [tiny, 2 * tiny], 10.0, 2).particles
+    data = _two_row_aerosol(
+        [8.0, 12.0], [unit, right * unit], weight, 2
+    ).particles
     layout = StatisticalCoagulationLayout.from_particles(data)
     mass, count, charge, _ = layout.box_arrays(0)
-    count[0] = 4 * tiny
+    count[0] = remaining * tiny
     result = layout.restore_box(
         0,
         np.vstack([mass, mass[0]]),
