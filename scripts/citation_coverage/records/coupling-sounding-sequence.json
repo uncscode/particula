@@ -41,23 +41,35 @@
         "value.as_integer_ratio": {"status": "reviewed", "reason": "Read the full precision of the clock or wind."}
       }
     },
+    "_distinct_ratios": {
+      "decisions": [
+        {"branch": "shared crossings", "status": "no-independent-claim", "reason": "Reduce binary wind ratios to exact integer keys so proportional layers share a crossing without merging nearby turns."}
+      ],
+      "calls": {
+        "(mantissa.T * 2 ** 53).astype": {"status": "reviewed", "reason": "Represent the 53 significant bits of each speed as an integer."},
+        "len": {"status": "reviewed", "reason": "Skip duplicate handling for a single pair or none."},
+        "np.abs": {"status": "reviewed", "reason": "Remove the direction of the opposite winds."},
+        "np.all": {"status": "reviewed", "reason": "Avoid sorting a column with one common crossing."},
+        "np.column_stack": {"status": "reviewed", "reason": "Combine the reduced numerator, denominator and binary exponent."},
+        "np.frexp": {"status": "reviewed", "reason": "Separate the binary significand and exponent."},
+        "np.gcd": {"status": "reviewed", "reason": "Reduce each integer ratio to lowest terms."},
+        "np.unique": {"status": "reviewed", "reason": "Keep one representative per exact ratio."}
+      }
+    },
     "_reversal_candidates": {
       "decisions": [
         {"branch": "candidate selection", "status": "no-independent-claim", "reason": "Use normalized crossing fractions to bound the search for the next accepted time without merging nearby reversals."}
       ],
       "calls": {
+        "_distinct_ratios": {"status": "reviewed", "reason": "Avoid repeating the same turn across shear layers."},
         "_rounded_reversal": {"status": "reviewed", "reason": "Evaluate each distinct candidate using the original winds and clock."},
-        "len": {"status": "reviewed", "reason": "Skip duplicate handling for a single pair."},
         "np.abs": {"status": "reviewed", "reason": "Read the two endpoint wind magnitudes."},
-        "np.all": {"status": "reviewed", "reason": "Detect a uniform reversing column."},
         "np.array": {"status": "reviewed", "reason": "Collect candidate times at the requested precision."},
         "np.column_stack": {"status": "reviewed", "reason": "Keep initial and final wind values paired."},
         "np.finfo": {"status": "reviewed", "reason": "Bound rounding in the preliminary fraction comparisons."},
         "np.maximum": {"status": "reviewed", "reason": "Scale by the larger wind magnitude."},
         "np.min": {"status": "reviewed", "reason": "Find the first crossing clearly beyond the rounding boundary."},
         "np.minimum": {"status": "reviewed", "reason": "Select the smaller wind magnitude."},
-        "np.nextafter": {"status": "reviewed", "reason": "Locate the first clock tick after the accepted start."},
-        "np.unique": {"status": "reviewed", "reason": "Avoid repeating the same calculation for identical wind pairs."},
         "np.where": {"status": "reviewed", "reason": "Choose the normalized initial wind magnitude."},
         "type": {"status": "reviewed", "reason": "Identify the requested clock type."}
       }
@@ -190,11 +202,13 @@
         "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
         "map": {"status": "reviewed", "reason": "Convert both sounding times to the interval clock."},
+        "max": {"status": "reviewed", "reason": "Detect knot magnitudes that could overflow a time difference."},
         "min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
         "np.any": {"status": "reviewed", "reason": "Detect sign changes and reversals that round to a knot."},
         "np.finfo": {"status": "reviewed", "reason": "Use the floating point resolution of the profile."},
         "np.interp": {"status": "reviewed", "reason": "Interpolate linearly between samples."},
         "np.min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
+        "np.nextafter": {"status": "reviewed", "reason": "Locate the first clock tick after the accepted start."},
         "np.result_type": {"status": "reviewed", "reason": "Retain the wider endpoint precision with a float64 minimum."},
         "np.sqrt": {"status": "reviewed", "reason": "Detect time scales where cancellation can cost half the significant bits."},
         "provider.interval": {"status": "unindexed", "reason": "Dynamic provider owns wind sampling, time partition and face quadrature."},
