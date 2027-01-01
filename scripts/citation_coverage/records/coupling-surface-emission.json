@@ -151,7 +151,7 @@
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Represent the binary input exactly."},
         "int": {"status": "reviewed", "reason": "Keep integer arithmetic unbounded in the interpolation fraction."},
-        "isinstance": {"status": "reviewed", "reason": "Recognize NumPy integers."},
+        "isinstance": {"status": "reviewed", "reason": "Recognize NumPy integers and Boolean material selectors."},
         "value.as_integer_ratio": {"status": "reviewed", "reason": "Extract the exact ratio without narrowing it to a Python float."}
       }
     },

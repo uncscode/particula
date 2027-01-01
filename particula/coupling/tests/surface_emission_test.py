@@ -388,6 +388,26 @@ def test_binned_partition_after_cell_sum(patches, fractions, expected):
     np.testing.assert_array_equal(budget["surface_emitted_kg"], ulp(0.0))
 
 
+@pytest.mark.parametrize("fractions", [(True, False), (False, True)])
+@pytest.mark.parametrize("patches", [2, 4])
+def test_pooled_boolean_material_selectors(fractions, patches):
+    """A two-kg grain needs two minimum mass units for a nonzero count."""
+    q = ulp(0.0)
+    forcing, layout, surf = _ceiling_schedule(
+        "binned",
+        [0.0, 1.0],
+        rate=1.0,
+        density=12 / np.pi,
+        fractions=fractions,
+        patches=[BedPatch(str(i), 0, 0.25, (q,)) for i in range(patches)],
+    )
+    run = GridRun(forcing, layout, np.zeros((1, layout.width)), surface=surf)
+    run.advance()
+    kg = patches * q
+    expected = [kg / 2, kg if fractions[0] else 0, kg if fractions[1] else 0]
+    np.testing.assert_array_equal(run.budget()["state"], expected)
+
+
 @pytest.mark.parametrize("fractions", [(0.5, 0.5), (0.25, 0.75)])
 def test_unrepresentable_materials_rejected_before_capacity(fractions):
     """A resolved slot cannot borrow material from a neighboring patch."""
