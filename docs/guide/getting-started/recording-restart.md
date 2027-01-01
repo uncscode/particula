@@ -1344,6 +1344,13 @@ itself defer this check. If the concentration violates the rate law, the
 step fails without changing the accepted state. Starting a new simulation
 from a snapshot still checks the initial concentration.
 
+To set the pressure to 100 kPa after an accepted cycle, call
+`simulation.update_statistical_forcing(pressure=100000)`.
+Omitting `concentration` keeps the saved gas and applies the same process
+order checks in uninterrupted and resumed runs. Supplying `concentration`
+triggers immediate validation even if you pass the saved values. A rejected
+update leaves all forcing fields unchanged.
+
 If nucleation uses a saturation interval, `CPUSimulation` rejects a cycle
 that also changes gas concentrations through chemistry or reactive uptake.
 The CPU cycle does not recompute saturation after chemistry. Reversing the

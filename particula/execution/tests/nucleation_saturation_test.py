@@ -353,8 +353,8 @@ def test_statistical_restart_requires_precursor_writer(mode):
         CPUSimulation.resume(owner.checkpoint(), sequence)
 
 
-def test_statistical_restart_after_evaporation(tmp_path):
-    """Each second evaporation restores A before the source consumes it."""
+def _evaporation_case():
+    """Configure mapped evaporation followed by a gated source of particles."""
     state, source, growth = _case(False, transfer=True)
     gas, particles = state.gas, state.particles
     gas.concentration[0, 1:3] = (
@@ -383,6 +383,12 @@ def test_statistical_restart_after_evaporation(tmp_path):
         strategy=replace(source.source_config.strategy, coefficient=0.8),
     )
     _set_precursor_domain(source, 4.5e16, 3e17)
+    return state, source, growth, volume
+
+
+def test_statistical_restart_after_evaporation(tmp_path):
+    """Each second evaporation restores A before the source consumes it."""
+    state, source, growth, volume = _evaporation_case()
     sequence = growth | source
     owner = CPUSimulation(state, sequence, time_step=1)
     owner.step(1)

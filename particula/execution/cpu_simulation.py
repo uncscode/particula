@@ -400,6 +400,11 @@ class CPUSimulation:
     ):
         """Replace statistical box forcing atomically between CPU cycles.
 
+        After an accepted cycle, omit concentration to retain the gas.
+        As on restart, a source checks its precursor interval at evaluation
+        if an earlier process can change that gas. An explicit concentration
+        is checked immediately, even if it matches the accepted value.
+
         Args:
             temperature: Scalar or per-box absolute temperature in K.
             pressure: Scalar or per-box pressure in Pa.
@@ -454,7 +459,12 @@ class CPUSimulation:
                     value, target.shape, name, positive=positive
                 )
         refresh_saturation(candidate, provider)
-        self._coupling.validate(candidate, self._processes, self.time_step)
+        self._coupling.validate(
+            candidate,
+            self._processes,
+            self.time_step,
+            resuming=self.completed_steps > 0 and concentration is None,
+        )
         self._state = candidate
 
     @property

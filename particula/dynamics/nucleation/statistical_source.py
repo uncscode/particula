@@ -386,8 +386,8 @@ def validate_statistical_source(
         domain_only: Validate support without duplicating device rate work.
         defer_saturation: In domain-only checks, leave the gate to the
             operation that reads the refreshed ratio after preceding writers.
-        defer_precursor: On CPU restart, leave the concentration interval
-            check to the source after earlier gas writers have run.
+        defer_precursor: When retaining gas between CPU cycles, check the
+            concentration interval at the source after earlier gas writers.
 
     Returns:
         Potential formation rates (m⁻³ s⁻¹) evaluated by the native strategy.
@@ -500,7 +500,8 @@ def _get_formation_rates(
         environment: Current box temperatures and saturation ratios.
         domain_only: Skip rate arithmetic when it will run on the device.
         defer_saturation: Check derived ratios only at the actual gate.
-        defer_precursor: Defer the interval only during restart preflight.
+        defer_precursor: Defer the interval only for retained gas during
+            CPU continuation checks.
 
     Returns:
         Potential rates in m⁻³ s⁻¹, or zeros for domain-only admission.
