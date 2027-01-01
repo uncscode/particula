@@ -35,7 +35,9 @@
       "calls": {
         "Decimal": {"status": "reviewed", "reason": "Read a textual significand exactly without rounding a trace to zero."},
         "isinstance": {"status": "reviewed", "reason": "Recognize text and byte values in mixed arrays."},
+        "len": {"status": "reviewed", "reason": "Identify records with a single field."},
         "np.any": {"status": "reviewed", "reason": "Check numeric arrays directly for lost nonzero values."},
+        "source[names[0]].reshape": {"status": "reviewed", "reason": "Compare one original field value per stored inventory lane."},
         "value.decode": {"status": "reviewed", "reason": "Read a byte-encoded number already accepted by NumPy."},
         "value.item": {"status": "reviewed", "reason": "Unwrap one zero-dimensional text or object array."},
         "value.lower": {"status": "reviewed", "reason": "Recognize either case of the exponent marker."},
