@@ -113,7 +113,7 @@ def test_bulk_admission_and_replacement(profile):
     with pytest.raises(ValueError, match="volume"):
         state.replace_data(particles=replacement, gas=g.copy(), environment=e)
     assert state.particles is p and state.gas is g
-    replacement.values[_RAIN].shape = (1, 2)
+    replacement.values[_RAIN].resize((1, 2))
     with pytest.raises(ValueError, match="mass.rain"):
         validate_aerosol_structure(replacement, g, e)
     gas = g.copy()
@@ -249,6 +249,8 @@ def _fail(_):
         (lambda s: s.gas.concentration.fill(0), "undeclared"),
         (lambda s: setattr(s, "gas", s.gas.copy()), "replaced"),
         (lambda s: s.gas.name.reverse(), "gas order"),
+        (lambda s: s.gas.molar_mass.fill(1), "gas metadata"),
+        (lambda s: s.gas.partitioning.fill(False), "gas metadata"),
     ],
 )
 def test_late_failure_discards_both_boxes(profile, fault, match):
@@ -260,6 +262,75 @@ def test_late_failure_discards_both_boxes(profile, fault, match):
         _Transfer(state.particles.layout, fault).execute(state, 1)
     _unchanged(state, before)
     assert state.gas.name == ["inert", "water"]
+
+
+def _relabel_and_write(view):
+    view.gas.name = list(reversed(view.gas.name))
+    view.gas.concentration[0, 0] = 42.0
+
+
+@pytest.mark.parametrize("profile", _PROFILES)
+def test_declared_gas_writer_cannot_relabel_second_box(profile):
+    """A replacement list is local to the view, but gas writes go through."""
+
+    class _GasWriter(_Transfer):
+        def _writer_fields(self, aerosol):
+            return (*super()._writer_fields(aerosol), "gas.concentration")
+
+    state = _state(profile)
+    _extensions(state)
+    before = _snapshot(state)
+    process = _GasWriter(state.particles.layout, _relabel_and_write)
+    with pytest.raises(ValueError, match="gas order"):
+        process.execute(state, 1)
+    _unchanged(state, before)
+    assert state.gas.name == ["inert", "water"]
+    # The same declared update is legal when the labels stay aligned.
+    process.fault = lambda s: s.gas.concentration[:, 0].fill(42)
+    process.execute(state, 1)
+    np.testing.assert_array_equal(
+        state.gas.concentration, [[1, 0.01], [42, 0.02]]
+    )
+
+
+@pytest.mark.parametrize("profile", _PROFILES)
+@pytest.mark.parametrize(
+    "change", [_relabel_and_write, lambda s: s.gas.name.reverse()]
+)
+def test_rate_rejects_changed_gas_order(profile, change):
+    """Reject a mislabeled tendency before returning detached columns."""
+    state = _state(profile)
+    before = _snapshot(state)
+    process = _Transfer(state.particles.layout)
+
+    def rate(view):
+        if view.environment.temperature[0] == 300:
+            change(view)
+        return {"inert": view.gas.concentration[0, 0]}
+
+    process._rate_box = rate
+    with pytest.raises(ValueError, match="gas order"):
+        process.rate(state)
+    _unchanged(state, before)
+    assert state.gas.name == ["inert", "water"]
+
+
+def test_live_gas_order_snapshot_survives_explicit_rebinding():
+    """A new valid binding cannot relabel rates from an earlier snapshot."""
+    state = _state()
+    # Retain the field store across replacement without pinning gas lanes.
+    state.fields.add(FieldSpec("lab.age", ("box",), "s"))
+    process = _Transfer(state.particles.layout)
+
+    def rate(view):
+        if view.environment.temperature[0] == 300:
+            state.gas.name.reverse()
+            state.gas = state.gas
+        return {"inert": view.gas.concentration[0, 0]}
+
+    process._rate_box = rate
+    with pytest.raises(ValueError, match="gas order"):
+        process.rate(state)
 
 
 def test_bulk_sequence_preflight_and_commit_boundary():

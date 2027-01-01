@@ -102,6 +102,9 @@ def _rate_boxes(self, aerosol, observe=None):
         raise TypeError(f"{type(self).__name__} requires a native Aerosol")
     _cpu_batch.validate(aerosol, bulk_layout=self._bulk_layout)
     self._validate_batch(aerosol)
+    bulk = self._bulk_layout is not None
+    if bulk:
+        live = _cpu_batch.bulk_bindings(aerosol)
     candidate = _cpu_batch.detached(aerosol)
     results = []
     columns = {}
@@ -109,16 +112,20 @@ def _rate_boxes(self, aerosol, observe=None):
     for box in range(boxes):
         worker = self._box_worker(box, boxes, None)
         state = _cpu_batch.box_view(candidate, box)
+        if bulk:
+            retained = _cpu_batch.bulk_bindings(state)
         rate = (
             worker._rate_box(state)
             if observe is None
             else observe(worker, state)
         )
-        if self._bulk_layout is not None:
+        if bulk:
+            _cpu_batch.check_bulk_bindings(state, retained)
             _collect_bulk_rate(columns, rate, box, boxes)
         else:
             results.append(rate)
-    if self._bulk_layout is not None:
+    if bulk:
+        _cpu_batch.check_bulk_bindings(aerosol, live)
         return columns
     return np.stack(results, axis=0)
 
