@@ -229,3 +229,9 @@ class BulkParticleData:
         return BulkParticleData(
             self.layout, self.volume, self.dry_air_mass, self.values
         )
+
+    def __deepcopy__(self, memo: dict[int, object]) -> "BulkParticleData":
+        """Rebuild the read-only field mapping with independent vectors."""
+        clone = self.copy()
+        memo[id(self)] = clone
+        return clone

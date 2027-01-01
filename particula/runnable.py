@@ -193,7 +193,6 @@ class RunnableABC:
         """
         from particula import _cpu_batch
         from particula.box_process import validate_time
-        from particula.execution import CPUExecutionContext
 
         validate_time(time)
         step = _cpu_batch.duration(time_step, sub_steps)
@@ -202,14 +201,8 @@ class RunnableABC:
             raise ValueError(f"sub_steps must not exceed {maximum}")
         if not isinstance(aerosol, Aerosol):
             raise TypeError(f"{type(self).__name__} requires a native Aerosol")
-        writers = _preflight_batch(self, aerosol)
+        writers = _preflight_batch(self, aerosol, context)
         boxes = aerosol.particles.n_boxes
-        if context is not None:
-            if not isinstance(context, CPUExecutionContext):
-                raise TypeError("context must be CPUExecutionContext")
-            context._begin(boxes)
-        if boxes > 1 and self._is_stochastic(aerosol) and context is None:
-            raise ValueError("stochastic multi-box execution requires context")
         for _ in range(sub_steps):
             _cpu_batch.validate(aerosol, writers, bulk_layout=self._bulk_layout)
             transaction = None if context is None else context._begin(boxes)
@@ -404,22 +397,31 @@ class RunnableABC:
         return sequence
 
 
-def _preflight_batch(process, aerosol):
-    """Check layout before accessing any representation-specific writers."""
+def _preflight_batch(process, aerosol, context):
+    """Admit the layout, writers and context without drawing random numbers."""
+    from particula.execution import CPUExecutionContext
+
     layout = getattr(process, "_bulk_layout", None)
     _cpu_batch.require_layout(aerosol, layout)
     writers = tuple(process._writer_fields(aerosol))
     _cpu_batch.validate(aerosol, writers, bulk_layout=layout)
     process._validate_batch(aerosol)
+    boxes = aerosol.particles.n_boxes
+    if context is not None:
+        if not isinstance(context, CPUExecutionContext):
+            raise TypeError("context must be CPUExecutionContext")
+        context._begin(boxes)
+    if boxes > 1 and process._is_stochastic(aerosol) and context is None:
+        raise ValueError("stochastic multi-box execution requires context")
     return writers
 
 
-def _preflight_bulk_sequence(processes, aerosol):
-    """Reject mixed layouts before even the first leaf can publish."""
+def _preflight_bulk_sequence(processes, aerosol, context):
+    """Check every bulk leaf before the first one can publish."""
     bulk = isinstance(getattr(aerosol, "particles", None), BulkParticleData)
     for process in processes:
         if bulk:
-            _preflight_batch(process, aerosol)
+            _preflight_batch(process, aerosol, context)
         elif getattr(process, "_bulk_layout", None) is not None:
             raise ValueError("bulk process requires bulk_moment storage")
 
@@ -830,7 +832,7 @@ class RunnableSequence:
 
         time = validate_time(time)
         processes = tuple(self._leaf_processes())
-        _preflight_bulk_sequence(processes, aerosol)
+        _preflight_bulk_sequence(processes, aerosol, context)
         names = [
             p.process.name if isinstance(p, CPUTransfer) else p.name
             for p in processes

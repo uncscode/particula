@@ -1,5 +1,7 @@
 """Exercise direct bulk transactions with synthetic, test-only hooks."""
 
+from copy import deepcopy
+
 import numpy as np
 import pytest
 from particula import Aerosol, AerosolBuilder, FieldSpec, _cpu_batch, citations
@@ -7,6 +9,7 @@ from particula.aerosol_validation import validate_aerosol_structure
 from particula.dynamics.dilution import DilutionStrategy
 from particula.dynamics.particle_process import Dilution
 from particula.equilibria import Equilibria
+from particula.execution import CPUExecutionContext
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.execution.recording import Recorder
 from particula.extension_fields import ExtensionFields, field_dimensions
@@ -73,6 +76,18 @@ class _Transfer(RunnableABC):
         if self.fault and aerosol.environment.temperature[0] == 300:
             self.fault(aerosol)
         return aerosol
+
+
+class _StochasticTransfer(_Transfer):
+    """Exercise stream ownership with one draw per box when available."""
+
+    def _is_stochastic(self, aerosol):
+        return True
+
+    def _box_worker(self, box, boxes, transaction):
+        if transaction is not None:
+            transaction.generator(self._namespace, box).random()
+        return super()._box_worker(box, boxes, transaction)
 
 
 def _extensions(state):
@@ -151,6 +166,34 @@ def test_bulk_rejects_particle_axes(axes):
 
 
 @pytest.mark.parametrize("profile", _PROFILES)
+def test_bulk_deepcopy_snapshot(profile):
+    """Detach all mutable state and retain the validated moment schema."""
+    state = _state(profile)
+    _extensions(state)
+    before = _snapshot(state)
+    clone, particles = deepcopy((state, state.particles))
+    assert clone.particles is particles and particles is not state.particles
+    assert particles.layout is state.particles.layout
+    assert tuple(particles.values) == tuple(state.particles.values)
+    with pytest.raises(TypeError):
+        particles.values[_CLOUD] = np.ones(2)
+    assert clone.gas.name is not state.gas.name
+    assert clone.fields is not state.fields
+    _unchanged(clone, before)
+    original = _cpu_batch.arrays(state)
+    for name, array in _cpu_batch.arrays(clone).items():
+        assert not np.shares_memory(array, original[name])
+    _Transfer(particles.layout).execute(clone, 1)
+    particles.volume[0] *= 2
+    particles.dry_air_mass[1] *= 2
+    clone.gas.concentration[0, 0] = 3
+    _unchanged(state, before)
+    state.particles.volume[0] = 0
+    with pytest.raises(ValueError, match="volume"):
+        deepcopy(state)
+
+
+@pytest.mark.parametrize("profile", _PROFILES)
 def test_bulk_staging_and_geometry_writers(profile):
     """Views address only staged rows and publish into existing vectors."""
     state = _state(profile)
@@ -215,6 +258,8 @@ def test_bulk_execution_and_rates(profile, extensions):
 @pytest.mark.parametrize(
     "late",
     [
+        {},
+        None,
         {"rain": 1, "cloud": 2},
         {"cloud": 2},
         np.array([1]),
@@ -232,6 +277,22 @@ def test_invalid_rate_mapping(late):
     results = iter([{"cloud": -1, "rain": 1}, late])
     process._rate_box = lambda _: next(results)
     with pytest.raises(ValueError, match="bulk rates"):
+        process.rate(state)
+    _unchanged(state, before)
+
+
+@pytest.mark.skipif(
+    np.finfo(np.longdouble).maxexp <= np.finfo(np.float64).maxexp,
+    reason="longdouble has no wider exponent range on this platform",
+)
+def test_bulk_rate_overflow():
+    """A finite second-box result must still fit the float64 output."""
+    state = _state()
+    before = _snapshot(state)
+    process = _Transfer(state.particles.layout)
+    values = iter([1, np.finfo(np.longdouble).max])
+    process._rate_box = lambda _: {"cloud": next(values)}
+    with pytest.raises(ValueError, match="float64 range"):
         process.rate(state)
     _unchanged(state, before)
 
@@ -333,6 +394,45 @@ def test_live_gas_order_snapshot_survives_explicit_rebinding():
         process.rate(state)
 
 
+@pytest.mark.parametrize("profile", _PROFILES)
+@pytest.mark.parametrize("nested", [False, True])
+def test_missing_context_rejects_before_first_bulk_leaf(profile, nested):
+    """A late stochastic leaf cannot leave an earlier transfer committed."""
+    state = _state(profile)
+    _extensions(state)
+    before = _snapshot(state)
+    layout = state.particles.layout
+    first, last = _Transfer(layout), _StochasticTransfer(layout)
+    sequence = first | ((first | last) if nested else last)
+    with pytest.raises(ValueError, match="stochastic multi-box"):
+        sequence.execute(state, 1)
+    _unchanged(state, before)
+
+
+def test_bulk_sequence_context_and_single_box_controls():
+    """Preflight does not advance streams or require them for one box."""
+    state = _state()
+    _extensions(state)
+    layout = state.particles.layout
+    stochastic = _StochasticTransfer(layout)
+    sequence = _Transfer(layout) | stochastic
+    single = _cpu_batch.box_view(_cpu_batch.detached(state), 0)
+    sequence.execute(single, 1)
+    np.testing.assert_array_equal(single.fields["lab.age"], [2])
+    context = CPUExecutionContext(17, ("a", "b"))
+    expected = CPUExecutionContext(17, ("a", "b"))
+    stochastic.execute(_state(), 1, context=expected)
+    sequence.execute(state, 1, context=context)
+    np.testing.assert_array_equal(state.fields["lab.age"], [2, 2])
+    assert context._checkpoint() == expected._checkpoint()
+    before = _snapshot(state)
+    incompatible = _Transfer(BulkLayout.for_profile("sb2001"))
+    with pytest.raises(ValueError, match="layout"):
+        (stochastic | incompatible).execute(state, 1, context=context)
+    assert context._checkpoint() == expected._checkpoint()
+    _unchanged(state, before)
+
+
 def test_bulk_sequence_preflight_and_commit_boundary():
     """Reject incompatible leaves early and retain successful earlier leaves."""
     state = _state("sb2001")
@@ -358,6 +458,58 @@ def test_bulk_sequence_preflight_and_commit_boundary():
     np.testing.assert_array_equal(
         state.particles.values[_CLOUD], [0.09375, 0.375]
     )
+
+
+@pytest.mark.parametrize("source", [ordinary_state, _state])
+def test_direct_layout_check_precedes_writer_lookup(source):
+    """Never ask a bulk writer to interpret incompatible storage."""
+    state = source()
+    before = _snapshot(state)
+    process = _Transfer(BulkLayout.for_profile("sb2001"))
+    process._writer_fields = lambda _: pytest.fail("unexpected writer lookup")
+    with pytest.raises(
+        ValueError, match="bulk_moment|incompatible bulk layout"
+    ):
+        process.execute(state, 1)
+    _unchanged(state, before)
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("concentration", np.nan),
+        ("concentration", -1),
+        ("molar_mass", np.inf),
+        ("molar_mass", 0),
+    ],
+)
+def test_invalid_bulk_gas_state(name, value):
+    """Reject invalid gas inputs before publishing any transfer."""
+    state = _state()
+    getattr(state.gas, name).flat[-1] = value
+    before = _snapshot(state)
+    with pytest.raises(ValueError, match="invalid bulk gas state"):
+        _Transfer(state.particles.layout).execute(state, 1)
+    _unchanged(state, before)
+
+
+@pytest.mark.parametrize(
+    ("container", "name"),
+    [
+        ("gas", "concentration"),
+        ("gas", "partitioning"),
+        ("environment", "temperature"),
+    ],
+)
+def test_bulk_rejects_wrong_dtype(container, name):
+    """Staging cannot silently normalize incompatible live arrays."""
+    state = _state()
+    owner = getattr(state, container)
+    setattr(owner, name, getattr(owner, name).astype(np.float32))
+    before = _snapshot(state)
+    with pytest.raises(ValueError, match=f"{name} requires"):
+        _Transfer(state.particles.layout).execute(state, 1)
+    _unchanged(state, before)
 
 
 def test_bulk_rejects_stale_bindings_and_aliases():
@@ -409,6 +561,7 @@ def test_bulk_excludes_unadapted_consumers():
         ("particles.volume", "particles.volume"),
         ("particles.population",),
         ("particles.values.number.cloud",),
+        ("gas.molar_mass",),
         ("gas.partitioning",),
     ],
 )
