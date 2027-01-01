@@ -4,14 +4,17 @@ import numpy as np
 
 from particula._json import _integer, _keys
 from particula.dynamics import WallLoss, WallLossFactory
+from particula.dynamics.properties.wall_loss_coefficient import (
+    get_spherical_wall_loss_coefficient_via_system_state,
+)
 from particula.dynamics.wall_loss.wall_loss_factories import SPHERICAL_V1
 from particula.execution.analysis_io import _WALL_OBSERVABLES
 from particula.execution.recording import Recorder
 from particula.recipes.registry import BROWNIAN_V1
 
 
-def bind_chamber(processes):
-    """Check process order and bind wall setters without building a strategy."""
+def _wall(processes):
+    """Require the exact ordered pair before indexing either process."""
     if (
         not isinstance(processes, list)
         or len(processes) != 2
@@ -22,7 +25,29 @@ def bind_chamber(processes):
         raise ValueError(
             "processes must be coagulation.brownian then wall_loss.spherical"
         )
-    wall = processes[1]
+    return processes[1]
+
+
+def chamber_source(config):
+    """Undo only the derived fields in a detached resolved v2 document."""
+    del config["inputs"], config["forcing"]
+    obs = config["observations"]
+    del obs["times_s"]
+    obs["fields"] = [
+        name for name in obs["fields"] if name not in _WALL_OBSERVABLES
+    ]
+    # The factory binds quantity strings to float64 SI setter arguments.
+    # Rebind them and compare the complete result to the archived original.
+    params = _wall(config["processes"])["parameters"]
+    for name, _ in SPHERICAL_V1.quantities:
+        unit = params.pop(f"{name}_units")
+        params[name] = f"{params[name]} {unit}"
+    return config
+
+
+def bind_chamber(processes):
+    """Check process order and bind wall setters without building a strategy."""
+    wall = _wall(processes)
     _keys(
         wall,
         "processes[1]",
@@ -44,6 +69,40 @@ def include_budget(fields):
     for name in ("number_density", "particle_mass_density", *_WALL_OBSERVABLES):
         if name not in fields:
             fields.append(name)
+
+
+def check_wall(state, parameters, time_step):
+    """Check Euler stability on the fixed grid, including empty bins."""
+    particles = state.particles
+    try:
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            rates = np.asarray(
+                get_spherical_wall_loss_coefficient_via_system_state(
+                    particle_radius=particles.radii[0],
+                    particle_density=particles.effective_density[0],
+                    temperature=state.environment.temperature[0],
+                    pressure=state.environment.pressure[0],
+                    chamber_radius=parameters["chamber_radius"],
+                    wall_eddy_diffusivity=parameters["wall_eddy_diffusivity"],
+                )
+            )
+    except (ArithmeticError, ValueError) as error:
+        raise ValueError("wall-loss coefficient out of range") from error
+    if (
+        rates.shape != (particles.n_particles,)
+        or rates.dtype.kind not in "fiu"
+        or not np.all(np.isfinite(rates))
+        or np.any(rates < 0)
+    ):
+        raise ValueError(
+            "wall-loss coefficients must be finite and nonnegative"
+        )
+    with np.errstate(over="ignore"):
+        fraction = rates * time_step
+    if not np.all(np.isfinite(fraction)) or np.any(fraction > 1):
+        raise ValueError(
+            "wall-loss step requires a smaller integration.time_step_s"
+        )
 
 
 def build_wall(process):

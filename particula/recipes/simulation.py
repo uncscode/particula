@@ -3,6 +3,7 @@
 import hashlib
 import json
 import math
+import re
 import sys
 from dataclasses import dataclass
 from decimal import Decimal
@@ -30,6 +31,8 @@ from particula.recipes._chamber import (
     ChamberRecorder,
     bind_chamber,
     build_wall,
+    chamber_source,
+    check_wall,
     include_budget,
 )
 from particula.recipes._condensation import (
@@ -253,6 +256,42 @@ def _history_bytes(state: Aerosol, obs: dict, indices: range) -> int:
     return output_bytes
 
 
+def _complete_config(config, indices, digest):
+    """Bind the input and derive the schedule, including the final step."""
+    settings = config["integration"]
+    config["observations"]["times_s"] = [
+        i * settings["time_step_s"] for i in (*indices, settings["steps"])
+    ]
+    config["inputs"] = {
+        "aerosol": {"schema_version": "1", "sha256": digest, "units": _UNITS}
+    }
+    config["forcing"] = None
+
+
+def _check_chamber_provenance(metadata, arrays):
+    """Rebind archived v2 controls without loading state or building solvers."""
+    canonical = _json_bytes(metadata["configuration"])
+    source = metadata["source_identity"]
+    digest = source["aerosol_sha256"]
+    if (
+        not re.fullmatch("[0-9a-f]{64}", digest)
+        or source["simulation_sha256"] != hashlib.sha256(canonical).hexdigest()
+    ):
+        raise ValueError("invalid chamber identity")
+    raw = chamber_source(json.loads(canonical))
+    config, indices = _validate(raw, allow_ordered=True)
+    _complete_config(config, indices, digest)
+    obs = config["observations"]
+    if (
+        _json_bytes(config) != canonical
+        or _json_bytes(metadata["numerical_settings"])
+        != _json_bytes(_solver_settings(config))
+        or set(arrays) != {"time", *obs["fields"]}
+        or not np.array_equal(arrays["time"], obs["times_s"])
+    ):
+        raise ValueError("inconsistent chamber provenance")
+
+
 def _resolve_bound(config, indices, binding) -> ResolvedSimulation:
     """Resolve a validated document against one immutable input snapshot."""
     state, digest, state_bytes = binding
@@ -266,17 +305,17 @@ def _resolve_bound(config, indices, binding) -> ResolvedSimulation:
             check_water(state, process["parameters"])
         else:
             _check_transport(state)
+            if ordered:
+                check_wall(
+                    state,
+                    config["processes"][1]["parameters"],
+                    config["integration"]["time_step_s"],
+                )
     obs = config["observations"]
     slots = state.particles.n_particles
     output_bytes = _history_bytes(state, obs, indices)
     settings = config["integration"]
-    obs["times_s"] = [
-        i * settings["time_step_s"] for i in (*indices, settings["steps"])
-    ]
-    config["inputs"] = {
-        "aerosol": {"schema_version": "1", "sha256": digest, "units": _UNITS}
-    }
-    config["forcing"] = None
+    _complete_config(config, indices, digest)
     first_substeps = settings["steps"] * process["sub_steps"]
     wall_steps = settings["steps"] if ordered else 0
     canonical = _json_bytes(config)
@@ -377,12 +416,7 @@ def run_simulation(
                 recorder,
                 output,
                 configuration=config,
-                numerical_settings={
-                    **config["integration"],
-                    **_solver_settings(config),
-                    "backend": "cpu_native",
-                    "device": "cpu",
-                },
+                numerical_settings=_solver_settings(config),
                 source_identity=source,
             )
             if citations_path is None:
@@ -403,13 +437,20 @@ def run_simulation(
 
 
 def _solver_settings(config):
+    settings = {
+        **config["integration"],
+        "backend": "cpu_native",
+        "device": "cpu",
+    }
     if config["schema_version"] == "2":
         return {
+            **settings,
             "processes": config["processes"],
             "wall_integration": "forward_euler",
         }
     process = config["processes"][0]
     return {
+        **settings,
         "algorithm_mode": process["algorithm_mode"],
         "sub_steps": process["sub_steps"],
     }

@@ -7,7 +7,6 @@ This bounded single-file format suits selected histories; it is not a streaming
 store for unlimited particle snapshots, nor an exact-restart format.
 """
 
-import hashlib
 from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
@@ -246,7 +245,6 @@ def _validate(metadata, arrays):
     if _WALL_OBSERVABLES.keys() & arrays.keys() or (
         config.get("kind") == "simulation"
         and config.get("schema_version") == "2"
-        and "simulation_sha256" in metadata["source_identity"]
     ):
         _validate_wall_history(metadata, arrays)
 
@@ -269,27 +267,13 @@ def _validate_wall_history(metadata, arrays):
         or np.any(arrays["volume"] != arrays["volume"][0])
     ):
         raise ValueError("invalid chamber history")
-    source = metadata["source_identity"]
-    settings = metadata["numerical_settings"]
-    observations = config["observations"]
-    if (
-        source["simulation_sha256"]
-        != hashlib.sha256(_json_bytes(config)).hexdigest()
-        or source["aerosol_sha256"] != config["inputs"]["aerosol"]["sha256"]
-        or _json_bytes(settings)
-        != _json_bytes(
-            {
-                **config["integration"],
-                "processes": config["processes"],
-                "wall_integration": "forward_euler",
-                "backend": "cpu_native",
-                "device": "cpu",
-            }
-        )
-        or set(arrays) != {"time", *observations["fields"]}
-        or not np.array_equal(arrays["time"], observations["times_s"])
-    ):
-        raise ValueError("inconsistent chamber provenance")
+    # Keep generic analysis I/O independent of recipe initialization.
+    from particula.recipes.simulation import _check_chamber_provenance
+
+    try:
+        _check_chamber_provenance(metadata, arrays)
+    except (KeyError, TypeError, AttributeError) as error:
+        raise ValueError("malformed chamber provenance") from error
     for name in ("deposited_number_density", "deposited_mass_density"):
         data = arrays[name]
         if np.any(data[0] != 0) or np.any(data[1:] < data[:-1]):

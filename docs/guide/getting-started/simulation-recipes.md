@@ -265,9 +265,11 @@ controls, then `wall_loss.spherical` with one forward Euler step. Use
 a neutral, discrete, single-material aerosol in one box. The wall parameters
 use the same strings as `WallLossFactory`, including `"distribution_type":
 "discrete"`, `"chamber_radius": "0.5 m"` and
-`"wall_eddy_diffusivity": "0.001 1/s"`. If the wall step would produce
-negative counts, the run fails before publishing. Reduce the step and
-check convergence again.
+`"wall_eddy_diffusivity": "0.001 1/s"`. Resolution checks that the
+wall coefficient times the step duration is at most one in every bin.
+Coagulation can populate initially empty bins. If this check fails,
+reduce the step and check convergence again. Native execution also
+rejects negative counts before publishing.
 
 From the checkout root, bind the supplied recipe to your own neutral
 `initial.aerosol` and inspect the work before running. Keep both input
@@ -328,8 +330,9 @@ The final mass residual was −0.0121% of initial mass in the control and
 by a factor of four. At matched minutes, changing to 5 s steps, refining
 the grid, extending both tails by ten nodes or reversing the native split
 changed the airborne differences and deposited fractions by less than
-0.003 percentage points. These are numerical checks for this case. Repeat
-them for other populations or chambers.
+0.003 percentage points. The wider grid changes both tail coverage and
+the quadrature mesh. These are numerical checks for this case. Repeat them
+for other populations or chambers.
 
 Run the comparison and the independent [wall-only](../processes/wall-loss.md)
 rate and decay checks from the source checkout with pytest installed.

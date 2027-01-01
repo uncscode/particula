@@ -1,5 +1,6 @@
 """Offline chamber binding, independent neutral deposition and replay."""
 
+import hashlib
 import json
 from unittest.mock import patch
 
@@ -12,7 +13,7 @@ from scipy.integrate import quad
 import particula as par
 from particula.dynamics import CoagulationFactory, WallLossFactory
 from particula.execution.analysis_io import load_analysis
-from particula.execution.archive import read_archive, write_archive
+from particula.execution.archive import _json_bytes, read_archive, write_archive
 from particula.recipes import (
     expand_sweep,
     resolve_simulation,
@@ -341,3 +342,146 @@ def test_native_parity_and_verified_budget(chamber, tmp_path):
     write_archive(output, kind="analysis", metadata=metadata, arrays=values)
     with pytest.raises(ValueError, match="residual"):
         load_analysis(output)
+
+
+@pytest.fixture
+def short_history(chamber, tmp_path):
+    """Record one full stride and one shorter final interval."""
+    recipe = json.loads(SOURCE)
+    recipe["integration"]["steps"] = 7
+    output = tmp_path / "history"
+    run_simulation(json.dumps(recipe), aerosol=chamber, output=output)
+    return output
+
+
+def test_missing_digest_and_budget(short_history):
+    """A v2 declaration alone requires the complete verified wall history."""
+    metadata, arrays, _ = read_archive(short_history, kind="analysis")
+    del metadata["source_identity"]["simulation_sha256"]
+    for name in (
+        "deposited_number_density",
+        "deposited_mass_density",
+        "mass_closure_residual",
+    ):
+        del arrays[name], metadata["science"]["observables"][name]
+    write_archive(
+        short_history, kind="analysis", metadata=metadata, arrays=arrays
+    )
+    with pytest.raises(ValueError, match="chamber"):
+        load_analysis(short_history)
+
+
+def _off_stride(config, arrays):
+    config["observations"]["times_s"][1] = arrays["time"][1] = 30.0
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda c, a: c["processes"].reverse(),
+        _off_stride,
+        lambda c, a: c["observations"]["times_s"].__setitem__(0, False),
+        lambda c, a: c["inputs"]["aerosol"].update(sha256="x"),
+        lambda c, a: c["inputs"]["aerosol"]["units"].update(volume="L"),
+        lambda c, a: c["processes"][1]["parameters"].update(
+            chamber_radius_units="cm"
+        ),
+        lambda c, a: c["processes"][1]["parameters"].update(
+            chamber_radius=-0.5
+        ),
+        lambda c, a: c["processes"][0].update(algorithm_mode="unknown"),
+        lambda c, a: c["processes"].pop(),
+        lambda c, a: c["processes"][1].update(parameters=None),
+        lambda c, a: c["observations"].update(fields=None),
+        lambda c, a: c["integration"].update(steps=True),
+        lambda c, a: c["integration"].update(extra=0),
+        lambda c, a: c.update(forcing={}),
+    ],
+)
+def test_reject_rewritten_history(short_history, change):
+    """Matching digests and metadata copies do not prove recipe validity."""
+    metadata, arrays, _ = read_archive(short_history, kind="analysis")
+    config = metadata["configuration"]
+    change(config, arrays)
+    metadata["numerical_settings"].update(
+        config["integration"], processes=config["processes"]
+    )
+    metadata["source_identity"].update(
+        aerosol_sha256=config["inputs"]["aerosol"]["sha256"],
+        simulation_sha256=hashlib.sha256(_json_bytes(config)).hexdigest(),
+    )
+    write_archive(
+        short_history, kind="analysis", metadata=metadata, arrays=arrays
+    )
+    with pytest.raises(ValueError):
+        load_analysis(short_history)
+
+
+@pytest.mark.parametrize(
+    "dt,radius,eddy",
+    [
+        (200, "0.5 m", "0.001 1/s"),
+        (10, "0.0001 m", "0.001 1/s"),
+        (10, "1e-308 m", "1e308 1/s"),
+        (5000, "1e-308 m", "0.001 1/s"),
+    ],
+)
+def test_wall_preflight_includes_empty_bins(
+    chamber, tmp_path, dt, radius, eddy
+):
+    """Coagulation can fill initially empty bins during a long run."""
+    state = initial()
+    state.particles.population[0, -50:] = 0
+    save_aerosol(state, chamber)
+    case = json.loads(SOURCE)
+    case["integration"]["time_step_s"] = dt
+    case["processes"][1]["parameters"].update(
+        chamber_radius=radius, wall_eddy_diffusivity=eddy
+    )
+    recipe = json.dumps(case)
+    output = tmp_path / "history"
+    output.write_bytes(b"prior")
+    with (
+        patch.object(WallLossFactory, "get_builders") as wall,
+        patch.object(CoagulationFactory, "get_builders") as brown,
+    ):
+        resolve_simulation(SOURCE, aerosol=chamber)
+        with pytest.raises(ValueError, match="wall-loss"):
+            resolve_simulation(recipe, aerosol=chamber)
+        with pytest.raises(ValueError, match="wall-loss"):
+            run_simulation(recipe, aerosol=chamber, output=output)
+        wall.assert_not_called()
+        brown.assert_not_called()
+    assert output.read_bytes() == b"prior"
+
+
+def test_wall_rate_limits(chamber):
+    """Require finite nonnegative coefficients and include the Euler limit."""
+    rates = np.full(150, 0.1)
+    with patch(
+        "particula.recipes._chamber.get_spherical_wall_loss_coefficient_via_system_state",
+        return_value=rates,
+    ):
+        resolve_simulation(SOURCE, aerosol=chamber)
+        for rate in (np.nan, np.inf, -1.0, np.nextafter(0.1, np.inf)):
+            rates[-1] = rate
+            with pytest.raises(ValueError, match="wall-loss"):
+                resolve_simulation(SOURCE, aerosol=chamber)
+
+
+def test_sample_volume_invariance(short_history, chamber, tmp_path):
+    """Double counts and sampled volume at fixed chamber radius."""
+    original = load_analysis(short_history)
+    state = initial()
+    state.particles.population[:] *= 2
+    state.particles.volume[:] *= 2
+    save_aerosol(state, chamber)
+    recipe = json.loads(SOURCE)
+    recipe["integration"]["steps"] = 7
+    doubled = run_simulation(
+        json.dumps(recipe), aerosol=chamber, output=tmp_path / "doubled"
+    )
+    assert doubled.arrays.keys() == original.arrays.keys()
+    for name, values in original.arrays.items():
+        factor = 2 if name in {"particle_population", "volume"} else 1
+        assert_array_equal(doubled.arrays[name], values * factor)
