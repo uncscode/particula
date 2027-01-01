@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from decimal import Decimal, localcontext
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -222,11 +223,102 @@ def test_extended_frame_keeps_a_real_second_release():
         GRID, [first, replace(second, start=np.longdouble(0)), third], "wide"
     )
     assert wide.identity != forcing.identity
+    # Reversing the precision change must leave the second debit in float64.
+    narrow = GridReplay(
+        GRID, [replace(first, end=np.longdouble(0)), second, third], "narrow"
+    )
+    plain = source(narrow, flow, "resolved", patches=[patch], capacity=2)
+    np.testing.assert_array_equal(plain.remaining[:, 0, 0], [4, 1, 0, 0])
     surf = source(wide, flow, "resolved", patches=[patch], capacity=3)
     assert surf.remaining[2, 0, 0] == surf.emitted[2, 0, 0] == 2.0**-54
     np.testing.assert_array_equal(surf.records[:, 0], [0, 1, 2])
     with pytest.raises(ValueError, match="capacity"):
         source(wide, flow, "resolved", patches=[patch], capacity=2)
+
+
+@pytest.mark.parametrize("start", [None, 1.5])
+@pytest.mark.parametrize("wide_end", [False, True])
+def test_sounding_split_keeps_frame_precision(start, wide_end):
+    """A redundant sounding must not narrow either part of a wide frame."""
+    if np.finfo(np.longdouble).nmant < 60:
+        pytest.skip("requires extended precision")
+    flow = UniformFlow((2.0, 0.0, 0.0), 290.0, 1e5, 0.005)
+    if wide_end:
+        times = [0.0, np.longdouble(1 / 3) + 2.0**-60, 0.5]
+        knot, stock, residual = 1 / 3, 1.0, 2.0**-54 - 3 * 2.0**-60
+    else:
+        times = [np.longdouble(-1), 1 / 3, 0.5]
+        knot, stock, residual = 0.0, 4.0, 2.0**-54
+    patch = BedPatch("bed", 0, 1.0, (stock, 0.0), start_threshold=start)
+    forcing = GridReplay.record(GRID, flow, times, provenance="steady")
+    _, split = setup([2, 2, 2], [-1, knot, 1])
+    for wind in (flow, split):
+        surf = source(forcing, wind, "resolved", patches=[patch])
+        assert surf.remaining[1, 0, 0] == surf.emitted[1, 0, 0] == residual
+        with pytest.raises(ValueError, match="capacity"):
+            source(forcing, wind, "resolved", patches=[patch], capacity=1)
+
+
+@pytest.mark.parametrize("wide_first", [False, True])
+@pytest.mark.parametrize("sampled_motion", [False, True])
+def test_shared_wind_uses_each_frames_clock(
+    wide_first, sampled_motion, tmp_path
+):
+    """Both frames must agree with their isolated wind samples at 1/3 s."""
+    if np.finfo(np.longdouble).nmant < 62:
+        pytest.skip("requires extended precision")
+    _, flow = setup([2, 4], [0, 1])
+    narrow = np.float64(1 / 3)
+    wide = np.longdouble(narrow)
+    left, right = (wide, narrow) if wide_first else (narrow, wide)
+    first = GridReplay.record(GRID, flow, [0, left], provenance="first")
+    last = GridReplay.record(
+        GRID, flow, [right, wide + 2.0**-62], provenance="last"
+    )
+    both = GridReplay(GRID, first.frames + last.frames, "joined")
+    threshold = float.fromhex("0x1.5555555555555p+1")
+    patch = BedPatch(
+        "bed",
+        0,
+        1.0,
+        (1.0,),
+        start_threshold=threshold if sampled_motion else None,
+    )
+    wind = (
+        SimpleNamespace(reference_air=flow.reference_air)
+        if sampled_motion
+        else flow
+    )
+
+    def schedule(forcing, capacity=None):
+        return SurfaceEmission(
+            forcing,
+            wind,
+            [patch],
+            [replace(CLASSES[0], threshold=threshold)],
+            LAYOUT.materials,
+            reference_height=0.5,
+            ejection_height=0.25,
+            drag_coefficient=1.0,
+            representation="resolved",
+            capacity=capacity,
+        )
+
+    prefix, suffix = schedule(first), schedule(last)
+    expected = np.concatenate([prefix.emitted, suffix.emitted])
+    # Only the narrow sample rises above the threshold.
+    active = 1 if wide_first else 0
+    assert expected[active, 0, 0] > 0
+    assert expected[1 - active, 0, 0] == 0
+    surf = schedule(both)
+    np.testing.assert_array_equal(surf.emitted, expected)
+    np.testing.assert_array_equal(surf.records, [[active, 0, 0]])
+    np.testing.assert_array_equal(
+        surf.friction_velocity[:2], prefix.friction_velocity
+    )
+    path = tmp_path / "joined.npz"
+    both.save(path)
+    assert schedule(GridReplay.load(path), capacity=1).identity == surf.identity
 
 
 def test_sub_float64_wind_interval():

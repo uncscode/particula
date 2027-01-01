@@ -213,12 +213,12 @@ def _motion_step(left, right, low, high, drag, moving):
     return total, end > low and end >= high
 
 
-def _motion_schedule(knots, records, samples, stop, patch, cd):
+def _motion_schedule(knots, records, samples, starts, p, stop, patch, cd):
     """Yield the initial state, then mean excess and state at each knot."""
     low = Fraction(float(stop)) ** 2
     high = Fraction(patch.start_threshold) ** 2
     drag = Fraction(float(cd))
-    winds = _linear_winds(knots, records, samples)
+    winds = _linear_winds(knots, records, samples[:, p])
     left = next(winds)
     speed_sq = drag * sum(v * v for v in left)
     moving = speed_sq > low and (patch.initially_moving or speed_sq >= high)
@@ -226,7 +226,13 @@ def _motion_schedule(knots, records, samples, stop, patch, cd):
     if seen_marks() is not None and high > low:
         selected("coupling.emission.hysteresis")
     yield 0.0, moving
-    for right in winds:
+    for k, right in enumerate(winds):
+        if records is knots and knots[k] in starts:
+            # Without bracketing soundings, the next frame can supply a
+            # differently rounded point sample. Carry motion in the band.
+            left = tuple(Fraction(float(v)) for v in starts[knots[k]][p])
+            speed_sq = drag * sum(v * v for v in left)
+            moving = speed_sq > low and (moving or speed_sq >= high)
         integral, moving = _motion_step(left, right, low, high, drag, moving)
         yield integral, moving
         left = right
@@ -253,6 +259,8 @@ class SurfaceEmission:
     moving is None when all patches use the memoryless law. Contact
     decisions use squared shear from the supplied binary wind and drag
     values. The rounded friction_velocity diagnostic can hide a near miss.
+    At a shared time it reports the preceding frame's end sample. A new
+    frame starting at a different precision samples its own wind there.
 
     Construct the schedule inside `citations.collect()` to record the
     emission law, even for a gust that releases zero mass. A later grid
@@ -422,7 +430,18 @@ class SurfaceEmission:
                 for t in sample_times
             ]
         )
-        if not np.isfinite(samples).all():
+        # A shared boundary can have distinct end and start clocks. Keep
+        # one diagnostic per time, but sample both sides for integration.
+        starts = {
+            frame.start: flow.reference_air(grid, ref, frame.start, device)[
+                :, :2
+            ]
+            for prev, frame in pairwise(forcing.frames)
+            if prev.end.dtype != frame.start.dtype
+        }
+        if not np.isfinite(samples).all() or any(
+            not np.isfinite(row).all() for row in starts.values()
+        ):
             raise ValueError("patch winds must be finite")
         wind = original = samples
         if records is not knots:
@@ -430,10 +449,12 @@ class SurfaceEmission:
             original = samples[np.searchsorted(sample_times, records)]
         self.wind_times = np.array(knots)
         self.friction_velocity = np.sqrt(cd) * np.linalg.norm(wind, axis=2)
-        schedules = self._motion_schedules(knots, records, original, cd)
-        self._integrate(forcing, knots, wind, schedules, cd)
+        schedules = self._motion_schedules(knots, records, original, starts, cd)
+        self._integrate(forcing, knots, wind, starts, schedules, cd)
 
-    def _motion_schedules(self, knots, records, samples, drag_coefficient):
+    def _motion_schedules(
+        self, knots, records, samples, starts, drag_coefficient
+    ):
         schedules = {}
         stop = self.classes[0].threshold
         for p, patch in enumerate(self.patches):
@@ -449,14 +470,18 @@ class SurfaceEmission:
             schedules[p] = _motion_schedule(
                 knots,
                 records,
-                samples[:, p],
+                samples,
+                starts,
+                p,
                 stop,
                 patch,
                 drag_coefficient,
             )
         return schedules
 
-    def _integrate(self, forcing, knots, wind, schedules, drag_coefficient):
+    def _integrate(
+        self, forcing, knots, wind, starts, schedules, drag_coefficient
+    ):
         mass = np.array([p.available for p in self.patches], dtype=float)
         self.remaining = np.empty((len(forcing.times), *mass.shape))
         self.remaining[0] = mass
@@ -472,17 +497,20 @@ class SurfaceEmission:
             self.moving[0] = motion
         i = 0
         for k, (start, end) in enumerate(pairwise(knots)):
-            # Adjacent frames can represent their shared boundary at
-            # different precisions. Subtract on this frame's own clock.
+            # Sounding knots subdivide the frame without narrowing its
+            # clock. The preceding end's type cannot widen this frame.
             frame = forcing.frames[i]
-            duration = end - (frame.start if start == frame.start else start)
+            start = frame.start if start == frame.start else start
+            clock = np.result_type(frame.start, frame.end, start, end)
+            duration = np.subtract(end, start, dtype=clock)
+            left = starts.get(start, wind[k])
             for p, patch in enumerate(self.patches):
                 if patch.start_threshold is not None:
                     integral, motion[p] = next(schedules[p])
                 for j, dust in enumerate(self.classes):
                     if patch.start_threshold is None:
                         integral = _excess_integral(
-                            wind[k, p],
+                            left[p],
                             wind[k + 1, p],
                             dust.threshold,
                             drag_coefficient,

@@ -155,11 +155,13 @@
         "Fraction": {"status": "reviewed", "reason": "Preserve exact binary sample values during threshold decisions."},
         "_linear_winds": {"status": "reviewed", "reason": "Interpolate bracketing components without rounding contacts."},
         "_motion_step": {"status": "reviewed", "reason": "Advance a shared patch state and return its mean normalized release."},
+        "enumerate": {"status": "reviewed", "reason": "Match segments to the wind sampled on the starting side of each boundary."},
         "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
         "next": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "seen_marks": {"status": "reviewed", "reason": "Check for a collection context without loading the catalog."},
         "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},
-        "sum": {"status": "reviewed", "reason": "Sum scalar terms."}
+        "sum": {"status": "reviewed", "reason": "Sum scalar terms."},
+        "tuple": {"status": "reviewed", "reason": "Pair the exact components of the starting wind."}
       }
     },
     "_complete_schedule": {
@@ -250,13 +252,16 @@
         "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
         "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(row).all": {"status": "reviewed", "reason": "Check each separately sampled starting wind."},
         "np.isfinite(samples).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
         "np.linalg.norm": {"status": "reviewed", "reason": "Compute Euclidean magnitudes."},
         "np.searchsorted": {"status": "reviewed", "reason": "Locate a time or position in an ordered grid."},
         "np.sqrt": {"status": "reviewed", "reason": "Take the square root of the scalar or array expression."},
+        "pairwise": {"status": "reviewed", "reason": "Identify changes in clock precision between adjacent frames."},
         "self._integrate": {"status": "reviewed", "reason": "Debit each patch and class by its integrated capped emission."},
         "self._motion_schedules": {"status": "reviewed", "reason": "Set up motion histories only for patches with a start threshold."},
-        "sorted": {"status": "reviewed", "reason": "Order replay and sounding knots chronologically."}
+        "sorted": {"status": "reviewed", "reason": "Order replay and sounding knots chronologically."},
+        "starts.values": {"status": "reviewed", "reason": "Iterate over the additional point samples."}
       }
     },
     "SurfaceEmission._motion_schedules": {
@@ -283,9 +288,12 @@
         "next": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
         "np.empty": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "np.result_type": {"status": "reviewed", "reason": "Preserve the accepted frame and interior knot precision."},
+        "np.subtract": {"status": "reviewed", "reason": "Measure each segment duration on its frame clock."},
         "np.zeros": {"status": "reviewed", "reason": "Allocate the required array shape."},
         "pairwise": {"status": "reviewed", "reason": "Integrate consecutive wind segments within each accepted frame."},
-        "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."}
+        "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},
+        "starts.get": {"status": "reviewed", "reason": "Use the frame's own starting wind when its precision changes."}
       }
     },
     "SurfaceEmission.bind": {
