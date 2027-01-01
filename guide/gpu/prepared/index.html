@@ -365,10 +365,25 @@ independent copy of the current pools.</p>
 A checkpoint saves gas, forcing, clocks, active and idle slots, the
 transfer map, ion pools and the random counter for each physical box.
 Resume the same ordered sequence on the same device. Capture again after
-resume. Capacity exhaustion, invalid event rates or an exceeded work
-budget fault the device owner. Synchronize before relying on a step.
-Resume an earlier successful checkpoint for exact continuation.
-Changing capacity requires fresh preparation from a fitted state. This
+resume.</p>
+<p>After a completed cycle, the gas left by nucleation can fall below
+the precursor interval for the next birth. If an earlier process can
+change that gas, <code dir="auto">resume()</code> and <code dir="auto">update_environment()</code> leave the interval
+check to the next nucleation stage. For example, evaporation can return
+vapor before nucleation runs. A saturation refresh alone or a reaction
+with a fixed zero rate cannot defer this check. Fresh <code dir="auto">prepare()</code> and explicit
+<code dir="auto">update_gas()</code> calls check the supplied gas immediately, even when you
+pass the values from a snapshot.</p>
+<p>At zero precursor concentration, nucleation skips the interval check
+and forms no particles. If an active source encounters a positive
+precursor concentration outside its validity interval, it adds no
+particles and removes no gas. The next synchronization
+reports a statistical event failure and faults the owner. Earlier stages
+keep their changes, but you cannot take a snapshot or checkpoint of the
+failed run. Resume from an earlier valid checkpoint. Other invalid event
+rates, capacity exhaustion and exceeded work budgets also fault the owner.
+Synchronize before relying on a step.</p>
+<p>Changing capacity requires fresh preparation from a fitted state. This
 resets each box’s random counter to zero. Reusing the same <code dir="auto">root_seed</code>
 and logical box IDs replays the initial draws, even at a different
 capacity. Choose a distinct seed for an independent segment. Statistical

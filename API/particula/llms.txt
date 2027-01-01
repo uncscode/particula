@@ -160066,7 +160066,7 @@ Prepare and resume fixed-capacity statistical split cycles.
 _NODE_TYPES = (MassCondensation, StatisticalChemistry, GasChemistry)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L34-L34)
 
 ## particula.execution.prepared_statistical_pipeline._attach
 
@@ -160078,7 +160078,7 @@ def _attach(owner, state, processes, coupling, arrays, signature)
 
 Install event stages in caller order before capture or execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L122-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L163-L208)
 
 ## particula.execution.prepared_statistical_pipeline._check_controls
 
@@ -160090,7 +160090,7 @@ def _check_controls(selected, state, coupling)
 
 Validate fixed solver, forcing and bounded device work controls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L33-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L37-L75)
 
 ## particula.execution.prepared_statistical_pipeline._gated_precursor
 
@@ -160102,19 +160102,31 @@ def _gated_precursor(selected)
 
 Supply the event source's gate before the inner node plan refreshes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L112-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L153-L160)
+
+## particula.execution.prepared_statistical_pipeline._has_precursor_writer
+
+*function*
+
+```python
+def _has_precursor_writer(processes, gas)
+```
+
+Check the single birth stage against its ordered predecessors.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L99-L108)
 
 ## particula.execution.prepared_statistical_pipeline._plan
 
 *function*
 
 ```python
-def _plan(processes, state, coupling, dt)
+def _plan(processes, state, coupling, dt, *, resuming=False)
 ```
 
 Admit exact native leaves and one occurrence of each process family.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L74-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L111-L150)
 
 ## particula.execution.prepared_statistical_pipeline._validate_labels
 
@@ -160126,7 +160138,7 @@ def _validate_labels(particles, nodes, labels, slots, next_origin)
 
 Check endpoint counts, charges and origins against the fitted layout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L281-L323)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L323-L365)
 
 ## particula.execution.prepared_statistical_pipeline._validate_subgroups
 
@@ -160138,7 +160150,19 @@ def _validate_subgroups(packets, index, slots, row, group, charge, origins)
 
 Check local and transferred flanks against their fitted donors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L326-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L368-L387)
+
+## particula.execution.prepared_statistical_pipeline._writes_precursor
+
+*function*
+
+```python
+def _writes_precursor(process, gas, lane)
+```
+
+Exclude disabled reactions before deferring a device domain check.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L78-L96)
 
 ## particula.execution.prepared_statistical_pipeline.prepare_pipeline
 
@@ -160150,7 +160174,7 @@ def prepare_pipeline(processes, aerosol, device, dt, time, seed, logical_ids, re
 
 Prepare shared endpoint state once, including dormant event slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L169-L223)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L211-L265)
 
 ## particula.execution.prepared_statistical_pipeline.resume_pipeline
 
@@ -160162,7 +160186,7 @@ def resume_pipeline(processes, saved, backend, device)
 
 Restore canonical primaries and event counters on the exact device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L348-L368)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L390-L416)
 
 ## particula.execution.prepared_statistical_pipeline.validate_pipeline
 
@@ -160174,7 +160198,7 @@ def validate_pipeline(saved)
 
 Validate metadata against authoritative resident bytes before upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L226-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L268-L320)
 
 ---
 
@@ -169382,8 +169406,9 @@ Binding metadata and device continuation arrays.
 - `signature` (`tuple`) — Data-only identity of the ordered process configuration.
 - `side` (`tuple`) — Labels, current pools, RNG keys and counters in box order, followed by the next unused network-wide product origin.
 - `source` (`Any`) — Detached birth process for forcing-domain validation.
+- `precursor_writer` (`bool`) — Whether an earlier stage can change the source gas.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L273-L386)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L282-L402)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.coupling
 
@@ -169393,7 +169418,17 @@ Binding metadata and device continuation arrays.
 coupling: StatisticalCoupling
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L287-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L297-L297)
+
+### particula.execution.statistical_endpoints.StatisticalPipeline.precursor_writer
+
+*attribute* · *instance attribute*
+
+```python
+precursor_writer: bool
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L301-L301)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.side
 
@@ -169403,7 +169438,7 @@ coupling: StatisticalCoupling
 side: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L289-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L299-L299)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.signature
 
@@ -169413,7 +169448,7 @@ side: tuple
 signature: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L288-L288)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L298-L298)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.source
 
@@ -169423,7 +169458,7 @@ signature: tuple
 source: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L290-L290)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L300-L300)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.state
 
@@ -169433,14 +169468,14 @@ source: Any
 state: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L286-L286)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L296-L296)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.__init__
 
 *method*
 
 ```python
-def __init__(state: Any, coupling: StatisticalCoupling, signature: tuple, side: tuple, source: Any) -> None
+def __init__(state: Any, coupling: StatisticalCoupling, signature: tuple, side: tuple, source: Any, precursor_writer: bool) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L0-L0)
@@ -169455,7 +169490,7 @@ def checkpoint(inner)
 
 Pair canonical native bytes with the fixed statistical topology.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L331-L343)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L342-L354)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.inventory
 
@@ -169474,7 +169509,7 @@ Return a detached snapshot of the statistical ion inventory.
 - of positive ions, negative ions and neutral products, in that
 - order, independent of the dry species order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L315-L329)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L326-L340)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.restore
 
@@ -169486,7 +169521,7 @@ def restore(nodes, elapsed)
 
 Download only at observation and advance the physical clocks once.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L292-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L303-L324)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.validate_forcing
 
@@ -169502,7 +169537,7 @@ A birth law can depend on the preceding gas depletion or heating.
 Only read the small forcing arrays, never particle state, and only
 when validating an explicit host update to a source simulation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L345-L386)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L356-L402)
 
 ## particula.execution.statistical_endpoints._get_endpoint_intervals
 
@@ -169527,6 +169562,18 @@ def _get_endpoint_packets(particles, intervals, collision, capacity)
 Bound the full-rank workspace before subdividing any packet.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L59-L104)
+
+## particula.execution.statistical_endpoints._has_completed_cycle
+
+*function*
+
+```python
+def _has_completed_cycle(progress, time_step)
+```
+
+Only defer checks after real progress with active device operations.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L273-L279)
 
 ## particula.execution.statistical_endpoints._restore_box
 
@@ -169585,7 +169632,7 @@ def initial_side(labels, particles, coupling, seed, logical_ids)
 
 Initialize continuation state using stable box identities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L389-L401)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L405-L417)
 
 ---
 
