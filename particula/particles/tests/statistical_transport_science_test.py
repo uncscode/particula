@@ -17,6 +17,7 @@ from particula.particles._statistical.transport_layout import (
 from particula.particles.properties.ccn import CCNConfig, evaluate_ccn
 from particula.particles.statistical_exchange import (
     StatisticalExchange,
+    _close_exchange_counts,
     _group_products,
     _pack_exchange_counts,
     mix_statistical_particles,
@@ -101,7 +102,7 @@ def test_shared_row_population_sums_each_subgroup_first():
     assert published.sum() * weights[0] == 105.0
 
 
-def _range_parcels(masses, counts, *, water_index=None):
+def _range_parcels(masses, counts, *, water_index=None, charge=None):
     """Fit one point in each box for the float64 storage limits."""
     species = ("dry", "trace", "other")[
         : len(masses[0]) - int(water_index is not None)
@@ -113,7 +114,9 @@ def _range_parcels(masses, counts, *, water_index=None):
         masses=np.array(masses)[:, None, :],
         population=np.array(counts)[:, None],
         density=density,
-        charge=np.zeros((len(counts), 1)),
+        charge=np.zeros((len(counts), 1))
+        if charge is None
+        else np.asarray(charge, dtype=float)[:, None],
         volume=np.ones(len(counts)),
         distribution_type="particle_resolved",
     )
@@ -406,26 +409,40 @@ def test_shared_row_trace_crosses_normal_range(water_index):
     assert particles.population[3, 0] == 159.0
 
 
-@pytest.mark.parametrize("retained", [0.75, 0.375])
-def test_shared_row_retained_population(retained):
+@pytest.mark.parametrize(
+    "counts,trace,retained",
+    [
+        ([56, 32, 16], [36, 42, 12], 0.75),
+        ([56, 32, 16], [36, 42, 12], 0.375),
+        ([118, 61, 134], [2, 49, 40], 0.75),
+        ([127, 26, 46], [57, 36, 46], 0.6),
+    ],
+)
+def test_shared_row_retained_population(counts, trace, retained):
     """Scaling a valid weight can change the row sum but no flank."""
     unit = np.finfo(float).smallest_subnormal
-    counts = np.array([56.0, 32.0, 16.0])
-    trace = np.array([36, 42, 12])
+    counts = np.array(counts, dtype=float)
+    trace = np.array(trace)
     particles = _range_parcels(
         np.column_stack((np.arange(1, 4) * 1e-18, trace * unit)), counts
     )
     StatisticalExchange(((1, 0, 1.0), (2, 0, 1.0))).apply(particles, 1.0)
-    assert particles.population[0, 0] == 104.0
+    assert particles.population[0, 0] == counts.sum()
+    weight = particles.boxes[0].weight[0]
     StatisticalExchange(((0, 1, 1 - retained),)).apply(particles, 1.0)
     box = particles.boxes[0]
+    if retained == 0.6:
+        # Scaling 199 by float64 0.6 needs rounding. The flank sum may
+        # differ by one step without warranting a new storage weight.
+        assert box.weight[0] == weight * retained
     assert_array_equal(
         box.packet["node_count"].sum(1) * box.weight[0], counts * retained
     )
     shares = np.array([retained, 1 - retained, 0.0])
-    assert_array_equal(particles.population[:, 0], 104 * shares)
+    assert_array_equal(particles.population[:, 0], counts.sum() * shares)
     assert_array_equal(
-        particles.species_mass_inventory[:, 1] / unit, (counts @ trace) * shares
+        particles.species_mass_inventory[:, 1] / unit,
+        np.rint((counts @ trace) * shares),
     )
 
 
@@ -450,6 +467,102 @@ def test_shared_row_reunited_subgroup_count():
     assert_array_equal(relative.sum(1) * weights[0], totals)
     assert_array_equal(published * weights[0], [48, 78, 35])
     assert published.sum() * weights[0] == 161
+
+
+@pytest.mark.parametrize(
+    "counts,trace,charge,retained",
+    [
+        ([106, 72, 15, 0], [1, 2, 60, 0], [3, -4, -2, 0], 0.375),
+        ([106, 72, 15, 0], [1, 2, 60, 0], [0, 1, 0, 0], 0.375),
+        ([176, 288, 48, 0], [18, 5, 3, 0], [0, 1, 0, 0], 0.75),
+    ],
+)
+@pytest.mark.parametrize("water_index", [None, 1])
+def test_shared_row_retained_subgroup_charge(
+    counts, trace, charge, retained, water_index
+):
+    """Retained flanks must sum to exactly 27 or 216 charged members."""
+    from particula.dynamics import CondensationIsothermal, MassCondensation
+    from particula.dynamics.condensation.species_mapping import (
+        CondensationSpeciesMap,
+    )
+    from particula.gas.vapor_pressure_strategies import (
+        ConstantVaporPressureStrategy,
+    )
+    from particula.particles import ActivityIdealMass, SurfaceStrategyVolume
+
+    unit = np.finfo(float).smallest_subnormal
+    particles = _range_parcels(
+        np.column_stack(([1e-18, 2e-18, 3e-18, 0.0], np.array(trace) * unit)),
+        np.array(counts, dtype=float),
+        charge=charge,
+        water_index=water_index,
+    )
+    StatisticalExchange(((1, 3, 0.125),)).apply(particles, 1.0)
+    # Different growth keeps two flanks within the same charged origin.
+    growth = MassCondensation(
+        CondensationIsothermal(
+            molar_mass=0.1,
+            update_gases=False,
+            species_map=CondensationSpeciesMap(("dry",), ((0, 0),)),
+            activity_strategy=ActivityIdealMass(),
+            surface_strategy=SurfaceStrategyVolume(),
+            vapor_pressure_strategy=ConstantVaporPressureStrategy(1e-12),
+        ),
+        statistical_water_index=water_index,
+    )
+    growth.execute(
+        Aerosol(
+            particles=particles,
+            gas=GasData(
+                name=["dry"],
+                molar_mass=np.array([0.1]),
+                concentration=np.array([[0.0], [0.0], [0.0], [1e-6]]),
+                partitioning=np.array([True]),
+            ),
+            environment=EnvironmentData(
+                temperature=np.full(4, 298.15),
+                pressure=np.full(4, 101325.0),
+                saturation_ratio=np.array([[0.0], [0.0], [0.0], [2.0]]),
+            ),
+        ),
+        1e-3,
+    )
+    StatisticalExchange(((1, 0, 1.0), (3, 0, 1.0), (2, 0, 1.0))).apply(
+        particles, 1.0
+    )
+    shares = np.array([retained, 1 - retained, 0.0, 0.0])
+    total_charge = np.dot(charge, counts)
+    assert particles.charge_inventory[0] == total_charge
+    StatisticalExchange(((0, 1, 1 - retained),)).apply(particles, 1.0)
+    flanks = [counts[0], counts[1] * 0.875, counts[2], counts[1] * 0.125]
+    for box, share in zip(particles.boxes[:2], shares[:2], strict=True):
+        assert_array_equal(
+            box.packet["node_count"].sum(1) * box.weight[0],
+            np.array(flanks) * share,
+        )
+    assert_array_equal(particles.population[:, 0], sum(counts) * shares)
+    inventory = (
+        particles.species_mass_inventory[:, 1]
+        if water_index is None
+        else particles.water_mass_inventory
+    )
+    assert_array_equal(
+        inventory / unit, np.rint(np.dot(counts, trace) * shares)
+    )
+    assert_array_equal(particles.charge_inventory, total_charge * shares)
+
+
+@pytest.mark.parametrize("scale", [1.5, 3.0])
+def test_shared_row_repaired_product_overflow(scale):
+    """A finite stored split can overflow when scaled back to members."""
+    maximum = np.finfo(float).max
+    relative = maximum / scale * np.array([[0.4, 0.6]])
+    with np.errstate(over="raise", invalid="raise"):
+        with pytest.raises(ValueError, match="unrepresentable"):
+            _close_exchange_counts(
+                relative, np.array([maximum]), np.array([scale])
+            )
 
 
 @pytest.mark.parametrize("receiver", [1e308, 1.2e308])
