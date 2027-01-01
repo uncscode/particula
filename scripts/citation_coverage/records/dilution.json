@@ -136,17 +136,19 @@
         "validate_inputs": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
       }
     },
-    "_midpoint_survivors": {
+    "_deep_survivors": {
       "decisions": [
-        {"branch": "subnormal rounding boundaries", "status": "no-independent-claim", "reason": "Evaluate the same decay law at higher precision when rounding can change the surviving amount."}
+        {"branch": "subnormal or zero decay factor", "status": "no-independent-claim", "reason": "Evaluate the same decay law at higher precision when rounding can change the surviving amount."}
       ],
       "calls": {
-        "(-depth).exp": {"status": "reviewed", "reason": "Compute one high-precision decay fraction per rate and duration pair."},
+        "(-depth).exp": {"status": "reviewed", "reason": "Reuse high-precision decay fractions for repeated rate and duration pairs."},
         "Context": {"status": "reviewed", "reason": "Set precision, rounding and exponent bounds independently of process defaults."},
         "Decimal.from_float": {"status": "reviewed", "reason": "Convert the supplied float64 values exactly."},
         "enumerate": {"status": "reviewed", "reason": "Match each product to its position."},
+        "factors.clear": {"status": "reviewed", "reason": "Bound temporary storage for distinct decay factors."},
+        "len": {"status": "reviewed", "reason": "Count cached decay factors."},
         "float": {"status": "reviewed", "reason": "Round the final product to float64."},
-        "localcontext": {"status": "reviewed", "reason": "Keep decimal arithmetic local to the ambiguous products."},
+        "localcontext": {"status": "reviewed", "reason": "Keep decimal arithmetic local to the affected products."},
         "np.all": {"status": "reviewed", "reason": "Detect a common rate and duration."},
         "np.broadcast_arrays": {"status": "reviewed", "reason": "Pair each distinct amount with the shared rate and duration."},
         "np.empty_like": {"status": "reviewed", "reason": "Allocate float64 results for the selected inputs."},
@@ -156,25 +158,20 @@
     },
     "get_dilution_step": {
       "decisions": [
-        {"branch": "finite interval", "status": "mapped", "reason": "Return c exp(−αΔt) for constant α. Quarter factors preserve the same decay law when the full factor loses precision. The final product can underflow to zero.", "scope": "dilution.decay"}
+        {"branch": "finite interval", "status": "mapped", "reason": "Return c exp(−αΔt) for constant α. Higher precision preserves the same decay law when the float64 factor loses precision. The final product can underflow to zero.", "scope": "dilution.decay"}
       ],
       "calls": {
         "TypeError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
         "_require_finite_result": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
         "_return_scalar_if_appropriate": {"status": "reviewed", "reason": "Preserve scalar versus array return shape."},
         "loss_query": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."},
-        "_midpoint_survivors": {"status": "reviewed", "reason": "Resolve ambiguous products using the original rate, duration and amount."},
-        "np.abs": {"status": "reviewed", "reason": "Measure distance from the nearest subnormal rounding midpoint."},
+        "_deep_survivors": {"status": "reviewed", "reason": "Compute deep decay using the original rate, duration and amount."},
         "np.any": {"status": "reviewed", "reason": "Restrict scaling and high precision to the affected products."},
         "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
         "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy broadcast_arrays for local array arithmetic or validation."},
-        "np.broadcast_to": {"status": "reviewed", "reason": "Align the Boolean decay mask with the result shape."},
         "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
         "np.exp": {"status": "reviewed", "reason": "NumPy exp for local array arithmetic or validation."},
         "np.finfo": {"status": "reviewed", "reason": "Identify the smallest normal float64 decay factor."},
-        "np.flatnonzero": {"status": "reviewed", "reason": "Select results in or near the subnormal range."},
-        "np.ldexp": {"status": "reviewed", "reason": "Measure the product in units of the smallest subnormal before rounding."},
-        "np.modf": {"status": "reviewed", "reason": "Identify half-integer boundaries in subnormal units."},
         "validate_inputs": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
       }
     },

@@ -49,11 +49,12 @@ def tracer_state(volume=0.25):
     return aerosol
 
 
-def _survivors(initial, depth):
+def _survivors(initial, duration, rate=1.0):
     """Round only after scaling the analytic decay at high precision."""
     with localcontext() as context:
-        context.prec = 90
-        return float(Decimal(initial) * Decimal(-depth).exp())
+        context.prec = 120
+        depth = Decimal(rate) * Decimal(duration)
+        return float(Decimal(initial) * (-depth).exp())
 
 
 @pytest.mark.parametrize("depth", [700, 745, 746, 750, 786, 787, 800])
@@ -134,29 +135,64 @@ def test_deep_dilution_mixed_midpoints():
     )
 
 
+_UNIT = np.finfo(float).smallest_subnormal
+
+
+@pytest.mark.parametrize(
+    "rate, duration, lower",
+    [
+        (0.1, 7109.999999999997, 13.512044430652587),
+        (0.7, 900 / 0.7, 1.6307152939928336e83),
+    ],
+)
+def test_deep_dilution_adjacent_counts(rate, duration, lower):
+    """Keep adjacent inputs ordered just above the smallest normal result."""
+    initial = np.array([lower, np.nextafter(lower, np.inf)])
+    expected = [_survivors(x, duration, rate) for x in initial]
+    actual = module.get_dilution_step(rate, initial, duration)
+    assert np.finfo(float).tiny <= actual[0] <= actual[1]
+    np.testing.assert_array_equal(actual, expected)
+
+
 @pytest.mark.parametrize("direct", [True, False])
 @pytest.mark.parametrize(
-    "initial, first_dt, second_dt, units",
+    "rate, initial, first_dt, second_dt, expected_first",
     [
-        (1.0151081975699195e-15, 2836.0, 6.0, 3),
-        (6.090649185419516e-16, 2836.0, 4.0, 2),
-        (5.551115123126262e-16, 2833.5856741290568, 6.0, 3),
+        (0.25, 1.0151081975699195e-15, 2836.0, 6.0, 3 * _UNIT),
+        (0.25, 6.090649185419516e-16, 2836.0, 4.0, 2 * _UNIT),
+        (0.25, 5.551115123126262e-16, 2833.5856741290568, 6.0, 3 * _UNIT),
+        (0.25, 17.580334125170118, 2836.0, 156.0, 2.1391412153035075e-307),
+        (
+            0.1,
+            13.512044430652589,
+            7109.999999999997,
+            367.36800569678104,
+            2.2250738585094405e-308,
+        ),
+        (0.25, 1.5223409124884577e18, 2984.0, 164.0, 1.5806234443412305e-306),
+        (
+            0.7,
+            2.007687148637218e27,
+            1100.0,
+            54.28571428571429,
+            7.869460748726557e-308,
+        ),
     ],
 )
 def test_deep_dilution_rounds_once_before_next_step(
-    direct, initial, first_dt, second_dt, units
+    direct, rate, initial, first_dt, second_dt, expected_first
 ):
-    """Losing one unit on the first step would free a live slot on the next."""
-    unit = np.finfo(float).smallest_subnormal
-    first = _survivors(initial, 0.25 * first_dt)
-    second = _survivors(first, 0.25 * second_dt)
-    assert (first, second) == (units * unit, unit)
+    """One spacing of error in a normal or subnormal can free a live slot."""
+    first = _survivors(initial, first_dt, rate)
+    second = _survivors(first, second_dt, rate)
+    assert (first, second) == (expected_first, _UNIT)
+    assert module.get_dilution_step(rate, initial, first_dt) == first
     aerosol = tracer_state(volume=1.0)
     particles = aerosol.particles
     particles.population[:] = initial
     aerosol.gas.concentration[:] = initial
     masses = particles.masses.copy()
-    strategy = DilutionStrategy(0.25)
+    strategy = DilutionStrategy(rate)
     step = strategy.step if direct else Dilution(strategy).execute
 
     for duration, expected in ((first_dt, first), (second_dt, second)):
@@ -178,7 +214,7 @@ def test_deep_dilution_rounds_once_before_next_step(
     with pytest.raises(ValueError, match="free slot capacity"):
         activate_slots(particles, *request)
 
-    step(aerosol, 4.0)
+    step(aerosol, 1.0 / rate)
     np.testing.assert_array_equal(particles.population, 0.0)
     np.testing.assert_array_equal(aerosol.gas.concentration, 0.0)
     np.testing.assert_array_equal(particles.masses, 0.0)
