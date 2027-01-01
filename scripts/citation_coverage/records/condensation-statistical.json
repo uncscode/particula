@@ -17,6 +17,7 @@
     "from particula.dynamics.condensation.condensation_strategies import CondensationIsothermalStaggered",
     "from particula.dynamics.condensation.condensation_strategies import CondensationLatentHeat",
     "from particula.dynamics.particle_process import MassCondensation",
+    "from particula.dynamics.particle_process import _condensation_snapshot, _uses_condensation_carry",
     "from particula.particles._statistical import packet_ops",
     "from particula.particles._statistical.condensation_shape import _get_condensation_shape, _get_initial_cloud_allocation, _get_shape_packet, _refine_flanks, _validate_shape, compress_shape_packet",
     "from particula.particles.activity_strategies import ActivityKappaParameter, ActivityNonIdealBinary",
@@ -313,7 +314,8 @@
         {"branch": "diagnostic storage", "reason": "Stage the native energy diagnostics until reconstruction succeeds. This selects no new heat or growth law.", "status": "no-independent-claim"}
       ],
       "calls": {
-        "copy": {"status": "reviewed", "reason": "Isolate diagnostic assignments on the runnable and strategy while sharing the existing solver inputs."},
+        "_uses_condensation_carry": {"status": "reviewed", "reason": "Identify inherited native execution before selecting how to stage diagnostic owners."},
+        "clone": {"status": "reviewed", "reason": "Isolate native diagnostics while retaining call-local gas accounting, or preserve custom copy hooks."},
         "isinstance": {"status": "reviewed", "reason": "Only the latent heat strategy publishes energy."}
       }
     },

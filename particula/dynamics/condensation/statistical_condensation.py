@@ -647,15 +647,23 @@ def _stage_latent_heat(process):
     from particula.dynamics.condensation.condensation_strategies import (
         CondensationLatentHeat,
     )
+    from particula.dynamics.particle_process import (
+        _condensation_snapshot,
+        _uses_condensation_carry,
+    )
 
     strategy = process.condensation_strategy
     if not isinstance(strategy, CondensationLatentHeat):
         return process, lambda: None
 
-    # Native steps replace both diagnostics before reconstruction can fail.
-    # Shallow copies keep them private but share the gas roundoff buffer.
-    runner = copy(process)
-    runner.condensation_strategy = copy(strategy)
+    # Keep both diagnostics private until reconstruction succeeds. A pickle
+    # reduction can discard the running gas carry or return a live owner.
+    # Custom execution hooks retain their usual copy protocol.
+    clone = (
+        _condensation_snapshot if _uses_condensation_carry(process) else copy
+    )
+    runner = clone(process)
+    runner.condensation_strategy = clone(strategy)
 
     def publish_energy():
         process.last_latent_heat_energy = runner.last_latent_heat_energy

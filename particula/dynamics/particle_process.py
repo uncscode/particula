@@ -788,9 +788,10 @@ class MassCondensation(_NativeBatchRunnable):
     ):
         """Advance fixed-step condensation on ordinary or statistical storage.
 
-        With gas updates enabled, built-in strategies carry gas rounding
-        errors between substeps and staggered batches of this call. Each
-        new call starts from the supplied concentrations.
+        With gas updates enabled, built-in fixed steps carry gas rounding
+        errors between substeps and staggered batches of this call. This
+        includes subclasses that inherit the execution and copy hooks.
+        Each new call starts from the supplied concentrations.
 
         Args:
             aerosol: Native aggregate, held by identity.
