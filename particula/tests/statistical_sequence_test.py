@@ -312,6 +312,87 @@ def test_clock_validation_before_staging(kind):
     np.testing.assert_array_equal(edit.clock, 21)
 
 
+@pytest.mark.parametrize("dtype", [np.int64, np.float16, np.float64])
+def test_loss_keeps_scalar_endpoint_after_array_clock_growth(dtype):
+    """Growth normalizes a zero-dimensional clock before loss publishes."""
+    state, _, growth = _case(True)
+    original = np.array(20, dtype=dtype)
+    state.particles.boxes[0].clock = original
+    gas = state.gas.concentration.copy()
+    loss = Dilution(DilutionStrategy(4 * np.log(2)))
+    (growth | loss).execute(state, 0.25)
+
+    clock = state.particles.boxes[0].clock
+    assert type(clock) is type(original + 0.25)
+    assert clock == 20.25
+    assert original == 20
+    assert state.particles.population.sum() == pytest.approx(1)
+    np.testing.assert_allclose(state.gas.concentration, gas / 2, atol=0)
+    np.testing.assert_allclose(loss.last_statistical_sink["number"], [1])
+
+
+@pytest.mark.parametrize("grouped", [False, True])
+def test_first_loss_keeps_native_array_casting(grouped):
+    """An initial loss still performs its own in-place array addition."""
+    state, _, _ = _case(True)
+    loss = Dilution(DilutionStrategy(0.1))
+    process = loss | loss if grouped else loss
+    boxes = state.particles.boxes
+    gas = state.gas.concentration.copy()
+    boxes[0].clock = np.array(20)
+    with pytest.raises(TypeError, match="Cannot cast"):
+        process.execute(state, 0.25)
+    assert state.particles.boxes is boxes
+    assert loss.last_statistical_sink is None
+    np.testing.assert_array_equal(state.gas.concentration, gas)
+
+    boxes[0].clock = np.array(20, dtype=np.float32)
+    process.execute(state, 0.25)
+    clock = state.particles.boxes[0].clock
+    assert isinstance(clock, np.ndarray) and clock.dtype == np.float32
+    assert clock == 20.25
+    assert boxes[0].clock == 20
+
+
+def test_loss_compares_interval_before_endpoint_storage_conversion():
+    """A narrower endpoint must not round the start during comparison."""
+
+    class Rebox(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            box = aerosol.particles.boxes[0]
+            assert box.clock == 20.25
+            box.clock = np.float16(box.clock)
+            return aerosol
+
+    state, _, growth = _case(True)
+    state.particles.boxes[0].clock = 20.249
+    loss = Dilution(DilutionStrategy(1))
+    (growth | Rebox() | loss | loss).execute(state, 0.001)
+    clock = state.particles.boxes[0].clock
+    assert isinstance(clock, np.float16) and clock == 20.25
+    assert state.particles.population.sum() == pytest.approx(2 * np.exp(-0.002))
+
+
+def test_loss_requires_advance_of_the_shared_interval():
+    """The last representable second succeeds, the next loss rejects."""
+    state, _, growth = _case(True)
+    state.particles.boxes[0].clock = float(2**53 - 1)
+    loss = Dilution(DilutionStrategy(np.log(2)))
+    sequence = growth | loss
+    sequence.execute(state, 1)
+    assert state.particles.boxes[0].clock == 2**53
+    gas = state.gas.concentration.copy()
+    sink = loss.last_statistical_sink
+    with pytest.raises(
+        ValueError, match="statistical loss clock cannot advance"
+    ):
+        sequence.execute(state, 1)
+    assert state.particles.boxes[0].clock == 2**53
+    assert state.particles.population.sum() == pytest.approx(1)
+    assert loss.last_statistical_sink is sink
+    np.testing.assert_array_equal(state.gas.concentration, gas)
+
+
 @pytest.mark.parametrize("shared_copy", [False, True])
 def test_detached_array_clock_cannot_change_shared_start(shared_copy):
     """Editing the prior input after growth must not retime nucleation."""
