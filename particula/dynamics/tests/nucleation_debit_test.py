@@ -7,6 +7,7 @@ from math import fsum
 import numpy as np
 import pytest
 from particula import Aerosol, dynamics, gas, particles
+from particula.dynamics.nucleation import particle_source as source
 from particula.dynamics.nucleation.species_mapping import NucleationSpeciesMap
 from particula.particles.exhaustion import ExhaustionControls
 from particula.util.constants import AVOGADRO_NUMBER
@@ -383,6 +384,15 @@ def test_scaling_accepts_exact_subnormal_counts():
     assert state.gas.concentration[0, 0] == 200 * q
 
 
+def _birth_mass(state):
+    """Compute realized B in kg/m³ from stored counts before rounding."""
+    p = state.particles
+    return sum(
+        Decimal(weight) * Decimal(mass)
+        for weight, mass in zip(p.population[0], p.masses[0, :, 1], strict=True)
+    ) / Decimal(p.volume[0])
+
+
 @pytest.mark.parametrize("steps", [1, 3])
 @pytest.mark.parametrize("slots", [1, 5])
 @pytest.mark.parametrize(
@@ -409,10 +419,95 @@ def test_subnormal_debit_rounds_after_count_and_volume(
     assert np.count_nonzero(p.population) == slots * steps
     with localcontext() as context:
         context.prec = 400
-        gain = sum(
-            Decimal(weight) * Decimal(mass)
-            for weight, mass in zip(
-                p.population[0], p.masses[0, :, 1], strict=True
-            )
-        ) / Decimal(volume)
+        gain = _birth_mass(state)
         assert state.gas.concentration[0, 0] == float(Decimal(20 * q) - gain)
+
+
+def _cutoff_case(capacity):
+    """Split a debit near the smallest normal float across three slots."""
+    q = np.finfo(float).smallest_subnormal
+    state, process = _case(1e-288, capacity, (0.13,))
+    state.gas.concentration[0, [0, 2]] = [np.finfo(float).tiny + 2 * q, 1e-16]
+    duration = 0.0011125369292536006
+    count = process.rate(state)[0] * duration * 0.13
+    process.commit_config = replace(
+        process.commit_config,
+        maximum_slot_weight=float(count / 2.9),
+        exhaustion_controls=ExhaustionControls(False, False),
+    )
+    return state, process, duration
+
+
+@pytest.mark.parametrize("steps", [1, 2])
+def test_normal_cutoff_bills_realized_slots_across_substeps(steps):
+    """The first step leaves about 2.702q for subsequent admission."""
+    state, process, duration = _cutoff_case(4)
+    before = state.gas.concentration.copy()
+    process.execute(state, duration * steps, sub_steps=steps)
+    assert np.count_nonzero(state.particles.population) == steps + 2
+    np.testing.assert_array_equal(state.gas.concentration[:, 1:], before[:, 1:])
+    with localcontext() as context:
+        context.prec = 400
+        remaining = Decimal(before[0, 0]) - _birth_mass(state)
+        q = Decimal(np.finfo(float).smallest_subnormal)
+        if steps == 2:
+            # The last slot must spend the unrounded 2.702q balance.
+            assert abs(remaining / q) < Decimal("1e-12")
+        assert state.gas.concentration[0, 0] == float(remaining)
+
+
+def test_normal_cutoff_rollback_keeps_billed_prefix():
+    """No fourth slot exists, so the first step's rounded 3q must survive."""
+    state, process, duration = _cutoff_case(3)
+    with pytest.raises(ValueError, match="exhaustion policy"):
+        process.execute(state, 2 * duration, sub_steps=2)
+    assert np.count_nonzero(state.particles.population) == 3
+    assert (
+        state.gas.concentration[0, 0] == 3 * np.finfo(float).smallest_subnormal
+    )
+
+
+@pytest.mark.parametrize(
+    ("volume", "duration", "coefficient", "slots"),
+    [
+        (0.35, 1.2351641146031167, 1e-307, 1),
+        (0.13, 3.70549234380935, 1e-307, 1),
+        (0.13, 0.0011125369292536006, 1e-288, 3),
+        (0.29, 0.001112536929253601, 1e-288, 3),
+    ],
+)
+def test_commit_reports_realized_debit(volume, duration, coefficient, slots):
+    """Concrete diagnostics round the transfer independently of the gas."""
+    state, process = _case(coefficient, slots, (volume,))
+    # At ordinary inventories the rounded concentration cannot expose
+    # these debits. The transaction must still report the transfer.
+    initial = 1e-16
+    state.gas.concentration[0, [0, 2]] = [initial, 1e-16]
+    rate = process.rate(state)
+    records = source.finalize_particle_source(
+        source.PotentialEventData(rate, duration),
+        process.source_config.strategy.injection_composition,
+        state.gas,
+    )
+    config = source.ParticleSourceCommitConfig(
+        float(rate[0] * duration * volume / (slots - 0.1)),
+        0.0,
+        ExhaustionControls(False, False),
+        np.ones(1),
+        np.ones(1),
+        np.array([0.01]),
+        species_map=process.source_config.species_map,
+    )
+    result = source.commit_particle_source(
+        *records, state.particles, state.gas, config
+    )
+    assert result.activated_slot_count[0] == slots
+    assert not result.gas_mass_removed.flags.writeable
+    assert result.gas_mass_removed[0, 1] == 0
+    with localcontext() as context:
+        context.prec = 400
+        transfer = _birth_mass(state)
+        assert result.gas_mass_removed[0, 0] == float(transfer)
+        assert state.gas.concentration[0, 0] == float(
+            Decimal(initial) - transfer
+        )
