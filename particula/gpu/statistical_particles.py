@@ -687,6 +687,8 @@ def from_warp_statistical_particles(data: WarpStatisticalParticleData):
     Raises:
         ValueError: The reshaped arrays or schema violate the CPU
             representation contract.
+        OverflowError: A subgroup's combined diagnostic draw budget exceeds
+            uint64 and the live state no longer matches the saved flanks.
     """
     arrays = {
         field_name: device_array.numpy().reshape(data.shapes[field_name]).copy()
