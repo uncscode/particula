@@ -12,11 +12,22 @@ from particula.dynamics import (
     CombineCoagulationStrategy,
     SedimentationCoagulationStrategy,
 )
+from particula.dynamics.coagulation.statistical_coagulation import (
+    StatisticalCoagulationLayout,
+)
 from particula.execution.checkpoint_io import load_checkpoint, save_checkpoint
+from particula.gpu import (
+    from_warp_statistical_particles,
+    to_warp_statistical_particles,
+)
 from particula.gpu.kernels.coagulation import CoagulationSubcyclingConfig
 from particula.particles import (
+    StatisticalParticleBox,
     StatisticalParticleData,
     create_resolved_particle_data,
+)
+from particula.particles._statistical.condensation_shape import (
+    _get_shape_packet,
 )
 from particula.particles.tests.statistical_particle_data_test import (
     _build_test_aerosol,
@@ -89,6 +100,10 @@ def test_daughters_match_wet_mass_in_full_core(device, count):
         with np.errstate(divide="raise", invalid="raise"):
             snapshot = owner.snapshot().particles
         events = owner.coagulation_diagnostics()["events"][0]
+        with process.resume(owner.checkpoint(), device=device) as replay:
+            owner.step()
+            replay.step()
+            _compare_ledgers(owner.checkpoint(), replay.checkpoint())
 
     box = snapshot.boxes[0]
     packet = box.packet
@@ -115,6 +130,62 @@ def test_daughters_match_wet_mass_in_full_core(device, count):
     np.testing.assert_array_equal(
         snapshot.charge_inventory, fit.charge_inventory
     )
+
+
+@pytest.mark.parametrize(
+    "dry, water, count", [(0.0, 1e-20, 1e-305), (1e-10, 1e-35, 1e-290)]
+)
+def test_trace_water_survives_daughter_and_resident_restore(
+    device, dry, water, count
+):
+    """Rebuild from live buffers so archived endpoints cannot mask lost water."""
+    monomer = (dry + water) / 2
+    packet = _get_shape_packet(
+        np.array([7]),
+        np.array([1500.0]),
+        np.arange(2),
+        np.array([-3, 1]),
+        np.arange(2),
+        np.array([[[0, 0], [dry, water]], [[0, 0], [monomer, 0]]]),
+        np.array([[0.0, 1.0], [0.0, 3.0]]),
+        np.ones(2, dtype=int),
+    )
+    box = StatisticalParticleBox.from_packet(packet, weight=[count, 1.0])
+    data = StatisticalParticleData((box,), ("org",), np.array([1.0]), 2, 0)
+    layout = StatisticalCoagulationLayout.from_particles(data)
+    # Two dry monomers make a dimer matching the first row by wet mass.
+    result = layout.restore_box(
+        0,
+        np.array([[dry, water], [monomer, 0], [2 * monomer, 0]]),
+        np.array([count, 1.0, 1.0]),
+        np.array([-3, 1, 2]),
+        np.array([0, 1, -1]),
+        elapsed=1.0,
+    )
+    np.testing.assert_array_equal(result.packet["row"], [0, 0, 1])
+    # Give the reconstructed population one free buffer for a live update.
+    output = StatisticalParticleData((result,), ("org",), np.array([1.0]), 2, 1)
+    carrier = to_warp_statistical_particles(
+        output, device=device, subgroup_capacity=4
+    )
+    carrier.activate_buffer_slot(
+        0,
+        row_slot=2,
+        subgroup_slot=3,
+        row_id=20,
+        role=1,
+        weight=1.0,
+        count=1.0,
+        charge=0,
+        diameter=10e-9,
+        water=0.0,
+        dry_species=np.array([np.pi / 6 * 1500 * (10e-9) ** 3]),
+    )
+    restored = from_warp_statistical_particles(carrier).boxes[0]
+    np.testing.assert_allclose(
+        restored.packet["node_mass"][0, 1], [dry, water], rtol=2e-15, atol=0
+    )
+    assert restored.packet["count"][0] * restored.weight[0] == count
 
 
 def test_combined_restart_with_buffered_daughters(device, tmp_path):
