@@ -1217,8 +1217,8 @@ def test_survival_endpoint_floor(device, depth):
             owner.checkpoint()
 
 
-def _weighted_flank(counts, weight):
-    """Rebuild one affine flank with specified relative counts and scale."""
+def _weighted_flank(counts, weight, *, mass_scale=1.0):
+    """Rebuild one subgroup with specified relative counts and scale."""
     from particula.particles._statistical.condensation_shape import (
         _get_shape_packet,
     )
@@ -1229,15 +1229,16 @@ def _weighted_flank(counts, weight):
     particles = _one_flank()
     box = particles.boxes[0]
     packet = box.packet
+    scales = mass_scale * np.arange(1, len(counts) + 1)
     box.packet = _get_shape_packet(
         packet["registry"],
         packet["rho"],
         packet["row"],
         packet["charge"],
-        packet["edge_group"],
-        packet["node_mass"],
+        packet["edge_group"].repeat(len(counts)),
+        packet["node_mass"] * scales[:, None, None],
         counts,
-        packet["draws"],
+        packet["draws"].repeat(len(counts)),
     )
     box.weight[:] = weight
     return particles
@@ -1390,15 +1391,22 @@ def test_ion_daughter_floor(device, ions):
         )
 
 
-def _rejoin_flank(device, weight):
-    """Reunite copies with one origin and equal, finite endpoint counts."""
+def _rejoin_flank(device, weight, layout="matching"):
+    """Transfer matching or distinct flanks with finite endpoint counts."""
     from particula.particles import StatisticalParticleData
     from particula.particles.statistical_exchange import StatisticalExchange
 
-    fit = _weighted_flank(np.array([[0.5, 0.5]]), weight)
+    size = 2 if layout == "two" else 1
+    counts = np.full((size, 2), 0.5 / size)
+    fit = _weighted_flank(counts, weight)
+    other = _weighted_flank(
+        counts, weight, mass_scale=1.05 if layout == "different" else 1.0
+    )
     fit.boxes[0].packet["exchange_origin"] = np.array([0], dtype=np.int64)
+    if layout != "independent":
+        other.boxes[0].packet["exchange_origin"] = np.array([0], dtype=np.int64)
     particles = StatisticalParticleData(
-        (fit.boxes[0], fit.copy().boxes[0]), fit.species, np.ones(2), 2, 1
+        (fit.boxes[0], other.boxes[0]), fit.species, np.ones(2), 2, 1
     )
     exchange = StatisticalExchange(((0, 1, 1.0),))
     return Dilution(DilutionStrategy(0.0)).prepare(
@@ -1410,9 +1418,10 @@ def _rejoin_flank(device, weight):
 
 
 @pytest.mark.parametrize("weight", [8e307, np.finfo(float).max / 2, 1.1e308])
-def test_exchange_combined_flank_total(device, weight):
-    """Reject overflow of a pair even when both endpoints remain finite."""
-    with _rejoin_flank(device, weight) as owner:
+@pytest.mark.parametrize("layout", ["matching", "different", "two"])
+def test_exchange_combined_flank_total(device, weight, layout):
+    """Check a subgroup across local, transferred and merged flanks."""
+    with _rejoin_flank(device, weight, layout) as owner:
         _capture(owner)
         population = owner._session.particles.population
         before = population.numpy().copy()
@@ -1431,17 +1440,39 @@ def test_exchange_combined_flank_total(device, weight):
             )
 
 
-@pytest.mark.parametrize("overflow", [False, True])
-def test_exchange_invalid_count_checkpoint(overflow):
+def test_exchange_independent_origin_totals(device):
+    """Identical flanks from separate origins have independent totals."""
+    with _rejoin_flank(device, 1.1e308, "independent") as owner:
+        _capture(owner)
+        owner.step()
+        with Dilution(DilutionStrategy(0.0)).resume(
+            owner.checkpoint()
+        ) as replay:
+            box = replay.snapshot().particles.boxes[1]
+            np.testing.assert_array_equal(
+                box.packet["count"] * box.weight[box.packet["row"]],
+                [1.1e308, 1.1e308],
+            )
+
+
+@pytest.mark.parametrize(
+    ("layout", "invalid_count", "message"),
+    [
+        ("small", np.finfo(float).tiny / 2, "statistical endpoint count"),
+        ("matching", 1.1e308, "statistical flank total"),
+        ("different", 5.5e307, "statistical subgroup total"),
+    ],
+)
+def test_exchange_invalid_count_checkpoint(layout, invalid_count, message):
     """Reject old canonical endpoint bytes even with valid metadata."""
     from particula.execution.prepared_statistical_pipeline import (
         validate_pipeline,
     )
 
     with (
-        _rejoin_flank("cpu", 8e307)
-        if overflow
-        else _exchange_small_count("cpu", 0.25)
+        _exchange_small_count("cpu", 0.25)
+        if layout == "small"
+        else _rejoin_flank("cpu", 8e307, layout)
     ) as owner:
         owner.step()
         saved = owner.checkpoint()
@@ -1450,16 +1481,10 @@ def test_exchange_invalid_count_checkpoint(overflow):
     for index, item in enumerate(payloads):
         if item.role == "population":
             counts = np.frombuffer(item.data, dtype=item.dtype).copy()
-            if overflow:
-                counts[counts > 0] = 1.1e308
-            else:
-                counts[counts > 0] *= 0.5
+            counts[counts > 0] = invalid_count
             payloads[index] = replace(item, data=counts.tobytes())
     damaged = replace(resident, payloads=tuple(payloads))
     invalid = replace(saved, inner=replace(saved.inner, resident=damaged))
-    message = (
-        "statistical flank total" if overflow else "statistical endpoint count"
-    )
     with pytest.raises(ValueError, match=message):
         validate_pipeline(invalid)
     with pytest.raises(ValueError, match=message):

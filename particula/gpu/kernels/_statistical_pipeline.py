@@ -2,6 +2,7 @@
 
 # mypy: disable-error-code="valid-type"
 
+from sys import float_info
 from typing import no_type_check
 
 import warp as wp
@@ -15,6 +16,7 @@ from particula.gpu.warp_types import WarpParticleData
 from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
 
 _MIN_COUNT = wp.constant(wp.float64(MIN_POSITIVE_COUNT))
+_MAX_COUNT = wp.constant(wp.float64(float_info.max))
 _EXACT_CHARGE = wp.constant(wp.int64(2**53))
 _MIN_EXACT_CHARGE = wp.constant(wp.int64(-(2**53)))
 _POOL_LIMIT = wp.constant(wp.float64(2**52))
@@ -489,20 +491,43 @@ def _transfer_pools(
 
 @no_type_check
 @wp.func
+def _subgroup_total(trial: Edges, receiver: int, used: int, origin: wp.int64):
+    """Sum flanks in snapshot order, including fractions returning home."""
+    total = wp.float64(0.0)
+    for slot in range(used):
+        if trial.labels[receiver, slot, 4] == origin:
+            total += (
+                trial.particles.population[receiver, 2 * slot]
+                + trial.particles.population[receiver, 2 * slot + 1]
+            )
+    return total
+
+
+@no_type_check
+@wp.func
 def _check_exchange_counts(
     trial: Edges, receiver: int, used: int, failure: wp.array(dtype=wp.int32)
 ):
     """Check final endpoint counts after matching flanks combine."""
+    # If every flank is below this bound, even one shared origin uses at
+    # most half the float64 range. Scan by origin only for extreme counts.
+    bound = _MAX_COUNT * wp.float64(0.5) / wp.float64(wp.max(used, 1))
     for slot in range(used):
         left = trial.particles.population[receiver, 2 * slot]
         right = trial.particles.population[receiver, 2 * slot + 1]
+        total = left + right
         if (
-            not wp.isfinite(left + right)
+            not wp.isfinite(total)
             or (left > wp.float64(0.0) and left < _MIN_COUNT)
             or (right > wp.float64(0.0) and right < _MIN_COUNT)
         ):
             wp.atomic_max(failure, 0, 93)
             return
+        if total > bound:
+            origin = trial.labels[receiver, slot, 4]
+            if not wp.isfinite(_subgroup_total(trial, receiver, used, origin)):
+                wp.atomic_max(failure, 0, 93)
+                return
 
 
 @no_type_check

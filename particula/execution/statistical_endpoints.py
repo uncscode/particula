@@ -104,13 +104,19 @@ def _get_endpoint_packets(particles, intervals, collision, capacity):
     return packets, capacity
 
 
-def _validate_endpoint_counts(counts, occupied):
-    """Require normal live counts and a finite physical total per flank."""
+def _validate_endpoint_counts(counts, occupied, origins):
+    """Require normal endpoints and finite flank and subgroup totals."""
     if np.any(occupied & (counts < MIN_POSITIVE_COUNT)):
         raise ValueError("statistical endpoint count below MIN_POSITIVE_COUNT")
     with np.errstate(over="ignore"):
-        if not np.isfinite(counts.sum(axis=1)).all():
+        totals = counts.sum(axis=1)
+        if not np.isfinite(totals).all():
             raise ValueError("nonfinite statistical flank total")
+        # Snapshot rejoins flanks by origin even after different growth.
+        live = occupied.any(axis=1)
+        groups = np.unique(origins[live], return_inverse=True)[1]
+        if not np.isfinite(np.bincount(groups, weights=totals[live])).all():
+            raise ValueError("nonfinite statistical subgroup total")
 
 
 def build_endpoints(state, growth, collision, capacity):
@@ -158,7 +164,7 @@ def build_endpoints(state, growth, collision, capacity):
         relative = packet["node_count"]
         with np.errstate(under="ignore", over="ignore"):
             physical = relative * weights[:, None]
-        _validate_endpoint_counts(physical, relative > 0)
+        _validate_endpoint_counts(physical, relative > 0, live[:, 4])
         counts[index, : 2 * size] = physical.ravel()
         charge[index, : 2 * size] = np.repeat(packet["charge"][groups], 2)
         masses[index, : 2 * size] = packet["node_mass"].reshape(
