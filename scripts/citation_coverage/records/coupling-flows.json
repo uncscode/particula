@@ -36,21 +36,29 @@
         "np.subtract": {"status": "reviewed", "reason": "Calculate the duration before converting it to float64."}
       }
     },
+    "_factor_ratio": {
+      "decisions": [
+        {"branch": "scalar precision", "status": "no-independent-claim", "reason": "Recover one volume factor exactly, including integer winds and extended precision times."}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Accept scalars and single-element arrays."},
+        "np.asarray(value).item": {"status": "reviewed", "reason": "Extract an integer or floating scalar without narrowing it."},
+        "np.asarray(value).item().as_integer_ratio": {"status": "reviewed", "reason": "Read the exact numerator and denominator."}
+      }
+    },
     "_swept_volume": {
       "decisions": [
         {"branch": "volume arithmetic", "status": "no-independent-claim", "reason": "Evaluate the same signed volume product with a single rounding at the limits of float64."}
       ],
       "calls": {
-        "area[row].as_integer_ratio": {"status": "reviewed", "reason": "Recover the signed face area exactly."},
-        "dt.as_integer_ratio": {"status": "reviewed", "reason": "Keep the supplied precision of the elapsed time."},
+        "_factor_ratio": {"status": "reviewed", "reason": "Recover normal wind, signed face area and duration exactly."},
         "exponent.max": {"status": "reviewed", "reason": "Skip overflow checks for ordinary exponents."},
         "exponent.min": {"status": "reviewed", "reason": "Skip subnormal checks for ordinary exponents."},
         "np.copysign": {"status": "reviewed", "reason": "Preserve flow direction on true overflow."},
         "np.flatnonzero": {"status": "reviewed", "reason": "Restrict exact arithmetic to active rows near the range limits."},
         "np.frexp": {"status": "reviewed", "reason": "Separate normal wind, signed face area and elapsed seconds into binary fractions and exponents."},
         "np.isfinite": {"status": "reviewed", "reason": "Only finite products admit exact integer ratios."},
-        "np.ldexp": {"status": "reviewed", "reason": "Restore swept volume exponents and retain NumPy overflow handling."},
-        "wind[row].as_integer_ratio": {"status": "reviewed", "reason": "Recover the sampled normal wind exactly."}
+        "np.ldexp": {"status": "reviewed", "reason": "Restore swept volume exponents and retain NumPy overflow handling."}
       }
     },
     "GridInterval": {

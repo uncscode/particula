@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import warp as wp
 from particula.coupling.flow_replay import LiveGrid
-from particula.coupling.flows import SoundingFlow, UniformFlow
+from particula.coupling.flows import SoundingFlow, SpatialFlow, UniformFlow
 from particula.coupling.grid import FlowGrid
 from particula.coupling.grid_inventory import InventoryLayout
 from particula.coupling.grid_run import GridRun
@@ -186,3 +186,44 @@ def test_overflow_only_on_conducting_faces():
         )
         with pytest.raises(FloatingPointError):
             flow.interval(opened, 0.0, 1.0, None)
+
+
+@pytest.mark.parametrize(
+    "speed, dt, expected",
+    [
+        (np.int32(-1), 2.0**-530, -(2.0**-1050)),
+        (np.int64(1), 2.0**-530, 2.0**-1050),
+        (np.uint64(1), 2.0**-530, 2.0**-1050),
+        (np.float32(1), 2.0**-530, 2.0**-1050),
+        (np.float64(1), np.array([2.0**-530]), 2.0**-1050),
+        # Narrowing either integer to float64 would produce a tie at
+        # half the minimum subnormal, which rounds to zero.
+        (np.int64(-(2**53 + 1)), 2.0**-608, -(2.0**-1074)),
+        (np.uint64(2**63 + 1), 2.0**-618, 2.0**-1074),
+        (
+            np.nextafter(np.longdouble(1), np.longdouble(2)),
+            2.0**-555,
+            2.0**-1074,
+        ),
+        (
+            np.float64(1),
+            np.nextafter(np.longdouble(2.0**-555), np.longdouble(1)),
+            2.0**-1074,
+        ),
+    ],
+)
+def test_sampled_wind_precision(speed, dt, expected):
+    """A custom sampler can supply integer winds even at the range limits."""
+
+    class Sampler(SpatialFlow):
+        def sample(self, xyz, time, *, device="cpu"):
+            row = np.array([speed, 0, 0, 290, 100000, 0], dtype=speed.dtype)
+            return np.tile(row, (len(xyz), 1))
+
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1), (0, 2.0**-520), (0, 1)),
+        ("open", "open", *["closed"] * 4),
+    )
+    frame = Sampler().interval(grid, np.zeros_like(dt), dt, None)
+    np.testing.assert_array_equal(frame.transfer[0, :2], [-expected, expected])

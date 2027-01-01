@@ -26,6 +26,13 @@ def _interval_duration(start, end):
         return np.subtract(end, start, dtype=dtype)
 
 
+def _factor_ratio(value):
+    """Extract a single factor without narrowing integers or long doubles."""
+    # item() returns Python ints for NumPy integers and keeps longdouble
+    # scalars when conversion to a Python float would lose precision.
+    return np.asarray(value).item().as_integer_ratio()
+
+
 def _swept_volume(wind, area, dt, active, out):
     """Write signed volumes (m³) into a zeroed face column."""
     # Keep the original multiplication order without forming a rate or
@@ -56,9 +63,9 @@ def _swept_volume(wind, area, dt, active, out):
     np.ldexp(fraction, exponent, out=out, where=active & ~edge)
     for row in np.flatnonzero(edge):
         # Divide integers once to avoid rounding through a mantissa tie.
-        w, wd = wind[row].as_integer_ratio()
-        a, ad = area[row].as_integer_ratio()
-        t, td = dt.as_integer_ratio()
+        w, wd = _factor_ratio(wind[row])
+        a, ad = _factor_ratio(area[row])
+        t, td = _factor_ratio(dt)
         try:
             out[row] = (w * a * t) / (wd * ad * td)
         except OverflowError:
