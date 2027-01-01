@@ -399,6 +399,39 @@ def _accumulate_inventory(
 
 
 @wp.func
+def _fit_survivor_mass_range(
+    means: wp.array3d(dtype=wp.float64),
+    box: int,
+    kept: int,
+    count: wp.float64,
+    threshold: wp.float64,
+):
+    """Match the native bounded correction using the Warp species ledger."""
+    for species in range(means.shape[2]):
+        for attempt in range(4):
+            total = wp.float64(0.0)
+            correction = wp.float64(0.0)
+            largest = int(0)
+            for item in range(kept):
+                value = means[box, item, species]
+                if value > means[box, largest, species]:
+                    largest = item
+                total, correction = _accumulate_inventory(
+                    total, correction, value * count
+                )
+            if wp.isfinite(total + correction):
+                break
+            # These contributors are normal. Multiplication by 1 - 2^-53
+            # rounds to the immediately preceding binary64 value.
+            if attempt == 0:
+                means[box, largest, species] *= _BELOW_ONE
+            else:
+                for item in range(kept):
+                    if means[box, item, species] >= threshold / count:
+                        means[box, item, species] *= _BELOW_ONE
+
+
+@wp.func
 def _resolve_midpoint(total: wp.float64, low: wp.float64, tail: wp.float64):
     """Break a rounded tie using only the sign of the remaining tail."""
     # At a midpoint the residual is exactly half the gap to the next
@@ -567,7 +600,7 @@ def _plan_resampling(  # noqa: C901, PLR0915
     transport_overlaps: wp.array2d(dtype=wp.float64),
 ) -> None:
     """Plan one box sequentially; output rows remain caller-owned storage."""
-    box = wp.tid()
+    box = cast(int, wp.tid())
     if transport_counts:
         transport_counts[box] = 0
     if invalid[0] != 0 or upstream_invalid[0] != 0 or counts[box] == 0:
@@ -679,6 +712,8 @@ def _plan_resampling(  # noqa: C901, PLR0915
         source_number, source_number_error, source_number_tail
     )
     equal = source_number / wp.float64(kept)
+    mass_threshold = _HALF_MAX / wp.float64(kept)
+    near_ceiling = bool(False)
     source = int(0)
     # Match the CPU local-count sweep, including every trailing donor even
     # when its count is smaller than one ULP of the cumulative population.
@@ -804,11 +839,8 @@ def _plan_resampling(  # noqa: C901, PLR0915
                 replacement_masses[box, target, species]
                 + replacement_masses[box, kept, species]
             ) / equal
-            if wp.isfinite(mean_mass) and not wp.isfinite(mean_mass * equal):
-                # Reweighting a rounded-up mean can overflow. Here the mean
-                # is normal and >= 1. Multiplication by 1 - 2^-53 moves it
-                # more than half and at most one downward spacing.
-                mean_mass *= _BELOW_ONE
+            if mean_mass * equal >= mass_threshold:
+                near_ceiling = True
             replacement_masses[box, target, species] = mean_mass
             replacement_masses[box, kept, species] = wp.float64(0.0)
         replacement_charge[box, target] = _charge_mean(
@@ -820,6 +852,10 @@ def _plan_resampling(  # noqa: C901, PLR0915
             equal,
         )
         replacement_concentration[box, target] = equal
+    if near_ceiling:
+        _fit_survivor_mass_range(
+            replacement_masses, box, kept, equal, mass_threshold
+        )
     current = int(0)
     for particle in range(n_particles):
         if concentration[box, particle] > 0.0:
