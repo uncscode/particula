@@ -74,11 +74,19 @@ def _swept_volume(wind, area, dt, active, out):
             # Honor NumPy's overflow policy for a truly unrepresentable result.
             out[row] = np.ldexp(np.copysign(1.0, fraction[row]), 1024)
             continue
-        # Keep the once-rounded volume. At the smallest normal, let
-        # NumPy detect tininess by scaling the normalized exact ratio.
+        # Keep the once-rounded volume. A host may detect tininess before
+        # or after rounding the significand to float64 precision.
         tiny = np.finfo(float).tiny
         if abs(volume) == tiny:
-            np.ldexp((numerator << 1022) / denominator, -1022)
+            scaled = abs(numerator) << 1022
+            if scaled < denominator:
+                # Probe with a product half or a quarter subnormal unit
+                # below tiny. Both are tiny before rounding, but only the
+                # first stays tiny when normalized to 53 bits.
+                if scaled / denominator < 1.0:
+                    np.multiply(volume, 1.0 - 2.0**-53)
+                else:
+                    np.multiply(1.5 * volume, 2.0 / 3.0)
         elif abs(volume) < tiny and (numerator << 1074) % denominator:
             # Only whole multiples of 2**-1074 are exact below tiny.
             np.ldexp(np.copysign(1.0, volume), -1075)
@@ -174,7 +182,9 @@ class SpatialFlow(FlowStrategy, ABC):
         Scaling the three factors together allows the volume to fit in
         float64 even when the intermediate rate (m³/s) would underflow or
         overflow. At the float64 range limits the product is rounded
-        once. The wind and area must already be representable. Flow
+        once. Underflow signaling at the smallest normal value follows
+        the host's NumPy multiplication under round-to-nearest with
+        gradual underflow. The wind and area must be representable. Flow
         along terrain layers gives zero transfer across their interfaces.
         """
         if not np.isfinite([start, end]).all() or not end > start:

@@ -1,12 +1,18 @@
 """Range and conservation checks for integrated spatial face volumes."""
 
 from fractions import Fraction
+from unittest.mock import patch
 
 import numpy as np
 import pytest
 import warp as wp
 from particula.coupling.flow_replay import LiveGrid
-from particula.coupling.flows import SoundingFlow, SpatialFlow, UniformFlow
+from particula.coupling.flows import (
+    SoundingFlow,
+    SpatialFlow,
+    UniformFlow,
+    _swept_volume,
+)
 from particula.coupling.grid import FlowGrid
 from particula.coupling.grid_inventory import InventoryLayout
 from particula.coupling.grid_run import GridRun
@@ -338,3 +344,39 @@ def test_smallest_normal_policy(sign, area, dt):
                 flow.interval(grid, 0.0, dt, None)
         else:
             flow.interval(grid, 0.0, dt, None)
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize(
+    "area, dt, deficit",
+    [
+        (1.0, 1.0, None),
+        (1.5, np.nextafter(2 / 3, 1.0), None),  # Rounds down to tiny.
+        (1.0, np.nextafter(1.0, 0.0), 0.5),
+        (1.5, 2 / 3, 0.25),
+        (1 + 2.0**-52, 1 - 2.0**-52, 0.25),
+    ],
+)
+def test_underflow_probe_at_smallest_normal(sign, area, dt, deficit):
+    """Check the probe's exact deficit even on hosts that ignore it."""
+    out = np.zeros(1)
+    with (
+        np.errstate(under="ignore"),
+        patch.object(np, "multiply", wraps=np.multiply) as multiply,
+    ):
+        _swept_volume(
+            np.array([float(sign)]),
+            np.array([area * 2.0**-520]),
+            dt * 2.0**-502,
+            np.array([True]),
+            out,
+        )
+    tiny = np.finfo(float).tiny
+    assert out[0] == sign * tiny
+    if deficit is None:
+        multiply.assert_not_called()
+    else:
+        multiply.assert_called_once()
+        left, right = multiply.call_args.args
+        product = Fraction(left) * Fraction(right)
+        assert (Fraction(tiny) - sign * product) * 2**1074 == deficit
