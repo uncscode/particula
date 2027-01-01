@@ -104,7 +104,8 @@ class HostTransport:
     """Already transported extensive inventories at a completed host interval.
 
     imports and exports are nonnegative per-cell boundary totals over the
-    interval. Internal redistribution belongs to the host.
+    interval. Internal redistribution belongs to the host. GridRun rounds
+    inventories and both ledgers to float64 before comparing lane totals.
     """
 
     start: float
@@ -664,9 +665,12 @@ class GridRun:
         n = len(self.grid.volume)
         # Host transport supplies extensive lanes. As for internal transport,
         # the final mass per particle is known only after local uptake.
-        a = self.layout._validate(h.inventories, n, before_uptake=True)
-        imp = np.asarray(h.imports, dtype=float)
-        exp = np.asarray(h.exports, dtype=float)
+        # A wider host can return subnormal shares of the surviving gas.
+        with np.errstate(under="ignore"):
+            a = np.asarray(h.inventories, dtype=float)
+            imp = np.asarray(h.imports, dtype=float)
+            exp = np.asarray(h.exports, dtype=float)
+        a = self.layout._validate(a, n, before_uptake=True)
         if any(
             v.shape != a.shape or not np.isfinite(v).all() or np.any(v < 0)
             for v in (imp, exp)

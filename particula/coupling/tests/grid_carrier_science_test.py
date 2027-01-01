@@ -431,6 +431,61 @@ def test_host_after_strong_uptake(device, policy):
     assert run.snapshot()["state"][0, 0] == float(Decimal(-716).exp())
 
 
+@pytest.mark.parametrize("policy", ["raise", "warn"])
+@pytest.mark.parametrize("wide", ["inventories", "imports", "exports"])
+def test_wide_host_after_strong_uptake(device, policy, wide):
+    """Round each host input independently when moving 30% of trace gas."""
+    grid = _two_cells(open_ends=True)
+    still = replace(_still_interval(grid), end=715)
+    frames = [still, replace(still, start=715, end=716)]
+    initial = np.array([[1.0, 1, 1, 0], [0, 0, 0, 0]])
+    run = GridRun(
+        GridReplay(grid, frames, "wide host"),
+        InventoryLayout(("gas",), ("fine",), ("seed", "product")),
+        initial,
+        uptake=Uptake("gas", "fine", "product", 1.0),
+        owner="host",
+        device=device,
+    )
+    zero = np.zeros_like(initial)
+    run.advance(HostTransport(0, 715, initial, zero, zero))
+    before = run.snapshot()["state"]
+    gas = Decimal(float(Decimal(-715).exp()))
+    assert before[0, 0] == float(gas)
+    share = float(gas * Decimal("0.3"))
+    with np.errstate(under="ignore"):
+        moved = before.astype(np.longdouble) * np.longdouble("0.3")
+        rows = before - moved
+        if wide == "inventories":
+            # Redistribute to the second cell without a boundary flux.
+            rows[1] = moved[0]
+            host = HostTransport(715, 716, rows, zero, zero)
+        elif wide == "imports":
+            # Equal import and export leave the original inventory intact.
+            host = HostTransport(715, 716, before, moved, moved.astype(float))
+        else:
+            host = HostTransport(715, 716, rows.astype(float), zero, moved)
+
+    with np.errstate(under=policy):
+        settings = np.geterr()
+        run.advance(host)
+        assert np.geterr() == settings
+    result = run.snapshot()
+    transfer = [[share, 0.3, 0.3, 0.3], [0, 0, 0, 0]]
+    np.testing.assert_array_equal(
+        result["imports"], transfer if wide == "imports" else zero
+    )
+    np.testing.assert_array_equal(
+        result["exports"], zero if wide == "inventories" else transfer
+    )
+    left = float(gas) if wide == "imports" else float(gas * Decimal("0.7"))
+    right = share if wide == "inventories" else 0.0
+    np.testing.assert_array_equal(
+        result["state"][:, 0],
+        [float(Decimal(value) * Decimal(-1).exp()) for value in (left, right)],
+    )
+
+
 def test_host_boundary_budget_closes_for_each_species_before_publication():
     """Opposite mass errors cancel in the aggregate but misroute two tracers."""
     grid = _two_cells(open_ends=True)
