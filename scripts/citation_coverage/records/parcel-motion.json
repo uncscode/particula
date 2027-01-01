@@ -514,23 +514,28 @@
         "waiting.pop": {"status": "reviewed", "reason": "Follow the chain of competing entries."}
       }
     },
+    "_DeferredEntry": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "Store a pending transfer and the other faces waiting on it."}
+      ],
+      "calls": {}
+    },
     "_withheld_axes": {
       "decisions": [
         {"branch": "event handling", "status": "no-independent-claim", "reason": "Recheck the original slot dependencies after committed contacts."}
       ],
       "calls": {
         "_blocked_entries": {"status": "reviewed", "reason": "Keep only transfers that still depend on an occupied slot."},
-        "axes.items": {"status": "reviewed", "reason": "Visit deferred contacts from this step."},
         "entries.setdefault": {"status": "reviewed", "reason": "Group waiting flights by their original destination."},
-        "entries.setdefault(dst, []).append": {"status": "reviewed", "reason": "Remember the particle competing for each slot."},
+        "entries.setdefault(route.destination, []).append": {"status": "reviewed", "reason": "Remember the particle competing for each slot."},
         "enumerate": {"status": "reviewed", "reason": "Locate each active particle in device order."},
         "list": {"status": "reviewed", "reason": "Snapshot the records before removing expired dependencies."},
-        "live.get": {"status": "reviewed", "reason": "Retain only deferrals belonging to the same flight."},
         "residents.clear": {"status": "reviewed", "reason": "Discard blockers when no transfers are pending."},
         "residents.items": {"status": "reviewed", "reason": "Test whether each blocking resident still occupies its original cell."},
         "residents.values": {"status": "reviewed", "reason": "Start from cells with a remaining blocker."},
+        "routes.items": {"status": "reviewed", "reason": "Check source occupancy independently of flight record replacement."},
         "set": {"status": "reviewed", "reason": "Check each occupied destination once."},
-        "withheld.append": {"status": "reviewed", "reason": "Skip only axes that still need to wait."}
+        "withheld.extend": {"status": "reviewed", "reason": "Allow a new flight to revisit the first face while other late faces wait."}
       }
     },
     "_ordinary_displacement": {
@@ -590,17 +595,21 @@
         {"branch": "event handling", "status": "unresolved", "reason": "Endpoint admission for transfers sharing capacity with corrected departures needs separate event algorithm evidence."}
       ],
       "calls": {
+        "_DeferredEntry": {"status": "reviewed", "reason": "Store the original receiving patch and the first axis of a blocked transfer."},
         "_blocked_entries": {"status": "reviewed", "reason": "Follow dependent entries across axes before selecting a batch."},
         "_excluded_departures": {"status": "reviewed", "reason": "Identify source slots still occupied in the current batch."},
         "_face_rule": {"status": "reviewed", "reason": "Match the receiving patch used by the ordinary crossing."},
+        "blocked.items": {"status": "reviewed", "reason": "Record each newly blocked transfer once per particle."},
         "blocked.update": {"status": "reviewed", "reason": "Keep newly exposed late faces tied to the original deferred transfer."},
         "departures.values": {"status": "reviewed", "reason": "Find destinations still occupied by a corrected departure."},
+        "entries.items": {"status": "reviewed", "reason": "Check whether the relaunched flight still faces its previous destination."},
         "entries.setdefault": {"status": "reviewed", "reason": "Group competing entries by receiving cell."},
         "entries.setdefault(dst, []).append": {"status": "reviewed", "reason": "Remember the incoming particle on this axis."},
         "first.get": {"status": "reviewed", "reason": "Check which face has priority for this particle."},
-        "first.items": {"status": "reviewed", "reason": "Route one reachable face per particle before following slot dependencies."},
         "min": {"status": "reviewed", "reason": "Use the same axis order as the crossing loop."},
         "residents.update": {"status": "reviewed", "reason": "Remember which residents block the original routes."},
+        "routes.items": {"status": "reviewed", "reason": "Preserve slot dependencies until the first face is reconsidered."},
+        "routes[keys[i]].waiting_axes.add": {"status": "reviewed", "reason": "Keep every dependent late face with its blocked transfer."},
         "set": {"status": "reviewed", "reason": "Track cells and transfers without duplicates."},
         "waiting.update": {"status": "reviewed", "reason": "Account for occupied slots after an earlier deferral."}
       }
