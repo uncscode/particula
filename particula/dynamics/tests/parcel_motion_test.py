@@ -2096,6 +2096,216 @@ def test_deferred_entry_keeps_source_slot(trace, device):
     assert [row.cell for row in result.particles] == ["0", "1", "2"]
 
 
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("case", ["before", "at", "after"])
+def test_defer_by_impact_time(trace, device, sign, case):
+    """Rounding the face distance before division can reverse admission."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    endpoint = 3.125 if case == "before" else 3.0
+    face = 1.5 * endpoint
+    bounds = {
+        "a": ((-1, 0, 0), (face, 1, 1)),
+        "b": ((face, 0, 0), (6, 1, 1)),
+    }
+    if sign < 0:
+        bounds = {
+            k: ((-hi[0], 0, 0), (-lo[0], 1, 1))
+            for k, (lo, hi) in bounds.items()
+        }
+    cluster = _motion_cluster(trace, bounds)
+    u = math.ulp(1.0)
+    # (4.5 + 6u) / (1.5 + 2u) is exactly 3, but the rounded distance
+    # gives 3 + 2u. Conversely (4.5 + 2u) / 1.5 rounds up from 3,
+    # while rounding the distance first gives exactly 3.
+    # At 3.125 the particle travels 6.25u beyond the nominal face
+    # distance, so a start 6.125u behind zero arrives strictly earlier.
+    x, speed = {
+        "before": (-6.125 * u, 1.5 + 2 * u),
+        "at": (-6 * u, 1.5 + 2 * u),
+        "after": (-2 * u, 1.5),
+    }[case]
+    gap = 2.0**-61
+    p = tracer("p", "a", (sign * x, 0.5, 0.5))
+    r = tracer("r", "b", (sign * (np.longdouble(6) - gap), 0.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        air_velocity={
+            "a": (sign * speed, 0, slip),
+            "b": (sign * gap / (endpoint + math.ulp(endpoint)), 0, slip),
+        },
+        capacity=1,
+        boundaries={("b", 0, sign): "open"},
+        device=device,
+    )
+    state = MotionState(0.0, (p, r))
+    for duration in (endpoint, np.longdouble(endpoint)):
+        if case != "after":
+            with pytest.raises(ValueError, match="capacity"):
+                advance_motion(cluster, state, duration=duration, **opts)
+            assert not state.events
+            end = advance_motion(
+                cluster, MotionState(0.0, (p,)), duration=duration, **opts
+            )
+            assert [(e.destination, e.time) for e in end.events] == [
+                ("b", endpoint)
+            ]
+        else:
+            end = advance_motion(cluster, state, duration=duration, **opts)
+            assert not end.events
+            assert [row.cell for row in end.particles] == ["a", "b"]
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("wall", ["open", "retain"])
+def test_deferred_corner_preserves_axis_order(trace, device, sign, wall):
+    """A late second face belongs to the cell reached on the first axis."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    bounds = {
+        "a": ((0, 0, 0), (2, 2, 1)),
+        "b": ((2, 0, 0), (3, 3, 1)),
+    }
+    if sign < 0:
+        bounds = {
+            k: ((-hi[0], -hi[1], 0), (-lo[0], -lo[1], 1))
+            for k, (lo, hi) in bounds.items()
+        }
+    cluster = _motion_cluster(trace, bounds)
+    gap = 2.0**-62
+    x = sign * (1 - 2.0**-51)
+    p = tracer("p", "a", (x, x, 0.5))
+    r = tracer("r", "b", (sign * (np.longdouble(3) - gap), sign * 0.5, 0.5))
+    state = MotionState(0.0, (p, r))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        air_velocity={
+            "a": (sign, sign, slip),
+            "b": (sign * gap / (1 + math.ulp(1.0)), 0, slip),
+        },
+        capacity=1,
+        boundaries={("a", 1, sign): wall, ("b", 0, sign): "open"},
+        device=device,
+    )
+    # Both faces lie just beyond the endpoint. In b the y wall is
+    # farther away, so the old cell's y policy must never fire.
+    tail = 2.0**-48
+    full = advance_motion(cluster, state, duration=1 + tail, **opts)
+    assert [(row.id, row.cell) for row in full.particles] == [("p", "b")]
+    assert [(e.particle, e.axis, e.kind) for e in full.events] == [
+        ("p", 0, "cross"),
+        ("r", 0, "open"),
+    ]
+    for duration in (1.0, np.longdouble(1)):
+        end = advance_motion(cluster, state, duration=duration, **opts)
+        assert not end.events and not end.retained
+        assert [row.cell for row in end.particles] == ["a", "b"]
+        assert end.particles[0].position == (x + sign, x + sign, 0.5)
+        resumed = advance_motion(cluster, end, duration=tail, **opts)
+        assert [(row.id, row.cell) for row in resumed.particles] == [("p", "b")]
+        assert [(e.particle, e.axis, e.kind) for e in resumed.events] == [
+            (e.particle, e.axis, e.kind) for e in full.events
+        ]
+    # If y actually reaches its face, deferring the late x transfer
+    # must not hide a real contact at the endpoint.
+    on_time = replace(p, position=(x, float(sign), 0.5))
+    end = advance_motion(
+        cluster, MotionState(0.0, (on_time, r)), duration=1.0, **opts
+    )
+    assert [(e.particle, e.axis, e.kind) for e in end.events] == [
+        ("p", 1, wall)
+    ]
+
+
+def test_deferred_slot_on_another_axis(trace, device):
+    """Holding an x transfer blocks a late y entry but not a separate exit."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((0, 0, 0), (2, 2, 1)),
+            "b": ((2, 0, 0), (3, 2, 1)),
+            "c": ((0, -2, 0), (2, 0, 1)),
+            "d": ((0, 0, 2), (2, 2, 3)),
+        },
+    )
+    gap = 2.0**-62
+    dt = 1 + 2.0**-51
+    p = tracer("p", "a", (2 - dt, 0.5, 0.5))
+    r = tracer("r", "b", (np.longdouble(3) - gap, 0.5, 0.5))
+    q = tracer("q", "c", (0.5, -dt, 0.5))
+    t = tracer("t", "d", (0.5, 2 - dt, 2.5))
+    state = MotionState(0.0, (p, q, r, t))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {k: (0, 1, slip) for k in cluster.bounds}
+    wind["a"] = (1, 0, slip)
+    wind["b"] = (gap / (1 + math.ulp(1.0)), 0, slip)
+    opts = dict(
+        duration=1.0,
+        capacity=1,
+        boundaries={("b", 0, 1): "open", ("d", 1, 1): "open"},
+        device=device,
+    )
+    with pytest.raises(ValueError, match="capacity"):
+        advance_motion(
+            cluster, state, air_velocity={**wind, "c": (0, dt, slip)}, **opts
+        )
+    assert not state.events
+    end = advance_motion(cluster, state, air_velocity=wind, **opts)
+    assert [(e.particle, e.axis, e.kind) for e in end.events] == [
+        ("t", 1, "open")
+    ]
+    assert [row.cell for row in end.particles] == ["a", "c", "b"]
+
+
+def test_unreachable_periodic_corner_with_wide_peer(trace, device):
+    """Only a reachable periodic face needs a matching patch."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((0, 0, 0), (2, 2, 1)),
+            "b": ((5, -2, 0), (6, -1, 1)),
+        },
+    )
+    gap = 2.0**-61
+    x = 1 - 2.0**-51
+    p = tracer("p", "a", (x, x, 0.5))
+    r = tracer("r", "b", (np.longdouble(6) - gap, -1.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        duration=1.0,
+        capacity=1,
+        boundaries={
+            ("a", 0, 1): "open",
+            ("a", 1, 1): "periodic",
+            ("b", 0, 1): "open",
+        },
+        device=device,
+    )
+    for rows in ((p,), (r, p)):
+        state = MotionState(0.0, rows)
+        wind = {"a": (0, 1, slip), "b": (gap / (1 + math.ulp(1.0)), 0, slip)}
+        with pytest.raises(ValueError, match="unpaired periodic face"):
+            advance_motion(cluster, state, air_velocity=wind, **opts)
+        assert not state.events and state.particles == rows
+        wind["a"] = (1, 1, slip)
+        end = advance_motion(cluster, state, air_velocity=wind, **opts)
+        assert [(e.particle, e.axis, e.kind, e.time) for e in end.events] == [
+            ("p", 0, "open", 1.0)
+        ]
+
+
 @pytest.mark.parametrize("reverse", [False, True])
 def test_wide_translated_peer_at_restart(trace, device, reverse, tmp_path):
     """Only the disconnected particle needs extra precision on restart."""

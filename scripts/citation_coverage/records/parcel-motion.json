@@ -453,7 +453,6 @@
         "Fraction": {"status": "reviewed", "reason": "Add the original device duration to its launch time before rounding."},
         "arrivals.get": {"status": "reviewed", "reason": "Use the precise instant when a wider start required correction."},
         "arrivals.items": {"status": "reviewed", "reason": "Correct remaining flight durations before applying the ordinary grouping window."},
-        "late.append": {"status": "reviewed", "reason": "Identify ordinary entries that round past the endpoint before checking their destination."},
         "left.min": {"status": "reviewed", "reason": "Use the same first arrival for the ordinary grouping cutoff."},
         "_float64_instant": {"status": "reviewed", "reason": "Check a corrected arrival against the float64 endpoint before grouping it with an earlier crossing."},
         "_ordinary_batch": {"status": "reviewed", "reason": "Apply the ordinary grouping window to the remaining times."},
@@ -465,6 +464,18 @@
         "max": {"status": "reviewed", "reason": "Bound the scale and prevent the batch clock from moving backwards."},
         "min": {"status": "reviewed", "reason": "Choose the earliest admitted arrival up to the checkpoint."},
         "times.copy": {"status": "reviewed", "reason": "Keep the original durations while grouping remaining flight times."}
+      }
+    },
+    "_late_hits": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Classify endpoint candidates by their impact time without first rounding face distances."}
+      ],
+      "calls": {
+        "_face_time": {"status": "reviewed", "reason": "Use the same flight origin as the crossing record."},
+        "_float64_instant": {"status": "reviewed", "reason": "Round the impact once for comparison with the endpoint."},
+        "int": {"status": "reviewed", "reason": "Select the face in the direction of motion."},
+        "late.add": {"status": "reviewed", "reason": "Remember a contact that rounds beyond the endpoint."},
+        "set": {"status": "reviewed", "reason": "Index late contacts by particle and axis."}
       }
     },
     "_mixed_steps": {
@@ -501,7 +512,7 @@
       "calls": {
         "_bound_hits": {"status": "reviewed", "reason": "Limit overshoot at accepted faces."},
         "_endpoint_entries": {"status": "reviewed", "reason": "Defer competing late transfers before publishing a batch."},
-        "bool": {"status": "reviewed", "reason": "Check for excluded contacts in the ordinary batch."},
+        "_late_hits": {"status": "reviewed", "reason": "Check the actual impact time before deferring an ordinary entry."},
         "len": {"status": "reviewed", "reason": "Prepare a full checkpoint if every selected entry could be deferred."},
         "_mixed_steps": {"status": "reviewed", "reason": "Prepare full durations for flights with distinct start times before device displacement."},
         "_ordinary_positions": {"status": "reviewed", "reason": "Recover published coordinates across unrelated batches."},
@@ -538,18 +549,30 @@
         {"branch": "event handling", "status": "unresolved", "reason": "Endpoint admission for transfers sharing capacity with corrected departures needs separate event algorithm evidence."}
       ],
       "calls": {
-        "_destination": {"status": "reviewed", "reason": "Distinguish a transfer from a wall contact at the corrected impact point."},
+        "_excluded_departures": {"status": "reviewed", "reason": "Identify source slots still occupied in the current batch."},
         "_face_rule": {"status": "reviewed", "reason": "Match the receiving patch used by the ordinary crossing."},
-        "_impact_position": {"status": "reviewed", "reason": "Recover the corrected contact from its flight origin."},
-        "entries.pop": {"status": "reviewed", "reason": "Visit each receiving cell at most once."},
+        "entries.pop": {"status": "reviewed", "reason": "Visit each receiving cell at most once per axis."},
         "entries.setdefault": {"status": "reviewed", "reason": "Group competing entries by receiving cell."},
-        "entries.setdefault(dst, []).append": {"status": "reviewed", "reason": "Remember the incoming particle and axis."},
-        "excluded.items": {"status": "reviewed", "reason": "Check corrected departures in the ordinary timing window."},
-        "held.add": {"status": "reviewed", "reason": "Mark a crossing for the next step."},
-        "policies.get": {"status": "reviewed", "reason": "A retained contact leaves its source slot occupied."},
+        "entries.setdefault(dst, []).append": {"status": "reviewed", "reason": "Remember the incoming particle on this axis."},
+        "held.add": {"status": "reviewed", "reason": "Keep a deferred particle from taking another late face."},
+        "range": {"status": "reviewed", "reason": "Process the three axes in crossing order."},
         "set": {"status": "reviewed", "reason": "Track cells and transfers without duplicates."},
         "waiting.add": {"status": "reviewed", "reason": "Keep a source slot occupied when a transfer waits."},
+        "waiting.update": {"status": "reviewed", "reason": "Keep earlier deferred source slots occupied across axes."},
         "waiting.pop": {"status": "reviewed", "reason": "Follow the chain of competing entries."}
+      }
+    },
+    "_excluded_departures": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Carry the endpoint admission decision for a corrected departure into capacity handling."}
+      ],
+      "calls": {
+        "_destination": {"status": "reviewed", "reason": "Distinguish a transfer from a wall contact at the corrected impact point."},
+        "_impact_position": {"status": "reviewed", "reason": "Recover the corrected contact from its flight origin."},
+        "excluded.items": {"status": "reviewed", "reason": "Check corrected departures in the ordinary timing window."},
+        "policies.get": {"status": "reviewed", "reason": "A retained contact leaves its source slot occupied."},
+        "set": {"status": "reviewed", "reason": "Track occupied source cells without duplicates."},
+        "waiting.add": {"status": "reviewed", "reason": "Remember an excluded departure from a receiving cell."}
       }
     },
     "_bound_hits": {
