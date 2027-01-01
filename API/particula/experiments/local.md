@@ -212,7 +212,7 @@ class ExperimentResults
 
 Expose the reopened AnalysisResult and concise one-box diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L282-L332)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L282-L340)
 
 ### particula.experiments.local.ExperimentResults._path
 
@@ -272,13 +272,14 @@ def __init__(plan: ExperimentPlan, ids: dict, history: AnalysisResult, _path: Pa
 def save(directory: str | Path) -> Path
 ```
 
-Copy the original inputs, verified review and history to directory.
+Export the reviewed inputs, history and a standalone replay script.
 
 Returns the new bundle path. An existing directory raises
 FileExistsError. Changed inputs raise ExperimentError before writing.
-An I/O failure can leave a partial bundle.
+An I/O failure can leave a partial directory. The final replay.py
+appears only after all bundle files have been written and closed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L316-L332)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L316-L340)
 
 ### particula.experiments.local.ExperimentResults.summary
 

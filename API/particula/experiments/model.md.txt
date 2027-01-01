@@ -208,7 +208,7 @@ def plan() -> ExperimentPlan
 Prepare a local case without submitting it.
 
 Writes the request, recipe, aerosol, job and review under
-`.artifacts/experiments/<handle>`in the working directory. Returns
+`.artifacts/experiments/<handle>` in the working directory. Returns
 an ExperimentPlan with the handle and review digest. Invalid inputs
 raise ValueError. File operations can raise OSError.
 
