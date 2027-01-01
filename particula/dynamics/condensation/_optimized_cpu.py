@@ -47,6 +47,7 @@ from particula.dynamics.condensation.mass_transfer import _independent_heat_rate
 from particula.dynamics.condensation.species_mapping import (
     condensation_population_weights,
 )
+from particula.gas.properties.pressure_function import get_partial_pressure
 from particula.gas.properties.thermal_conductivity import (
     _unobserved_conductivity as get_thermal_conductivity,
 )
@@ -584,6 +585,15 @@ def build_fast_cpu_plan(  # noqa: C901
             float(press_all[0]),
         )
         strategy._resolve_strategies()
+        # Only pure pressures can be cached by temperature. The fast path
+        # admits the ideal gas law, so validate all gas lanes in one pass
+        # with each box's own temperature, before selecting transfer lanes.
+        with np.errstate(over="ignore"):
+            partial = get_partial_pressure(
+                concentrations, molar0, temps_all[:, None]
+            )
+        if not np.all(np.isfinite(partial)):
+            raise ValueError("partial gas pressure must be finite")
         sources = sources0.astype(np.intp, copy=True)
         targets = targets0.astype(np.intp, copy=True)
         vol_molar = molar0[sources].astype(np.float64, copy=True)
@@ -604,8 +614,8 @@ def build_fast_cpu_plan(  # noqa: C901
             temp = float(temps_all[box])
             cached = temp_cache.get(temp)
             if cached is None:
-                pure_vp_full, _ = _native_gas_pressures(
-                    strategy.vapor_pressure_strategy, view0.gas, temp
+                pure_vp_full = _native_pure_pressures(
+                    strategy.vapor_pressure_strategy, len(view0.gas.name), temp
                 )
                 heat_full = strategy._native_latent_heat_values(view0.gas, temp)
                 heat_vol = (
@@ -1993,6 +2003,7 @@ _RATE_BINDINGS = {
         "_compute_surface_tension",
         "_vapor_path",
         "_batched_vapor_paths",
+        "get_partial_pressure",
         "get_thermal_conductivity",
         "_native_gas_pressures",
         "_native_pure_pressures",
