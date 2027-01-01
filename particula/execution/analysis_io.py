@@ -286,20 +286,38 @@ def _validate_wall_history(metadata, arrays):
         raise ValueError("inconsistent mass closure residual")
 
 
+def _check_airborne_bounds(number, mass, masses, counts):
+    """Require physical densities and check sparse totals against the grid."""
+    if np.any(number < 0) or np.any(mass < 0):
+        raise ValueError("airborne densities must be nonnegative")
+    if np.any((number == 0) & (mass > 0)):
+        raise ValueError("positive airborne mass at zero number density")
+    if masses is None:
+        return
+    grid = masses[0, 0, :, 0]
+    if np.any(grid <= 0) or np.any(grid[1:] <= grid[:-1]):
+        raise ValueError("chamber mass grid must be positive and increasing")
+    if counts is not None:
+        return
+    # Allow float64 reduction error and one subnormal unit per product.
+    # The individual products can underflow before the native sum.
+    with np.errstate(over="ignore", under="ignore"):
+        tolerance = (
+            1e-12 * mass + len(grid) * np.finfo(np.float64).smallest_subnormal
+        )
+        if np.any(mass + tolerance < number * grid[0]) or np.any(
+            mass - tolerance > number * grid[-1]
+        ):
+            raise ValueError("airborne mass outside the recorded bin bounds")
+
+
 def _validate_wall_airborne(arrays):
     """Check bulk densities against each available discrete observation."""
     number = arrays["number_density"][:, 0]
     mass = arrays["particle_mass_density"][:, 0, 0]
-    if np.any(number < 0) or np.any(mass < 0):
-        raise ValueError("airborne densities must be nonnegative")
     masses = arrays.get("particle_masses")
     counts = arrays.get("particle_population")
-    if masses is not None:
-        grid = masses[0, 0, :, 0]
-        if np.any(grid <= 0) or np.any(grid[1:] <= grid[:-1]):
-            raise ValueError(
-                "chamber mass grid must be positive and increasing"
-            )
+    _check_airborne_bounds(number, mass, masses, counts)
     # Bound slot-density scratch to 256 rows of at most 1024 bins.
     for start in range(0, len(number), 256):
         rows = slice(start, start + 256)

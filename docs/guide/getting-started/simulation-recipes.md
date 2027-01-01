@@ -319,6 +319,11 @@ print(a["deposited_mass_density"][-1, 0, 0], a["mass_closure_residual"][-1, 0, 0
 
 Select fields as for Brownian v1. The history always includes sampled volume,
 airborne number and mass densities and three additional fields starting at zero.
+Keep `particle_population` to verify airborne number and both
+`particle_population` and `particle_masses` to verify airborne mass.
+Without counts, bin masses only bound the possible mass at the recorded
+number density. Bulk totals alone cannot be independently recomputed.
+
 Each wall update contributes the per-bin count decrease and its corresponding
 mass divided by sampled air volume. Number uses time × box in m⁻³. Mass and
 the signed residual (airborne plus deposited minus initial mass density)

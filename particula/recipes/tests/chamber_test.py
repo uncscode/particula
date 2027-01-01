@@ -378,6 +378,43 @@ def test_chamber_history_byte_limit(short_history, chamber):
             resolve_simulation(source, aerosol=chamber)
 
 
+@pytest.mark.parametrize(
+    "change,match",
+    [
+        ("wrong_digest", "invalid chamber identity"),
+        ("missing_digest", "invalid chamber identity"),
+        ("time", "inconsistent chamber provenance"),
+        ("initial_deposit", "invalid cumulative wall deposition"),
+        ("decreasing_deposit", "invalid cumulative wall deposition"),
+        ("volume", "invalid chamber history"),
+        ("float32", "invalid chamber history"),
+    ],
+)
+def test_single_history_change(short_history, change, match):
+    """Verify each archive guard independently of the other checks."""
+    metadata, arrays, _ = read_archive(short_history, kind="analysis")
+    source = metadata["source_identity"]
+    if change == "wrong_digest":
+        source["simulation_sha256"] = "0" * 64
+    elif change == "missing_digest":
+        del source["simulation_sha256"]
+    elif change == "time":
+        arrays["time"][1] = 30.0
+    elif change == "initial_deposit":
+        arrays["deposited_number_density"][0, 0] = 1.0
+    elif change == "decreasing_deposit":
+        arrays["deposited_number_density"][-1, 0] = 0.0
+    elif change == "volume":
+        arrays["volume"][-1, 0] = 0.5
+    elif change == "float32":
+        arrays["time"] = arrays["time"].astype(np.float32)
+    write_archive(
+        short_history, kind="analysis", metadata=metadata, arrays=arrays
+    )
+    with pytest.raises(ValueError, match=match):
+        load_analysis(short_history)
+
+
 def test_missing_digest_and_budget(short_history):
     """A v2 declaration alone requires the complete verified wall history."""
     metadata, arrays, _ = read_archive(short_history, kind="analysis")
@@ -597,6 +634,68 @@ def _rewrite_airborne(path, metadata, arrays):
         mass + arrays["deposited_mass_density"] - mass[0]
     )
     write_archive(path, kind="analysis", metadata=metadata, arrays=arrays)
+
+
+@pytest.mark.parametrize(
+    "field", ["volume", "particle_population", "particle_masses"]
+)
+def test_sparse_mass_without_number(chamber, tmp_path, field):
+    """A zero number density cannot carry positive airborne mass."""
+    path = _record_short(chamber, tmp_path, [field])
+    metadata, arrays, _ = read_archive(path, kind="analysis")
+    arrays["number_density"][-1] = 0
+    if "particle_population" in arrays:
+        arrays["particle_population"][-1] = 0
+    _rewrite_airborne(path, metadata, arrays)
+    with pytest.raises(ValueError, match="zero number"):
+        load_analysis(path)
+
+
+@pytest.mark.parametrize("index,direction", [(0, 0.0), (-1, np.inf)])
+def test_sparse_airborne_mass_bounds(chamber, tmp_path, index, direction):
+    """Tolerate one rounding step at either endpoint but reject large errors."""
+    path = _record_short(chamber, tmp_path, ["particle_masses"])
+    metadata, arrays, _ = read_archive(path, kind="analysis")
+    bound = (
+        arrays["number_density"][-1, 0]
+        * arrays["particle_masses"][0, 0, index, 0]
+    )
+    arrays["particle_mass_density"][-1] = np.nextafter(bound, direction)
+    _rewrite_airborne(path, metadata, arrays)
+    load_analysis(path)
+    arrays["particle_mass_density"][-1] = bound * (0.9 if index == 0 else 1.1)
+    _rewrite_airborne(path, metadata, arrays)
+    with pytest.raises(ValueError, match="outside"):
+        load_analysis(path)
+
+
+def test_sparse_underflow(chamber, tmp_path):
+    """Per-bin products can vanish even when the aggregate bound is positive."""
+    state = initial()
+    state.particles.population.fill(0)
+    state.particles.population[0, :4] = 4e-304
+    save_aerosol(state, chamber)
+    path = _record_short(chamber, tmp_path, ["particle_masses"])
+    arrays = load_analysis(path).arrays
+    assert arrays["particle_mass_density"][0, 0, 0] == 0
+    assert (
+        arrays["number_density"][0, 0] * arrays["particle_masses"][0, 0, 0, 0]
+        > 0
+    )
+
+
+@pytest.mark.parametrize("slots", [3, 1025, None])
+def test_sparse_aerosol_metadata(chamber, tmp_path, slots):
+    """Retain input size and gas-name constraints even without slot arrays."""
+    path = _record_short(chamber, tmp_path, ["volume"])
+    metadata, arrays, _ = read_archive(path, kind="analysis")
+    if slots is None:
+        metadata["science"]["gas_names"] = [" "]
+    else:
+        metadata["science"]["dimensions"]["slot"] = slots
+    write_archive(path, kind="analysis", metadata=metadata, arrays=arrays)
+    with pytest.raises(ValueError, match="aerosol"):
+        load_analysis(path)
 
 
 @pytest.mark.parametrize(
