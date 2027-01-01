@@ -429,7 +429,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L327-L348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L333-L354)
 
 ### particula.dynamics.particle_process.Coagulation._publish_batch
 
@@ -443,7 +443,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Commit all boxes together after successful staging.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L185-L187)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L191-L193)
 
 ### particula.dynamics.particle_process.Coagulation.prepare
 
@@ -483,7 +483,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L220-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L226-L291)
 
 ### particula.dynamics.particle_process.Coagulation.resume
 
@@ -516,7 +516,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L287-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L293-L331)
 
 ## particula.dynamics.particle_process.Dilution
 
@@ -839,7 +839,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L327-L348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L333-L354)
 
 ### particula.dynamics.particle_process.Dilution.prepare
 
@@ -879,7 +879,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L220-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L226-L291)
 
 ### particula.dynamics.particle_process.Dilution.resume
 
@@ -912,7 +912,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L287-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L293-L331)
 
 ## particula.dynamics.particle_process.DilutionStrategyProtocol
 
@@ -1341,7 +1341,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L327-L348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L333-L354)
 
 ### particula.dynamics.particle_process.MassCondensation._publish_batch
 
@@ -1355,7 +1355,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Commit all boxes together after successful staging.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L185-L187)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L191-L193)
 
 ### particula.dynamics.particle_process.MassCondensation.prepare
 
@@ -1395,7 +1395,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L220-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L226-L291)
 
 ### particula.dynamics.particle_process.MassCondensation.resume
 
@@ -1428,7 +1428,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L287-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L293-L331)
 
 ## particula.dynamics.particle_process.Nucleation
 
@@ -1780,7 +1780,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L327-L348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L333-L354)
 
 ### particula.dynamics.particle_process.Nucleation._publish_batch
 
@@ -1794,7 +1794,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Commit all boxes together after successful staging.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L185-L187)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L191-L193)
 
 ### particula.dynamics.particle_process.Nucleation.prepare
 
@@ -1834,7 +1834,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L220-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L226-L291)
 
 ### particula.dynamics.particle_process.Nucleation.resume
 
@@ -1867,7 +1867,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L287-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L293-L331)
 
 ## particula.dynamics.particle_process.NucleationCommitConfig
 
@@ -2368,7 +2368,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L327-L348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L333-L354)
 
 ### particula.dynamics.particle_process.WallLoss._publish_batch
 
@@ -2382,7 +2382,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Commit all boxes together after successful staging.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L185-L187)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L191-L193)
 
 ### particula.dynamics.particle_process.WallLoss.prepare
 
@@ -2422,7 +2422,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L220-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L226-L291)
 
 ### particula.dynamics.particle_process.WallLoss.resume
 
@@ -2455,7 +2455,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L287-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L293-L331)
 
 ## particula.dynamics.particle_process._NativeBatchRunnable
 
@@ -2599,7 +2599,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L327-L348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L333-L354)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable._execute_box
 
@@ -2613,7 +2613,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Execute the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L216-L218)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L222-L224)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable._publish_batch
 
@@ -2627,7 +2627,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Commit all boxes together after successful staging.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L185-L187)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L191-L193)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable._rate_box
 
@@ -2641,7 +2641,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Evaluate the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L208-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L214-L216)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable.execute
 
@@ -2659,7 +2659,7 @@ Contexts own independent logical-box random streams. Completed substeps
 remain committed if a later one fails. Custom subclasses overriding
 this method retain responsibility for their own execution semantics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L125-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L131-L189)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable.prepare
 
@@ -2699,7 +2699,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L220-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L226-L291)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable.rate
 
@@ -2713,7 +2713,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Evaluate detached box hooks and retain a leading box axis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L117-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L123-L129)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable.resume
 
@@ -2746,7 +2746,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L287-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L293-L331)
 
 ## particula.dynamics.particle_process._is_statistical_coagulation
 

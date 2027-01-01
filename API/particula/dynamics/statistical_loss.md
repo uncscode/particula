@@ -14,7 +14,7 @@ Expected or physical-member survival on statistical mass-flank cohorts.
 MAX_BINOMIAL_GAPS = 65536
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L21-L21)
 
 ## particula.dynamics.statistical_loss._attenuate
 
@@ -26,7 +26,7 @@ def _attenuate(amount, depth)
 
 Evaluate exponential survival when its unscaled factor underflows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L23-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L24-L31)
 
 ## particula.dynamics.statistical_loss._binomial_survivors
 
@@ -50,7 +50,7 @@ Sample integral physical members, skipping gaps between rare outcomes.
 - Surviving member count and next unused counter. All deterministic
 - limiting cases leave the counter untouched.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L153-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L154-L201)
 
 ## particula.dynamics.statistical_loss._check_loss_inventory
 
@@ -62,7 +62,7 @@ def _check_loss_inventory(box)
 
 Require finite represented kilograms across all survivor rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L556-L569)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L557-L570)
 
 ## particula.dynamics.statistical_loss._coefficients
 
@@ -74,7 +74,7 @@ def _coefficients(process, dilution, mass, charge, density, temperature, pressur
 
 Return loss coefficients (s⁻¹) from the native wet-size/charge law.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L111-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L112-L151)
 
 ## particula.dynamics.statistical_loss._diameter_scale
 
@@ -86,7 +86,7 @@ def _diameter_scale(evaluate, preferred, previous, physical)
 
 Prefer a normal moment while keeping every companion flank finite.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L425-L457)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L426-L458)
 
 ## particula.dynamics.statistical_loss._endpoint_totals
 
@@ -98,7 +98,7 @@ def _endpoint_totals(mass, counts, *, scales=None)
 
 Round the summed physical endpoint products once per material.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L276-L296)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L277-L297)
 
 ## particula.dynamics.statistical_loss._first_finite_shift
 
@@ -110,7 +110,7 @@ def _first_finite_shift(evaluate, lower, upper)
 
 Bisect the overflow boundary independently of material rounding.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L460-L468)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L461-L469)
 
 ## particula.dynamics.statistical_loss._fit_loss_row
 
@@ -126,7 +126,7 @@ Only the row weight changes. Evaluate the same packet reduction used by
 the inventory readers, including all contributors to each dry species
 and water. Individual endpoint products may round in opposite directions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L341-L422)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L342-L423)
 
 ## particula.dynamics.statistical_loss._get_loss_packet
 
@@ -138,7 +138,7 @@ def _get_loss_packet(weights, at_risk, previous, prior_target, row, group, mass,
 
 Keep the ordinary binary weights and refit only extreme rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L497-L553)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L498-L554)
 
 ## particula.dynamics.statistical_loss._inventory_tolerance
 
@@ -150,7 +150,7 @@ def _inventory_tolerance(expected, endpoints)
 
 Bound physical kg roundoff for a normal stored material sum.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L327-L338)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L328-L339)
 
 ## particula.dynamics.statistical_loss._restore_loss_box
 
@@ -176,7 +176,7 @@ Restore surviving affine geometry with well-conditioned row scales.
 - An owned, validated box with active rows, stable IDs and surviving
 - dry-mass and composition profiles. Retired flanks contribute no mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L572-L672)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L573-L677)
 
 ## particula.dynamics.statistical_loss._restore_trace_sink
 
@@ -188,7 +188,7 @@ def _restore_trace_sink(layout, box, initial, removed, materials, sink)
 
 Apply each step's removed fraction to the bound endpoint inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L308-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L309-L325)
 
 ## particula.dynamics.statistical_loss._rounded_material_sum
 
@@ -200,7 +200,7 @@ def _rounded_material_sum(terms)
 
 Round nonnegative kg contributions without a growing denominator.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L247-L273)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L248-L274)
 
 ## particula.dynamics.statistical_loss._search_loss_scale
 
@@ -212,7 +212,7 @@ def _search_loss_scale(evaluate, expected, upper)
 
 Search binary weights within the normal count and moment bounds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L471-L494)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L472-L495)
 
 ## particula.dynamics.statistical_loss._step
 
@@ -224,7 +224,7 @@ def _step(process, aerosol, dilution, duration)
 
 Stage the entire physical particle and gas update before publication.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L675-L735)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L680-L741)
 
 ## particula.dynamics.statistical_loss._trace_sink_materials
 
@@ -236,7 +236,7 @@ def _trace_sink_materials(packet)
 
 Identify kg/member values that can underflow in a flank average.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L299-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L300-L306)
 
 ## particula.dynamics.statistical_loss._validate_aerosol
 
@@ -248,7 +248,7 @@ def _validate_aerosol(aerosol, writes_gas)
 
 Preflight all boxes, gas units, forcing and mutable gas ownership.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L203-L244)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L204-L245)
 
 ## particula.dynamics.statistical_loss.empty_sink
 
@@ -260,7 +260,7 @@ def empty_sink(boxes, species, gases)
 
 Allocate per-box loss inventories in native SI and charge units.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L100-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L101-L109)
 
 ## particula.dynamics.statistical_loss.execute_statistical_loss
 
@@ -276,7 +276,7 @@ A completed substep publishes all physical boxes together. Species and
 water sinks are in kg, number is physical multiplicity, charge is signed
 elementary charge and the gas sink is in kg. Only dilution removes gas.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L738-L766)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L744-L772)
 
 ## particula.dynamics.statistical_loss.get_loss_layout
 
@@ -288,7 +288,7 @@ def get_loss_layout(particles)
 
 Bind one physical wet member at the integral mean of every live flank.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L66-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L67-L71)
 
 ## particula.dynamics.statistical_loss.get_statistical_loss_rate
 
@@ -300,7 +300,7 @@ def get_statistical_loss_rate(process, aerosol)
 
 Return the expected signed physical number loss (m⁻³ s⁻¹) per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L769-L790)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L775-L796)
 
 ## particula.dynamics.statistical_loss.get_stream_keys
 
@@ -312,7 +312,7 @@ def get_stream_keys(particles, stream_keys=None)
 
 Bind the stable uint64 RNG key of each parcel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L73-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L74-L98)
 
 ## particula.dynamics.statistical_loss.validate_process
 
@@ -324,7 +324,7 @@ def validate_process(process)
 
 Validate loss physics and return the dilution rate if present.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L40-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L41-L64)
 
 ## particula.dynamics.statistical_loss.validate_survival
 
@@ -336,4 +336,4 @@ def validate_survival(mode)
 
 Return the configured statistical member-survival law.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L33-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_loss.py#L34-L38)
