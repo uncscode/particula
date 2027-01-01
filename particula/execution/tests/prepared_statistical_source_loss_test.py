@@ -8,6 +8,7 @@ import warp as wp
 
 from particula.dynamics import Dilution, DilutionStrategy
 from particula.dynamics.tests.native_nucleation_test import fixture, runnable
+from particula.dynamics.tests.statistical_loss_test import _shared_flanks
 from particula.execution.checkpoint_io import load_checkpoint, save_checkpoint
 from particula.particles import StatisticalParticleData
 from particula.particles.tests.statistical_particle_data_test import (
@@ -37,6 +38,77 @@ def _assert_continuation_equal(left, right):
     ):
         assert key == key2
         np.testing.assert_array_equal(value, value2, err_msg=key)
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_shared_row_ordinary_step_keeps_counts_on_device(
+    device, mode, monkeypatch
+):
+    """Ordinary shared counts and materials need no host packet preflight."""
+    counts = np.array([[2.0, 4.0], [50.0, 50.0]])
+    masses = np.full((2, 2, 2), 1e-12)
+    aerosol = _shared_flanks(counts, masses, 8.0)
+    process = Dilution(DilutionStrategy(0.001), algorithm_mode=mode)
+
+    def unexpected_restore(*args):
+        pytest.fail("ordinary loss step rebuilt the host packet")
+
+    with process.prepare(aerosol, device=device, time_step=1.0) as owner:
+        monkeypatch.setattr(
+            "particula.gpu.statistical_loss._restore_loss_box",
+            unexpected_restore,
+        )
+        owner.step()
+        assert owner.completed_steps == 1
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("survival,accepted", [(0.625, 0), (0.96, 1)])
+def test_shared_row_inventory_rejection_precedes_publication(
+    device, mode, survival, accepted
+):
+    """Incompatible water and diameter scales leave the last step resumable."""
+    unit = np.nextafter(0.0, 1.0)
+    counts = np.array([[0.0, 2.0], [0.0, 1.3e302]])
+    masses = np.zeros((2, 2, 3))
+    masses[0, 1] = [1e-12, 0.0, 4 * unit]
+    masses[1, 1, 1] = 1e6
+    aerosol = _shared_flanks(counts, masses, 8.0)
+    aerosol.particles.boxes[0].rng[1] = 17
+    aerosol.gas.concentration[:] = 0.02
+    process = Dilution(DilutionStrategy(-np.log(survival)), algorithm_mode=mode)
+    with process.prepare(aerosol, device=device, time_step=1.0) as owner:
+        if accepted:
+            owner.step()
+        before = owner.checkpoint()
+        ledger = owner.process_diagnostics()
+        with pytest.raises(ValueError, match="inventory"):
+            owner.step()
+        assert owner.completed_steps == accepted
+        assert owner.current_time == accepted
+        if ledger is None:
+            assert owner.process_diagnostics() is None
+        else:
+            for name, value in ledger.items():
+                np.testing.assert_array_equal(
+                    owner.process_diagnostics()[name], value
+                )
+        after = owner.checkpoint()
+        _assert_continuation_equal(before, after)
+        snapshot = owner.snapshot()
+        assert snapshot.particles.boxes[0].rng[1] == 17
+        np.testing.assert_array_equal(
+            snapshot.particles.water_mass_inventory, [8 * unit]
+        )
+        np.testing.assert_array_equal(
+            snapshot.gas.concentration, before.gas.concentration
+        )
+    with process.resume(after, device=device) as resumed:
+        _assert_continuation_equal(before, resumed.checkpoint())
+        np.testing.assert_array_equal(
+            resumed.snapshot().particles.population,
+            snapshot.particles.population,
+        )
 
 
 @pytest.mark.parametrize("mode", ["binomial", "expected"])

@@ -1064,13 +1064,19 @@ endpoint representable. Both its physical count and its stored count
 the substep fails before any particle or gas update. A flank whose entire
 count rounds to zero retires.
 
-Even when the counts fit, a large row weight can make a trace species or
-water disappear when the endpoint masses are summed. Reconstruction
-checks for this loss on shared rows. If the stored count or trace mass
-check fails, it tries physical counts first. It can lower the weight to
-retain a combined trace mass or raise it to keep the sum of dry mass
-times diameter finite. If no tested binary weight satisfies these checks,
-the substep fails before publication.
+Even when counts fit, rounding each endpoint mass separately can erase
+or inflate a trace species or water. This can happen on a single flank
+or with weights below one. For affected materials, reconstruction compares
+the stored row inventory with the sum of physical endpoint contributions
+rounded once. A smaller weight can retain a trace or a small dry diameter
+moment. A larger weight can keep the sum of dry mass times diameter
+finite. If no tested binary weight satisfies the checks, the substep fails
+before publication. Standalone prepared loss checks affected boxes before
+committing the step, so the previous checkpoint remains resumable.
+
+When a per-member mass is too small to average reliably across a flank,
+the loss ledger uses the removed endpoint counts to calculate the combined
+mass of that material in the box.
 
 Binomial mode admits up to 2⁵³ physical members per flank. To bound sampling
 work on CPU and GPU, a step requires `n * min(p, 1-p) <= 65_536` per flank
