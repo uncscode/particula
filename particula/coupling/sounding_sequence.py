@@ -200,7 +200,8 @@ class ChangingSoundingFlow(SpatialFlow):
         """Integrate each linear time segment and retain the profile knots.
 
         Integrate the mean wind at the fixed streamline height, retaining
-        the measured vertical segments through cancellation.
+        the measured vertical segments through cancellation. Raise ValueError
+        if a nonzero segment mean rounds to zero in float64.
         """
         from particula.coupling.prescribed import Track, make_parcel_trace
 
@@ -293,17 +294,15 @@ class ChangingSoundingFlow(SpatialFlow):
         index = np.searchsorted(times, samples[:-1], side="right") - 1
         components = ("east", "north")
         knots = range(index[0], index[-1] + 2)
-        wind = np.array(
-            [
-                [
-                    float(self.sequence._wind_at(i, field, eta))
-                    for field in components
-                ]
-                for i in knots
-            ]
-        )
-        left = wind[index - index[0]]
-        right = wind[index - index[0] + 1]
+        exact = [
+            [self.sequence._wind_at(i, field, eta) for field in components]
+            for i in knots
+        ]
+        wind = np.asarray(exact, dtype=float)
+        lost = (wind == 0) & np.asarray(exact, dtype=bool)
+        offset = index - index[0]
+        left = wind[offset]
+        right = wind[offset + 1]
         a, b = times[index], times[index + 1]
         with np.errstate(over="ignore", invalid="ignore"):
             span = b - a
@@ -312,6 +311,7 @@ class ChangingSoundingFlow(SpatialFlow):
                 left, right, w[:, None]
             )
         sensitive |= ~np.isfinite(span[:, None]) | ~np.isfinite(means)
+        sensitive |= lost[offset] | lost[offset + 1]
         for j, axis in np.argwhere(sensitive):
             i = index[j]
             weight = self.sequence._exact_weight(i, samples[j : j + 2])

@@ -219,10 +219,8 @@
         {"branch": "streamline means", "status": "no-independent-claim", "reason": "Integrate the horizontal wind at fixed streamline height using the original sounding segments."}
       ],
       "calls": {
-        "float": {"status": "reviewed", "reason": "Round each knot wind to the working precision."},
         "np.argwhere": {"status": "reviewed", "reason": "Visit sensitive time averages."},
-        "np.array": {"status": "reviewed", "reason": "Collect both horizontal components."},
-        "np.asarray": {"status": "reviewed", "reason": "Read the sequence clock."},
+        "np.asarray": {"status": "reviewed", "reason": "Read the sequence clock and compare exact nonzero winds with their rounded values."},
         "np.diff": {"status": "reviewed", "reason": "Calculate interval lengths."},
         "np.errstate": {"status": "reviewed", "reason": "Handle overflow of finite knot differences with exact weights."},
         "np.isfinite": {"status": "reviewed", "reason": "Find intervals needing exact interpolation."},

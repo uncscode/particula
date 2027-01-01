@@ -769,6 +769,75 @@ def test_only_requested_winds_need_representable_means(device):
         flow.sequence.at(0.5)
 
 
+def _vanishing_layer(insert_height):
+    """Return opposing quarter-subnormal winds at 0.5 m."""
+    q = 2.0**-1074
+    end = 2.0**1022
+    heights = (0, 0.5, 4) if insert_height else (0, 4)
+    return changing(
+        (0, end, 2 * end),
+        (
+            profile((0, 4), u=(0, -2 * q)),
+            profile((0, 4), u=(0, 2 * q)),
+            profile(heights, u=0),
+        ),
+    )
+
+
+def test_underflow_at_inserted_height(device):
+    """A foreign knot must not turn an unrepresentable donor into calm."""
+    flow = _vanishing_layer(True)
+    end = flow.sequence.times[1]
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1), (0, 2.0**56), (0, 1)),
+        ("open", "open", *("closed",) * 4),
+    )
+    # Each half spans 2**1021 s with mean speed 2**-1077 m/s.
+    # The west face would exchange 1 m³ each way, but the means do not fit.
+    for times in ([0, end], [0, end / 2, end]):
+        with pytest.raises(ValueError, match="mean wind"):
+            GridReplay.record(
+                grid, flow, times, device=device, provenance="tiny layer"
+            )
+    for time in (0, end / 4, end):
+        with pytest.raises(ValueError, match="mean wind"):
+            flow.sequence.at(time)
+        with pytest.raises(ValueError, match="mean wind"):
+            flow.sample([[0, 0, 0.5]], time, device=device)
+        assert flow.sample([[0, 0, 0]], time, device=device)[0, 0] == 0
+    np.testing.assert_array_equal(flow.sequence.at(end / 2).east, 0)
+    assert flow.sample([[0, 0, 0.5]], end / 2, device=device)[0, 0] == 0
+    # At 3 m the first half's mean rounds to one subnormal unit.
+    high = replace(grid, bounds=(*grid.bounds[:2], (2.5, 3.5)))
+    run = GridReplay.record(
+        high, flow, [0, end], device=device, provenance="upper layer"
+    )
+    np.testing.assert_array_equal(run.times, [0, end / 2, end])
+    np.testing.assert_array_equal(
+        [frame.air[0, 0] for frame in run.frames], [-(2.0**-1074), 2.0**-1074]
+    )
+
+
+@pytest.mark.parametrize("insert_height", [False, True])
+def test_underflow_at_parcel_streamline(insert_height):
+    """Reject a lost segment mean, allowing a truly zero displacement."""
+    flow = _vanishing_layer(insert_height)
+    end = flow.sequence.times[1]
+    aerosol = ParcelInitialState(
+        np.array([7e-8]), np.array([1e7]), 0.5, 1e5, 290, 0.006
+    )
+    position = [0, 0, 0.5]
+    with pytest.raises(ValueError, match="mean wind"):
+        flow.parcel_trace(
+            "parcel", position, [0, end / 2, end], aerosol, provenance="tiny"
+        )
+    track, _ = flow.parcel_trace(
+        "parcel", position, [0, end], aerosol, provenance="balanced"
+    )
+    np.testing.assert_array_equal(track.xyz[:, 0], 0)
+
+
 def test_parcel_motion_at_vertical_cancellation():
     """Integrate the two opposite triangles at the streamline height."""
     end = 2.0**56
