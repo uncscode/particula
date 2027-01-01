@@ -20,7 +20,7 @@ def _finalize_species(masses: NDArray[np.float64], weights: NDArray[np.float64],
 
 Limit evaporation first, then uptake against gas plus actual release.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L204-L241)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L219-L256)
 
 ## particula.dynamics.condensation._native_step._weighted_sum
 
@@ -32,7 +32,7 @@ def _weighted_sum(values: NDArray[np.float64], weights: NDArray[np.float64]) -> 
 
 Sum species inventory independently of cancellation/reduction order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L148-L164)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L163-L179)
 
 ## particula.dynamics.condensation._native_step.debit_gas
 
@@ -49,7 +49,7 @@ Recover its rounding error by reconstructing both operands (TwoSum),
 including when evaporation exceeds the initial gas. Fold in the prior
 residual and retain only what the corrected concentration cannot store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L181-L201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L196-L216)
 
 ## particula.dynamics.condensation._native_step.finalize_native_transfer
 
@@ -87,7 +87,7 @@ request to evaporate more mass than a particle owns.
 - `ValueError` — If proposals have invalid shape/values or a transfer cannot
 be represented conservatively with finite floating-point storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L244-L299)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L259-L314)
 
 ## particula.dynamics.condensation._native_step.gas_limit
 
@@ -103,7 +103,7 @@ Rates use the nearest stored concentration. A negative residual means
 that concentration rounded up, so its predecessor is the largest
 representable debit the reservoir can supply.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L167-L178)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L182-L193)
 
 ## particula.dynamics.condensation._native_step.move_empty_pdf_pivots
 
@@ -120,7 +120,7 @@ each interior empty node's fractional distance between occupied pivots.
 This affine map preserves order for ordered endpoints and assigns no
 inventory. Never extrapolate beyond them or repair invalid input.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L82-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L97-L147)
 
 ## particula.dynamics.condensation._native_step.retire_evaporated_slots
 
@@ -136,7 +136,22 @@ The particle no longer exists: clear its count and charge, preserving
 fixed storage and every surviving particle. No gas-phase charge model is
 implied. Density-grid populations retain their prescribed bin semantics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L135-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L150-L160)
+
+## particula.dynamics.condensation._native_step.validate_bin_mass
+
+*function*
+
+```python
+def validate_bin_mass(masses: NDArray[np.float64], population: NDArray[np.float64]) -> None
+```
+
+Require material in every occupied bin before evaluating or committing.
+
+Prescribed counts and PDF ordinates cannot retire with the last material.
+Check all materials together so even a small unmapped core survives.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L82-L94)
 
 ## particula.dynamics.condensation._native_step.validate_native_step_storage
 
