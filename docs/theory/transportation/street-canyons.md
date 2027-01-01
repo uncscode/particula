@@ -42,7 +42,7 @@ What if more product vapor blows in from outside? We need a sample of the air co
 ### Where does a particle go after it crosses the street?
 
 <a id="theory-20.3.1-p1"></a>
-Between two rows of buildings, the road and walls form a **street canyon**. Start with a particle from [exhaust](exhaust-particles.md#theory-20.1.1) or a grain [lifted off the road](road-dust.md#theory-20.2.1). Picture the air carrying it up one wall, across the street below the roofs and down the opposite wall. This return flow is **recirculation**. At street level the air can even move against the wind above the roofs [[6]](#wh "Wallace & Hobbs (2006) · p. 411, §9.5.4 · Flow behind a building can reverse near street level."). The particle has passed two sidewalks and stayed in the canyon.
+Between two rows of buildings, the road and walls form a **street canyon**. Start with a particle from [exhaust](exhaust-particles.md#theory-20.1.1) or a grain [lifted off the road](road-dust.md#theory-20.2.1). Picture the air carrying it up one wall, across the street below the roofs and down the opposite wall. This return flow is **recirculation**. At street level the air can even move against the wind above the roofs [[1]](#wh "Wallace & Hobbs (2006) · p. 411, §9.5.4 · Flow behind a building can reverse near street level."). The particle has passed two sidewalks and stayed in the canyon.
 
 <a id="theory-20.3.1-p2"></a>
 Now draw an imaginary lid between the roofs. Air crossing the lid carries particles out in some places and brings others in elsewhere. Even when equal volumes cross each way, the street loses particles if the outgoing air carries more particles per cubic meter than the incoming air. A counter at one corner of the lid measures neither the volume crossing it nor the average count in all the air coming in.
@@ -53,15 +53,15 @@ Real streets have open ends, intersections and gaps between buildings. Wind alon
 ### Did the two instruments see the same event?
 
 <a id="theory-20.3.1-p4"></a>
-DePaul and Sheih recorded particles at street and roof level simultaneously. They slid one record in time until its fluctuations lined up best with the other in matching size channels below 1 µm. The inferred delays were 12–24 seconds at wind speeds of 1–4 m/s [[1]](#lag "DePaul and Sheih (1984) · pp. 16–17, Fig. 2 · Timing of paired fluctuations."). A delay tells us how the signals line up. It cannot tell us how much air crossed the lid.
+DePaul and Sheih recorded particles at street and roof level simultaneously. They slid one record in time until its fluctuations lined up best with the other in matching size channels below 1 µm. The inferred delays were 12–24 seconds at wind speeds of 1–4 m/s [[2]](#lag "DePaul and Sheih (1984) · pp. 16–17, Fig. 2 · Timing of paired fluctuations."). A delay tells us how the signals line up. It cannot tell us how much air crossed the lid.
 
 <a id="theory-20.3.1-p5"></a>
-In Cambridge, Kumar and colleagues compared the street on 16 June 2006 with a roof about 20 m high on 22 June. They selected similar traffic and wind conditions [[2]](#cambridge "Kumar et al. (2009) · §2.3 and Table 1 · Dates and sampling heights."). The street count averaged about 6.5 times the roof count over 5–1000 nm and 12.8 times over 30–300 nm [[2]](#cambridge "Kumar et al. (2009) · §3.3, Fig. 5 and following paragraph · Size dependence."). The choice of sizes nearly doubled the multiplier. With six days between samples, we cannot time a single plume or separate a change of height from a change in the air arriving from elsewhere.
+In Cambridge, Kumar and colleagues compared the street on 16 June 2006 with a roof about 20 m high on 22 June. They selected similar traffic and wind conditions [[3]](#cambridge "Kumar et al. (2009) · §2.3 and Table 1 · Dates and sampling heights."). The street count averaged about 6.5 times the roof count over 5–1000 nm and 12.8 times over 30–300 nm [[3]](#cambridge "Kumar et al. (2009) · §3.3, Fig. 5 and following paragraph · Size dependence."). The choice of sizes nearly doubled the multiplier. With six days between samples, we cannot time a single plume or separate a change of height from a change in the air arriving from elsewhere.
 
 ### Which way did the counts change?
 
 <a id="theory-20.3.1-p7"></a>
-In Leipzig, two instruments counted particles from 3 to 800 nm over the same period. One sampled about 5 m above the pavement on the north side of a street. The other sampled urban background air about 2 km away, where nearby traffic also contributed particles. Here are weekday means for October through December 2003, grouped by the direction the wind came from [[3]](#leipzig "Voigtländer et al. (2006) · pp. 4277 and 4280, Table 2 · Inlets and weekday sector means.").
+In Leipzig, two instruments counted particles from 3 to 800 nm over the same period. One sampled about 5 m above the pavement on the north side of a street. The other sampled urban background air about 2 km away, where nearby traffic also contributed particles. Here are weekday means for October through December 2003, grouped by the direction the wind came from [[4]](#leipzig "Voigtländer et al. (2006) · pp. 4277 and 4280, Table 2 · Inlets and weekday sector means.").
 
 | Wind sector | Hours | Street (cm⁻³) | Background (cm⁻³) |
 | --- | ---: | ---: | ---: |
@@ -83,7 +83,7 @@ Moving a plume from one wall to the other can change a reading even if the avera
 The concentration of a vapor released by products climbs from 3 to nearly 5 µg/m³ in a street. Perhaps people are using more of these products. Perhaps the street is holding on to its air for longer. A second gas, released by traffic, can help us choose.
 
 <a id="theory-20.3.2-p2"></a>
-Adapt a city air balance to a single street [[4]](#box "Seinfeld and Pandis (2016) · §25.2.1, Eqs. 25.4–25.9 · Well-mixed volume."). Take an invented stretch of street 100 m long, 20 m wide and 20 m high. Its air volume is $V=40\,000$ m³. Air enters and leaves only through the open top, at the same rate $Q$ in m³/s. We assume the air inside is well mixed and that neither gas reacts or sticks to surfaces. A **tracer**, or marker, is a gas we follow to learn where air came from or how fast it is replaced. Our two are a traffic marker T and a product marker P.
+Adapt a city air balance to a single street [[5]](#box "Seinfeld and Pandis (2016) · §25.2.1, Eqs. 25.4–25.9 · Well-mixed volume."). Take an invented stretch of street 100 m long, 20 m wide and 20 m high. Its air volume is $V=40\,000$ m³. Air enters and leaves only through the open top, at the same rate $Q$ in m³/s. We assume the air inside is well mixed and that neither gas reacts or sticks to surfaces. A **tracer**, or marker, is a gas we follow to learn where air came from or how fast it is replaced. Our two are a traffic marker T and a product marker P.
 
 <a id="theory-20.3.2-p3"></a>
 For either gas, let $C$ be the average concentration in the street and $C_0$ the concentration in the incoming air, both in µg/m³. Sources in the street add $J$ in µg/s. At time $t$ in seconds, the mass in the street changes by what enters minus what leaves.
@@ -224,10 +224,10 @@ Let the street reach steady conditions. For each gas, subtract its own incoming 
 B and C have identical street readings. Using the original incoming value of 1 in C would double the inferred product contribution relative to traffic. If the roof samples air leaving the street and you have no independent inflow sample, leave B and C unresolved.
 
 <a id="theory-20.3.2-p20"></a>
-Coggon and colleagues tracked D5, a siloxane used in personal care products, alongside benzene as a marker of gasoline emissions [[5]](#products "Coggon et al. (2021) · p. 2 and Fig. 1B · Gas markers and mixing ratios."). They measured how many molecules of each gas occur per billion air molecules, a **mixing ratio**. Our table uses gas mass per volume instead. Since the two gases have different molecular masses, the two ways of forming a ratio give different numbers.
+Coggon and colleagues tracked D5, a siloxane used in personal care products, alongside benzene as a marker of gasoline emissions [[6]](#products "Coggon et al. (2021) · p. 2 and Fig. 1B · Gas markers and mixing ratios."). They measured how many molecules of each gas occur per billion air molecules, a **mixing ratio**. Our table uses gas mass per volume instead. Since the two gases have different molecular masses, the two ways of forming a ratio give different numbers.
 
 <a id="theory-20.3.2-p22"></a>
-For each gas they subtracted the upwind median outside the city from the median inside it. They then divided the D5 excess by the benzene excess. In the cities, the ratio tended to be larger in denser areas, with New York strongly influencing the trend [[5]](#products "Coggon et al. (2021) · Fig. 1B and Eq. 1 · Morning urban enhancements."). That city comparison gives us a reason to measure both gases and their backgrounds. It gives no fraction of the particles at our bus stop.
+For each gas they subtracted the upwind median outside the city from the median inside it. They then divided the D5 excess by the benzene excess. In the cities, the ratio tended to be larger in denser areas, with New York strongly influencing the trend [[6]](#products "Coggon et al. (2021) · Fig. 1B and Eq. 1 · Morning urban enhancements."). That city comparison gives us a reason to measure both gases and their backgrounds. It gives no fraction of the particles at our bus stop.
 
 ### What would you sample at the bus stop?
 
@@ -246,25 +246,25 @@ At the coast, the background matters even when we know a ship passed. [For how m
 
 ## Sources
 
+<a id="wh"></a>
+[1] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). P. 411, §9.5.4. Return to [street-level flow](#theory-20.3.1-p1).
+
 <a id="lag"></a>
-[1] DePaul and Sheih (1984). [Experimental studies of aerosol size distribution in a street canyon](https://doi.org/10.2172/6828150). In *Radiological and Environmental Research Division annual report, January–December 1982. Atmospheric physics. Part 4*, Argonne National Laboratory, ANL-82-65, 16–17.
+[2] DePaul and Sheih (1984). [Experimental studies of aerosol size distribution in a street canyon](https://doi.org/10.2172/6828150). In *Radiological and Environmental Research Division annual report, January–December 1982. Atmospheric physics. Part 4*, Argonne National Laboratory, ANL-82-65, 16–17.
 [Return to the timing comparison](#theory-20.3.1-p4).
 
 <a id="cambridge"></a>
-[2] Kumar et al. (2009). [Street Versus Rooftop Level Concentrations of Fine Particles in a Cambridge Street Canyon](https://doi.org/10.1007/s10546-008-9300-3). *Boundary-Layer Meteorology* 131, 3–18.
+[3] Kumar et al. (2009). [Street Versus Rooftop Level Concentrations of Fine Particles in a Cambridge Street Canyon](https://doi.org/10.1007/s10546-008-9300-3). *Boundary-Layer Meteorology* 131, 3–18.
 [Return to the dates and sizes](#theory-20.3.1-p5).
 
 <a id="leipzig"></a>
-[3] Voigtländer et al. (2006). [Correlation between traffic density and particle size distribution in a street canyon and the dependence on wind direction](https://doi.org/10.5194/acp-6-4275-2006). *Atmospheric Chemistry and Physics* 6, 4275–4286.
+[4] Voigtländer et al. (2006). [Correlation between traffic density and particle size distribution in a street canyon and the dependence on wind direction](https://doi.org/10.5194/acp-6-4275-2006). *Atmospheric Chemistry and Physics* 6, 4275–4286.
 [Return to the wind sectors](#theory-20.3.1-p7).
 
 <a id="box"></a>
-[4] Seinfeld and Pandis (2016). *Atmospheric Chemistry and Physics*, 3rd ed., Wiley, §25.2.1, 1015–1016.
+[5] Seinfeld and Pandis (2016). *Atmospheric Chemistry and Physics*, 3rd ed., Wiley, §25.2.1, 1015–1016.
 [Return to the street volume](#theory-20.3.2-p2).
 
 <a id="products"></a>
-[5] Coggon et al. (2021). [Volatile chemical product emissions enhance ozone and modulate urban chemistry](https://doi.org/10.1073/pnas.2026653118). *PNAS* 118, e2026653118.
+[6] Coggon et al. (2021). [Volatile chemical product emissions enhance ozone and modulate urban chemistry](https://doi.org/10.1073/pnas.2026653118). *PNAS* 118, e2026653118.
 [Return to the two gases](#theory-20.3.2-p20) and [the city comparison](#theory-20.3.2-p22).
-
-<a id="wh"></a>
-[6] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). P. 411, §9.5.4. Return to [street-level flow](#theory-20.3.1-p1).

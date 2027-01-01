@@ -70,7 +70,7 @@ $$
 The equation already separates forcing from feedback. $F$ is the part that remains at $T=0$. The feedback term is the part that scales with $T$.
 
 <a id="theory-9.2.1-p21"></a>
-Check the sign and the definition whenever you meet $\lambda$ elsewhere. The IPCC assessment uses the same budget with the opposite sign for the coefficient. It writes $\Delta N=\Delta F+\alpha\,\Delta T$, so its $\alpha=-\lambda$ is negative [[1]](#ar6 "Forster et al. (2021) · Box 7.1, Eq. 7.1, pp. 931–932 · Linear energy budget at the top of the atmosphere and the sign of the feedback parameter."). Seinfeld and Pandis use the same letter for the reciprocal, a warming per W m⁻² [[2]](#sp "Seinfeld & Pandis (2016) · §23.7.1, pp. 952–953, Eqs. 23.20–23.21 · A sensitivity in K per W m⁻², written with the same letter."). Wallace and Hobbs use that sensitivity too [[5]](#wh "Wallace & Hobbs (2006) · p. 446, Eqs. 10.11–10.12 · A single layer responds to a step in forcing with a time constant equal to heat capacity per area times sensitivity."). To get the response time of a single layer, multiply its heat capacity per unit area by their sensitivity or divide it by our restoring strength.
+Check the sign and the definition whenever you meet $\lambda$ elsewhere. The IPCC assessment uses the same budget with the opposite sign for the coefficient. It writes $\Delta N=\Delta F+\alpha\,\Delta T$, so its $\alpha=-\lambda$ is negative [[1]](#ar6 "Forster et al. (2021) · Box 7.1, Eq. 7.1, pp. 931–932 · Linear energy budget at the top of the atmosphere and the sign of the feedback parameter."). Seinfeld and Pandis use the same letter for the reciprocal, a warming per W m⁻² [[2]](#sp "Seinfeld & Pandis (2016) · §23.7.1, pp. 952–953, Eqs. 23.20–23.21 · A sensitivity in K per W m⁻², written with the same letter."). Wallace and Hobbs use that sensitivity too [[3]](#wh "Wallace & Hobbs (2006) · p. 446, Eqs. 10.11–10.12 · A single layer responds to a step in forcing with a time constant equal to heat capacity per area times sensitivity."). To get the response time of a single layer, multiply its heat capacity per unit area by their sensitivity or divide it by our restoring strength.
 
 <a id="theory-9.2.1-p19"></a>
 The sign carries over from §9.1, but the letters do not. There, $F$ was a flux, $N$ a number of droplets and $T$ a transmitted fraction. That section also counted only sunlight, over one column. Here $N$ counts sunlight and infrared radiation over the globe. We still need a value for $\lambda$, and the simplest one comes from the starting balance.
@@ -78,7 +78,7 @@ The sign carries over from §9.1, but the letters do not. There, $F$ was a flux,
 ### How strongly does a warmer planet emit?
 
 <a id="theory-9.2.1-p4"></a>
-Sunlight arrives with an irradiance $S_0=1361$ W m⁻² on a surface facing the Sun. The planet reflects a fraction $A=0.30$, its *planetary albedo*. This is the albedo of the whole planet, not of one cloud. A sphere has four times the area of the disk that intercepts the light, so the planet absorbs 238 W m⁻² averaged over its surface. In balance it emits the same amount. A black surface emits $\sigma$ times the fourth power of its absolute temperature, where $\sigma=5.67\times10^{-8}$ W m⁻² K⁻⁴ is the Stefan–Boltzmann constant. The temperature that matches is the *emission temperature* $T_{\mathrm{em}}$, about 255 K [[2]](#sp "Seinfeld & Pandis (2016) · Chapter 23, p. 937, Eq. 23.1 · Equilibrium emission temperature of 255 K, with a solar irradiance of 1368 W m⁻²."). A second textbook agrees [[3]](#stull "Stull (2017) · Chapter 21, p. 794, Eq. 21.3 · Emission temperature of 255.1 K, computed with an albedo of 0.294 instead of 0.30.").
+Sunlight arrives with an irradiance $S_0=1361$ W m⁻² on a surface facing the Sun. The planet reflects a fraction $A=0.30$, its *planetary albedo*. This is the albedo of the whole planet, not of one cloud. A sphere has four times the area of the disk that intercepts the light, so the planet absorbs 238 W m⁻² averaged over its surface. In balance it emits the same amount. A black surface emits $\sigma$ times the fourth power of its absolute temperature, where $\sigma=5.67\times10^{-8}$ W m⁻² K⁻⁴ is the Stefan–Boltzmann constant. The temperature that matches is the *emission temperature* $T_{\mathrm{em}}$, about 255 K [[2]](#sp "Seinfeld & Pandis (2016) · Chapter 23, p. 937, Eq. 23.1 · Equilibrium emission temperature of 255 K, with a solar irradiance of 1368 W m⁻²."). A second textbook agrees [[4]](#stull "Stull (2017) · Chapter 21, p. 794, Eq. 21.3 · Emission temperature of 255.1 K, computed with an albedo of 0.294 instead of 0.30.").
 
 <a id="theory-9.2.1-eq2"></a>
 [Equation 9.2.1.2](#theory-9.2.1-eq2) · Absorbed sunlight equals emitted infrared
@@ -101,7 +101,7 @@ $$
 $$
 
 <a id="theory-9.2.1-p7"></a>
-This gives 3.3 W m⁻² K⁻¹. The IPCC assesses the Planck response at −3.22 W m⁻² K⁻¹ in its sign [[1]](#ar6 "Forster et al. (2021) · Table 7.10, p. 978 · Assessed Planck response, with a very likely range of −3.4 to −3.0 W m⁻² K⁻¹."). Our single layer, with $\varepsilon$ held fixed, agrees to within 3%. For a doubling of carbon dioxide, a cloud textbook that uses our sign for $\lambda$ gets 1.22 K from the Planck response alone [[4]](#lm "Lohmann & Mahrt (2026) · §12.3, p. 421, Eq. 12.7 · Warming for doubled carbon dioxide from the Planck response alone."). Our 3.9 W m⁻² gives $3.9/3.31=1.18$ K.
+This gives 3.3 W m⁻² K⁻¹. The IPCC assesses the Planck response at −3.22 W m⁻² K⁻¹ in its sign [[1]](#ar6 "Forster et al. (2021) · Table 7.10, p. 978 · Assessed Planck response, with a very likely range of −3.4 to −3.0 W m⁻² K⁻¹."). Our single layer, with $\varepsilon$ held fixed, agrees to within 3%. For a doubling of carbon dioxide, a cloud textbook that uses our sign for $\lambda$ gets 1.22 K from the Planck response alone [[5]](#lm "Lohmann & Mahrt (2026) · §12.3, p. 421, Eq. 12.7 · Warming for doubled carbon dioxide from the Planck response alone."). Our 3.9 W m⁻² gives $3.9/3.31=1.18$ K.
 
 <a id="theory-9.2.1-p20"></a>
 The Planck response is itself a feedback, because it follows the warming, and it is counted inside $\lambda$. So we never compare a planet with feedbacks to one without. We compare the Planck response alone with the Planck response *and the other feedbacks*, such as water vapor, clouds and ice. The Planck response restores balance. The others together weaken that restoring, so the total $\lambda$ is smaller than $\lambda_0$.
@@ -278,7 +278,7 @@ T_{\mathrm{eq}}=\frac{F}{\lambda}=\frac{T_0}{1-f} .
 $$
 
 <a id="theory-9.2.2-p5"></a>
-The 1.18 K of the Planck response alone becomes 3.25 K. Some texts call $1/(1-f)$ the gain [[2]](#sp "Seinfeld & Pandis (2016) · §23.7.1, pp. 953–954, Eqs. 23.22–23.25 · Gain in terms of the feedback factor.") and others use that word for $f$ [[3]](#stull "Stull (2017) · §21.4.1, pp. 806–807, Eqs. 21.24–21.29 · Gain in terms of the feedback factor, with a warning about a second definition."), so we avoid it. Factors $f$ from separate processes add. The amplifications $1/(1-f)$ do not. Two processes with $f=0.3$ each amplify by 1.43 alone and by 2.5 together.
+The 1.18 K of the Planck response alone becomes 3.25 K. Some texts call $1/(1-f)$ the gain [[2]](#sp "Seinfeld & Pandis (2016) · §23.7.1, pp. 953–954, Eqs. 23.22–23.25 · Gain in terms of the feedback factor.") and others use that word for $f$ [[4]](#stull "Stull (2017) · §21.4.1, pp. 806–807, Eqs. 21.24–21.29 · Gain in terms of the feedback factor, with a warning about a second definition."), so we avoid it. Factors $f$ from separate processes add. The amplifications $1/(1-f)$ do not. Two processes with $f=0.3$ each amplify by 1.43 alone and by 2.5 together.
 
 <details class="theory-proof">
 <summary>Show full derivation · Add the feedbacks and carry an uncertainty (Equations 9.2.2.3–9.2.2.4)</summary>
@@ -880,11 +880,11 @@ We took the forcing as given. For aerosols it depends on where the particles are
 <a id="sp"></a>
 [2] John H. Seinfeld and Spyros N. Pandis (2016). *Atmospheric Chemistry and Physics*, 3rd ed. [ISBN 9781118947401](https://books.google.com/books?vid=ISBN9781118947401). Chapter 23, p. 937, Eq. 23.1, and §23.7.1, pp. 952–954, Eqs. 23.13–23.25 (Eq. 23.18 is misprinted, with a plus sign for a minus and no σ). Return to [the reciprocal](#theory-9.2.1-p21), [emission temperature](#theory-9.2.1-p4), [the step response](#theory-9.2.1-p12), [the feedback factor](#theory-9.2.2-p5) or [one heat capacity](#theory-9.2.3-p1).
 
+<a id="wh"></a>
+[3] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). P. 446, Eqs. 10.11–10.12. Return to [the one-layer response time](#theory-9.2.1-p21).
+
 <a id="stull"></a>
-[3] Roland Stull (2017). [*Practical Meteorology: An Algebra-based Survey of Atmospheric Science*](https://www.eoas.ubc.ca/books/Practical_Meteorology/), version 1.02b. University of British Columbia. Chapter 21, p. 794, Eq. 21.3 (with an albedo of 0.294), and §21.4.1, pp. 806–807, Eqs. 21.24–21.29. Return to [emission temperature](#theory-9.2.1-p4) or [the feedback factor](#theory-9.2.2-p5).
+[4] Roland Stull (2017). [*Practical Meteorology: An Algebra-based Survey of Atmospheric Science*](https://www.eoas.ubc.ca/books/Practical_Meteorology/), version 1.02b. University of British Columbia. Chapter 21, p. 794, Eq. 21.3 (with an albedo of 0.294), and §21.4.1, pp. 806–807, Eqs. 21.24–21.29. Return to [emission temperature](#theory-9.2.1-p4) or [the feedback factor](#theory-9.2.2-p5).
 
 <a id="lm"></a>
-[4] Ulrike Lohmann and Fabian Mahrt (2026). *An Introduction to Clouds*, 2nd ed. Cambridge University Press. [doi:10.1017/9781009485654](https://doi.org/10.1017/9781009485654). §12.3, p. 421, Eq. 12.7. Return to [the Planck response](#theory-9.2.1-p7).
-
-<a id="wh"></a>
-[5] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). P. 446, Eqs. 10.11–10.12. Return to [the one-layer response time](#theory-9.2.1-p21).
+[5] Ulrike Lohmann and Fabian Mahrt (2026). *An Introduction to Clouds*, 2nd ed. Cambridge University Press. [doi:10.1017/9781009485654](https://doi.org/10.1017/9781009485654). §12.3, p. 421, Eq. 12.7. Return to [the Planck response](#theory-9.2.1-p7).

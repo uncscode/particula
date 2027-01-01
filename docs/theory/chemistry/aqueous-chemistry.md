@@ -73,7 +73,7 @@ $$
 Here $[\text{X}]$ is the concentration of gas X in the water, in moles per liter of water. Its [partial pressure](../thermodynamics/air-composition.md#theory-1.1.3-p1) in the air is $p_\text{X}$, in atm. At a total pressure of 1 atm, 1 ppb is 10⁻⁹ atm. The *Henry’s law constant* $H$ is in mol L⁻¹ atm⁻¹, and a larger $H$ means a more soluble gas. Some books use the inverse, so check the units before you borrow a value.
 
 <a id="theory-2.5.1-p4"></a>
-What share of all the X is in the water? Compare the two amounts in the same volume of air [[9]](#wh "Wallace & Hobbs (2006) · pp. 260–262, Eqs. 6.42–6.44 · Liquid water content converts a dissolved concentration to an amount per volume of air."). One mole of gas at 1 atm fills 24.47 L, because $RT=24.47$ L atm mol⁻¹ at our temperature $T=298.15$ K, where $R$ is the gas constant. Each liter of air therefore holds $p_\text{X}/RT$ moles as gas and $\varphi Hp_\text{X}$ moles in its water. The ratio of water to gas is $HRT\varphi$, and the pressure cancels. The *dissolved share* $\xi$ follows [[1]](#sp "Seinfeld & Pandis (2016) · p. 270, Eqs. 7.6–7.9 · Ratio of dissolved to gaseous amount and the dissolved fraction.").
+What share of all the X is in the water? Compare the two amounts in the same volume of air [[2]](#wh "Wallace & Hobbs (2006) · pp. 260–262, Eqs. 6.42–6.44 · Liquid water content converts a dissolved concentration to an amount per volume of air."). One mole of gas at 1 atm fills 24.47 L, because $RT=24.47$ L atm mol⁻¹ at our temperature $T=298.15$ K, where $R$ is the gas constant. Each liter of air therefore holds $p_\text{X}/RT$ moles as gas and $\varphi Hp_\text{X}$ moles in its water. The ratio of water to gas is $HRT\varphi$, and the pressure cancels. The *dissolved share* $\xi$ follows [[1]](#sp "Seinfeld & Pandis (2016) · p. 270, Eqs. 7.6–7.9 · Ratio of dissolved to gaseous amount and the dissolved fraction.").
 
 <a id="theory-2.5.1-eq2"></a>
 [Equation 2.5.1.2](#theory-2.5.1-eq2) · Share of a gas that is in the water
@@ -89,7 +89,7 @@ $$
 | O₃ | 0.011 | 0.08 |
 
 <a id="theory-2.5.1-p5"></a>
-These constants are textbook values for 298 K [[1]](#sp "Seinfeld & Pandis (2016) · p. 269, Table 7.2 · Henry’s law constants of SO₂, H₂O₂ and O₃ at 298 K."). The dissolved share depends on the gas and on how much water there is. It does not depend on how much gas there is, or on the size of the drops. H₂O₂ is so soluble that 42% of it is in the water. A newer recommended $H$, about 13% lower, would make that 39% [[2]](#sander "Sander (2023) · p. 10914 · Evaluated Henry’s law constant of H₂O₂ from Burkholder et al. (2019), converted to mol per liter per atm.").
+These constants are textbook values for 298 K [[1]](#sp "Seinfeld & Pandis (2016) · p. 269, Table 7.2 · Henry’s law constants of SO₂, H₂O₂ and O₃ at 298 K."). The dissolved share depends on the gas and on how much water there is. It does not depend on how much gas there is, or on the size of the drops. H₂O₂ is so soluble that 42% of it is in the water. A newer recommended $H$, about 13% lower, would make that 39% [[3]](#sander "Sander (2023) · p. 10914 · Evaluated Henry’s law constant of H₂O₂ from Burkholder et al. (2019), converted to mol per liter per atm.").
 
 <a id="theory-2.5.1-p6"></a>
 Our parcel is *closed*, so nothing enters or leaves it. Its 2.0 ppb of SO₂, 1.0 ppb of H₂O₂ and 40 ppb of O₃ are totals, gas plus dissolved. Of the 1.0 ppb of H₂O₂, 0.42 goes into the drops and 0.58 stays in the gas. By the same rule 9 SO₂ molecules in a million should be dissolved. Our drops hold about 400 times as much sulfur as that. Where does the extra room come from?
@@ -98,7 +98,7 @@ Our parcel is *closed*, so nothing enters or leaves it. Its 2.0 ppb of SO₂, 1.
 ## 2.5.2 Acid–base speciation
 
 <a id="theory-2.5.2-p1"></a>
-In water, SO₂ does not stay whole. It joins a water molecule and gives up a hydrogen ion, H⁺. Then it can give up a second one [[9]](#wh "Wallace & Hobbs (2006) · p. 261, Eq. 6.45 · Dissolved sulfur dioxide forms bisulfite and sulfite in water.") [[1]](#sp "Seinfeld & Pandis (2016) · p. 272, Table 7.4, and pp. 275–276, Eqs. 7.40–7.42 · The two ionization steps of dissolved SO₂, their constants and the effective Henry’s law constant.").
+In water, SO₂ does not stay whole. It joins a water molecule and gives up a hydrogen ion, H⁺. Then it can give up a second one [[2]](#wh "Wallace & Hobbs (2006) · p. 261, Eq. 6.45 · Dissolved sulfur dioxide forms bisulfite and sulfite in water.") [[1]](#sp "Seinfeld & Pandis (2016) · p. 272, Table 7.4, and pp. 275–276, Eqs. 7.40–7.42 · The two ionization steps of dissolved SO₂, their constants and the effective Henry’s law constant.").
 
 <a id="theory-2.5.2-eq1"></a>
 [Equation 2.5.2.1](#theory-2.5.2-eq1) · Dissolved SO₂ splits twice
@@ -133,7 +133,7 @@ $$
 Put $H_\text{eff}$ in place of $H$ in [Equation 2.5.1.2](#theory-2.5.1-eq2). In drop A it is 508 mol L⁻¹ atm⁻¹, and the dissolved share is 0.37%, or 1 in 270. That is the number from the opening.
 
 <a id="theory-2.5.2-p6"></a>
-Now change one thing. **Drop B** sits in the same air with the same water and the same radius, but its pH is held at 6.0. Less H⁺ means more splitting. Measured cloud and fog water mostly falls between pH 3 and 6 [[3]](#pye "Pye et al. (2020) · §7.2.2, p. 4851 · Typical measured pH of cloud and fog water."), so B is at the upper edge of what is common. When we say that A or B makes sulfate, we mean a whole cloud of such drops.
+Now change one thing. **Drop B** sits in the same air with the same water and the same radius, but its pH is held at 6.0. Less H⁺ means more splitting. Measured cloud and fog water mostly falls between pH 3 and 6 [[4]](#pye "Pye et al. (2020) · §7.2.2, p. 4851 · Typical measured pH of cloud and fog water."), so B is at the upper edge of what is common. When we say that A or B makes sulfate, we mean a whole cloud of such drops.
 
 | Dissolved sulfur | Drop A, pH 4.5 | Drop B, pH 6.0 |
 | --- | ---: | ---: |
@@ -178,7 +178,7 @@ $$
 $$
 
 <a id="theory-2.5.2-p10"></a>
-The units agree, since $H$ is in mol L⁻¹ atm⁻¹, $RT$ is in L atm mol⁻¹ and $\varphi$ is a pure ratio. When $HRT\varphi$ is small, the share is proportional to the water. When it is large, the share approaches one. Half the gas is dissolved when $H=1/(RT\varphi)$, which is $1.4\times10^5$ mol L⁻¹ atm⁻¹ in our cloud. H₂O₂ is just below that. For drop A, 508 × 24.47 × 3.0 × 10⁻⁷ = 0.00373, and dividing by 1.00373 gives 0.37%. An independent set of constants for SO₂ moves the shares only from 0.37% to 0.40% in A and from 11.1% to 11.9% in B [[4]](#goldberg "Goldberg & Parker (1985) · p. 353, Table 9 · Recommended Gibbs energies for SO₂ dissolving and ionizing at 298.15 K. The constants and shares are our calculation.").
+The units agree, since $H$ is in mol L⁻¹ atm⁻¹, $RT$ is in L atm mol⁻¹ and $\varphi$ is a pure ratio. When $HRT\varphi$ is small, the share is proportional to the water. When it is large, the share approaches one. Half the gas is dissolved when $H=1/(RT\varphi)$, which is $1.4\times10^5$ mol L⁻¹ atm⁻¹ in our cloud. H₂O₂ is just below that. For drop A, 508 × 24.47 × 3.0 × 10⁻⁷ = 0.00373, and dividing by 1.00373 gives 0.37%. An independent set of constants for SO₂ moves the shares only from 0.37% to 0.40% in A and from 11.1% to 11.9% in B [[5]](#goldberg "Goldberg & Parker (1985) · p. 353, Table 9 · Recommended Gibbs energies for SO₂ dissolving and ionizing at 298.15 K. The constants and shares are our calculation.").
 
 </details>
 
@@ -342,18 +342,18 @@ With $\Delta=1.0$ ppb and $t=1800$ s the exponential is 0.402, so $S=2/1.598=1.2
 ### Does a real cloud do this?
 
 <a id="theory-2.5.3-p20"></a>
-Aircraft and a ship sampled low clouds over the ocean west of South America. The cloud water had pH 4.2, there was about 0.2 g m⁻³ of it, and dissolved S(IV) was barely detectable [[5]](#yang "Yang et al. (2011) · p. 5088 · Cloud water pH, liquid water and dissolved S(IV) in stratocumulus of the southeastern Pacific."). Yet oxidation in cloud was the largest sink of SO₂. To balance their budget, the authors needed about ten times the loss to OH [[5]](#yang "Yang et al. (2011) · Conclusions, p. 5094 · Loss in cloud needed to close the SO₂ budget, beside the loss to OH."). Little sulfur in the water went with a large loss, though the air held only about 25 parts per trillion of SO₂.
+Aircraft and a ship sampled low clouds over the ocean west of South America. The cloud water had pH 4.2, there was about 0.2 g m⁻³ of it, and dissolved S(IV) was barely detectable [[6]](#yang "Yang et al. (2011) · p. 5088 · Cloud water pH, liquid water and dissolved S(IV) in stratocumulus of the southeastern Pacific."). Yet oxidation in cloud was the largest sink of SO₂. To balance their budget, the authors needed about ten times the loss to OH [[6]](#yang "Yang et al. (2011) · Conclusions, p. 5094 · Loss in cloud needed to close the SO₂ budget, beside the loss to OH."). Little sulfur in the water went with a large loss, though the air held only about 25 parts per trillion of SO₂.
 
 <a id="theory-2.5.3-p21"></a>
-That loss was inferred by closing a budget, not timed inside a cloud. Those clouds also had far more H₂O₂ than SO₂, the opposite of our parcel. The authors judged our laboratory rate for H₂O₂ too fast for their budget. By their estimate it is three times another published rate [[5]](#yang "Yang et al. (2011) · pp. 5088–5089 · Comparison of two laboratory rates for S(IV) with H₂O₂ at 282 K against the SO₂ budget.").
+That loss was inferred by closing a budget, not timed inside a cloud. Those clouds also had far more H₂O₂ than SO₂, the opposite of our parcel. The authors judged our laboratory rate for H₂O₂ too fast for their budget. By their estimate it is three times another published rate [[6]](#yang "Yang et al. (2011) · pp. 5088–5089 · Comparison of two laboratory rates for S(IV) with H₂O₂ at 282 K against the SO₂ budget.").
 
 <a id="theory-2.5.3-p22"></a>
-The textbook that lists our rate finds that published rates agree within error [[1]](#sp "Seinfeld & Pandis (2016) · p. 289, Fig. 7.17 · Agreement of published rates for S(IV) with H₂O₂."). Ammann and colleagues prefer the slower Martin and Damschen rate at 283 K [[6]](#ammann "Ammann et al. (2013) · p. 8097, sheet VI.A1.19 · Preferred rate coefficient at 283 K. The ratio and sensitivity are our calculations."). At that temperature our textbook rate is about 1.6 times as fast. If the same ratio held at 298 K, drop A would convert 31% instead of 38% in 30 min. At a third of our rate it would convert 22%. So our 33 min describes a synthetic parcel, not those clouds.
+The textbook that lists our rate finds that published rates agree within error [[1]](#sp "Seinfeld & Pandis (2016) · p. 289, Fig. 7.17 · Agreement of published rates for S(IV) with H₂O₂."). Ammann and colleagues prefer the slower Martin and Damschen rate at 283 K [[7]](#ammann "Ammann et al. (2013) · p. 8097, sheet VI.A1.19 · Preferred rate coefficient at 283 K. The ratio and sensitivity are our calculations."). At that temperature our textbook rate is about 1.6 times as fast. If the same ratio held at 298 K, drop A would convert 31% instead of 38% in 30 min. At a third of our rate it would convert 22%. So our 33 min describes a synthetic parcel, not those clouds.
 
 ### Can the gas keep up?
 
 <a id="theory-2.5.3-p23"></a>
-We assumed that the water refills at once. Return to our one SO₂ molecule, in the cloud of A drops, and time its trips. It must diffuse through the air to a drop and then cross the surface. The chance that a molecule enters when it strikes is its *entry probability*, also called the mass accommodation coefficient. For SO₂ on water an evaluation gives 0.11 [[6]](#ammann "Ammann et al. (2013) · p. 8097, sheet VI.A1.19 · Evaluated bulk accommodation coefficient of SO₂ on water, 268 to 298 K."). With that value the molecule spends about 12 s in the gas before a drop takes it up ([derivation](#theory-2.5.4-eq4)). It then stays in the water for about 0.05 s. Reaction there takes about 7 s, so it usually leaves unchanged.
+We assumed that the water refills at once. Return to our one SO₂ molecule, in the cloud of A drops, and time its trips. It must diffuse through the air to a drop and then cross the surface. The chance that a molecule enters when it strikes is its *entry probability*, also called the mass accommodation coefficient. For SO₂ on water an evaluation gives 0.11 [[7]](#ammann "Ammann et al. (2013) · p. 8097, sheet VI.A1.19 · Evaluated bulk accommodation coefficient of SO₂ on water, 268 to 298 K."). With that value the molecule spends about 12 s in the gas before a drop takes it up ([derivation](#theory-2.5.4-eq4)). It then stays in the water for about 0.05 s. Reaction there takes about 7 s, so it usually leaves unchanged.
 
 <a id="theory-2.5.3-p24"></a>
 About one visit in 160 ends as sulfate, so SO₂ keeps swapping between air and water and the balance holds. The 12 s trip adds under 1% to the 33 min, so chemistry sets the pace. Most of the trip is diffusion through the air, so H₂O₂ also needs about 12 s. For these 10 µm drops, a much lower entry probability could make the trip matter. With an entry probability of 1 in 10,000, it would take 24 min.
@@ -400,10 +400,10 @@ Does the same happen to other molecules? Mixing across the drop takes about $r_\
 Go back to the [figure](#theory-2.5.3-fig1). The solid O₃ line leaves the dashed one near pH 5 and crosses the H₂O₂ line at pH 5.8 instead of 5.5. The band shows what size does. For the same water, small drops have more skin and stay closer to the dashed line.
 
 <a id="theory-2.5.4-p8"></a>
-Our 22 min is no better than its inputs. A recommended diffusivity for O₃, 1.85 times ours, would make it 16 min [[6]](#ammann "Ammann et al. (2013) · p. 8060, sheet VI.A1.1 · Evaluated diffusivity of O₃ in water at 298 K. The lifetime is our calculation."), and the sulfite coefficient alone is uncertain by 40% [[1]](#sp "Seinfeld & Pandis (2016) · p. 286, Eq. 7.80 · Stated uncertainty of the sulfite and O₃ rate coefficient.").
+Our 22 min is no better than its inputs. A recommended diffusivity for O₃, 1.85 times ours, would make it 16 min [[7]](#ammann "Ammann et al. (2013) · p. 8060, sheet VI.A1.1 · Evaluated diffusivity of O₃ in water at 298 K. The lifetime is our calculation."), and the sulfite coefficient alone is uncertain by 40% [[1]](#sp "Seinfeld & Pandis (2016) · p. 286, Eq. 7.80 · Stated uncertainty of the sulfite and O₃ rate coefficient.").
 
 <a id="theory-2.5.4-p9"></a>
-Has anyone tested such a calculation? In [chamber clouds](../../studies/literature/cloud8-sulfur/index.md), O₃ oxidized SO₂ in drops that had formed on small particles. A model with rates from bulk water and O₃ diffusing inside the drops came within a factor of two of the measured particle growth in 17 of 31 runs. Where the particles were less acidic, the authors called the agreement a coincidence, because the ammonia that sets the pH was uncertain [[7]](#hoyle "Hoyle et al. (2016) · §3.2, pp. 1701–1702, p. 1705, Table 4, and pp. 1708–1709 · Model of O₃ transport in drops, measured against modeled growth in each run (our count), and the unknown ammonia in the more neutral runs."). That uncertainty leaves the thin reaction layer we predict at high pH largely untested.
+Has anyone tested such a calculation? In [chamber clouds](../../studies/literature/cloud8-sulfur/index.md), O₃ oxidized SO₂ in drops that had formed on small particles. A model with rates from bulk water and O₃ diffusing inside the drops came within a factor of two of the measured particle growth in 17 of 31 runs. Where the particles were less acidic, the authors called the agreement a coincidence, because the ammonia that sets the pH was uncertain [[8]](#hoyle "Hoyle et al. (2016) · §3.2, pp. 1701–1702, p. 1705, Table 4, and pp. 1708–1709 · Model of O₃ transport in drops, measured against modeled growth in each run (our count), and the unknown ammonia in the more neutral runs."). That uncertainty leaves the thin reaction layer we predict at high pH largely untested.
 
 <details class="theory-proof">
 <summary>Show full derivation · Resistance outside the drop and diffusion inside it (Equations 2.5.4.3 to 2.5.4.7)</summary>
@@ -552,7 +552,7 @@ Now take the buffer out of drop B and let the acid stay. The code above holds th
 | Final pH, no buffer | 3.6 | 3.7 |
 
 <a id="theory-2.5.4-p23"></a>
-Drop B began with 30 times the dissolved sulfur of A, and without a buffer it ends almost where A does. Real cloud water also gains acid and base. Ammonia and dust can take up acid, and nitric acid can add to it [[3]](#pye "Pye et al. (2020) · §§7.2.1–7.2.2, pp. 4850–4851 · Acids and bases that control the pH of cloud water.").
+Drop B began with 30 times the dissolved sulfur of A, and without a buffer it ends almost where A does. Real cloud water also gains acid and base. Ammonia and dust can take up acid, and nitric acid can add to it [[4]](#pye "Pye et al. (2020) · §§7.2.1–7.2.2, pp. 4850–4851 · Acids and bases that control the pH of cloud water.").
 
 <details class="theory-proof">
 <summary>Show full derivation · Charge balance in a drop without a buffer (Equations 2.5.4.8 and 2.5.4.9)</summary>
@@ -596,13 +596,13 @@ These give pH 3.6 and 3.7. We left out carbon dioxide, ammonia and nitric acid. 
 ### Is this a reaction at the surface?
 
 <a id="theory-2.5.4-p28"></a>
-In drop B, O₃ makes sulfate mostly in a thin skin. Is getting in the hard part? Only about 5 in a million collisions of O₃ with drop B end in reaction. That share is the *net uptake probability*. The entry probability of O₃ is known only as a lower limit, above 1 in 1,000 at 298 K [[6]](#ammann "Ammann et al. (2013) · p. 8060, sheet VI.A1.1 · Lower limit of the bulk accommodation coefficient of O₃ on water at 298 K."). So at least 200 times as many molecules enter as react. The others wander back out, so entry does not set the pace. To reproduce this estimate with Particula’s [reactive uptake](../../guide/processes/resolved-chemistry.md#choose-the-uptake-probability), use the reaction probability from [Equation 2.5.4.7](#theory-2.5.4-eq7) as `gamma` and omit `diffusion_m2_per_s`. The calculation assumes negligible gas diffusion resistance. Supply the gas diffusivity to test that assumption.
+In drop B, O₃ makes sulfate mostly in a thin skin. Is getting in the hard part? Only about 5 in a million collisions of O₃ with drop B end in reaction. That share is the *net uptake probability*. The entry probability of O₃ is known only as a lower limit, above 1 in 1,000 at 298 K [[7]](#ammann "Ammann et al. (2013) · p. 8060, sheet VI.A1.1 · Lower limit of the bulk accommodation coefficient of O₃ on water at 298 K."). So at least 200 times as many molecules enter as react. The others wander back out, so entry does not set the pace. To reproduce this estimate with Particula’s [reactive uptake](../../guide/processes/resolved-chemistry.md#choose-the-uptake-probability), use the reaction probability from [Equation 2.5.4.7](#theory-2.5.4-eq7) as `gamma` and omit `diffusion_m2_per_s`. The calculation assumes negligible gas diffusion resistance. Supply the gas diffusivity to test that assumption.
 
 <a id="theory-2.5.4-p29"></a>
 But a thin skin is still water. Our 0.60 µm is about 2,000 water molecules deep, so the reaction we calculated is in *bulk* water, the ordinary liquid beneath the surface. A reaction belongs to the surface when a reactant gathers there, in the outermost layers, and reacts before it mixes in.
 
 <a id="theory-2.5.4-p30"></a>
-Another sulfur ion shows the difference. Thiosulfate, S₂O₃²⁻, gathers at the surface of water, while sulfite in the same study showed little preference for it [[8]](#deal "Deal et al. (2025) · Abstract and §3.1.1 · Surface preference of thiosulfate, sulfite and sulfate."). In drops of 25 µm radius exposed to O₃, a model constrained by measurements assigned about 65% of the first thiosulfate step to the surface at pH 5 [[8]](#deal "Deal et al. (2025) · Abstract, §3.2 with Fig. 4, and §3.3 · Modeled surface share of the first thiosulfate and O₃ step, and the drops used."). Those drops were far more concentrated than cloud water. For sulfite in drops as dilute as ours, we found no measured surface share.
+Another sulfur ion shows the difference. Thiosulfate, S₂O₃²⁻, gathers at the surface of water, while sulfite in the same study showed little preference for it [[9]](#deal "Deal et al. (2025) · Abstract and §3.1.1 · Surface preference of thiosulfate, sulfite and sulfate."). In drops of 25 µm radius exposed to O₃, a model constrained by measurements assigned about 65% of the first thiosulfate step to the surface at pH 5 [[9]](#deal "Deal et al. (2025) · Abstract, §3.2 with Fig. 4, and §3.3 · Modeled surface share of the first thiosulfate and O₃ step, and the drops used."). Those drops were far more concentrated than cloud water. For sulfite in drops as dilute as ours, we found no measured surface share.
 
 <a id="theory-2.5.4-p31"></a>
 We also left out other paths. Traces of iron and manganese let ordinary oxygen oxidize S(IV), and published rates for that disagree [[1]](#sp "Seinfeld & Pandis (2016) · pp. 291–295, Eq. 7.102 · Oxidation by O₂ catalyzed by iron and manganese, and the disagreement among rate laws.").
@@ -622,26 +622,26 @@ At fixed pH and liquid water content, changing the radius alone changed how much
 <a id="sp"></a>
 [1] John H. Seinfeld and Spyros N. Pandis (2016). *Atmospheric Chemistry and Physics*, 3rd ed. [ISBN 9781118947401](https://books.google.com/books?vid=ISBN9781118947401). §7.1, pp. 266–267, Eq. 7.1, pp. 268–270, Eqs. 7.3 and 7.6–7.9 and Tables 7.2 and 7.3, p. 272, Eq. 7.13 and Table 7.4, pp. 275–276, Eqs. 7.40–7.42, pp. 281–282, p. 286, Eq. 7.80, p. 289, Eq. 7.84 and Fig. 7.17, pp. 291–295, Eq. 7.102, p. 301, Table 7A.1, p. 304, Table 7A.7, p. 510, Eq. 12.71, p. 511, Eq. 12.75, pp. 521–522, Eqs. 12.104–12.110, and p. 523, Eq. 12.116. Return to [liquid water](#theory-2.5.1-p1), [Henry’s law](#theory-2.5.1-p2), [the dissolved share](#theory-2.5.1-p4), [the constants](#theory-2.5.1-p5), [ionization](#theory-2.5.2-p1), [its speed](#theory-2.5.2-p2), [pH](#theory-2.5.2-p3), [H₂O₂ and O₃ solubility](#theory-2.5.2-p7), [the rate laws](#theory-2.5.3-p7), [colder clouds](#theory-2.5.3-p13), [the H₂O₂ rate](#theory-2.5.3-p22), [diffusion with reaction](#theory-2.5.4-p4), [mixing time](#theory-2.5.4-p6), [uncertain inputs](#theory-2.5.4-p8), [resistances in series](#theory-2.5.4-p12), [the charge balance](#theory-2.5.4-p25) or [metals](#theory-2.5.4-p31).
 
+<a id="wh"></a>
+[2] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 260–262, Eqs. 6.42–6.44. P. 261, Eq. 6.45. Return to [the dissolved share](#theory-2.5.1-p4) or [the two ionization steps](#theory-2.5.2-p1).
+
 <a id="sander"></a>
-[2] R. Sander (2023). “Compilation of Henry’s law constants (version 5.0.0) for water as solvent.” *Atmospheric Chemistry and Physics* 23, 10901–12440. [doi:10.5194/acp-23-10901-2023](https://doi.org/10.5194/acp-23-10901-2023). P. 10914. Return to [the H₂O₂ constant](#theory-2.5.1-p5).
+[3] R. Sander (2023). “Compilation of Henry’s law constants (version 5.0.0) for water as solvent.” *Atmospheric Chemistry and Physics* 23, 10901–12440. [doi:10.5194/acp-23-10901-2023](https://doi.org/10.5194/acp-23-10901-2023). P. 10914. Return to [the H₂O₂ constant](#theory-2.5.1-p5).
 
 <a id="pye"></a>
-[3] H. O. T. Pye et al. (2020). “The acidity of atmospheric particles and clouds.” *Atmospheric Chemistry and Physics* 20, 4809–4888. [doi:10.5194/acp-20-4809-2020](https://doi.org/10.5194/acp-20-4809-2020). §§7.2.1–7.2.2, pp. 4850–4851. Return to [measured pH](#theory-2.5.2-p6) or [acids and bases](#theory-2.5.4-p23).
+[4] H. O. T. Pye et al. (2020). “The acidity of atmospheric particles and clouds.” *Atmospheric Chemistry and Physics* 20, 4809–4888. [doi:10.5194/acp-20-4809-2020](https://doi.org/10.5194/acp-20-4809-2020). §§7.2.1–7.2.2, pp. 4850–4851. Return to [measured pH](#theory-2.5.2-p6) or [acids and bases](#theory-2.5.4-p23).
 
 <a id="goldberg"></a>
-[4] R. N. Goldberg and V. B. Parker (1985). “Thermodynamics of solution of SO₂(g) in water and of aqueous sulfur dioxide solutions.” *Journal of Research of the National Bureau of Standards* 90, 341–358. [doi:10.6028/jres.090.024](https://doi.org/10.6028/jres.090.024). P. 353, Table 9. Return to [the independent constants](#theory-2.5.2-p10).
+[5] R. N. Goldberg and V. B. Parker (1985). “Thermodynamics of solution of SO₂(g) in water and of aqueous sulfur dioxide solutions.” *Journal of Research of the National Bureau of Standards* 90, 341–358. [doi:10.6028/jres.090.024](https://doi.org/10.6028/jres.090.024). P. 353, Table 9. Return to [the independent constants](#theory-2.5.2-p10).
 
 <a id="yang"></a>
-[5] M. Yang et al. (2011). “Atmospheric sulfur cycling in the southeastern Pacific – longitudinal distribution, vertical profile, and diel variability observed during VOCALS-REx.” *Atmospheric Chemistry and Physics* 11, 5079–5097. [doi:10.5194/acp-11-5079-2011](https://doi.org/10.5194/acp-11-5079-2011). Pp. 5088–5089 and 5094. Return to [the sampled clouds](#theory-2.5.3-p20) or [their limits](#theory-2.5.3-p21).
+[6] M. Yang et al. (2011). “Atmospheric sulfur cycling in the southeastern Pacific – longitudinal distribution, vertical profile, and diel variability observed during VOCALS-REx.” *Atmospheric Chemistry and Physics* 11, 5079–5097. [doi:10.5194/acp-11-5079-2011](https://doi.org/10.5194/acp-11-5079-2011). Pp. 5088–5089 and 5094. Return to [the sampled clouds](#theory-2.5.3-p20) or [their limits](#theory-2.5.3-p21).
 
 <a id="ammann"></a>
-[6] M. Ammann et al. (2013). “Evaluated kinetic and photochemical data for atmospheric chemistry: Volume VI – heterogeneous reactions with liquid substrates.” *Atmospheric Chemistry and Physics* 13, 8045–8228. [doi:10.5194/acp-13-8045-2013](https://doi.org/10.5194/acp-13-8045-2013). Pp. 8060 and 8097. Return to [the rate at 283 K](#theory-2.5.3-p22), [entry of SO₂](#theory-2.5.3-p23), [the diffusivity of O₃](#theory-2.5.4-p8) or [entry of O₃](#theory-2.5.4-p28).
+[7] M. Ammann et al. (2013). “Evaluated kinetic and photochemical data for atmospheric chemistry: Volume VI – heterogeneous reactions with liquid substrates.” *Atmospheric Chemistry and Physics* 13, 8045–8228. [doi:10.5194/acp-13-8045-2013](https://doi.org/10.5194/acp-13-8045-2013). Pp. 8060 and 8097. Return to [the rate at 283 K](#theory-2.5.3-p22), [entry of SO₂](#theory-2.5.3-p23), [the diffusivity of O₃](#theory-2.5.4-p8) or [entry of O₃](#theory-2.5.4-p28).
 
 <a id="hoyle"></a>
-[7] C. R. Hoyle et al. (2016). “Aqueous phase oxidation of sulphur dioxide by ozone in cloud droplets.” *Atmospheric Chemistry and Physics* 16, 1693–1712. [doi:10.5194/acp-16-1693-2016](https://doi.org/10.5194/acp-16-1693-2016). §3.2, pp. 1701–1702, p. 1705, Table 4, and pp. 1708–1709. Return to [the chamber test](#theory-2.5.4-p9).
+[8] C. R. Hoyle et al. (2016). “Aqueous phase oxidation of sulphur dioxide by ozone in cloud droplets.” *Atmospheric Chemistry and Physics* 16, 1693–1712. [doi:10.5194/acp-16-1693-2016](https://doi.org/10.5194/acp-16-1693-2016). §3.2, pp. 1701–1702, p. 1705, Table 4, and pp. 1708–1709. Return to [the chamber test](#theory-2.5.4-p9).
 
 <a id="deal"></a>
-[8] A. M. Deal et al. (2025). “The role of the droplet interface in controlling the multiphase oxidation of thiosulfate by ozone.” *Chemical Science* 16, 7270–7283. [doi:10.1039/d5sc00379b](https://doi.org/10.1039/d5sc00379b). Abstract, §3.1.1, §3.2 with Fig. 4, and §3.3. Return to [thiosulfate at the surface](#theory-2.5.4-p30).
-
-<a id="wh"></a>
-[9] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 260–262, Eqs. 6.42–6.44. P. 261, Eq. 6.45. Return to [the dissolved share](#theory-2.5.1-p4) or [the two ionization steps](#theory-2.5.2-p1).
+[9] A. M. Deal et al. (2025). “The role of the droplet interface in controlling the multiphase oxidation of thiosulfate by ozone.” *Chemical Science* 16, 7270–7283. [doi:10.1039/d5sc00379b](https://doi.org/10.1039/d5sc00379b). Abstract, §3.1.1, §3.2 with Fig. 4, and §3.3. Return to [thiosulfate at the surface](#theory-2.5.4-p30).

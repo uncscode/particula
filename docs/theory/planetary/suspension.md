@@ -52,7 +52,7 @@ Now turn to gravity. It speeds the fall and shrinks $H$. Each rectangle is as ta
 ## 21.1.1 Gas properties, gravity and scale height
 
 <a id="theory-21.1.1-p1"></a>
-Take a column at rest with uniform temperature $T$ in K, molar mass $M$ in kg mol⁻¹ and gravity $g$ in m s⁻². Combine [hydrostatic balance](../thermodynamics/hydrostatic-balance.md#theory-1.4.1-eq1) with the ideal gas law, where $R=8.314$ J mol⁻¹ K⁻¹ is the molar gas constant. The gas density $\rho$ in kg m⁻³ then falls exponentially, by a factor $e$ over each scale height $H$ in m, as height $z$ increases in m above a chosen base, where its value is $\rho_0$. This scale height describes the gas [[8]](#wh "Wallace & Hobbs (2006) · pp. 69–70 · For a gas at uniform temperature, scale height depends on temperature, molar mass and gravity."). To find how quickly the dust thins with height, we also need the settling speed and the strength of mixing. We reset $z=0$ at the base of each layer we study. Here $e$ is the base of natural logarithms.
+Take a column at rest with uniform temperature $T$ in K, molar mass $M$ in kg mol⁻¹ and gravity $g$ in m s⁻². Combine [hydrostatic balance](../thermodynamics/hydrostatic-balance.md#theory-1.4.1-eq1) with the ideal gas law, where $R=8.314$ J mol⁻¹ K⁻¹ is the molar gas constant. The gas density $\rho$ in kg m⁻³ then falls exponentially, by a factor $e$ over each scale height $H$ in m, as height $z$ increases in m above a chosen base, where its value is $\rho_0$. This scale height describes the gas [[1]](#wh "Wallace & Hobbs (2006) · pp. 69–70 · For a gas at uniform temperature, scale height depends on temperature, molar mass and gravity."). To find how quickly the dust thins with height, we also need the settling speed and the strength of mixing. We reset $z=0$ at the base of each layer we study. Here $e$ is the base of natural logarithms.
 
 <a id="theory-21.1.1-eq1"></a>
 [Equation 21.1.1.1](#theory-21.1.1-eq1) · Scale height of an isothermal gas
@@ -79,7 +79,7 @@ This product, in m² s⁻¹ like a diffusivity, estimates the settling that mixi
 ### What changes for a grain of equal radius?
 
 <a id="theory-21.1.1-p4"></a>
-Bertrand and colleagues compared dust in two gas states, each representing roughly 20 km altitude. Mars has carbon dioxide at 220 K and 0.002 kg m⁻³. Earth has air at 298 K and 0.2 kg m⁻³ [[1]](#bertrand "Bertrand et al. (2022) · Accepted manuscript, PDF 36, Table B-1 and Fig. B-1 · Gas states and grain density for Mars and Earth."). We keep their states, although 298 K is far warmer than typical air at that height on Earth. Follow a sphere of **radius** 1 µm and density 2,500 kg m⁻³ in each, then put Earth’s gravity into the Martian gas. We assume molar masses of 0.02897 kg mol⁻¹ for air and 0.04401 kg mol⁻¹ for carbon dioxide.
+Bertrand and colleagues compared dust in two gas states, each representing roughly 20 km altitude. Mars has carbon dioxide at 220 K and 0.002 kg m⁻³. Earth has air at 298 K and 0.2 kg m⁻³ [[2]](#bertrand "Bertrand et al. (2022) · Accepted manuscript, PDF 36, Table B-1 and Fig. B-1 · Gas states and grain density for Mars and Earth."). We keep their states, although 298 K is far warmer than typical air at that height on Earth. Follow a sphere of **radius** 1 µm and density 2,500 kg m⁻³ in each, then put Earth’s gravity into the Martian gas. We assume molar masses of 0.02897 kg mol⁻¹ for air and 0.04401 kg mol⁻¹ for carbon dioxide.
 
 | Gas state | Gravity (m s⁻²) | $w_0$ (mm s⁻¹) | $H$ (km) | $w_0H$ (m² s⁻¹) |
 | --- | ---: | ---: | ---: | ---: |
@@ -94,7 +94,7 @@ The last two rows confirm the cancellation. Between the first two rows, the grai
 ## 21.1.2 Rarefaction and vertical mixing
 
 <a id="theory-21.1.2-p1"></a>
-Compare the gas mean free path $\lambda$, the average distance a molecule travels between collisions, with the grain radius $r$, both in m. Their ratio is the Knudsen number, $\mathrm{Kn}=\lambda/r$. This equals the $2\lambda/D$ of [§3.3](../properties/drag-inertia-settling.md#theory-3.3.1-p1), where $D$ is diameter [[2]](#sp "Seinfeld & Pandis (2016) · §9.1, p. 362, Eq. 9.1 · Knudsen number from diameter or radius."). Let $\mu$ be the gas viscosity in Pa s, $\bar c$ the mean molecular speed in m s⁻¹, $\rho_\text{p}$ the grain density in kg m⁻³ and $\pi$ the circle constant. *Continuum drag* is the resistance found by treating the gas as a continuous fluid. Separate molecular impacts resist less, so we divide continuum drag by a slip factor $G>1$. Setting $G=1$ would make the fall too slow. Bertrand and colleagues use [[1]](#bertrand "Bertrand et al. (2022) · Accepted manuscript, PDF 34, Appendix A · Mean free path, Knudsen number, fall speed and slip factor.")
+Compare the gas mean free path $\lambda$, the average distance a molecule travels between collisions, with the grain radius $r$, both in m. Their ratio is the Knudsen number, $\mathrm{Kn}=\lambda/r$. This equals the $2\lambda/D$ of [§3.3](../properties/drag-inertia-settling.md#theory-3.3.1-p1), where $D$ is diameter [[3]](#sp "Seinfeld & Pandis (2016) · §9.1, p. 362, Eq. 9.1 · Knudsen number from diameter or radius."). Let $\mu$ be the gas viscosity in Pa s, $\bar c$ the mean molecular speed in m s⁻¹, $\rho_\text{p}$ the grain density in kg m⁻³ and $\pi$ the circle constant. *Continuum drag* is the resistance found by treating the gas as a continuous fluid. Separate molecular impacts resist less, so we divide continuum drag by a slip factor $G>1$. Setting $G=1$ would make the fall too slow. Bertrand and colleagues use [[2]](#bertrand "Bertrand et al. (2022) · Accepted manuscript, PDF 34, Appendix A · Mean free path, Knudsen number, fall speed and slip factor.")
 
 <a id="theory-21.1.2-eq1"></a>
 [Equation 21.1.2.1](#theory-21.1.2-eq1)
@@ -160,12 +160,12 @@ print(f"No slip: {1000 * no_slip_speed:.3f} mm/s")
 ```
 
 <a id="theory-21.1.2-p21"></a>
-The code gives 10.668 mm/s with Bertrand’s fit, 10.597 mm/s with Particula’s and 0.186 mm/s without slip. The two slip fits differ by 0.7%. The paper’s table gives 10.7 mm/s [[1]](#bertrand "Bertrand et al. (2022) · Accepted manuscript, PDF 36, Table B-1, Mars column · Printed fall speed of 0.0107 m/s."). Agreement here checks the arithmetic, not the fall of real Martian dust. Reuse `bertrand_speed` for $w_0$. Our tables use unrounded inputs, so last digits can differ.
+The code gives 10.668 mm/s with Bertrand’s fit, 10.597 mm/s with Particula’s and 0.186 mm/s without slip. The two slip fits differ by 0.7%. The paper’s table gives 10.7 mm/s [[2]](#bertrand "Bertrand et al. (2022) · Accepted manuscript, PDF 36, Table B-1, Mars column · Printed fall speed of 0.0107 m/s."). Agreement here checks the arithmetic, not the fall of real Martian dust. Reuse `bertrand_speed` for $w_0$. Our tables use unrounded inputs, so last digits can differ.
 
 ### Does the slip fit survive in very thin gas?
 
 <a id="theory-21.1.2-p4"></a>
-Epstein worked from the other end in 1924. When $\lambda\gg r$ and the grain moves much more slowly than the molecules, he added up the momentum of separate molecular impacts [[3]](#epstein "Epstein (1924) · p. 720, Eq. 30, cases 2 and 4b · Free molecular drag for specular and for diffuse reflection at gas temperature."). Balancing his drag against weight gives
+Epstein worked from the other end in 1924. When $\lambda\gg r$ and the grain moves much more slowly than the molecules, he added up the momentum of separate molecular impacts [[4]](#epstein "Epstein (1924) · p. 720, Eq. 30, cases 2 and 4b · Free molecular drag for specular and for diffuse reflection at gas temperature."). Balancing his drag against weight gives
 
 <a id="theory-21.1.2-eq2"></a>
 [Equation 21.1.2.2](#theory-21.1.2-eq2)
@@ -215,7 +215,7 @@ Diffuse reflection gives a coefficient of $1/1.393=0.718$. The limits differ by 
 As grains settle, eddies can carry dust back up. Let $q$ be the *mass mixing ratio*, the mass of dust per mass of gas. Eddies can [carry heat even when the mean vertical wind is zero](../dynamics/boundary-layer.md#theory-7.2.2-p1). Here the rising and sinking parcels carry different amounts of dust per mass of gas. The exchange evens out $q$ rather than dust mass per volume. Take a positive, constant particle [eddy diffusivity](../clouds/dry-deposition.md#theory-6.5.2-p20) $K$ in m² s⁻¹, with no mean vertical wind or dust sources in the layer. Diffusion from random molecular impacts, about 10⁻⁹ m² s⁻¹ here, is far too weak to matter.
 
 <a id="theory-21.1.2-p23"></a>
-With $z$ upward, mixing carries dust at $-\rho K\,dq/dz$ and settling carries it at $-\rho wq$. In a **steady state with no net vertical flux** the two add to zero [[4]](#conrath "Conrath (1974) · NASA preprint, print pp. 7–10, Eqs. 15–16 and 20 · Flux of dust by settling and eddy mixing, and the balance with no net flux. Conrath counts particles per mass of gas and takes downward velocity as negative."). Dividing the balance by $\rho$ and integrating from a base with $q(0)>0$ gives
+With $z$ upward, mixing carries dust at $-\rho K\,dq/dz$ and settling carries it at $-\rho wq$. In a **steady state with no net vertical flux** the two add to zero [[5]](#conrath "Conrath (1974) · NASA preprint, print pp. 7–10, Eqs. 15–16 and 20 · Flux of dust by settling and eddy mixing, and the balance with no net flux. Conrath counts particles per mass of gas and takes downward velocity as negative."). Dividing the balance by $\rho$ and integrating from a base with $q(0)>0$ gives
 
 <a id="theory-21.1.2-eq5"></a>
 [Equation 21.1.2.5](#theory-21.1.2-eq5)
@@ -234,7 +234,7 @@ Conrath counts grains per mass of gas. Multiplying that number per gas mass by t
 The dust is well retained if $q(z)/q(0)$ is strictly greater than $1/e\approx0.368$, so the exponent in [Equation 21.1.2.5](#theory-21.1.2-eq5) must be smaller than one in size. **Multiply each thin layer’s average fall speed by its thickness and add the results. The dust is well retained only if $K$ exceeds that total.** For example, 1 km at 0.01 m s⁻¹ and 2 km at 0.02 m s⁻¹ total 50 m² s⁻¹. With $K=50$ m² s⁻¹ the ratio is exactly $1/e$ and the dust fails.
 
 <a id="theory-21.1.2-p7"></a>
-How large is the total over one scale height? Holding the base speed gives $w_0H$, or 119.6 m² s⁻¹ for the Martian state. The updated speed instead rises 2.70 times over one $H$, and the total reaches 204.5 m² s⁻¹, or 1.71 times $w_0H$. Updating means taking the gas density at each height and recomputing $\lambda$, $\mathrm{Kn}$, $G$ and $w$. If temperature or molar mass changes, recompute $\mu$ and $\bar c$ first. Conrath’s rarefied limit, with speed growing as fast as the gas thins [[4]](#conrath "Conrath (1974) · NASA preprint, print pp. 9–10, Eqs. 21–23 · Fall speed growing as gas density falls, and the resulting mixing ratio."), would give 1.72 times $w_0H$. Gravity cancels from the updated total too. Stronger gravity raises the speed and shortens the distance by the same factor.
+How large is the total over one scale height? Holding the base speed gives $w_0H$, or 119.6 m² s⁻¹ for the Martian state. The updated speed instead rises 2.70 times over one $H$, and the total reaches 204.5 m² s⁻¹, or 1.71 times $w_0H$. Updating means taking the gas density at each height and recomputing $\lambda$, $\mathrm{Kn}$, $G$ and $w$. If temperature or molar mass changes, recompute $\mu$ and $\bar c$ first. Conrath’s rarefied limit, with speed growing as fast as the gas thins [[5]](#conrath "Conrath (1974) · NASA preprint, print pp. 9–10, Eqs. 21–23 · Fall speed growing as gas density falls, and the resulting mixing ratio."), would give 1.72 times $w_0H$. Gravity cancels from the updated total too. Stronger gravity raises the speed and shortens the distance by the same factor.
 
 <details class="theory-proof">
 <summary>Show full derivation · Equation 21.1.2.6 · Settling added up over one scale height</summary>
@@ -250,7 +250,7 @@ $$
 $$
 
 <a id="theory-21.1.2-p20"></a>
-Conrath gives the same exponential solution for Mars [[4]](#conrath "Conrath (1974) · NASA preprint, print pp. 9–10, Eqs. 21–23 · Fall speed growing as gas density falls, and the resulting mixing ratio."). At finite $\mathrm{Kn}$ we integrate [Equation 21.1.2.1](#theory-21.1.2-eq1) numerically with $\mathrm{Kn}=\mathrm{Kn}_0e^{z/H}$. The factor is 1.710 for the Martian state and 1.277 for the Earth state. It tends to 1 in dense gas, where drag no longer depends on density. Each factor depends only on $\mathrm{Kn}_0$, so gravity cancels from the full total and not just from $w_0H$.
+Conrath gives the same exponential solution for Mars [[5]](#conrath "Conrath (1974) · NASA preprint, print pp. 9–10, Eqs. 21–23 · Fall speed growing as gas density falls, and the resulting mixing ratio."). At finite $\mathrm{Kn}$ we integrate [Equation 21.1.2.1](#theory-21.1.2-eq1) numerically with $\mathrm{Kn}=\mathrm{Kn}_0e^{z/H}$. The factor is 1.710 for the Martian state and 1.277 for the Earth state. It tends to 1 in dense gas, where drag no longer depends on density. Each factor depends only on $\mathrm{Kn}_0$, so gravity cancels from the full total and not just from $w_0H$.
 
 </details>
 
@@ -276,10 +276,10 @@ These ratios compare dust per *mass* of gas. Dust per *volume* falls by another 
 ### Holding the fall speed fixed overstates retention in a Pathfinder gas profile
 
 <a id="theory-21.1.2-p10"></a>
-Mars Pathfinder’s accelerometers recorded its entry on 4 July 1997. The archive derives density from the deceleration, pressure from density, then temperature from both [[5]](#pathfinder "Mars Pathfinder ASI/MET derived profiles · EDL_DDR.TAB, columns 3 and 6–9, and dataset description, Processing · Density, pressure, temperature and molar mass from entry accelerations."). It supplies only the gas profile. The dust, zero net flux and $K$ remain our assumptions. Our layer runs from 20.004 to 24.955 km above the landing site. We reset $z=0$ at its base, so $z$ reaches 4,951 m. On the way up, density falls 37%, from $2.60\times10^{-3}$ to $1.64\times10^{-3}$ kg m⁻³, and temperature falls from 192 to 183 K. The layer is only about half a scale height deep.
+Mars Pathfinder’s accelerometers recorded its entry on 4 July 1997. The archive derives density from the deceleration, pressure from density, then temperature from both [[6]](#pathfinder "Mars Pathfinder ASI/MET derived profiles · EDL_DDR.TAB, columns 3 and 6–9, and dataset description, Processing · Density, pressure, temperature and molar mass from entry accelerations."). It supplies only the gas profile. The dust, zero net flux and $K$ remain our assumptions. Our layer runs from 20.004 to 24.955 km above the landing site. We reset $z=0$ at its base, so $z$ reaches 4,951 m. On the way up, density falls 37%, from $2.60\times10^{-3}$ to $1.64\times10^{-3}$ kg m⁻³, and temperature falls from 192 to 183 K. The layer is only about half a scale height deep.
 
 <a id="theory-21.1.2-p11"></a>
-At each archived height we recompute $\mu$, $\bar c$, $\lambda$, $\mathrm{Kn}$, $G$ and $w$ for the 1 µm sphere from the archived gas state and local gravity [[6]](#jpl "JPL Solar System Dynamics · Astrodynamic parameters, Mars system GM · Gravitational parameter, used here in a spherical, nonrotating approximation."). We approximate the viscosity by that of pure carbon dioxide.
+At each archived height we recompute $\mu$, $\bar c$, $\lambda$, $\mathrm{Kn}$, $G$ and $w$ for the 1 µm sphere from the archived gas state and local gravity [[7]](#jpl "JPL Solar System Dynamics · Astrodynamic parameters, Mars system GM · Gravitational parameter, used here in a spherical, nonrotating approximation."). We approximate the viscosity by that of pure carbon dioxide.
 
 <a id="theory-21.1.2-p26"></a>
 The fall speed rises from 8.71 to 14.0 mm s⁻¹. It starts below the earlier 10.7 mm s⁻¹ mainly because this gas is denser, which outweighs the effect of its lower temperature. Holding the base speed gives a total of 43.1 m² s⁻¹ and updating it gives 55.2 m² s⁻¹. For $K$ above the smaller total and no greater than the larger one (both rounded here), the dust passes with the speed held and fails with it updated. We pick $K=50$ m² s⁻¹ to show the split.
@@ -288,7 +288,7 @@ The fall speed rises from 8.71 to 14.0 mm s⁻¹. It starts below the earlier 10
 <summary>Show full calculation · Equations 21.1.2.7 and 21.1.2.8 · Local gravity and the layer total</summary>
 
 <a id="theory-21.1.2-p33"></a>
-The archive follows the spacecraft downward. Select the 69 rows of the layer, sort them by increasing height and convert kilometers to meters. The archived molar mass is 0.04349 kg mol⁻¹ throughout. Gravity varies inversely with the square of the distance from the planet’s center. That distance is the landing-site radius of 3,389,720 m, plus 20,004 m to the base of the layer, plus $z$. The gravitational parameter is $4.2828\times10^{13}$ m³ s⁻² [[6]](#jpl "JPL Solar System Dynamics · Astrodynamic parameters, Mars system GM · Gravitational parameter, used here in a spherical, nonrotating approximation."). With $z$ in m and $g$ in m s⁻²,
+The archive follows the spacecraft downward. Select the 69 rows of the layer, sort them by increasing height and convert kilometers to meters. The archived molar mass is 0.04349 kg mol⁻¹ throughout. Gravity varies inversely with the square of the distance from the planet’s center. That distance is the landing-site radius of 3,389,720 m, plus 20,004 m to the base of the layer, plus $z$. The gravitational parameter is $4.2828\times10^{13}$ m³ s⁻² [[7]](#jpl "JPL Solar System Dynamics · Astrodynamic parameters, Mars system GM · Gravitational parameter, used here in a spherical, nonrotating approximation."). With $z$ in m and $g$ in m s⁻²,
 
 <a id="theory-21.1.2-eq7" tabindex="-1"></a>
 [Equation 21.1.2.7](#theory-21.1.2-eq7)
@@ -319,7 +319,7 @@ The sum is 55.16 m² s⁻¹. Holding the base speed gives $4{,}951\times0.008712
 **Figure 21.1.2.1.** Updating the fall speed carries the dust below $1/e$, into the shaded region. The entry reconstruction supplies neither dust nor mixing measurements. Both curves are our calculation for 1 µm radius spheres of 2,500 kg m⁻³, with no net flux and an assumed constant $K=50$ m² s⁻¹. The dashed curve holds the base speed. The solid curve updates it with Bertrand’s slip law and crosses at the open circle. The vertical axis shows height above the landing site. In $q(z)/q(0)$, $z$ is measured from the base of the layer at 20.004 km. The horizontal axis starts at 0.1.
 
 <a id="theory-21.1.2-p36"></a>
-Could errors in the archived gas undo the split? The archive lists three-standard-deviation offsets for density and temperature [[5]](#pathfinder "Mars Pathfinder ASI/MET derived profiles · EDL_DDR.LBL, columns 10–11 and 14–15 · Positive and negative 3 sigma offsets for density and temperature."). We applied the full offsets to every row, with one sign for density and one for temperature throughout the layer. Across all four sign pairs, the top ratio stays within 0.412–0.431 with the speed held and 0.322–0.341 with it updated, so the split survives. These four shifts are not a joint confidence interval. They leave out errors that vary with height and errors in the drag law, viscosity and $K$.
+Could errors in the archived gas undo the split? The archive lists three-standard-deviation offsets for density and temperature [[6]](#pathfinder "Mars Pathfinder ASI/MET derived profiles · EDL_DDR.LBL, columns 10–11 and 14–15 · Positive and negative 3 sigma offsets for density and temperature."). We applied the full offsets to every row, with one sign for density and one for temperature throughout the layer. Across all four sign pairs, the top ratio stays within 0.412–0.431 with the speed held and 0.322–0.341 with it updated, so the split survives. These four shifts are not a joint confidence interval. They leave out errors that vary with height and errors in the drag law, viscosity and $K$.
 
 ### What changes with depth, grain size and drag?
 
@@ -348,7 +348,7 @@ Could a dust measurement reveal which treatment is right? Consider two paired as
 It could not separate them from every alternative. The balance holds at each height, so a changing $K(z)$ can go straight inside the integral of [Equation 21.1.2.5](#theory-21.1.2-eq5). A held speed with $K(z)=50\,w_0/w(z)$ in m² s⁻¹ then reproduces the entire updated curve. Under this balance, a dust profile constrains only the ratio $w/K$.
 
 <a id="theory-21.1.2-p29"></a>
-Published values of $K$ can carry the same ambiguity. Chassefière and colleagues inferred about 100 m² s⁻¹ near 20–25 km, within a factor of three either way, from dust observed by another spacecraft at another season [[7]](#chassefiere "Chassefière et al. (1992) · pp. 55–56, Eqs. 2–6 and following text · Eddy diffusivity inferred from the dust scale height and an assumed fall speed."). They balanced settling against mixing and assumed fall speeds of 20–30 mm s⁻¹ for a 1 µm radius, 2.3 to 3.4 times our base speed. Using their $K$ to confirm the same balance would be circular. As a range to explore, 33 to 300 m² s⁻¹ would leave 0.19 to 0.83 of the base ratio at 24.955 km for our 1 µm grain with the slip speed updated.
+Published values of $K$ can carry the same ambiguity. Chassefière and colleagues inferred about 100 m² s⁻¹ near 20–25 km, within a factor of three either way, from dust observed by another spacecraft at another season [[8]](#chassefiere "Chassefière et al. (1992) · pp. 55–56, Eqs. 2–6 and following text · Eddy diffusivity inferred from the dust scale height and an assumed fall speed."). They balanced settling against mixing and assumed fall speeds of 20–30 mm s⁻¹ for a 1 µm radius, 2.3 to 3.4 times our base speed. Using their $K$ to confirm the same balance would be circular. As a range to explore, 33 to 300 m² s⁻¹ would leave 0.19 to 0.83 of the base ratio at 24.955 km for our 1 µm grain with the slip speed updated.
 
 <a id="theory-21.1.2-p30"></a>
 A gas tracer that does not settle could supply independent evidence, free of any assumed fall speed. We would need its nonzero vertical flux and its mixing-ratio gradient in the same layer. At zero flux its uniform profile would tell us nothing about $K$. Applying that gas $K$ to dust also requires evidence that these grains follow the turbulent motions of the gas.
@@ -363,33 +363,33 @@ Each curve describes one size of sphere with no mean vertical wind. Its base sit
 
 ## Sources
 
+<a id="wh"></a>
+[1] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 69–70. Return to [the gas scale height](#theory-21.1.1-p1).
+
 <a id="bertrand"></a>
-[1] T. Bertrand, M. A. Kahre, R. Urata, A. Määttänen and others (2022). Impact of the coagulation of dust particles on Mars during the 2018 global dust storm. *Icarus* 388, 115239. [doi:10.1016/j.icarus.2022.115239](https://doi.org/10.1016/j.icarus.2022.115239). Pages refer to the [accepted manuscript](https://arxiv.org/abs/2208.12374v2), PDF 34, Appendix A, and PDF 36, Table B-1 and Fig. B-1. The scale heights and the case with exchanged gravity are ours.
+[2] T. Bertrand, M. A. Kahre, R. Urata, A. Määttänen and others (2022). Impact of the coagulation of dust particles on Mars during the 2018 global dust storm. *Icarus* 388, 115239. [doi:10.1016/j.icarus.2022.115239](https://doi.org/10.1016/j.icarus.2022.115239). Pages refer to the [accepted manuscript](https://arxiv.org/abs/2208.12374v2), PDF 34, Appendix A, and PDF 36, Table B-1 and Fig. B-1. The scale heights and the case with exchanged gravity are ours.
 Return to [the two gas states](#theory-21.1.1-p4), [the drag law](#theory-21.1.2-p1) or [the printed speed](#theory-21.1.2-p21).
 
 <a id="sp"></a>
-[2] John H. Seinfeld and Spyros N. Pandis (2016). *Atmospheric Chemistry and Physics*, 3rd ed. Wiley. [ISBN 9781118947401](https://books.google.com/books?vid=ISBN9781118947401). §9.1, p. 362, Eq. 9.1.
+[3] John H. Seinfeld and Spyros N. Pandis (2016). *Atmospheric Chemistry and Physics*, 3rd ed. Wiley. [ISBN 9781118947401](https://books.google.com/books?vid=ISBN9781118947401). §9.1, p. 362, Eq. 9.1.
 [Return to the Knudsen number](#theory-21.1.2-p1).
 
 <a id="epstein"></a>
-[3] Paul S. Epstein (1924). On the resistance experienced by spheres in their motion through gases. *Physical Review* 23, 710–733. [doi:10.1103/PhysRev.23.710](https://doi.org/10.1103/PhysRev.23.710). [Caltech copy](https://authors.library.caltech.edu/5522). P. 720, Eq. 30, cases 2 and 4b.
+[4] Paul S. Epstein (1924). On the resistance experienced by spheres in their motion through gases. *Physical Review* 23, 710–733. [doi:10.1103/PhysRev.23.710](https://doi.org/10.1103/PhysRev.23.710). [Caltech copy](https://authors.library.caltech.edu/5522). P. 720, Eq. 30, cases 2 and 4b.
 [Return to molecular drag](#theory-21.1.2-p4).
 
 <a id="conrath"></a>
-[4] Barney J. Conrath (1974). *Thermal structure of the Martian atmosphere during the dissipation of the dust storm of 1971*. NASA Goddard preprint X-622-74-111, NASA-TM-X-70654. [NTRS 19740018179](https://ntrs.nasa.gov/citations/19740018179). Print pp. 7–10, Eqs. 15–16 and 20–23.
+[5] Barney J. Conrath (1974). *Thermal structure of the Martian atmosphere during the dissipation of the dust storm of 1971*. NASA Goddard preprint X-622-74-111, NASA-TM-X-70654. [NTRS 19740018179](https://ntrs.nasa.gov/citations/19740018179). Print pp. 7–10, Eqs. 15–16 and 20–23.
 Return to [the balance](#theory-21.1.2-p23) or [the growing fall speed](#theory-21.1.2-p7), with [its derivation](#theory-21.1.2-p20).
 
 <a id="pathfinder"></a>
-[5] Mars Pathfinder ASI/MET EDL derived data. NASA Planetary Data System, MPFL-M-ASIMET-4-DDR-EDL-V1.0. [Table](https://pds.nasa.gov/data/mpfl-m-asimet-4-ddr-edl-v1.0/mpam_0001/edl_ddr/edl_ddr.tab), columns 3, 6–11 and 14–15. The layer uses spacecraft clock 1246726410.50 to 1246726427.50, and the extension to 29.878 km starts at 1246726399.50. [Label](https://pds.nasa.gov/data/mpfl-m-asimet-4-ddr-edl-v1.0/mpam_0001/edl_ddr/edl_ddr.lbl), column definitions. [Dataset description](https://pds.nasa.gov/data/mpfl-m-asimet-4-ddr-edl-v1.0/mpam_0001/document/edlddrds.htm), Processing and Limitations.
+[6] Mars Pathfinder ASI/MET EDL derived data. NASA Planetary Data System, MPFL-M-ASIMET-4-DDR-EDL-V1.0. [Table](https://pds.nasa.gov/data/mpfl-m-asimet-4-ddr-edl-v1.0/mpam_0001/edl_ddr/edl_ddr.tab), columns 3, 6–11 and 14–15. The layer uses spacecraft clock 1246726410.50 to 1246726427.50, and the extension to 29.878 km starts at 1246726399.50. [Label](https://pds.nasa.gov/data/mpfl-m-asimet-4-ddr-edl-v1.0/mpam_0001/edl_ddr/edl_ddr.lbl), column definitions. [Dataset description](https://pds.nasa.gov/data/mpfl-m-asimet-4-ddr-edl-v1.0/mpam_0001/document/edlddrds.htm), Processing and Limitations.
 Return to [the entry profile](#theory-21.1.2-p10) or [its error envelopes](#theory-21.1.2-p36).
 
 <a id="jpl"></a>
-[6] Jet Propulsion Laboratory, Solar System Dynamics. [Astrodynamic parameters](https://ssd.jpl.nasa.gov/astro_par.html), Mars system GM, 42,828.375816 km³ s⁻². Accessed 26 December 2026. We use 4.2828 × 10¹³ m³ s⁻² and the landing-site radius of 3,389.72 km from [5].
+[7] Jet Propulsion Laboratory, Solar System Dynamics. [Astrodynamic parameters](https://ssd.jpl.nasa.gov/astro_par.html), Mars system GM, 42,828.375816 km³ s⁻². Accessed 26 December 2026. We use 4.2828 × 10¹³ m³ s⁻² and the landing-site radius of 3,389.72 km from [5].
 Return to [local gravity](#theory-21.1.2-p11) or [its formula](#theory-21.1.2-p33).
 
 <a id="chassefiere"></a>
-[7] E. Chassefière, J. E. Blamont, V. A. Krasnopolsky, O. I. Korablev and others (1992). Vertical structure and size distributions of Martian aerosols from solar occultation measurements. *Icarus* 97, 46–69. [doi:10.1016/0019-1035(92)90056-D](https://doi.org/10.1016/0019-1035%2892%2990056-D). [Author copy](https://public.websites.umich.edu/~atreya/Articles/1992_Vertical_Structure_Size.pdf), pp. 55–56, Eqs. 2–6.
+[8] E. Chassefière, J. E. Blamont, V. A. Krasnopolsky, O. I. Korablev and others (1992). Vertical structure and size distributions of Martian aerosols from solar occultation measurements. *Icarus* 97, 46–69. [doi:10.1016/0019-1035(92)90056-D](https://doi.org/10.1016/0019-1035%2892%2990056-D). [Author copy](https://public.websites.umich.edu/~atreya/Articles/1992_Vertical_Structure_Size.pdf), pp. 55–56, Eqs. 2–6.
 [Return to the inferred diffusivity](#theory-21.1.2-p29).
-
-<a id="wh"></a>
-[8] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 69–70. Return to [the gas scale height](#theory-21.1.1-p1).

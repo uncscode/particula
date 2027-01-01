@@ -36,7 +36,7 @@ The rows of dots show the parcels about 1.39 days after the release. Both follow
 ## 1.3.1 Sulfur and carbon inventories
 
 <a id="theory-1.3.1-p1"></a>
-In [§1.2](residence-times.md#theory-1.2.3-p23) the tracer stayed the same molecule, so its own mass was a safe thing to count. Here sulfur changes chemical form. With rounded molar masses of 32 g mol⁻¹ for sulfur and 16 g mol⁻¹ for oxygen, the same 16 µg S weighs 32 µg as SO₂ or 48 µg as the sulfate ion (SO₄²⁻), before adding whatever the ion is paired with. The difference is oxygen. Convert every amount to the mass of the element before adding. The same rule lets us follow sulfur from gas to particles in a global budget. We can report stores in teragrams of sulfur and flows in teragrams of sulfur per year [[5]](#wh "Wallace & Hobbs (2006) · pp. 183–184, Figs. 5.14–5.15 · Stocks and annual transfers of nitrogen and sulfur use the mass of each element.").
+In [§1.2](residence-times.md#theory-1.2.3-p23) the tracer stayed the same molecule, so its own mass was a safe thing to count. Here sulfur changes chemical form. With rounded molar masses of 32 g mol⁻¹ for sulfur and 16 g mol⁻¹ for oxygen, the same 16 µg S weighs 32 µg as SO₂ or 48 µg as the sulfate ion (SO₄²⁻), before adding whatever the ion is paired with. The difference is oxygen. Convert every amount to the mass of the element before adding. The same rule lets us follow sulfur from gas to particles in a global budget. We can report stores in teragrams of sulfur and flows in teragrams of sulfur per year [[1]](#wh "Wallace & Hobbs (2006) · pp. 183–184, Figs. 5.14–5.15 · Stocks and annual transfers of nitrogen and sulfur use the mass of each element.").
 
 <a id="theory-1.3.1-p2"></a>
 Carbon needs the same care. When a leaf turns carbon dioxide into sugar, the carbon changes both its molecule and its place. With carbon at 12 g mol⁻¹, 44 g of CO₂ holds 12 g of carbon. The same budget therefore prints numbers 3.67 times as large in tonnes of CO₂ as in tonnes of carbon.
@@ -129,7 +129,7 @@ $$
 $$
 
 <a id="theory-1.3.1-p7"></a>
-The first two lines have the structure of a textbook sulfur cycle, in which SO₂ is removed or oxidized and sulfate is then removed [[1]](#sp "Seinfeld & Pandis (2016) · §22.1, p. 908, Eqs. 22.1–22.2, and p. 909, Eq. 22.7 · Steady balances for SO₂ and sulfate, and the converted fraction b."). That version is steady, with emissions. We follow a single release and add the collector. Now add the three lines, with the gas loss split into the part $b$ that converts and the part $1-b$ that deposits. Each transfer then leaves one line and enters another, so the total never changes.
+The first two lines have the structure of a textbook sulfur cycle, in which SO₂ is removed or oxidized and sulfate is then removed [[2]](#sp "Seinfeld & Pandis (2016) · §22.1, p. 908, Eqs. 22.1–22.2, and p. 909, Eq. 22.7 · Steady balances for SO₂ and sulfate, and the converted fraction b."). That version is steady, with emissions. We follow a single release and add the collector. Now add the three lines, with the gas loss split into the part $b$ that converts and the part $1-b$ that deposits. Each transfer then leaves one line and enters another, so the total never changes.
 
 <a id="theory-1.3.1-p8"></a>
 The gas line does not contain $b$, so the monitor cannot tell the parcels apart. The fraction shows up in the sulfate and on the collector. To see how much, solve the gas line first and let its loss feed the sulfate line.
@@ -214,7 +214,7 @@ So what has “gone”? From the gas, 12 µg S in both parcels. From the air, 6 
 [**Figure 1.3.1.1.**](#theory-1.3.1-fig1) Sulfur in the air of the two synthetic parcels, from [Equation 1.3.1.3](#theory-1.3.1-eq3). The dotted SO₂ curve is the same in both. The gap above it is airborne sulfate. The key gives the fraction of SO₂ loss that forms sulfate, 75% or 25% ($b=0.75$ or $0.25$). Both parcels have the same sulfate deposition coefficient. The markers show the comparison after two gas half-lives.
 
 <a id="theory-1.3.1-p17"></a>
-In the end all 16 µg S lands on the collector in both parcels. What differs is the route, with 12 µg S arriving as sulfate in one and 4 in the other, and the time in the air. A sulfur atom averages $1/\lambda_\text{gas}+b/\lambda_\text{sul}$ there, or 2.5 and 1.5 days. The textbook derives this formula for a steady cycle [[1]](#sp "Seinfeld & Pandis (2016) · §22.1, p. 909, Eq. 22.6 · Residence time of a sulfur atom that may pass through both species."), and it also holds for our single release.
+In the end all 16 µg S lands on the collector in both parcels. What differs is the route, with 12 µg S arriving as sulfate in one and 4 in the other, and the time in the air. A sulfur atom averages $1/\lambda_\text{gas}+b/\lambda_\text{sul}$ there, or 2.5 and 1.5 days. The textbook derives this formula for a steady cycle [[2]](#sp "Seinfeld & Pandis (2016) · §22.1, p. 909, Eq. 22.6 · Residence time of a sulfur atom that may pass through both species."), and it also holds for our single release.
 
 ### Slow the sulfate down
 
@@ -272,7 +272,7 @@ The SO₂ stays at 4 µg S. Another 1.31 µg S has yet to deposit, so it is stil
 With $b=0$ no sulfate forms, and the gas does account for all the airborne sulfur. At the other extreme, if sulfate never deposited, 12 or 4 µg S would stay in the air long after the monitor read zero.
 
 <a id="theory-1.3.1-p21"></a>
-We chose these coefficients for easy arithmetic. Their inverses are 24 h for SO₂ and 48 h for sulfate. One published set of global estimates gives about 25 h and 80 h [[1]](#sp "Seinfeld & Pandis (2016) · §22.1, p. 911 · Rounded lifetimes of SO₂ and sulfate, credited there to Rodhe (1978)."). How far can we trust a budget assembled from estimates of the real world?
+We chose these coefficients for easy arithmetic. Their inverses are 24 h for SO₂ and 48 h for sulfate. One published set of global estimates gives about 25 h and 80 h [[2]](#sp "Seinfeld & Pandis (2016) · §22.1, p. 911 · Rounded lifetimes of SO₂ and sulfate, credited there to Rodhe (1978)."). How far can we trust a budget assembled from estimates of the real world?
 
 <a id="theory-1.3.2"></a>
 ## 1.3.2 Water and elemental fluxes
@@ -281,7 +281,7 @@ We chose these coefficients for easy arithmetic. Their inverses are 24 h for SO�
 Test that on water, where the molecule stays the same. It evaporates from the sea, drifts over land as vapor, falls as rain and runs back in rivers, and it is still H₂O at every step. We can count its mass across vapor, liquid and ice, leaving out the small amounts that reactions make or consume. This is an account of a compound, not of hydrogen or oxygen.
 
 <a id="theory-1.3.2-p2"></a>
-Two textbooks give the yearly traffic. One lists volumes of liquid water in km³ [[1]](#sp "Seinfeld & Pandis (2016) · §21.7, Tables 21.1–21.2, pp. 905–906 · Atmospheric water volume and annual exchange fluxes."). The other gives masses in units of 10¹⁵ kg [[2]](#lohmann "Lohmann & Mahrt (2026) · §10.6.1, Fig. 10.16, p. 339 · Annual water fluxes with percentage uncertainties, and the atmospheric stock."). A cubic kilometre of fresh water has a mass of about 10¹² kg, so 1,000 km³ is 10¹⁵ kg. In that common unit both put 13 in the atmosphere, enough to cover Earth’s 5.1 × 10¹⁴ m² with about 25 mm of liquid. That depth is a global average. To add up the vapor above one place, see [§1.5](atmospheric-structure.md).
+Two textbooks give the yearly traffic. One lists volumes of liquid water in km³ [[2]](#sp "Seinfeld & Pandis (2016) · §21.7, Tables 21.1–21.2, pp. 905–906 · Atmospheric water volume and annual exchange fluxes."). The other gives masses in units of 10¹⁵ kg [[3]](#lohmann "Lohmann & Mahrt (2026) · §10.6.1, Fig. 10.16, p. 339 · Annual water fluxes with percentage uncertainties, and the atmospheric stock."). A cubic kilometre of fresh water has a mass of about 10¹² kg, so 1,000 km³ is 10¹⁵ kg. In that common unit both put 13 in the atmosphere, enough to cover Earth’s 5.1 × 10¹⁴ m² with about 25 mm of liquid. That depth is a global average. To add up the vapor above one place, see [§1.5](atmospheric-structure.md).
 
 | Main flows (10¹⁵ kg yr⁻¹) | Seinfeld & Pandis | Lohmann & Mahrt |
 | --- | ---: | ---: |
@@ -310,7 +310,7 @@ $$
 Why use the whole throughput? In the second column, the net flow of water from ocean to land is only 46. Rain over the ocean offsets 424 of the 470 that evaporates there. Dividing by 46 would ignore that traffic and give 103 days.
 
 <a id="theory-1.3.2-p5"></a>
-Which column is closer to the truth? The units match, and closure cannot settle it because both close. The second source gives ±10% for each main flux without specifying a confidence level. For ocean evaporation that is ±47, as large as the net 46. An exact zero built from such numbers shows only that the entries agree. One of the two studies credited for the second set says that its best estimates do not perfectly close [[3]](#ipcc "Douville et al. (2021) · IPCC AR6 WGI, Ch. 8, Fig. 8.1 and caption, p. 1061 · Best estimates of water stocks and fluxes, with a caution about closure."). The first book gives no source, period or uncertainty for its values, so the 18% difference is no evidence that the water cycle sped up between editions.
+Which column is closer to the truth? The units match, and closure cannot settle it because both close. The second source gives ±10% for each main flux without specifying a confidence level. For ocean evaporation that is ±47, as large as the net 46. An exact zero built from such numbers shows only that the entries agree. One of the two studies credited for the second set says that its best estimates do not perfectly close [[4]](#ipcc "Douville et al. (2021) · IPCC AR6 WGI, Ch. 8, Fig. 8.1 and caption, p. 1061 · Best estimates of water stocks and fluxes, with a caution about closure."). The first book gives no source, period or uncertainty for its values, so the 18% difference is no evidence that the water cycle sped up between editions.
 
 <a id="theory-1.3.2-p6"></a>
 Rain carries sulfur down along with water. A sulfur flux is the rain flux times the sulfur in each kilogram of rain, so closing the water budget does not close the sulfur one. For the main flows in our table, as much water leaves the air as enters it. What if a reservoir is filling up?
@@ -319,10 +319,10 @@ Rain carries sulfur down along with water. A sulfur flux is the rain flux times 
 ## 1.3.3 Coupled reservoirs and conservation
 
 <a id="theory-1.3.3-p1"></a>
-The air is gaining carbon. Averaged over 2015–2024, fossil fuel burning and cement production added 9.8 ± 0.5 billion tonnes of carbon a year (GtC yr⁻¹, where 1 Gt is 10¹⁵ g), after subtracting the CO₂ that cement takes back up. Land-use change, such as clearing forest, added a net 1.4 ± 0.7. The ocean took up 3.2 ± 0.4 and the land 2.4 ± 0.8. The air kept 5.6 ± 0.02 [[4]](#gcb "Friedlingstein et al. (2026) · Eq. 1, p. 3217, and Table 7, p. 3249 · Mean carbon budget for 2015–2024, with one-standard-deviation uncertainties."). Each ± is the reported estimate of one standard deviation. These are changes on top of a much larger natural exchange, and they cannot be mixed with the preindustrial figures in §1.2.
+The air is gaining carbon. Averaged over 2015–2024, fossil fuel burning and cement production added 9.8 ± 0.5 billion tonnes of carbon a year (GtC yr⁻¹, where 1 Gt is 10¹⁵ g), after subtracting the CO₂ that cement takes back up. Land-use change, such as clearing forest, added a net 1.4 ± 0.7. The ocean took up 3.2 ± 0.4 and the land 2.4 ± 0.8. The air kept 5.6 ± 0.02 [[5]](#gcb "Friedlingstein et al. (2026) · Eq. 1, p. 3217, and Table 7, p. 3249 · Mean carbon budget for 2015–2024, with one-standard-deviation uncertainties."). Each ± is the reported estimate of one standard deviation. These are changes on top of a much larger natural exchange, and they cannot be mixed with the preindustrial figures in §1.2.
 
 <a id="theory-1.3.3-p2"></a>
-Think again of the leaf. Photosynthesis brings carbon into the plant. Fallen leaves carry it to the soil, and respiration returns carbon to the air [[1]](#sp "Seinfeld & Pandis (2016) · p. 915, items 3–5 · Photosynthesis, litter fall and respiration."). These transfers between living things and their surroundings form part of a *biogeochemical cycle*. When a forest is cleared, the carbon that reaches the air leaves the plants and soils. How does that change the land’s share of the budget? Regroup the terms by store.
+Think again of the leaf. Photosynthesis brings carbon into the plant. Fallen leaves carry it to the soil, and respiration returns carbon to the air [[2]](#sp "Seinfeld & Pandis (2016) · p. 915, items 3–5 · Photosynthesis, litter fall and respiration."). These transfers between living things and their surroundings form part of a *biogeochemical cycle*. When a forest is cleared, the carbon that reaches the air leaves the plants and soils. How does that change the land’s share of the budget? Regroup the terms by store.
 
 <a id="theory-1.3.3-eq1"></a>
 [Equation 1.3.3.1](#theory-1.3.3-eq1) · Yearly carbon gain of each store, in GtC yr⁻¹
@@ -372,7 +372,7 @@ The two double sums list the same transfers in a different order, so they are eq
 Transfers cancel in the sum only when both sides are entered. Suppose someone records the land’s gain as 2.4 and forgets the 1.4 it gave up. The line for the air still balances, since every flux in it is correct. The three stores together now gain 11.2 from an input of 9.8, and the larger total exposes the missing debit.
 
 <a id="theory-1.3.3-p7"></a>
-A total can also close while two of its boxes do not. In one preindustrial carbon model, described as steady, the printed fluxes give the cool surface ocean 116 and take away 118 GtC yr⁻¹. The deep ocean receives 112 and loses 110 [[1]](#sp "Seinfeld & Pandis (2016) · §22.2.2, p. 915, Fig. 22.8, p. 916, and Table 22.1, p. 919 · Six-reservoir carbon model after Schmitz (2002). The box sums are ours."). The mismatches, −2 and +2, vanish from the sum over all reservoirs. Adding up each box finds them, but it does not tell us the cause. Rounding could be enough, since the figure prints 40 for the flow from deep to cool water that the book’s own rate constant puts near 42. Lowering the opposite flow from 100 to 98 would also repair both boxes.
+A total can also close while two of its boxes do not. In one preindustrial carbon model, described as steady, the printed fluxes give the cool surface ocean 116 and take away 118 GtC yr⁻¹. The deep ocean receives 112 and loses 110 [[2]](#sp "Seinfeld & Pandis (2016) · §22.2.2, p. 915, Fig. 22.8, p. 916, and Table 22.1, p. 919 · Six-reservoir carbon model after Schmitz (2002). The box sums are ours."). The mismatches, −2 and +2, vanish from the sum over all reservoirs. Adding up each box finds them, but it does not tell us the cause. Rounding could be enough, since the figure prints 40 for the flow from deep to cool water that the book’s own rate constant puts near 42. Lowering the opposite flow from 100 to 98 would also repair both boxes.
 
 <a id="theory-1.3.3-p8"></a>
 Now let both sides of a transfer be wrong by the same amount, as in the last row of the [map](#theory-1.3-fig2). In the b = 0.75 parcel, 9 µg S had really turned to sulfate by ln 4 days. The record says 5.
@@ -399,7 +399,7 @@ Which measurement would expose it? Total sulfur on the collector would not, and 
 ### What does a zero residual prove?
 
 <a id="theory-1.3.3-p11"></a>
-The printed carbon terms for the decade leave a residual of 0.0 GtC yr⁻¹. If the five uncertainties were independent, they would combine to about ±1.2. That estimate is ours, and shared errors could change it. Equal and opposite errors in two terms could leave the residual at zero. It is also particular to this decade. For 2024 alone the same table prints an imbalance of −1.7, with uptake and storage exceeding emissions [[4]](#gcb "Friedlingstein et al. (2026) · Table 7, p. 3249 · Budget imbalance for 2024, defined on p. 3217 as emissions minus growth and sinks."). The authors keep this imbalance as a line of its own. Folded into the least certain term, it could no longer warn us.
+The printed carbon terms for the decade leave a residual of 0.0 GtC yr⁻¹. If the five uncertainties were independent, they would combine to about ±1.2. That estimate is ours, and shared errors could change it. Equal and opposite errors in two terms could leave the residual at zero. It is also particular to this decade. For 2024 alone the same table prints an imbalance of −1.7, with uptake and storage exceeding emissions [[5]](#gcb "Friedlingstein et al. (2026) · Table 7, p. 3249 · Budget imbalance for 2024, defined on p. 3217 as emissions minus growth and sinks."). The authors keep this imbalance as a line of its own. Folded into the least certain term, it could no longer warn us.
 
 <a id="theory-1.3.3-p12"></a>
 We began by asking whether two parcels with the same SO₂ reading had lost the same sulfur from the air. They had not. The gas gave up 12 µg S in each, but the air gave up 6 in one and 10 in the other. We found the difference by counting sulfur in every form, inside a stated boundary, over the same stretch of time. Conservation makes a wrong budget easier to catch. It cannot make a balanced one right.
@@ -413,17 +413,17 @@ Water raises one more question. A moist parcel cools as it climbs. If it reaches
 
 ## Sources
 
+<a id="wh"></a>
+[1] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 183–184, Figs. 5.14–5.15. Return to [elemental units](#theory-1.3.1-p1).
+
 <a id="sp"></a>
-[1] John H. Seinfeld and Spyros N. Pandis (2016). *Atmospheric Chemistry and Physics*, 3rd ed. [ISBN 9781118947401](https://books.google.com/books?vid=ISBN9781118947401). §21.7, Tables 21.1–21.2, pp. 905–906, §22.1, pp. 908–911, Eqs. 22.1–22.2 and 22.6–22.7, and §22.2, p. 915, Fig. 22.8, p. 916, and Table 22.1, p. 919. Return to [the sulfur balances](#theory-1.3.1-p7), [the time in air](#theory-1.3.1-p17), [published lifetimes](#theory-1.3.1-p21), [the first water budget](#theory-1.3.2-p2), [the leaf and soil](#theory-1.3.3-p2) or [the ocean boxes](#theory-1.3.3-p7).
+[2] John H. Seinfeld and Spyros N. Pandis (2016). *Atmospheric Chemistry and Physics*, 3rd ed. [ISBN 9781118947401](https://books.google.com/books?vid=ISBN9781118947401). §21.7, Tables 21.1–21.2, pp. 905–906, §22.1, pp. 908–911, Eqs. 22.1–22.2 and 22.6–22.7, and §22.2, p. 915, Fig. 22.8, p. 916, and Table 22.1, p. 919. Return to [the sulfur balances](#theory-1.3.1-p7), [the time in air](#theory-1.3.1-p17), [published lifetimes](#theory-1.3.1-p21), [the first water budget](#theory-1.3.2-p2), [the leaf and soil](#theory-1.3.3-p2) or [the ocean boxes](#theory-1.3.3-p7).
 
 <a id="lohmann"></a>
-[2] Ulrike Lohmann and Fabian Mahrt (2026). *An Introduction to Clouds*, 2nd ed. Cambridge University Press. [doi:10.1017/9781009485654](https://doi.org/10.1017/9781009485654). §10.6.1, Fig. 10.16, p. 339. The totals and the 8.7-day quotient are our calculations. [Return to the second water budget](#theory-1.3.2-p2).
+[3] Ulrike Lohmann and Fabian Mahrt (2026). *An Introduction to Clouds*, 2nd ed. Cambridge University Press. [doi:10.1017/9781009485654](https://doi.org/10.1017/9781009485654). §10.6.1, Fig. 10.16, p. 339. The totals and the 8.7-day quotient are our calculations. [Return to the second water budget](#theory-1.3.2-p2).
 
 <a id="ipcc"></a>
-[3] Hervé Douville and colleagues (2021). “Water Cycle Changes.” In *Climate Change 2021: The Physical Science Basis*, Chapter 8. Cambridge University Press. [doi:10.1017/9781009157896.010](https://doi.org/10.1017/9781009157896.010). Fig. 8.1, p. 1061, in the corrected version. [Return to the closure caution](#theory-1.3.2-p5).
+[4] Hervé Douville and colleagues (2021). “Water Cycle Changes.” In *Climate Change 2021: The Physical Science Basis*, Chapter 8. Cambridge University Press. [doi:10.1017/9781009157896.010](https://doi.org/10.1017/9781009157896.010). Fig. 8.1, p. 1061, in the corrected version. [Return to the closure caution](#theory-1.3.2-p5).
 
 <a id="gcb"></a>
-[4] Pierre Friedlingstein and colleagues (2026). “Global Carbon Budget 2025.” *Earth System Science Data* 18, 3211–3288. [doi:10.5194/essd-18-3211-2026](https://doi.org/10.5194/essd-18-3211-2026). Eq. 1, p. 3217, and Table 7, p. 3249. A [corrigendum](https://doi.org/10.5194/essd-18-3211-2026-corrigendum) changes a different table and leaves these values as printed. Return to [the decade’s budget](#theory-1.3.3-p1) or [the imbalance](#theory-1.3.3-p11).
-
-<a id="wh"></a>
-[5] John M. Wallace and Peter V. Hobbs (2006). *Atmospheric Science: An Introductory Survey*, 2nd ed. Academic Press. [ISBN 9780127329512](https://books.google.com/books?vid=ISBN9780127329512). Pp. 183–184, Figs. 5.14–5.15. Return to [elemental units](#theory-1.3.1-p1).
+[5] Pierre Friedlingstein and colleagues (2026). “Global Carbon Budget 2025.” *Earth System Science Data* 18, 3211–3288. [doi:10.5194/essd-18-3211-2026](https://doi.org/10.5194/essd-18-3211-2026). Eq. 1, p. 3217, and Table 7, p. 3249. A [corrigendum](https://doi.org/10.5194/essd-18-3211-2026-corrigendum) changes a different table and leaves these values as printed. Return to [the decade’s budget](#theory-1.3.3-p1) or [the imbalance](#theory-1.3.3-p11).
