@@ -460,10 +460,11 @@ def test_reversal_with_overflowing_knot_span(sign, device):
         )
 
 
+@pytest.mark.parametrize("unequal", [False, True])
 @pytest.mark.parametrize("clock", [np.float64, np.longdouble])
-def test_sparse_proportional_winds(clock, device):
+def test_sparse_proportional_winds(clock, unequal, device):
     """Every layer turns at 900 s, including between sparse measurements."""
-    n = 256
+    n = 4096 if unequal else 256
     grid = FlowGrid(
         (1, 1, n),
         ((0, 1), (0, 1), (0, n)),
@@ -473,7 +474,9 @@ def test_sparse_proportional_winds(clock, device):
         (0, 3600),
         (
             profile((0, 5001), u=(-1, -2), v=(1, 2)),
-            profile((0, 5001), u=(3, 6), v=(-3, -6)),
+            profile((0, 1667, 3334, 5001), u=(3, 4, 5, 6), v=(-3, -4, -5, -6))
+            if unequal
+            else profile((0, 5001), u=(3, 6), v=(-3, -6)),
         ),
     )
     turn = clock(900)
@@ -546,6 +549,56 @@ def test_point_sampling_across_overflowing_span(device):
     for time, u in ((-5e307, -0.5), (0, 0), (5e307, 0.5)):
         air = flow.sample([[0, 0, 0.5]], time, device=device)
         np.testing.assert_array_equal(air[0, [0, 3]], [u, 290 + 10 * u])
+
+
+def test_subnormal_mean_at_interpolated_height(device):
+    """A rounded vertical slope must not erase a representable face wind."""
+    a, h, u = 2.0**1023, 2.0**511, 2.0**-550
+    flow = changing(
+        (-a, a),
+        (profile((0, 8192), u=(0, -u)), profile((0, 8192), u=(0, u))),
+    )
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1), (0, 1), (4095.5, 4096.5)),
+        ("open", "open", *("closed",) * 4),
+    )
+    run = GridReplay.record(
+        grid, flow, [-h, h], device=device, provenance="slope"
+    )
+    np.testing.assert_array_equal(run.times, [-h, 0, h])
+    # At half height the mean is U H / (4 A) = 2**-1064 m/s.
+    np.testing.assert_array_equal(
+        [f.transfer[0, :2] for f in run.frames],
+        np.array([[1, -1], [-1, 1]]) * 2.0**-553,
+    )
+    # The same underflow can occur in the source slopes during the
+    # reversal search, even over an ordinary two-second interval.
+    speed = 2.0**-1064
+    tiny = changing(
+        (-1, 1),
+        (profile((0, 8192), u=(0, -speed)), profile((0, 8192), u=(0, speed))),
+    )
+    run = GridReplay.record(
+        grid, tiny, [-1, 1], device=device, provenance="tiny source"
+    )
+    np.testing.assert_array_equal(run.times, [-1, 0, 1])
+    np.testing.assert_array_equal(
+        [f.transfer[0, :2] for f in run.frames],
+        np.array([[1, -1], [-1, 1]]) * (speed / 4),
+    )
+    # At 0.5 m the mean would round to zero even with an exact slope.
+    low = FlowGrid((1, 1, 1), ((0, 1),) * 3, grid.boundaries)
+    with pytest.raises(ValueError, match="mean wind"):
+        flow.interval(low, -h, h, device=device)
+
+
+@pytest.mark.parametrize("span", [1e307, 1e308])
+def test_wide_point_wind_cancellation(span):
+    """Recover u(t) = t when the interpolation weight rounds to one half."""
+    flow = changing((-span, span), (profile(u=-span), profile(u=span)))
+    for t in (-1.0, 1.0):
+        assert flow.sample([[0, 0, 0.5]], t)[0, 0] == t
 
 
 def test_distinct_turns_with_equal_rounded_wind_ratios():

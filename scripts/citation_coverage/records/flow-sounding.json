@@ -5,6 +5,7 @@
   "topic": "flow/methods.json",
   "imports": [
     "from dataclasses import dataclass",
+    "from fractions import Fraction",
     "import numpy as np"
   ],
   "symbols": {
@@ -141,6 +142,26 @@
         "np.finfo": {"status": "reviewed", "reason": "Read the maximum finite float64 time."}
       }
     },
+    "SoundingSequence._wind_at": {
+      "decisions": [
+        {"branch": "source interpolation", "status": "no-independent-claim", "reason": "Preserve original wind measurements through height interpolation."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Represent source heights and speeds exactly."},
+        "getattr": {"status": "reviewed", "reason": "Select a wind component."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate the original measurement interval."}
+      }
+    },
+    "SoundingSequence._mean_wind": {
+      "decisions": [
+        {"branch": "wind rounding", "status": "no-independent-claim", "reason": "Evaluate a cancellation-sensitive wind without rounding intermediate height or time weights."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an unrepresentable mean."},
+        "float": {"status": "reviewed", "reason": "Round to the profile precision."},
+        "self._wind_at": {"status": "reviewed", "reason": "Read both original wind segments."}
+      }
+    },
     "SoundingSequence.at": {
       "decisions": [
         {"branch": "time query", "status": "pending", "reason": "Return the aligned column at an exact knot or linearly blend the bracketing SI profiles. No time extrapolation.", "scope": "flow.sounding"}
@@ -151,13 +172,34 @@
         "self.bracket": {"status": "reviewed", "reason": "Find the enclosing interval."}
       }
     },
+    "SoundingSequence._exact_weight": {
+      "decisions": [
+        {"branch": "time weight", "status": "no-independent-claim", "reason": "Keep the exact position of a query time or frame midpoint."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Represent time values without rounding."},
+        "int": {"status": "reviewed", "reason": "Normalize integer clocks."},
+        "isinstance": {"status": "reviewed", "reason": "Identify NumPy integers."},
+        "map": {"status": "reviewed", "reason": "Convert both knot times."},
+        "t.as_integer_ratio": {"status": "reviewed", "reason": "Preserve the full clock precision."}
+      }
+    },
     "SoundingSequence._interpolate": {
       "decisions": [
         {"branch": "time interpolation", "status": "pending", "reason": "Linearly blend the bracketing SI profiles at a supplied fraction of their interval.", "scope": "flow.sounding"}
       ],
       "calls": {
         "Sounding": {"status": "reviewed", "reason": "Build a normalized column."},
-        "getattr": {"status": "reviewed", "reason": "Read each aligned profile field."}
+        "columns.append": {"status": "reviewed", "reason": "Collect interpolated fields."},
+        "getattr": {"status": "reviewed", "reason": "Read each aligned profile field."},
+        "np.abs": {"status": "reviewed", "reason": "Compare the mean with its endpoints."},
+        "np.any": {"status": "reviewed", "reason": "Detect cancellation."},
+        "np.finfo": {"status": "reviewed", "reason": "Read float64 precision."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Visit only cancellation-prone heights."},
+        "np.maximum": {"status": "reviewed", "reason": "Compare endpoint magnitudes."},
+        "np.sqrt": {"status": "reviewed", "reason": "Set the threshold for loss of half the significant bits."},
+        "self._exact_weight": {"status": "reviewed", "reason": "Compute the time weight without rounding."},
+        "self._mean_wind": {"status": "reviewed", "reason": "Recover a small residual at an aligned height."}
       }
     }
   }

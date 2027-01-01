@@ -1,6 +1,7 @@
 """Atmospheric soundings on a common physical height datum."""
 
 from dataclasses import dataclass
+from fractions import Fraction
 
 import numpy as np
 
@@ -129,6 +130,9 @@ class SoundingSequence:
             for p in profiles
         )
         object.__setattr__(self, "profiles", aligned)
+        # Keep the original knots for cancellation-sensitive wind queries.
+        # Alignment can round an interpolated value before a later blend.
+        object.__setattr__(self, "_sources", profiles)
         object.__setattr__(self, "times", tuple(times))
 
     @classmethod
@@ -163,8 +167,34 @@ class SoundingSequence:
             return 0.5
         return 1.0
 
+    def _wind_at(self, i, field, height):
+        """Interpolate an original wind segment without rounding."""
+        p = self._sources[i]
+        z, wind = p.height, getattr(p, field)
+        j = np.searchsorted(z, height)
+        if z[j] == height:
+            return Fraction(wind[j])
+        w = (Fraction(height) - Fraction(z[j - 1])) / (
+            Fraction(z[j]) - Fraction(z[j - 1])
+        )
+        return (1 - w) * Fraction(wind[j - 1]) + w * Fraction(wind[j])
+
+    def _mean_wind(self, i, field, height, weight):
+        """Round a linear wind once after vertical and time interpolation."""
+        x = self._wind_at(i, field, height)
+        y = self._wind_at(i + 1, field, height)
+        exact = (1 - weight) * x + weight * y
+        value = float(exact)
+        if not value and exact:
+            raise ValueError("float64 cannot represent the mean wind")
+        return value
+
     def at(self, time):
-        """Return the interpolated SI column at one time in seconds."""
+        """Return the interpolated SI column at one time in seconds.
+
+        Preserve small residuals when opposing winds nearly cancel. Raise
+        ValueError if a nonzero residual rounds to zero in the profile.
+        """
         i = self.bracket(time)
         if time == self.times[i]:
             return self.profiles[i]
@@ -173,17 +203,41 @@ class SoundingSequence:
         scale = self._time_scale(i)
         a, b = self.times[i : i + 2]
         w = (time * scale - a * scale) / (b * scale - a * scale)
-        return self._interpolate(i, w)
+        return self._interpolate(i, w, times=(time, time))
 
-    def _interpolate(self, i, w, *, from_right=False):
-        """Blend aligned columns at fraction w from the selected knot."""
+    def _exact_weight(self, i, times):
+        """Return the fraction at a point or the exact midpoint of a frame."""
+        a, b = map(Fraction, self.times[i : i + 2])
+        start, stop = (
+            Fraction(int(t))
+            if isinstance(t, np.integer)
+            else Fraction(*t.as_integer_ratio())
+            for t in times
+        )
+        return (start + stop - 2 * a) / (2 * (b - a))
+
+    def _interpolate(self, i, w, *, from_right=False, times=None):
+        """Blend aligned columns, retaining small wind residuals at times."""
         a, b = self.profiles[i : i + 2]
         if from_right:
             a, b = b, a
-        return Sounding(
-            a.height,
-            *(
-                getattr(a, k) * (1 - w) + getattr(b, k) * w
-                for k in ("temperature", "pressure", "vapor", "east", "north")
-            ),
-        )
+        columns = []
+        for field in ("temperature", "pressure", "vapor", "east", "north"):
+            left, right = getattr(a, field), getattr(b, field)
+            values = left * (1 - w) + right * w
+            if times is not None and field in ("east", "north"):
+                # A rounded time fraction can erase even a finite residual.
+                scale = np.maximum(np.abs(left), np.abs(right))
+                limit = 2 * np.sqrt(np.finfo(float).eps) * scale
+                small = (left != right) & (
+                    (np.abs(values) <= limit)
+                    | (np.abs(values) < np.finfo(float).tiny)
+                )
+                if np.any(small):
+                    exact = self._exact_weight(i, times)
+                    for j in np.flatnonzero(small):
+                        values[j] = self._mean_wind(
+                            i, field, a.height[j], exact
+                        )
+            columns.append(values)
+        return Sounding(a.height, *columns)

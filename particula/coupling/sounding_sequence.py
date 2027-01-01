@@ -64,85 +64,120 @@ def _distinct_ratios(pairs):
     return pairs[np.unique(keys, axis=0, return_index=True)[1]]
 
 
-def _shared_turns(profiles, field, heights):
-    """Return a mask of shared turns and a source knot for each match."""
-    z = profiles[0].height
-    lower = np.searchsorted(z, heights).clip(1, len(z) - 1) - 1
-    inside = (heights > z[lower]) & (heights < z[lower + 1])
-    if not np.any(inside):
-        return inside, lower[inside]
-    x, y = (getattr(p, field) for p in profiles)
-    flip = ((x < 0) & (y > 0)) | ((x > 0) & (y < 0))
-    calm = (x == 0) & (y == 0)
-    shared = flip[:-1] & flip[1:]
-    if np.any(shared):
-        keys = np.zeros((len(z), 3), dtype=np.int64)
-        keys[flip] = _ratio_keys(np.column_stack((x[flip], y[flip])))
-        shared &= np.all(keys[:-1] == keys[1:], axis=1)
-    # A permanently calm knot scales the wind toward zero without
-    # changing its turn. Use the other knot as the representative.
-    shared |= (flip[:-1] & calm[1:]) | (calm[:-1] & flip[1:])
-    mask = inside & shared[lower]
-    source = lower[mask]
-    return mask, source + calm[source]
+def _interpolated_ratios(sequence, i, field, heights, segments):
+    """Find distinct exact reversals among vertically interpolated winds."""
+
+    def ratio(height):
+        x = sequence._wind_at(i, field, height)
+        y = sequence._wind_at(i + 1, field, height)
+        return -x / y if x * y < 0 else None
+
+    # On a common pair of linear segments, equal ratios at two distinct
+    # heights certify proportionality throughout their overlap. Each group
+    # is contiguous because the layer centers are sorted.
+    ratios = set()
+    breaks = np.flatnonzero(np.any(segments[1:] != segments[:-1], axis=1)) + 1
+    for group in np.split(heights, breaks):
+        first = ratio(group[0])
+        ratios.add(first)
+        if len(group) > 1:
+            last = ratio(group[-1])
+            ratios.add(last)
+            if first is None or first != last:
+                ratios.update(ratio(h) for h in group[1:-1])
+    ratios.discard(None)
+    return ratios
 
 
-def _reversal_candidates(a, b, boundary, left, right):
-    """Round only crossings that can determine the next accepted time."""
-    # Order crossings by fraction of the knot interval. Dividing by the
-    # larger speed first keeps the normalized sum between one and two.
-    u, v = np.abs(left), np.abs(right)
-    ratio = np.minimum(u, v) / np.maximum(u, v)
-    fraction = np.where(u <= v, ratio, 1) / (1 + ratio)
+def _reversal_candidates(sequence, i, field, levels, a, b, boundary):
+    """Find candidate crossings and flag subnormal layer speeds."""
+    indices = []
+    winds = []
+    measured = np.ones(len(levels), dtype=bool)
+    uncertain = np.zeros(len(levels), dtype=bool)
+    eps = np.finfo(float).eps
+    margin = 16 * eps
+    subnormal = False
+    for p in sequence._sources[i : i + 2]:
+        z, wind = p.height, getattr(p, field)
+        upper = np.searchsorted(z, levels).clip(1, len(z) - 1)
+        lower = upper - 1
+        indices.append(upper)
+        measured &= (levels == z[upper]) | (levels == z[lower])
+        # Form the height fraction first. A tiny wind divided by the
+        # source spacing can vanish even when the layer speed is nonzero.
+        width = z[upper] - z[lower]
+        low = wind[lower] * ((z[upper] - levels) / width)
+        high = wind[upper] * ((levels - z[lower]) / width)
+        values = low + high
+        # Cancellation amplifies relative error in the sampled wind.
+        # Widen the search proportionally. Bypass the screen entirely
+        # for centers that may have lost half their significant bits.
+        magnitude = np.maximum(np.abs(low), np.abs(high))
+        residual = np.abs(values)
+        uncertain |= (magnitude > 0) & (residual <= np.sqrt(eps) * magnitude)
+        reduced = (residual < magnitude) & ~uncertain
+        if np.any(reduced):
+            loss = np.max(magnitude[reduced] / residual[reduced])
+            margin = max(margin, 16 * eps * loss)
+        winds.append(values)
+        subnormal |= np.any((wind != 0) & (np.abs(wind) < np.finfo(float).tiny))
+        subnormal |= np.any((residual > 0) & (residual < np.finfo(float).tiny))
+    left, right = winds
+    flip = ((left < 0) & (right > 0)) | ((left > 0) & (right < 0))
+    if subnormal:
+        uncertain |= ~measured
+    flip &= ~uncertain
+    if np.any(flip) and not subnormal:
+        # Scale by the larger speed and allow for rounding in the height
+        # weights, wind ratio and time boundary. This only widens the search.
+        u, v = np.abs(left[flip]), np.abs(right[flip])
+        ratio = np.minimum(u, v) / np.maximum(u, v)
+        fraction = np.where(u <= v, ratio, 1) / (1 + ratio)
+        first = np.min(fraction[fraction > boundary + margin], initial=np.inf)
+        flip[flip] = (fraction >= boundary - margin) & (
+            fraction <= first + margin
+        )
+    direct = flip & measured
+    pairs = np.column_stack((left[direct], right[direct]))
+    roots = [_rounded_reversal(a, b, x, y) for x, y in _distinct_ratios(pairs)]
+    between = (flip & ~measured) | uncertain
+    if np.any(between):
+        ratios = _interpolated_ratios(
+            sequence,
+            i,
+            field,
+            levels[between],
+            np.column_stack(indices)[between],
+        )
+        roots.extend(_rounded_reversal(a, b, r, -1) for r in ratios)
+    return np.array(roots, dtype=type(a)), subnormal
 
-    # The fraction uses a ratio, sum and division. The boundary averages
-    # two ratios of time differences. Allow eight float64 epsilons for
-    # their combined rounding in [0, 1]. This only widens the search.
-    margin = 8 * np.finfo(float).eps
-    first = np.min(fraction[fraction > boundary + margin], initial=np.inf)
-    keep = (fraction >= boundary - margin) & (fraction <= first + margin)
-    pairs = _distinct_ratios(np.column_stack((left[keep], right[keep])))
-    return np.array(
-        [_rounded_reversal(a, b, x, y) for x, y in pairs], dtype=type(a)
-    )
 
-
-def _short_frame_profile(profile, profiles, levels, times):
+def _short_frame_profile(profile, sequence, i, levels, times):
     """Retain the mean wind in layers near a reversal on a short frame."""
-    a, b, start, stop = (Fraction(*t.as_integer_ratio()) for t in times)
-    # For linear wind the mean equals the value at the exact midpoint.
-    # Use the same layer winds as the root search. Rounding the mean at
-    # profile knots before vertical interpolation can also erase it.
-    weight = (start + stop - 2 * a) / (2 * (b - a))
     z = profile.height
-    # Insert every covered center so correcting one layer cannot change
-    # the interpolated wind in its neighbors. Keep the original coverage.
     heights = np.union1d(z, levels[(levels >= z[0]) & (levels <= z[-1])])
+    upper = np.searchsorted(z, heights).clip(1, len(z) - 1)
+    lower = upper - 1
+    fraction = (heights - z[lower]) / (z[upper] - z[lower])
+    tolerance = 2 * np.sqrt(np.finfo(float).eps)
     wind = {}
     for field in ("east", "north"):
-        left, right = (
-            np.interp(heights, p.height, getattr(p, field)) for p in profiles
+        # Blend the mean winds directly. Computing a slope first can
+        # underflow even when the mean at the layer is representable.
+        mean = getattr(profile, field)
+        values = mean[lower] * (1 - fraction) + mean[upper] * fraction
+        scale = np.maximum(np.abs(mean[lower]), np.abs(mean[upper]))
+        fragile = (np.abs(values) <= tolerance * scale) | (
+            np.abs(values) < np.finfo(float).tiny
         )
-        mean = left * float(1 - weight) + right * float(weight)
-        mean[left == right] = left[left == right]
-        scale = np.maximum(np.abs(left), np.abs(right))
-        small = np.abs(mean) <= 2 * np.sqrt(np.finfo(float).eps) * scale
-        shared, _ = _shared_turns(profiles, field, heights)
-        for j in np.flatnonzero(small & (left != right) & ~shared):
-            u = Fraction(*left[j].as_integer_ratio())
-            v = Fraction(*right[j].as_integer_ratio())
-            exact = u + (v - u) * weight
-            mean[j] = float(exact)
-            if not mean[j] and exact:
-                raise ValueError("float64 cannot represent the mean wind")
-        if np.any(shared):
-            # Average the proportional source winds first. Rounding both
-            # vertical samples independently can reverse the donor sign.
-            shared &= (left != 0) | (right != 0)
-            mean[shared] = np.interp(
-                heights[shared], z, mean[np.searchsorted(heights, z)]
-            )
-        wind[field] = mean
+        fragile &= (scale > 0) & (heights != z[upper]) & (heights != z[lower])
+        if np.any(fragile):
+            weight = sequence._exact_weight(i, times)
+            for j in np.flatnonzero(fragile):
+                values[j] = sequence._mean_wind(i, field, heights[j], weight)
+        wind[field] = values
     return Sounding(
         heights, *profile.thermodynamics(heights), wind["east"], wind["north"]
     )
@@ -315,27 +350,20 @@ class ChangingSoundingFlow(SpatialFlow):
             following = np.nextafter(clock(start), b)
             next_offset = following * scale - a * scale
             boundary = (before / span + next_offset / span) / 2
-        profiles = self.sequence.profiles[i : i + 2]
+        subnormal = False
+        z = self.sequence.profiles[i].height
+        if levels[0] < z[0] or levels[-1] > z[-1]:
+            raise ValueError("height outside sounding")
         for axis, field in enumerate(("east", "north")):
             sides = grid.boundaries[2 * axis : 2 * axis + 2]
             if grid.shape[axis] == 1 and all(
                 mode in ("closed", "deposit") for mode in sides
             ):
                 continue
-            left, right = (
-                np.interp(levels, p.height, getattr(p, field)) for p in profiles
+            roots, tiny = _reversal_candidates(
+                self.sequence, i, field, levels, a, b, boundary
             )
-            flip = ((left < 0) & (right > 0)) | ((left > 0) & (right < 0))
-            if not np.any(flip):
-                continue
-            # A shared turn is invariant under vertical interpolation.
-            # Use its source ratio before independent rounding can split it.
-            shared, source = _shared_turns(profiles, field, levels)
-            left[shared] = getattr(profiles[0], field)[source]
-            right[shared] = getattr(profiles[1], field)[source]
-            roots = _reversal_candidates(
-                a, b, boundary, left[flip], right[flip]
-            )
+            subnormal |= tiny
             if start == a and np.any(roots <= a):
                 raise ValueError("clock cannot resolve wind reversal")
             unresolved_end |= np.any(roots >= b)
@@ -349,18 +377,17 @@ class ChangingSoundingFlow(SpatialFlow):
         after = b * scale - scaled_stop
         duration = scaled_stop - scaled_start
         fraction = (min(before, after) + duration / 2) / span
-        profile = self.sequence._interpolate(
-            i, fraction, from_right=after < before
-        )
         # A frame this short can lose half the significant bits of its
         # mean, even when vertical interpolation gives zero at a knot
         # without a sign change.
-        if duration <= np.sqrt(np.finfo(float).eps) * span:
+        short = duration <= np.sqrt(np.finfo(float).eps) * span
+        times = (clock(start), clock(stop)) if short or subnormal else None
+        profile = self.sequence._interpolate(
+            i, fraction, from_right=after < before, times=times
+        )
+        if times is not None:
             profile = _short_frame_profile(
-                profile,
-                profiles,
-                levels,
-                (a, b, clock(start), clock(stop)),
+                profile, self.sequence, i, levels, times
             )
         provider = self._provider(profile)
         return provider.interval(grid, start, stop, mixing, device=device)
