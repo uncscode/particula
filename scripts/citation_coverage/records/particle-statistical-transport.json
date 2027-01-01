@@ -303,10 +303,11 @@
     },
     "StatisticalParticleTransport._get_transport_origins": {
       "decisions": [
-        {"branch": "role", "reason": "Keep shared network IDs and give independent subgroups distinct identifiers within the session.", "status": "no-independent-claim"}
+        {"branch": "role", "reason": "Keep shared network IDs. For independent inputs, assign IDs only when a subgroup spans both outputs.", "status": "no-independent-claim"}
       ],
       "calls": {
         "len": {"status": "reviewed", "reason": "Count source parcels and subgroups."},
+        "np.any": {"status": "reviewed", "reason": "Check whether a source subgroup has positive weight in both parcels."},
         "np.arange": {"status": "reviewed", "reason": "Allocate a distinct ID per fresh subgroup."},
         "np.concatenate": {"status": "reviewed", "reason": "Align parent identifiers with source indices."},
         "range": {"status": "reviewed", "reason": "Enumerate the source parcels."},
