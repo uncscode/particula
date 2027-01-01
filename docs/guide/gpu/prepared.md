@@ -406,8 +406,10 @@ with a fixed zero rate cannot defer this check. Fresh `prepare()` and explicit
 `update_gas()` calls check the supplied gas immediately, even when you
 pass the values from a snapshot.
 
-If the precursor is still outside the rate law's domain at evaluation,
-the source adds no particles and removes no gas. The next synchronization
+At zero precursor concentration, nucleation skips the interval check
+and forms no particles. If an active source encounters a positive
+precursor concentration outside its validity interval, it adds no
+particles and removes no gas. The next synchronization
 reports a statistical event failure and faults the owner. Earlier stages
 keep their changes, but you cannot take a snapshot or checkpoint of the
 failed run. Resume from an earlier valid checkpoint. Other invalid event
