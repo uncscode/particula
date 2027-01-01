@@ -1,7 +1,7 @@
 """Native all-gas dilution, raw storage and transaction regressions."""
 
 from copy import deepcopy
-from decimal import Decimal, localcontext
+from decimal import ROUND_DOWN, Decimal, DefaultContext, Inexact, localcontext
 
 import numpy as np
 import pytest
@@ -11,6 +11,7 @@ from particula.dynamics import dilution as module
 from particula.dynamics.tests.dilution_test import _make_aerosol
 from particula.dynamics.tests.native_runnable_test import state
 from particula.extension_fields import FieldSpec
+from particula.particles.slot_management import activate_slots
 
 
 def snapshots(aerosol):
@@ -83,6 +84,7 @@ def test_deep_dilution_broadcast():
 @pytest.mark.parametrize(
     "rate, duration, center",
     [
+        (0.25, 2844.0, 1.5001382836657022e-15),
         (0.25, 2976.0, 0.32199505137990636),
         (0.1, 7440.0, 0.32199505137991963),
         (0.25, 5800.0, 1.3175084853168172e306),
@@ -130,6 +132,70 @@ def test_deep_dilution_mixed_midpoints():
     np.testing.assert_array_equal(
         module.get_dilution_step(rate, initial, duration), expected
     )
+
+
+@pytest.mark.parametrize("direct", [True, False])
+def test_deep_dilution_rounds_once_before_next_step(direct):
+    """Rounding just above 2.5 units down to two would free a live slot."""
+    initial = 1.0151081975699195e-15
+    unit = np.finfo(float).smallest_subnormal
+    first = _survivors(initial, 709)
+    second = _survivors(first, 1.5)
+    assert (first, second) == (3 * unit, unit)
+    aerosol = tracer_state(volume=1.0)
+    particles = aerosol.particles
+    particles.population[:] = initial
+    aerosol.gas.concentration[:] = initial
+    masses = particles.masses.copy()
+    strategy = DilutionStrategy(0.25)
+    step = strategy.step if direct else Dilution(strategy).execute
+
+    for duration, expected in ((2836.0, first), (6.0, second)):
+        step(aerosol, duration)
+        np.testing.assert_array_equal(particles.population, expected)
+        np.testing.assert_array_equal(aerosol.gas.concentration, expected)
+        np.testing.assert_array_equal(particles.masses, masses)
+        np.testing.assert_array_equal(particles.charge, [[1.0, -2.0]])
+        np.testing.assert_array_equal(
+            aerosol.fields["lab.scalar"], [[3.0, 4.0]]
+        )
+
+    with pytest.raises(ValueError, match="free slot capacity"):
+        activate_slots(
+            particles,
+            masses[:, :1],
+            np.array([[2.0]]),
+            np.zeros((1, 1)),
+            np.array([1]),
+        )
+
+
+@pytest.mark.parametrize(
+    "initial, depth, emin, emax",
+    [
+        (0.32199505138006734, 744, -308, 308),
+        (1.317508485317476e306, 1450, -383, 384),
+    ],
+)
+def test_deep_dilution_decimal_defaults(
+    initial, depth, emin, emax, monkeypatch
+):
+    """Preserve the survivor and leave both Decimal contexts unchanged."""
+    expected = _survivors(initial, depth)
+    assert expected == np.finfo(float).smallest_subnormal
+    with monkeypatch.context() as patch, localcontext() as caller:
+        patch.setattr(DefaultContext, "Emin", emin)
+        patch.setattr(DefaultContext, "Emax", emax)
+        patch.setattr(DefaultContext, "rounding", ROUND_DOWN)
+        caller.prec = 7
+        caller.traps[Inexact] = True
+        caller.clear_flags()
+        result = module.get_dilution_step(0.25, initial, 4.0 * depth)
+        assert caller.prec == 7 and caller.traps[Inexact]
+        assert not any(caller.flags.values())
+        assert (DefaultContext.Emin, DefaultContext.Emax) == (emin, emax)
+        assert DefaultContext.rounding == ROUND_DOWN
+    assert result == expected
 
 
 @pytest.mark.parametrize("depth", [745, 746, 750, 800])
