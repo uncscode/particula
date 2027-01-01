@@ -56,18 +56,33 @@ def _get_probability_coordinates(quantile, intercept, gradient):
     )
 
 
-def _close_subgroup_counts(group, counts, totals):
+def _close_subgroup_counts(group, counts, totals, *, defer_overflow=False):
     """Conserve known parent counts in newly subdivided endpoint arrays.
 
     Match the packet cache's reduction order. Only subdivision and weight
     conversion have known totals. After retirement or loss the surviving
-    endpoints themselves determine the new count.
+    endpoints themselves determine the new count. Unit-weight detachment
+    can defer overflowing groups to a different storage scale. Return their
+    mask when requested and leave their endpoints untouched.
     """
-    flank = counts.sum(1)
+    if defer_overflow:
+        with np.errstate(over="ignore"):
+            flank = counts.sum(1)
+    else:
+        flank = counts.sum(1)
     current = np.bincount(group, weights=flank, minlength=len(totals))
     changed = current != totals
-    if not changed.any():
-        return
+    overflow = None
+    if defer_overflow:
+        overflow = ~np.isfinite(current)
+        changed[overflow] = False
+    if changed.any():
+        _correct_flank_totals(group, counts, totals, flank, changed)
+    return overflow
+
+
+def _correct_flank_totals(group, counts, totals, flank, changed):
+    """Assign rounding residuals only to groups with finite working sums."""
     if not np.isfinite(totals).all() or np.any(flank <= 0):
         raise ValueError("invalid statistical subgroup or flank count")
 

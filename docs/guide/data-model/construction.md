@@ -518,8 +518,10 @@ endpoints and the total. Use `population` to read the physical row counts.
 
 Each detached row needs one weight for all its subgroups. At the float64
 limit, separately weighted subgroups can have incompatible rounded totals
-even after a successful exchange. If the bounded search finds no common
-weight that preserves the totals and keeps active endpoints normal,
+even after a successful exchange. The sum of stored counts must also be
+finite before applying the row weight, because population readers sum
+subgroups first. If the bounded search finds no common weight that keeps
+this sum finite, preserves the totals and keeps active endpoints normal,
 `to_statistical_particles` raises `ValueError`. The transport session
 remains available with its original weights.
 
