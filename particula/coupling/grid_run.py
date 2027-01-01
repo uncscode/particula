@@ -878,9 +878,9 @@ class GridRun:
 
         Raises:
             RuntimeError: A grid step is incomplete.
-            FloatingPointError: Exact accounting detects a nonfinite pending
-                value or a total outside float64 range. Pending count or
-                charge can overflow even when the bed mass fits.
+            FloatingPointError: In exact accounting, a pending value is
+                nonfinite or converting a total to float64 overflows.
+                Pending count or charge can overflow even when bed mass fits.
         """
         self._require_consistent()
         result = {}
