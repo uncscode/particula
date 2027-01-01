@@ -9,6 +9,7 @@
     "from particula.citations._collection import _current, suppress",
     "from particula.citations._collection import mark",
     "from particula.dynamics.coagulation._optimized_cpu import validate_algorithm_mode",
+    "from particula.particles._population import radius_node_widths",
     "from scipy.interpolate import RectBivariateSpline",
     "from typing import Union",
     "import numpy as np"
@@ -23,14 +24,14 @@
       ],
       "calls": {}
     },
-    "_check_discrete_number_balance": {
+    "_check_number_balance": {
       "decisions": [
         {"branch": "sign check", "status": "no-independent-claim", "reason": "Check total spline births against NᵀKN before admitting gain. This check does not return per-bin losses or select a loss implementation."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject overflow or a positive net number rate before marking gain."},
         "_weighted_pairs": {"status": "reviewed", "reason": "Compute the same ordered collision weights as reference loss, in bounded row batches."},
-        "gain.sum": {"status": "reviewed", "reason": "Integrate births over the discrete bins."},
+        "gain.sum": {"status": "reviewed", "reason": "Sum bin births or trapezoidally weighted PDF births."},
         "np.any": {"status": "reviewed", "reason": "Leave an invalid spline result unobserved."},
         "np.asarray": {"status": "reviewed", "reason": "Use float64 bin concentrations and kernel rows for the pair budget."},
         "np.broadcast_to": {"status": "reviewed", "reason": "Match the standalone spline inputs including a single concentration or constant kernel."},
@@ -101,7 +102,7 @@
     },
     "_weighted_pairs": {
       "decisions": [
-        {"branch": "ordered pair arithmetic", "status": "no-independent-claim", "reason": "Reference loss and the discrete gain check use the same outer product. Separating binary exponents for extreme intermediate products changes no physical model or loss attribution."}
+        {"branch": "ordered pair arithmetic", "status": "no-independent-claim", "reason": "Discrete reference loss and both spline gain checks use the same outer product. Separating binary exponents for extreme intermediate products changes no physical model or loss attribution."}
       ],
       "calls": {
         "_scaled_pair_rates": {"status": "reviewed", "reason": "Compute weighted rates for extreme intermediate products only."},
@@ -124,6 +125,11 @@
         {"branch": "continuous PDF gain", "status": "outside-scope", "reason": "This separate API operates directly on a radius density and has no discrete method marker."}
       ],
       "calls": {
+        "ValueError": {"status": "unindexed", "reason": "Reject overflow while weighting the PDF and births."},
+        "_check_number_balance": {"status": "unindexed", "reason": "Compare integrated PDF births with total parent loss without attributing discrete gain or loss."},
+        "np.errstate": {"status": "unindexed", "reason": "Detect overflow in the radius weighting."},
+        "np.ravel": {"status": "unindexed", "reason": "Match the flattening of the PDF in the spline's outer product."},
+        "radius_node_widths": {"status": "unindexed", "reason": "Weight each node by half of each adjacent radius interval."},
         "_gain_per_radius": {"status": "unindexed", "reason": "The shared integral returns births per radius directly without a discrete observation."},
         "np.asarray": {"status": "unindexed", "reason": "Continuous PDF evaluation is outside the discrete rate review."}
       }
@@ -137,7 +143,7 @@
         "_current": {"status": "reviewed", "reason": "Skip masked or foreign calls and read the current accepted uses."},
         "_gain_per_radius": {"status": "reviewed", "reason": "Integrate the pair density over represented parents before restoring the product bin width."},
         "ValueError": {"status": "reviewed", "reason": "Reject too few nodes for the cubic fit or overflow when restoring bin widths."},
-        "_check_discrete_number_balance": {"status": "reviewed", "reason": "Reject a net number source before observing gain."},
+        "_check_number_balance": {"status": "reviewed", "reason": "Reject a net number source before observing gain."},
         "_native_gain": {"status": "reviewed", "reason": "Evaluate the original gain under suppression, including conversions and spline evaluation."},
         "_record_rate": {"status": "reviewed", "reason": "Check the returned per-bin rate before marking its implementation."},
         "isinstance": {"status": "reviewed", "reason": "Keep the original scalar wrapping for non-array arguments."},

@@ -394,21 +394,28 @@ in radius, including on a logarithmic grid. Divide each bin concentration
 by its width before interpolating the collision density and multiply the
 result by the product bin's width. Loss already sums per-bin concentrations.
 
-**Check the discrete grid after growth.** Condensation can move an occupied
-bin very close to an empty neighbor. Even with increasing radii, the cubic
-spline across that jump can overestimate births. For bin number densities
-$N$ and kernel $K$, collisions occur at rate $N^T K N/2$ and remove parents
-at rate $N^T K N$. If total discrete gain exceeds that removal rate, the
-CPU raises `ValueError` before applying the coagulation update. An earlier
-condensation step can already have changed the masses and gas.
+**Check the spacing beside empty intervals.** Condensation can move an
+occupied discrete bin very close to an empty neighbor. A [radius PDF
+with a narrow interval](https://github.com/uncscode/particula/issues/2828)
+can have the same sharp jump even before growth. The cubic spline can
+overestimate births on either grid.
 
-Restart from before growth and check the spacing at the edge of the gap
-as you refine the grid and vary the growth step. Shortening only the
+For discrete bins, $N_i$ is the number density in bin $i$. For a radius
+PDF, multiply the density and the birth rate at each node by its
+trapezoidal width on `radius_grid` before summing. This gives the number
+density $N_i$ and birth rate per node. With kernel $K$, collisions occur
+at rate $N^T K N/2$ and remove parents at rate $N^T K N$. If integrated
+spline births exceed that removal rate, or the balance overflows, the CPU
+raises `ValueError` before applying the coagulation substep to any box.
+Earlier steps can already have changed the masses and gas.
+
+Refine the grid at the edge of the gap. If growth brought bins together,
+restart from before growth and vary the growth step. Shortening only the
 coagulation step scales the same erroneous rate. Keep empty bins empty
 when preparing the initial population.
 
-**Limits of the check.** Only the global discrete number balance is
-checked. Each collision can produce at most one birth, yet the spline
+**Limits of the check.** The check covers only the global number balance
+in each box. Each collision can produce at most one birth, yet the spline
 can predict between one and two births per collision while the total
 number still falls. Losses in a dominant mode can hide excess births
 and spurious mass creation in a smaller mode. Compare the mass residual
@@ -417,11 +424,12 @@ much more mass.
 In the [two-mode example](https://github.com/uncscode/particula/issues/2751)
 with 128 bins and 95% of the first gap interval closed, particle number
 falls but the first coagulation step adds about 85% of the mass processed
-by collisions. The continuous PDF spline has no such number check.
+by collisions.
 
-The discrete check and reference loss multiply the two bin densities
-first. If that product underflows or overflows, they combine the binary
-exponents of both densities and the kernel before restoring the scale.
+Both spline checks and the discrete reference loss multiply the two node
+number densities first. If that product underflows or overflows, they
+combine the binary exponents of both densities and the kernel before
+restoring the scale.
 This protects a representable pair rate. The spline inputs, optimized
 loss contraction, weighted rates and totals still need to fit in floating
 point range.

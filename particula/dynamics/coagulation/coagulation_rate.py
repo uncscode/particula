@@ -20,6 +20,7 @@ from particula._citation_guard import native_real, seen_marks
 from particula.dynamics.coagulation._optimized_cpu import (
     validate_algorithm_mode,
 )
+from particula.particles._population import radius_node_widths
 
 _GAIN = "coagulation.discrete.gain.spline"
 _CONTRACTION = "coagulation.discrete.loss.contraction"
@@ -268,16 +269,17 @@ def get_coagulation_gain_rate_discrete(
             gain = gain_pdf * widths
     except FloatingPointError as exc:
         raise ValueError("Discrete number balance must be finite.") from exc
-    _check_discrete_number_balance(gain, concentration, kernel)
+    _check_number_balance(gain, concentration, kernel, "Discrete")
     return gain
 
 
-def _check_discrete_number_balance(
+def _check_number_balance(
     gain: NDArray[np.float64],
     concentration: NDArray[np.float64],
     kernel: NDArray[np.float64],
+    distribution: str,
 ) -> None:
-    """Reject births above the ordered pair sum in m⁻³ s⁻¹."""
+    """Compare integrated births and ordered pair losses in m⁻³ s⁻¹."""
     # A steep jump across closely spaced nodes can make the cubic spline
     # overshoot. Each collision removes two parents and produces at most
     # one birth. Allow quadrature error, but never a net number source.
@@ -301,10 +303,12 @@ def _check_discrete_number_balance(
                 loss += pairs.sum()
             births = gain.sum()
     except FloatingPointError as exc:
-        raise ValueError("Discrete number balance must be finite.") from exc
+        raise ValueError(
+            f"{distribution} number balance must be finite."
+        ) from exc
     if births > loss:
         raise ValueError(
-            "Discrete coagulation gain exceeds total loss and would "
+            f"{distribution} coagulation gain exceeds total loss and would "
             "increase particle number. Check the radius grid for "
             "compressed intervals and resolve sharp population changes."
         )
@@ -470,6 +474,13 @@ def get_coagulation_gain_rate_continuous(
     interval is empty or has zero length. At the largest product radius
     the partner lies below the upper cutoff, so gain can be positive.
 
+    A sharp change across a short radius interval can make the cubic
+    spline overestimate births. With trapezoidal widths w and number
+    densities N = w n, integrated births must not exceed the removal
+    rate Nᵀ K N. This global check rules out a net number source. It
+    does not enforce one birth per collision or mass conservation.
+    Check both number and material under grid refinement.
+
     Args:
         radius: Increasing positive radius nodes [m], shape (n,), n ≥ 4.
         concentration: Number density per radius [m⁻⁴], shape (n,).
@@ -477,6 +488,11 @@ def get_coagulation_gain_rate_continuous(
 
     Returns:
         Approximate births per unit radius [m⁻⁴ s⁻¹], shape (n,).
+
+    Raises:
+        ValueError: If the number balance overflows or integrated births
+            exceed total parent loss. A CPU coagulation substep rejects
+            this proposal before updating any box.
 
     Examples:
         ```py
@@ -497,6 +513,15 @@ def get_coagulation_gain_rate_continuous(
         - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
           physics, Chapter 13, Equation 13.61.
     """
-    return _gain_per_radius(
-        np.asarray(radius), np.asarray(concentration), kernel
-    )
+    grid = np.asarray(radius, dtype=np.float64)
+    pdf = np.ravel(np.asarray(concentration, dtype=np.float64))
+    gain = _gain_per_radius(grid, pdf, kernel)
+    widths = radius_node_widths(grid)
+    try:
+        with np.errstate(over="raise"):
+            births = gain * widths
+            number = pdf * widths
+    except FloatingPointError as exc:
+        raise ValueError("Continuous number balance must be finite.") from exc
+    _check_number_balance(births, number, kernel, "Continuous")
+    return gain

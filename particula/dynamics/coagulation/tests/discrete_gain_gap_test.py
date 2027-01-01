@@ -14,6 +14,7 @@ from particula.dynamics import (
     get_coagulation_gain_rate_discrete,
     get_coagulation_loss_rate_discrete,
 )
+from particula.dynamics.coagulation.coagulation_rate import _gain_per_radius
 from particula.dynamics.condensation.species_mapping import (
     CondensationSpeciesMap,
 )
@@ -286,11 +287,12 @@ def _scaled_gap(fraction, loss_scale):
 def test_overflow_restoring_discrete_bin_width():
     """Reject overflow of an individual birth before marking gain."""
     radius, number, kernel, widths = _scaled_gap(0.995, 0.1)
-    density = get_coagulation_gain_rate_continuous(
-        radius, number / widths, kernel
-    )
+    # Inspect the unweighted spline before either public balance check.
+    density = _gain_per_radius(radius, number / widths, kernel)
     assert np.all(np.isfinite(density))
     assert (density / 1e308 * widths).max() > np.finfo(float).max / 1e308
+    with pytest.raises(ValueError, match="finite"):
+        get_coagulation_gain_rate_continuous(radius, number / widths, kernel)
     with citations.collect() as run, pytest.raises(ValueError, match="finite"):
         get_coagulation_gain_rate_discrete(radius, number, kernel)
     assert not run.cite().snapshots()
@@ -301,14 +303,13 @@ def test_finite_bins_with_overflowing_totals(loss_scale):
     """Reject overflow in births alone or in both sides of the balance."""
     radius, number, kernel, widths = _scaled_gap(0.95, loss_scale)
     loss = (kernel * np.outer(number, number)).sum(axis=0)
-    births = (
-        get_coagulation_gain_rate_continuous(radius, number / widths, kernel)
-        * widths
-    )
+    births = _gain_per_radius(radius, number / widths, kernel) * widths
     assert np.all(np.isfinite(loss)) and np.all(np.isfinite(births))
     limit = np.finfo(float).max / 1e308
     np.testing.assert_allclose((loss / 1e308).sum(), loss_scale, rtol=1e-14)
     assert (births / 1e308).sum() > max(limit, loss_scale)
+    with pytest.raises(ValueError, match="finite"):
+        get_coagulation_gain_rate_continuous(radius, number / widths, kernel)
     with pytest.raises(ValueError, match="finite"):
         get_coagulation_gain_rate_discrete(radius, number, kernel)
 
