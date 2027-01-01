@@ -221,7 +221,9 @@ def _uptake_occupied(
     gas: int,
     number: int,
     material: int,
+    retain: bool,
     fraction: F,
+    scale: F,
     first: int,
     stop: int,
 ):
@@ -231,7 +233,13 @@ def _uptake_occupied(
         return
     for lane in range(first, stop):
         if state[i, lane] > F(0.0):
-            _deposit(state, i, gas, material, fraction)  # type: ignore[arg-type]
+            if retain:
+                initial = state[i, gas]
+                remaining = initial * fraction * scale
+                state[i, gas] = remaining
+                state[i, material] += initial - remaining
+            else:
+                _deposit(state, i, gas, material, fraction)  # type: ignore[arg-type]
             return
 
 

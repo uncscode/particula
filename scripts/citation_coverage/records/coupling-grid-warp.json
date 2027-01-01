@@ -101,11 +101,11 @@
     },
     "_uptake_occupied": {
       "decisions": [
-        {"branch": "occupied bin", "status": "pending", "scope": "coupling.grid.uptake", "reason": "Apply the supplied fraction only for positive number and existing material in the same bin. Move equal kg from gas to the selected material. No source established for this splitting choice."}
+        {"branch": "occupied bin", "status": "pending", "scope": "coupling.grid.uptake", "reason": "Compute surviving gas or transfer directly only for positive number and existing material in the same bin. Move equal kg from gas to the selected material. No source established for this splitting choice."}
       ],
       "calls": {
         "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
-        "_deposit": {"status": "reviewed", "reason": "Transfer once when the first positive material is found."},
+        "_deposit": {"status": "reviewed", "reason": "Apply a transfer of at most half the gas once when the first positive material is found."},
         "range": {"status": "reviewed", "reason": "Scan only the receiving bin's material lanes."},
         "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
       }

@@ -169,7 +169,14 @@ class InventoryLayout:
 
 @dataclass(frozen=True)
 class Uptake:
-    """First-order gas uptake (s⁻¹) into one occupied particle class."""
+    """First-order gas uptake (s⁻¹) into one occupied particle class.
+
+    After transport, cells with both count and material in the named bin
+    retain a gas fraction `exp(-rate * dt)` over the full interval of
+    `dt` seconds. The balance goes to the named material. Read the gas
+    and product inventories (kg per cell) separately. Computing a small
+    remainder or transfer by subtraction can erase it through rounding.
+    """
 
     gas: str
     size_bin: str

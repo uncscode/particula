@@ -22,6 +22,28 @@ from particula.coupling.flows import _interval_duration
 from particula.dynamics.parcel_motion import Particle
 
 
+def _uptake_factors(rate, dt):
+    """Return (retain, fraction, scale) for the smaller mass share.
+
+    Multiply the initial gas by fraction then scale to get either the
+    surviving gas (retain=True) or the transferred mass (retain=False).
+    """
+    # Compute the smaller component directly to avoid cancellation. An
+    # overflowing exposure is saturated, with no surviving gas.
+    with np.errstate(over="ignore"):
+        exposure = rate * dt
+    if exposure <= np.log(2.0):
+        return False, -np.expm1(-exposure), 1.0
+    with np.errstate(under="ignore"):
+        survival = np.exp(-exposure)
+        if survival < np.finfo(float).tiny:
+            # A large inventory can leave a representable gas mass even
+            # when the survival fraction alone would underflow.
+            half = np.exp(-exposure / 2)
+            return True, half, half
+        return True, survival, 1.0
+
+
 def _particle_clocks(start, end, steps):
     """Yield float64 substep starts, their rounding residuals and ends (s)."""
     if steps == 1 and float(start) == start:
@@ -600,11 +622,7 @@ class GridRun:
                 self.state += increment
 
     def _apply_uptake(self, dt):
-        # A positive overflow here gives exactly the saturated fraction.
-        # Keep overflow checks active for the inventory updates below.
-        with np.errstate(over="ignore"):
-            exposure = self.uptake.rate * dt
-        fraction = -np.expm1(-exposure)
+        factors = _uptake_factors(self.uptake.rate, dt)
         # Leave a count without material untouched for interval validation.
         # Adding product would hide the mismatch created by transport.
         gas, num, mat = self.lanes
@@ -616,16 +634,24 @@ class GridRun:
             wp.launch(
                 kernels._uptake_occupied,
                 len(self.grid.volume),
-                [self.state, gas, num, mat, fraction, first, stop],
+                [self.state, gas, num, mat, *factors, first, stop],
                 device=self.device,
             )
         else:
             occupied = (self.state[:, num] > 0) & np.any(
                 self.state[:, first:stop] > 0, axis=1
             )
-            amount = fraction * self.state[:, gas] * occupied
-            self.state[:, gas] -= amount
-            self.state[:, mat] += amount
+            retain, fraction, scale = factors
+            if retain:
+                initial = self.state[occupied, gas]
+                with np.errstate(under="ignore"):
+                    remaining = initial * fraction * scale
+                self.state[occupied, gas] = remaining
+                self.state[occupied, mat] += initial - remaining
+            else:
+                amount = fraction * self.state[:, gas] * occupied
+                self.state[:, gas] -= amount
+                self.state[:, mat] += amount
         selected("coupling.grid.uptake")
 
     def _validate_host(self, f, h):
