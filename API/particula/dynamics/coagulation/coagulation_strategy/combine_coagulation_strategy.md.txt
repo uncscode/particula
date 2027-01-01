@@ -22,7 +22,7 @@ and aggregates multiple strategies.
 _NATIVE_COMBINE_KERNEL = CombineCoagulationStrategy.kernel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L218-L218)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L221-L221)
 
 ## particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy._NATIVE_COMBINE_LAW
 
@@ -32,7 +32,7 @@ _NATIVE_COMBINE_KERNEL = CombineCoagulationStrategy.kernel
 _NATIVE_COMBINE_LAW = vars(_NATIVE_COMBINE_KERNEL)['_coagulation_material_kernel']
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L219-L221)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L222-L224)
 
 ## particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.logger
 
@@ -42,7 +42,7 @@ _NATIVE_COMBINE_LAW = vars(_NATIVE_COMBINE_KERNEL)['_coagulation_material_kernel
 logger = logging.getLogger('particula')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L34-L34)
 
 ## particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy
 
@@ -92,7 +92,7 @@ k_value = combined_strategy.kernel(
 >
 > - No specific references. Summation approach is straightforward.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L36-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L37-L190)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.strategies
 
@@ -102,7 +102,7 @@ k_value = combined_strategy.kernel(
 strategies = strategies
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L101-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L102-L102)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.distribution_type
 
@@ -199,7 +199,7 @@ Initialize the combined coagulation strategy.
 - `ValueError` — If no strategies are provided or if they have
 mismatched distribution types.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L76-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L77-L103)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.dimensionless_kernel
 
@@ -225,7 +225,7 @@ strategies. This method logs an error and raises NotImplementedError.
 - `NotImplementedError` — This method is not supported in the
 combined strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L104-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L105-L131)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.kernel
 
@@ -262,7 +262,7 @@ k_combined = combined_strategy.kernel(
 # combined_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L132-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L133-L190)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy._diffusive_potential_ratio
 
@@ -577,4 +577,4 @@ updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 def _sum_children(strategies, particle, temperature, pressure, exclude_self_pairs, algorithm_mode, evaluate)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L192-L215)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L193-L218)
