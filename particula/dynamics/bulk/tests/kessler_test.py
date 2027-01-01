@@ -1,6 +1,7 @@
 """Independent checks of the WRF option 1 closed-box collection subset."""
 
 import doctest
+import json
 
 import numpy as np
 import pytest
@@ -50,6 +51,26 @@ def test_scalar_reference(cloud, rain, seconds, auto, accretion, production):
     step = get_wrf_kessler_transfer(qc, qr, seconds)
     np.testing.assert_allclose(rates, [[auto], [accretion]], rtol=1e-15, atol=0)
     np.testing.assert_allclose(step, [production], rtol=1e-15, atol=0)
+
+
+def test_precision_dependent_rain_onset():
+    """Illustrate cancellation in a binary32 transcription below threshold."""
+    qc, qr = np.array([9e-4]), np.array([1e-11])
+    cloud32, rain32 = qc.astype(np.float32), qr.astype(np.float32)
+    initial = rain32.copy()
+    for _ in range(30):
+        # No autoconversion in either trajectory. Only the accretion
+        # fraction needs to be transcribed from WRF lines 205-207.
+        factor = 1 / (1 + 2.2 * 60 * rain32**0.875)
+        assert factor.dtype == np.float32
+        production = cloud32 * (1 - factor)
+        cloud32 -= production
+        rain32 += production
+        transfer = get_wrf_kessler_transfer(qc, qr, 60)
+        qc -= transfer
+        qr += transfer
+    np.testing.assert_array_equal(rain32, initial)
+    np.testing.assert_allclose(qr, [3.17764e-4], rtol=1e-6, atol=0)
 
 
 def test_rain_free_threshold():
@@ -190,7 +211,7 @@ def test_overflow():
 
 
 @pytest.mark.parametrize("continuous", [True, False])
-def test_method_attribution(continuous):
+def test_method_attribution(continuous, tmp_path):
     """Select only the requested law, with a durable source locator."""
     qc, qr = np.array([0.003]), np.array([0.0005])
 
@@ -213,6 +234,24 @@ def test_method_attribution(continuous):
     assert source["URL"].endswith(
         "/d66e442fccc04111067e29274c9f9eaccc3cef28/phys/module_mp_kessler.F#L205-L212"
     )
+    origin = report.data()["works"]["Kessler1969WarmRain"]
+    (use,) = origin["uses"]
+    assert use["scope"] == "bulk.kessler"
+    assert "§8.1.1" in use["locator"]
+    assert "historical origin" in use["evidence"]
+    assert "WRF v4.6.1" in use["evidence"]
+    assert "monograph was not checked" in use["evidence"]
+
+    bibliography = tmp_path / "sources.json"
+    report.export(bibliography, format="csl-json")
+    works = {work["id"]: work for work in json.loads(bibliography.read_text())}
+    assert works["Kessler1969WarmRain"]["DOI"] == "10.1007/978-1-935704-36-2"
+    assert works["WRF461"]["URL"] == source["URL"]
+    methods = tmp_path / "methods.md"
+    report.export(methods, format="markdown")
+    text = methods.read_text()
+    assert "Edwin Kessler" in text
+    assert ("binary32" in text) == (not continuous)
 
 
 def test_no_provenance_for_noop_or_failure():

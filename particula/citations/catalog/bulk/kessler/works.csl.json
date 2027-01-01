@@ -1,5 +1,14 @@
 [
   {
+    "id": "Kessler1969WarmRain",
+    "type": "book",
+    "title": "On the Distribution and Continuity of Water Substance in Atmospheric Circulations",
+    "author": [{"family": "Kessler", "given": "Edwin"}],
+    "issued": {"date-parts": [[1969]]},
+    "publisher": "American Meteorological Society",
+    "DOI": "10.1007/978-1-935704-36-2"
+  },
+  {
     "id": "WRF461",
     "type": "software",
     "title": "Weather Research and Forecasting Model",

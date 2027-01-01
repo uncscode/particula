@@ -8,6 +8,14 @@
   "rules": [
     {
       "scope": "bulk.kessler",
+      "work": "Kessler1969WarmRain",
+      "category": "Process",
+      "priority": "P2",
+      "locator": "Skamarock et al. (2008), NCAR/TN–475+STR, §8.1.1, p. 66, https://www2.mmm.ucar.edu/wrf/users/docs/attic/arw_v3_bw.pdf#page=78",
+      "evidence": "The ARW technical note credits Edwin Kessler (1969) as the historical origin of this warm-cloud scheme. The collection equations, coefficients and finite step were verified against WRF v4.6.1. The monograph was not checked for those details."
+    },
+    {
+      "scope": "bulk.kessler",
       "work": "WRF461",
       "category": "Parameterization",
       "priority": "P1",
@@ -28,7 +36,7 @@
       "category": "Implementation",
       "priority": "P1",
       "locator": "phys/module_mp_kessler.F lines 78, 111, 186–188 and 205–212",
-      "evidence": "Closed-box production uses the full interval and the initial rain in the denominator. Sedimentation is disabled. Particula rejects steps that would require WRF's cloud clipping and create liquid."
+      "evidence": "Closed-box production uses the full interval and initial rain with sedimentation disabled. Particula rejects computed autoconversion above available cloud to avoid creating liquid through WRF clipping. Rounding can reject nominal equality (qc = 0.009 kg/kg, dt = 1125 s). There is no physical positive rain floor. With b the accretion frequency, IEEE binary32 round-to-nearest can erase 1 - 1/(1 + b dt) for b dt at or below about 2^-24 (qr about 2.09e-11 kg/kg at 60 s). From qc = 9e-4 and qr = 1e-11 kg/kg, a NumPy float32 transcription leaves rain unchanged after 30 such steps. Particula's stable float64 evaluation reaches about 3.17764e-4 kg/kg. This illustration establishes neither a universal cutoff nor compiled WRF behavior."
     }
   ]
 }
