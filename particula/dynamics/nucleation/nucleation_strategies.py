@@ -436,7 +436,7 @@ def _validate_rate_domain(
         validity_domain: Inclusive concentration, temperature, and saturation
             constraints.
         concentration: Validated precursor number concentration [#/m³],
-            or None during restart before an earlier gas writer runs.
+            or None during CPU continuation checks before a gas writer runs.
         temperature: Validated temperature [K].
         saturation: Validated optional dimensionless saturation.
 
