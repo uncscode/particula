@@ -148,9 +148,9 @@ def _cohort_scale_limits(masses, counts, density):
         diameter = np.cbrt(6 / np.pi * volume)
         moment_limit = scale * (dry.sum(axis=1) * diameter) * large * 2
     # A moment of at least half the smallest normal number still
-    # rounds within one relative float64 epsilon. Water-only cohorts
-    # have no dry diameter to protect.
-    upper = np.where(diameter > 0, np.minimum(limit, moment_limit), limit)
+    # rounds within one relative float64 epsilon. A zero per-member
+    # moment (including water-only cohorts) cannot benefit from scaling.
+    upper = np.where(moment_limit > 0, np.minimum(limit, moment_limit), limit)
     return upper, diameter
 
 
@@ -174,14 +174,18 @@ def _scale_receiving_rows(
     tiny = MIN_POSITIVE_COUNT
     factor = np.maximum(1.0, 2 * diameter)
     with np.errstate(over="ignore", under="ignore"):
-        physical_mass = count * wet_mass
-        total = np.bincount(rows, weights=count, minlength=len(weights))[trace]
+        # Scale the larger operand first. Neither the unscaled product
+        # nor the sum of physical counts needs to fit in float64.
+        scaled = np.maximum(count, wet_mass) * (tiny * factor)
+        count_floor = np.bincount(
+            rows, weights=count * tiny, minlength=len(weights)
+        )
         mass_floor = np.bincount(
             rows,
-            weights=physical_mass * (tiny * factor),
+            weights=scaled * np.minimum(count, wet_mass),
             minlength=len(weights),
-        )[trace]
-        floor = np.maximum(total * tiny, mass_floor)
+        )
+        floor = np.maximum(count_floor[trace], mass_floor[trace])
     # Use the largest binary scale that protects small terms. If that
     # would overflow a row, round the required lower bound upward.
     upper = np.maximum(tiny, limits[trace])
@@ -408,6 +412,14 @@ class StatisticalCoagulationLayout:
         )
         limits = np.full_like(weights, np.inf)
         np.minimum.at(limits, rows, upper)
+        # A debited split can still have a normal total when the smaller
+        # endpoint would fall below the storage floor at weights above one.
+        split_parent = packet["node_count"][source].all(axis=1)
+        with np.errstate(over="ignore"):
+            split_limit = parent_count[split_parent] / (3 * MIN_POSITIVE_COUNT)
+        np.minimum.at(
+            limits, parent_row[split_parent], np.maximum(1.0, split_limit)
+        )
         _scale_receiving_rows(
             weights, rows, daughter_rows, count, wet_mass, limits, diameter
         )
@@ -417,10 +429,11 @@ class StatisticalCoagulationLayout:
         near_minimum = parent_count < 2 * MIN_POSITIVE_COUNT
         edges = source[near_minimum]
         dest = parent_row[near_minimum]
-        split = packet["node_count"][edges].all(axis=1)
+        split = split_parent[near_minimum]
         constrained = split & (initial_weight[edges] < 1)
         keep = (
             constrained
+            & (weights[dest] == 1)
             & (initial_weight[edges] > 0.5)
             & (parent_count[near_minimum] == initial_count[edges])
         )

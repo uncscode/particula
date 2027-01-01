@@ -19,6 +19,7 @@ from particula.dynamics import (
 )
 from particula.dynamics.coagulation.statistical_coagulation import (
     StatisticalCoagulationLayout,
+    _cohort_scale_limits,
     _collide_cohorts_with_delta,
     _parent_wet_means,
     _scale_receiving_rows,
@@ -833,6 +834,85 @@ def test_trace_daughter_shares_only_row_with_large_spectator():
         rtol=2e-15,
         atol=0,
     )
+
+
+@pytest.mark.parametrize("daughter", [[1e-21, 0.0], [1.0, 1e-22]])
+def test_floor_split_preserves_trace_daughter(daughter):
+    """An unchanged split cannot override a smaller storage weight."""
+    tiny = np.finfo(float).tiny
+    trace = 1e4 * tiny
+    data = _shared_row_at_count_floor(0.559, 2, 8.0, 2.0)
+    layout = StatisticalCoagulationLayout.from_particles(data)
+    mass, count, charge, _ = layout.box_arrays(0)
+    result = layout.restore_box(
+        0,
+        np.vstack([mass, daughter]),
+        np.append(count, trace),
+        np.append(charge, -1),
+        np.array([0, 1, 2, -1]),
+        elapsed=1.0,
+    )
+    packet = result.packet
+    np.testing.assert_array_equal(
+        packet["node_count"][0] * result.weight[0], [tiny, tiny]
+    )
+    assert packet["count"][-1] * result.weight[0] == trace
+    np.testing.assert_allclose(
+        packet["target"][-1],
+        np.cbrt(6 / np.pi * daughter[0] / 1500),
+        rtol=2e-15,
+        atol=0,
+    )
+    assert packet["water"][0] / packet["count"][-1] == daughter[1]
+
+
+def test_debited_split_keeps_both_relative_endpoints_normal():
+    """A row weight that fits the flank total can lose the smaller endpoint."""
+    tiny = np.finfo(float).tiny
+    data = _two_row_aerosol([8.0, 12.0], [tiny, 2 * tiny], 10.0, 2).particles
+    layout = StatisticalCoagulationLayout.from_particles(data)
+    mass, count, charge, _ = layout.box_arrays(0)
+    count[0] = 4 * tiny
+    result = layout.restore_box(
+        0,
+        np.vstack([mass, mass[0]]),
+        np.append(count, 1.0),
+        np.append(charge, 2),
+        np.array([0, 1, -1]),
+        elapsed=1.0,
+    )
+    assert (result.packet["node_count"][0] >= tiny).all()
+    assert result.packet["count"][0] * result.weight[0] == count[0]
+
+
+def test_relative_cache_bounds_avoid_intermediate_overflow():
+    """Scale before multiplying a count and mass whose product overflows."""
+    mass = np.array([[1e120, 0], [1e-21, 0], [1e-245, 0]])
+    count = np.array([1e200, 1e-110, 1.0])
+    rows = np.array([0, 0, 1])
+    weights = np.array([1e200, 1.0])
+    with np.errstate(all="raise"):
+        upper, diameter = _cohort_scale_limits(mass, count, np.array([1500.0]))
+        _scale_receiving_rows(
+            weights,
+            rows,
+            rows[1:],
+            count,
+            mass[:, 0],
+            np.array([min(upper[:2]), upper[2]]),
+            diameter,
+        )
+        relative = count[:2] / weights[0]
+        inventory = relative * mass[:2, 0]
+        np.testing.assert_array_equal(relative * weights[0], count[:2])
+    # The moment may round into the upper half of the subnormal range.
+    moment = inventory * diameter[:2]
+    assert (moment >= np.finfo(float).tiny / 2).all()
+    np.testing.assert_allclose(
+        moment / inventory, diameter[:2], rtol=3e-16, atol=0
+    )
+    # A zero per-member moment cannot be recovered by rescaling counts.
+    assert weights[1] == 1.0
 
 
 def test_changed_flank_respects_endpoint_floor():
