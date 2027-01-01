@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
   <title id="title">Dry charged aerosols: ground level, mesopause and pressurized chambers</title>
   <desc id="desc">At the same initial dry particle number density and temperature, the higher-pressure chamber retains more particles. The gauge needles and particle densities illustrate the direction of the simulated pressure contrast.</desc>
-  <rect width="300" height="300" rx="16" fill="#fbf2e3"/>
+  <rect width="300" height="300" fill="#fbf2e3"/>
   <g font-family="sans-serif" font-weight="600">
     <rect x="24" y="123" width="108" height="85" rx="13" fill="#fffaf1" stroke="#135963" stroke-width="3"/>
     <rect x="72" y="103" width="12" height="20" rx="0" fill="#cad9d2" stroke="#135963" stroke-width="2"/>

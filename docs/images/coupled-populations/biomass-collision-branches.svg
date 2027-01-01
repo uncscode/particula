@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
   <title id="title">How do collision models change a water-grown mixed aerosol?</title>
   <desc id="desc">One water-grown organic and soot population supplies four copies: condensation alone, or continued condensation with Brownian collisions, Brownian plus differential settling, or turbulent shear. Branches depict the comparison design.</desc>
-  <rect width="300" height="300" rx="16" fill="#fbf2e3"/>
+  <rect width="300" height="300" fill="#fbf2e3"/>
   <g font-family="sans-serif" font-weight="600">
     <path d="M80 146h25m0-88v177" fill="none" stroke="#617679" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
     <path d="M105 58H128" fill="none" stroke="#617679" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
