@@ -961,14 +961,20 @@ def test_partial_pressure_overflow_rejects_whole_cycle(mode, boxes, box):
     )
 
 
-@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
-def test_partial_pressure_uses_own_temperature_before_mapping(mode):
-    """The unmapped gas is validated at its own temperature but never moves."""
+def _unmapped_pressure_boundary():
+    """Build an unmapped gas whose partial pressure overflows at 350 K."""
     state, strategy = _multivapor_fixture(boxes=4, slots=1, n_mat=2, n_vol=2)
     strategy.species_map = CondensationSpeciesMap(("G0", "G1"), ((1, 0),))
     state.environment.temperature[:] = [250, 300, 300, 350]
     # 1.2e303 kg/m³ with M=0.018 kg/mol overflows at 350 K only.
     state.gas.concentration[-1, 0] = 1.2e303
+    return state, strategy
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+def test_partial_pressure_uses_own_temperature_before_mapping(mode):
+    """The unmapped gas is validated at its own temperature but never moves."""
+    state, strategy = _unmapped_pressure_boundary()
     before = detached(state)
     process = par.dynamics.MassCondensation(strategy, algorithm_mode=mode)
     with np.errstate(over="ignore" if mode == "reference" else "raise"):
@@ -999,6 +1005,54 @@ def test_partial_pressure_uses_own_temperature_before_mapping(mode):
     assert np.all(
         state.gas.concentration[:, 1] > before.gas.concentration[:, 1]
     )
+
+
+def test_forced_ode_partial_pressure_uses_stage_temperature():
+    """Stored temperatures need not be the temperatures used by RK23."""
+    state, strategy = _unmapped_pressure_boundary()
+    calls = []
+
+    def forcing(time):
+        calls.append(time)
+        return 250.0, 101325.0
+
+    results = {}
+    for mode in ("reference", "optimized"):
+        calls.clear()
+        ode = CondensationODE(
+            state, strategy, method="rk23", forcing=forcing, algorithm_mode=mode
+        )
+        ode.step(0.001)
+        assert ode.time == 0.001
+        assert calls == [0.0, 0.0, 0.0005, 0.00075, 0.001]
+        result = ode.snapshot()
+        assert calls[5:] == [0.001]
+        np.testing.assert_array_equal(result.environment.temperature, 250.0)
+        np.testing.assert_array_equal(
+            result.gas.concentration[:, 0], state.gas.concentration[:, 0]
+        )
+        assert (
+            result.particles.masses[-1, 0, 0] < state.particles.masses[-1, 0, 0]
+        )
+        results[mode] = result
+    for field in ("particles.masses", "gas.concentration"):
+        np.testing.assert_allclose(
+            arrays(results["optimized"])[field],
+            arrays(results["reference"])[field],
+            rtol=1e-13,
+            atol=0,
+        )
+
+
+def test_ode_partial_pressure_retains_initial_cache_check():
+    """The adaptive cache still checks the first gas row on construction."""
+    state, strategy = _unmapped_pressure_boundary()
+    state.gas.concentration[0, 0] = 1e305
+    with (
+        np.errstate(over="ignore"),
+        pytest.raises(ValueError, match="partial gas pressure must be finite"),
+    ):
+        CondensationODE(state, strategy, algorithm_mode="optimized")
 
 
 def test_batched_nonfinite_delta_preserves_other_transfers():

@@ -585,15 +585,15 @@ def build_fast_cpu_plan(  # noqa: C901
             float(press_all[0]),
         )
         strategy._resolve_strategies()
-        # Only pure pressures can be cached by temperature. The fast path
-        # admits the ideal gas law, so validate all gas lanes in one pass
-        # with each box's own temperature, before selecting transfer lanes.
-        with np.errstate(over="ignore"):
-            partial = get_partial_pressure(
-                concentrations, molar0, temps_all[:, None]
-            )
-        if not np.all(np.isfinite(partial)):
-            raise ValueError("partial gas pressure must be finite")
+        if fixed_step:
+            # Rates and fixed steps use the stored temperatures. Adaptive
+            # forcing can replace them before the first rate evaluation.
+            with np.errstate(over="ignore"):
+                partial = get_partial_pressure(
+                    concentrations, molar0, temps_all[:, None]
+                )
+            if not np.all(np.isfinite(partial)):
+                raise ValueError("partial gas pressure must be finite")
         sources = sources0.astype(np.intp, copy=True)
         targets = targets0.astype(np.intp, copy=True)
         vol_molar = molar0[sources].astype(np.float64, copy=True)
@@ -614,9 +614,16 @@ def build_fast_cpu_plan(  # noqa: C901
             temp = float(temps_all[box])
             cached = temp_cache.get(temp)
             if cached is None:
-                pure_vp_full = _native_pure_pressures(
-                    strategy.vapor_pressure_strategy, len(view0.gas.name), temp
-                )
+                vapor = strategy.vapor_pressure_strategy
+                if fixed_step:
+                    pure_vp_full = _native_pure_pressures(
+                        vapor, len(view0.gas.name), temp
+                    )
+                else:
+                    # Preserve the adaptive plan's original cache admission.
+                    pure_vp_full, _ = _native_gas_pressures(
+                        vapor, view0.gas, temp
+                    )
                 heat_full = strategy._native_latent_heat_values(view0.gas, temp)
                 heat_vol = (
                     None if heat_full is None else heat_full[sources].copy()

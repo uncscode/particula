@@ -526,11 +526,11 @@ particles/bins:
 
 - dm/dt = 4π × r × D × M × f(Kn, α) × Δp / (R × T)
 
-Before transfer, CPU `MassCondensation` checks the ambient partial pressure
-of every gas species in each box, including unmapped species. For the ideal
-gas law, each box uses its own concentration and temperature in cRT/M (Pa).
-If any partial pressure is nonfinite, `CPUSimulation.step` rejects the cycle
-without changing the state, time or completed step count.
+For rate queries and fixed steps, CPU `MassCondensation` checks the ambient
+partial pressure of every gas species in each box, including unmapped species.
+The ideal gas law uses each box's own concentration and temperature in
+cRT/M (Pa). If any partial pressure is nonfinite, `CPUSimulation.step`
+rejects the cycle without changing the state, time or completed step count.
 
 The calculation fills zero radii and enforces a minimum radius of `1e-10 m`.
 If a pressure difference (Δp) becomes nonfinite after the input pressures
