@@ -4,9 +4,9 @@ title: Data model
 
 # Data model
 
-An aerosol holds three containers. Particle masses and counts belong to
-`ParticleData`, gas species and concentrations to `GasData`, and temperature,
-pressure and saturation ratios to `EnvironmentData`.
+An aerosol holds one particle population, ordered gas species and
+concentrations in `GasData`, and temperature, pressure and saturation ratios
+in `EnvironmentData`. The slot and bin examples below use `ParticleData`.
 
 - [Construct a single-box aerosol](construction.md#assemble-three-containers)
   from particle, gas and environment inputs. The example also shows how to
@@ -73,6 +73,29 @@ This structural check cannot certify a same-width permutation of ratio lanes.
 Expected ordered names and ratio-producer provenance, particle/gas mapping,
 mask eligibility, physical validity, and distribution/process admission belong
 to process bindings, not to this structural helper.
+
+### Warm-cloud moments on the CPU
+
+Import `BulkLayout` and `BulkParticleData` from
+`particula.particles.bulk_particle_data`. Pass one bulk population as
+`particles` to `Aerosol` or to `AerosolBuilder.set_particles`. Both keep
+the supplied containers by identity. Use the same box order for the moments,
+gas and environment. Register only box or full gas-species extension fields.
+An existing gas-species field requires the same gas order on replacement.
+
+`BulkLayout.for_profile("kessler1969")` stores cloud and rain water in
+kg per kg of dry air. The `"sb2001"` layout also stores drop counts per kg
+of dry air. Multiply `particles.values["mass", "cloud"]` by
+`particles.dry_air_mass` (kg) to get cloud water in kg per box.
+`particles.volume` (m³) describes the same air sample. Each array has
+shape `(B,)`. A missing number field in Kessler means the count is unknown.
+In SB2001, zero mass requires zero drops and vice versa for each category.
+
+The `bulk_moment` tag identifies this container. Only direct CPU hooks
+that explicitly accept its layout can advance it. A process substep
+publishes all boxes together. An error leaves earlier successful substeps
+in place. No bulk physics, simulation owner, recording, restart or prepared
+device execution is available through this interface.
 
 ### CPU particle population interpretation
 

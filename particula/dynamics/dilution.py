@@ -27,6 +27,7 @@ from numpy.typing import NDArray
 from particula._array_validation import validate_writable_arrays
 from particula._citation_guard import unqualified
 from particula._cpu_batch import arrays as _aerosol_arrays
+from particula._cpu_batch import require_layout
 from particula.aerosol import Aerosol
 from particula.aerosol_validation import validate_aerosol_structure
 from particula.dynamics._loss_citations import loss_query
@@ -60,7 +61,7 @@ def _preflight_native_dilution(
         TypeError: The aggregate is not a native Aerosol.
         ValueError: A concentration, coefficient, storage layout or destination
             is invalid.
-        NotImplementedError: Dilution on statistical storage is unsupported.
+        NotImplementedError: Dilution requires ordinary particle storage.
     """
     if not isinstance(aerosol, Aerosol):
         raise TypeError("dilution requires a native Aerosol")
@@ -73,6 +74,7 @@ def _preflight_native_dilution(
         _reject_statistical_dynamics,
     )
 
+    require_layout(aerosol)
     _reject_statistical_dynamics(particles, "dilution")
     validate_aerosol_structure(particles, gas, environment)
     particles.validate_representation()

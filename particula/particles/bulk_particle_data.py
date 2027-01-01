@@ -1,4 +1,4 @@
-"""Standalone warm-cloud moments on a dry-air mass basis.
+"""Warm-cloud moments on a dry-air mass basis.
 
 The Kessler (1969) layout carries cloud and rain water. The two-moment
 layout of Seifert and Beheng (2001, doi:10.1016/S0169-8095(01)00126-0)
@@ -212,6 +212,16 @@ class BulkParticleData:
                     raise ValueError(
                         f"Inconsistent {category} mass/number zeros"
                     )
+
+    def _box_view(self, row: slice) -> "BulkParticleData":
+        """Share a staged row without copying the public inputs."""
+        view = object.__new__(BulkParticleData)
+        object.__setattr__(view, "layout", self.layout)
+        object.__setattr__(view, "volume", self.volume[row])
+        object.__setattr__(view, "dry_air_mass", self.dry_air_mass[row])
+        values = {key: vector[row] for key, vector in self.values.items()}
+        object.__setattr__(view, "values", MappingProxyType(values))
+        return view
 
     def copy(self) -> "BulkParticleData":
         """Return a validated state sharing only the immutable layout."""

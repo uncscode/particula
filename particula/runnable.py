@@ -18,6 +18,7 @@ Examples:
 """
 
 import operator
+from collections.abc import Mapping
 from copy import copy
 from types import MemberDescriptorType
 from typing import TYPE_CHECKING, Any, TypeAlias
@@ -37,6 +38,7 @@ else:
 from particula import _cpu_batch
 from particula._citation_guard import observed_step, seen_marks, unqualified
 from particula.aerosol import Aerosol
+from particula.particles.bulk_particle_data import BulkLayout, BulkParticleData
 from particula.particles.statistical_particle_data import (
     StatisticalParticleBox,
     StatisticalParticleData,
@@ -71,23 +73,53 @@ if TYPE_CHECKING:
     )
 
 
+def _collect_bulk_rate(columns, rate, box, boxes):
+    """Copy one mapping immediately, even if a worker reuses its scratch."""
+    if not isinstance(rate, Mapping) or not rate:
+        raise ValueError("bulk rates require a nonempty mapping")
+    if box and tuple(rate) != tuple(columns):
+        raise ValueError("bulk rates require identical ordered keys")
+    for key, value in rate.items():
+        scalar = np.asarray(value)
+        if (
+            np.ma.isMaskedArray(value)
+            or scalar.ndim
+            or scalar.dtype.kind not in "iuf"
+            or not np.isfinite(scalar)
+        ):
+            raise ValueError("bulk rates require finite real scalars")
+        if not box:
+            columns[key] = np.empty(boxes, dtype=np.float64)
+        with np.errstate(over="ignore"):
+            columns[key][box] = scalar
+        if not np.isfinite(columns[key][box]):
+            raise ValueError("bulk rate exceeds float64 range")
+
+
 def _rate_boxes(self, aerosol, observe=None):
     """Evaluate prepared boxes, optionally observing only their rate calls."""
     if not isinstance(aerosol, Aerosol):
         raise TypeError(f"{type(self).__name__} requires a native Aerosol")
-    _cpu_batch.validate(aerosol)
+    _cpu_batch.validate(aerosol, bulk_layout=self._bulk_layout)
     self._validate_batch(aerosol)
     candidate = _cpu_batch.detached(aerosol)
     results = []
-    for box in range(aerosol.particles.n_boxes):
-        worker = self._box_worker(box, aerosol.particles.n_boxes, None)
+    columns = {}
+    boxes = aerosol.particles.n_boxes
+    for box in range(boxes):
+        worker = self._box_worker(box, boxes, None)
         state = _cpu_batch.box_view(candidate, box)
         rate = (
             worker._rate_box(state)
             if observe is None
             else observe(worker, state)
         )
-        results.append(rate)
+        if self._bulk_layout is not None:
+            _collect_bulk_rate(columns, rate, box, boxes)
+        else:
+            results.append(rate)
+    if self._bulk_layout is not None:
+        return columns
     return np.stack(results, axis=0)
 
 
@@ -120,8 +152,16 @@ class RunnableABC:
         - No references available yet.
     """
 
+    # Direct bulk hooks must opt into one exact storage layout.
+    _bulk_layout: BulkLayout | None = None
+
     def rate(self, aerosol: Aerosol) -> Any:
-        """Evaluate detached box hooks and retain a leading box axis."""
+        """Evaluate detached box hooks and retain a leading box axis.
+
+        A bulk hook returns an ordered mapping of scalar tendencies per
+        second. Each key yields a detached float64 vector of shape (B,).
+        Other hooks retain their stacked array result.
+        """
         if seen_marks() is None:
             return _rate_boxes(self, aerosol)
         from particula.execution._cpu_citations import run_rate_query
@@ -155,9 +195,7 @@ class RunnableABC:
             raise ValueError(f"sub_steps must not exceed {maximum}")
         if not isinstance(aerosol, Aerosol):
             raise TypeError(f"{type(self).__name__} requires a native Aerosol")
-        writers = self._writer_fields(aerosol)
-        _cpu_batch.validate(aerosol, writers)
-        self._validate_batch(aerosol)
+        writers = _preflight_batch(self, aerosol)
         boxes = aerosol.particles.n_boxes
         if context is not None:
             if not isinstance(context, CPUExecutionContext):
@@ -166,14 +204,17 @@ class RunnableABC:
         if boxes > 1 and self._is_stochastic(aerosol) and context is None:
             raise ValueError("stochastic multi-box execution requires context")
         for _ in range(sub_steps):
-            _cpu_batch.validate(aerosol, writers)
+            _cpu_batch.validate(aerosol, writers, bulk_layout=self._bulk_layout)
             transaction = None if context is None else context._begin(boxes)
+            live = _cpu_batch.bulk_bindings(aerosol)
             candidate = _cpu_batch.detached(aerosol)
             workers = []
             for box in range(boxes):
                 worker = self._box_worker(box, boxes, transaction)
                 view = _cpu_batch.box_view(candidate, box)
+                retained = _cpu_batch.bulk_bindings(view)
                 result = worker._advance_box(view, step)
+                _cpu_batch.check_bulk_bindings(view, retained)
                 if result is not view:
                     raise ValueError(
                         "CPU box hooks must retain aerosol identity"
@@ -182,6 +223,7 @@ class RunnableABC:
             if step == 0:
                 continue
             commit_workers = self._prepare_commit(workers, context is not None)
+            _cpu_batch.check_bulk_bindings(aerosol, live)
             self._publish_batch(aerosol, candidate, writers)
             if transaction is not None:
                 transaction.commit()
@@ -273,6 +315,7 @@ class RunnableABC:
         from particula.execution import Backend
         from particula.execution.prepared import prepare_simulation
 
+        _cpu_batch.require_layout(aerosol)
         return prepare_simulation(
             (self,),
             aerosol,
@@ -352,6 +395,26 @@ class RunnableABC:
         sequence.add_process(self)
         sequence.add_process(other)
         return sequence
+
+
+def _preflight_batch(process, aerosol):
+    """Check layout before accessing any representation-specific writers."""
+    layout = getattr(process, "_bulk_layout", None)
+    _cpu_batch.require_layout(aerosol, layout)
+    writers = tuple(process._writer_fields(aerosol))
+    _cpu_batch.validate(aerosol, writers, bulk_layout=layout)
+    process._validate_batch(aerosol)
+    return writers
+
+
+def _preflight_bulk_sequence(processes, aerosol):
+    """Reject mixed layouts before even the first leaf can publish."""
+    bulk = isinstance(getattr(aerosol, "particles", None), BulkParticleData)
+    for process in processes:
+        if bulk:
+            _preflight_batch(process, aerosol)
+        elif getattr(process, "_bulk_layout", None) is not None:
+            raise ValueError("bulk process requires bulk_moment storage")
 
 
 def _accepts_end_time(process):
@@ -760,6 +823,7 @@ class RunnableSequence:
 
         time = validate_time(time)
         processes = tuple(self._leaf_processes())
+        _preflight_bulk_sequence(processes, aerosol)
         names = [
             p.process.name if isinstance(p, CPUTransfer) else p.name
             for p in processes
@@ -869,6 +933,7 @@ class RunnableSequence:
         from particula.execution import Backend
         from particula.execution.prepared import prepare_simulation
 
+        _cpu_batch.require_layout(aerosol)
         return prepare_simulation(
             tuple(self._leaf_processes()),
             aerosol,

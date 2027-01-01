@@ -6,6 +6,7 @@
   "imports": [
     "from __future__ import annotations",
     "from particula._citation_guard import unqualified",
+    "from particula._cpu_batch import require_layout",
     "from particula.aerosol import Aerosol",
     "from particula.box_process import validate_time",
     "from particula.equilibria.equilibria_strategies import EquilibriaStrategy, _validate_closed_species_reservoir",
@@ -54,6 +55,7 @@
         {"branch": "role", "reason": "Return a strategy name without running it.", "status": "no-independent-claim"}
       ],
       "calls": {
+        "require_layout": {"status": "reviewed", "reason": "Reject bulk storage before querying the strategy."},
         "self.strategy.get_name": {"status": "reviewed", "reason": "Read a name only."}
       }
     },
@@ -70,6 +72,7 @@
         "getattr": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
         "inspect.signature": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
         "range": {"status": "reviewed", "reason": "Count or iterate species, tuple entries or substeps."},
+        "require_layout": {"status": "reviewed", "reason": "Reject bulk storage before dispatching an equilibrium solve."},
         "self._apply_equilibrium_result": {"status": "reviewed", "reason": "Attach or forward the completed strategy result."},
         "self._extract_partitioning_inputs": {"status": "reviewed", "reason": "Read the provider mapping or BAT input arrays."},
         "self.strategy.solve": {"status": "reviewed", "reason": "Dispatch to the strategy. Only the built-in organic balance is reviewed here."},

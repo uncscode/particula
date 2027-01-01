@@ -7,6 +7,7 @@ import numpy as np
 
 from particula.gas.environment_data import EnvironmentData
 from particula.gas.gas_data import GasData
+from particula.particles.bulk_particle_data import BulkParticleData
 from particula.particles.particle_data import ParticleData
 from particula.particles.statistical_particle_data import (
     StatisticalParticleData,
@@ -60,16 +61,19 @@ def _require_containers(
     """Check all top-level types before inspecting any stored fields.
 
     Args:
-        particles: Ordinary or statistical CPU particle container.
+        particles: Ordinary, statistical or bulk CPU particle container.
         gas: Candidate gas container.
         environment: Candidate environment container.
 
     Raises:
         TypeError: If an input is not its required CPU container.
     """
-    if not isinstance(particles, (ParticleData, StatisticalParticleData)):
+    if not isinstance(
+        particles, (ParticleData, StatisticalParticleData, BulkParticleData)
+    ):
         raise TypeError(
-            "particles must be ParticleData or StatisticalParticleData"
+            "particles must be ParticleData, StatisticalParticleData "
+            "or BulkParticleData"
         )
     if not isinstance(gas, GasData):
         raise TypeError("gas must be GasData")
@@ -77,8 +81,20 @@ def _require_containers(
         raise TypeError("environment must be EnvironmentData")
 
 
+def _bulk_boxes(particles: BulkParticleData) -> int:
+    """Check the common geometry and moment axis without reading values."""
+    boxes = particles.n_boxes
+    if not boxes:
+        raise ValueError("bulk box count must be positive")
+    _require_shape(particles.volume, "particles.volume", (boxes,))
+    _require_shape(particles.dry_air_mass, "particles.dry_air_mass", (boxes,))
+    for key, array in particles.values.items():
+        _require_shape(array, f"particles.values.{key[0]}.{key[1]}", (boxes,))
+    return boxes
+
+
 def validate_aerosol_structure(
-    particles: ParticleData | StatisticalParticleData,
+    particles: ParticleData | StatisticalParticleData | BulkParticleData,
     gas: GasData,
     environment: EnvironmentData,
 ) -> None:
@@ -89,8 +105,8 @@ def validate_aerosol_structure(
     ratio and gas widths do not prove that their species order agrees.
 
     Args:
-        particles: Ordinary particle arrays or statistical boxes. Statistical
-            packets undergo separate representation validation.
+        particles: Ordinary particle arrays, statistical boxes or bulk moments.
+            Representation validation is separate.
         gas: Ordered gas storage, including nonpartitioning species.
         environment: Per-box state with ratio lanes for every gas species.
 
@@ -103,7 +119,9 @@ def validate_aerosol_structure(
     """
     _require_containers(particles, gas, environment)
 
-    if isinstance(particles, StatisticalParticleData):
+    if isinstance(particles, BulkParticleData):
+        boxes = _bulk_boxes(particles)
+    elif isinstance(particles, StatisticalParticleData):
         boxes = particles.n_boxes
     else:
         masses = particles.masses
@@ -148,10 +166,8 @@ def validate_aerosol_structure(
         (environment_boxes, gas_species),
     )
     if gas_boxes != boxes:
-        raise ValueError(
-            "gas.concentration box count must match particles.masses"
-        )
+        raise ValueError("gas.concentration box count must match particles")
     if environment_boxes != boxes:
         raise ValueError(
-            "environment.temperature box count must match particles.masses"
+            "environment.temperature box count must match particles"
         )

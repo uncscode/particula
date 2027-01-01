@@ -381,6 +381,8 @@ class ExtensionFields:
             raise TypeError("spec must be FieldSpec")
         if spec.name in self._specs:
             raise ValueError("field already registered")
+        if not set(spec.axes) <= self._dimensions.keys():
+            raise ValueError("field axes unavailable for this particle layout")
         shape = tuple(self._dimensions[axis] for axis in spec.axes)
         if values is None:
             array = np.full(shape, spec.initial_value, dtype=spec.dtype)
@@ -441,6 +443,11 @@ class ExtensionFields:
 
     def validate_layout(self, dimensions, population, active):
         """Validate shape, population semantics and active-field values."""
+        if population == "bulk_moment" and any(
+            set(spec.axes) - {"box", "gas_species"}
+            for spec in self._specs.values()
+        ):
+            raise ValueError("bulk fields require box or gas-species axes")
         if self._specs and dimensions != self._dimensions:
             raise ValueError("extension field layout differs from aerosol")
         if any(not np.all(np.isfinite(v)) for v in self._ledgers.values()):
@@ -564,6 +571,13 @@ class ExtensionFields:
 
 def field_dimensions(particles, gas):
     """Resolve independent particle-material and gas-species widths."""
+    from particula.particles.bulk_particle_data import BulkParticleData
+
+    if isinstance(particles, BulkParticleData):
+        return {
+            "box": particles.n_boxes,
+            "gas_species": gas.concentration.shape[1],
+        }
     return {
         "box": particles.n_boxes,
         "particle": particles.n_particles,

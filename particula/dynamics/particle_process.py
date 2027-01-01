@@ -15,6 +15,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula._citation_guard import current_witness, unqualified
+from particula._cpu_batch import require_layout
 from particula.aerosol import Aerosol
 from particula.aerosol_validation import validate_aerosol_structure
 from particula.dynamics.dilution import (
@@ -1471,6 +1472,7 @@ class Dilution(_NativeBatchRunnable):
             return super().execute(
                 aerosol, time_step, sub_steps, context=context
             )
+        require_layout(aerosol)
         if context is not None:
             raise TypeError("custom dilution strategies do not support context")
         return self._execute_box(aerosol, time_step, sub_steps)
@@ -1490,6 +1492,7 @@ class Dilution(_NativeBatchRunnable):
             return get_statistical_loss_rate(self, aerosol)
         if isinstance(self.dilution_strategy, DilutionStrategy):
             return super().rate(aerosol)
+        require_layout(aerosol)
         return self._rate_box(aerosol)
 
     def __init__(

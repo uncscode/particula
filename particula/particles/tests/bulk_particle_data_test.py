@@ -259,10 +259,11 @@ def test_empty_boxes_and_zero_geometry():
             BulkParticleData(
                 layout, vector, vector, dict.fromkeys(_KEYS[:2], vector)
             )
-    inputs = _inputs()
-    inputs["dry_air_mass"][1] = 0
-    with pytest.raises(ValueError, match="dry_air_mass"):
-        BulkParticleData(**inputs)
+    for field in ("volume", "dry_air_mass"):
+        inputs = _inputs()
+        inputs[field][1] = 0
+        with pytest.raises(ValueError, match=field):
+            BulkParticleData(**inputs)
 
 
 @pytest.mark.parametrize("field", _KEYS)
