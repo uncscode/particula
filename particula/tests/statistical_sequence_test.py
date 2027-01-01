@@ -9,6 +9,7 @@ from particula.dynamics.chemistry.tests.statistical_test import _get_gas_growth
 from particula.dynamics.tests.multibox_runnable_test import batch
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.execution.tests.nucleation_saturation_test import _case
+from particula.gas import ConstantVaporPressureStrategy
 from particula.particles import StatisticalParticleData
 from particula.particles.statistical_archive import (
     load_statistical_particles,
@@ -340,3 +341,55 @@ def test_clock_reset_retains_numeric_precision(start, duration, reset, array):
         first.clock.as_integer_ratio() == (reset + duration).as_integer_ratio()
     )
     assert second.clock == 7.0 + duration
+
+
+@pytest.mark.parametrize("reject", [False, True])
+def test_pressure_callback_sees_committed_growth(reject):
+    """A clock-dependent vapor law must see the same state as an observer."""
+    state, source, growth = _case(True)
+    particles, gas, env = state.particles, state.gas, state.environment
+    particles.boxes[0].clock = 20.0
+    observations = []
+
+    class Boundary(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            assert aerosol is state
+            self.boxes = aerosol.particles.boxes
+            self.gas = aerosol.gas.concentration.copy()
+            self.ratios = aerosol.environment.saturation_ratio.copy()
+            return aerosol
+
+    class Pressure(ConstantVaporPressureStrategy):
+        def pure_vapor_pressure(self, *args, **kwargs):
+            boxes = state.particles.boxes
+            clock = boxes[0].clock
+            if hasattr(boundary, "boxes"):
+                observations.append((clock, boxes))
+                if reject:
+                    raise ValueError("pressure callback failed")
+            pressure = super().pure_vapor_pressure(*args, **kwargs)
+            return pressure if clock >= 21 else pressure / 2
+
+    boundary = Boundary()
+    laws = growth.condensation_strategy.vapor_pressure_strategy
+    laws[2] = Pressure(laws[2].pure_vapor_pressure(298.15))
+    sequence = growth | boundary | source
+    if reject:
+        with pytest.raises(ValueError, match="pressure callback failed"):
+            sequence.execute(state, 1)
+        assert particles.boxes is boundary.boxes
+        np.testing.assert_array_equal(gas.concentration, boundary.gas)
+        np.testing.assert_array_equal(env.saturation_ratio, boundary.ratios)
+        assert particles.population.sum() == 2
+    else:
+        assert sequence.execute(state, 1) is state
+        # At 21 s, S=2 admits four births. At 20 s, S=4 would reject.
+        assert particles.population.sum() == pytest.approx(6)
+        assert env.saturation_ratio[0, 2] == pytest.approx(1.5)
+        assert observations[-1][1] is particles.boxes
+    assert observations[0][1] is boundary.boxes
+    assert all(clock == 21 for clock, _ in observations)
+    assert state.particles is particles
+    assert state.gas is gas
+    assert state.environment is env
+    assert particles.boxes[0].clock == 21
