@@ -174,13 +174,23 @@ each box. Gas absolute tolerance is mol/m³ of air. For a particle it is
 mol/m³ of that particle’s <strong>initial volume in the current process interval</strong>.
 That fixed numerical scale preserves meaning near a zero product inventory.
 Physical volume and reaction rates are recomputed at every stage.</p>
+<p>When a mechanism combines homogeneous gas reactions and reactive uptake,
+NumPy uses <code dir="auto">math.fsum</code> to sum the signed rates for each gas at every stage.
+This can preserve a weak uptake loss when much larger gas production and
+consumption rates cancel. If an intermediate sum overflows, NumPy sums
+that gas’s finite float64 contributions exactly as fractions and rounds
+once. A final overflow rejects the trial.</p>
+<p>Warp sums the homogeneous gas reactions before subtracting uptake. It
+does not use the NumPy summation method. In NumPy, gas reactions without
+uptake and all particle reactions accumulate in mechanism order. In these
+sums, a small rate can round away before larger terms cancel.</p>
 <p>For mechanisms with reactive uptake, NumPy and Warp retain the signed
 rounding error from adding each accepted RK23 increment to its gas or
 particle inventory. They include that error in the next update within
 the same process interval (compensated summation, Knuth, <em>The Art of
 Computer Programming</em>, vol. 2, §4.2.2). Rejected trials leave the retained
-errors unchanged. This correction does not apply when summing reaction
-rates or when the mechanism contains only bulk or gas reactions.</p>
+errors unchanged. Mechanisms with only bulk or gas reactions do not
+retain these errors.</p>
 <p>Every time the solver writes gas concentrations and particle masses back
 to storage, it resets these errors. This happens after each of the
 <code dir="auto">sub_steps</code> in <code dir="auto">execute</code> and after every prepared step. A small gas loss

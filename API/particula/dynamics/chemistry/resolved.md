@@ -24,7 +24,7 @@ diffusivity (m²/s) limits the combined uptake at each current radius.
 RK23 absolute tolerances use mol/m³ of air for gas
 and mol/m³ of the initial particle volume for each process interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L131-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L170-L259)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry._namespace
 
@@ -34,7 +34,7 @@ and mol/m³ of the initial particle volume for each process interval.
 _namespace = 'resolved_chemistry'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L141-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L180-L180)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.algorithm_mode
 
@@ -44,7 +44,7 @@ _namespace = 'resolved_chemistry'
 algorithm_mode = algorithm_mode
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L169-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L208-L208)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.bound
 
@@ -54,7 +54,7 @@ algorithm_mode = algorithm_mode
 bound = bound
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L167-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L206-L206)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.solver
 
@@ -64,7 +64,7 @@ bound = bound
 solver = solver
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L168-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L207-L207)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.extension_id
 
@@ -172,7 +172,7 @@ def __init__(bound: ResolvedBinding, solver=_DEFAULT_SOLVER, *, name='resolved_c
 
 Select the immutable layout and per-box adaptive controls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L143-L186)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L182-L225)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.advance
 
@@ -184,7 +184,7 @@ def advance(aerosol, *, time, time_step, context)
 
 Integrate one simultaneous closed material balance within a box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L209-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L248-L259)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.configuration
 
@@ -196,7 +196,7 @@ def configuration()
 
 Return restart identity including densities, mappings and solver.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L188-L203)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L227-L242)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.validate
 
@@ -208,7 +208,7 @@ def validate(aerosol)
 
 Validate current representation, layout and inventories.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L205-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L244-L246)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry._box_substep_observations
 
@@ -493,7 +493,7 @@ class _BoxKinetics
 
 Scale each particle's integrated moles by its initial volume.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L25-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L27-L167)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.active
 
@@ -503,7 +503,17 @@ Scale each particle's integrated moles by its initial volume.
 active = particles.population[0] > 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L33-L33)
+
+### particula.dynamics.chemistry.resolved._BoxKinetics.gas_terms
+
+*attribute* · *instance attribute*
+
+```python
+gas_terms: dict[int, list[tuple[int, int]]] = {}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L62-L62)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.gm
 
@@ -513,7 +523,7 @@ active = particles.population[0] > 0
 gm = np.asarray(bound.gas_masses)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L37-L37)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.initial
 
@@ -523,7 +533,7 @@ gm = np.asarray(bound.gas_masses)
 initial = np.concatenate((aerosol.gas.concentration[0] / self.gm, masses / self.pm / reference[:, None].ravel()))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L39-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L41-L46)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.k
 
@@ -533,7 +543,7 @@ initial = np.concatenate((aerosol.gas.concentration[0] / self.gm, masses / self.
 k = a * temp / t_ref ** exponent * np.exp(-energy / GAS_CONSTANT * temp)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L47-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L49-L53)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.kinds
 
@@ -543,7 +553,7 @@ k = a * temp / t_ref ** exponent * np.exp(-energy / GAS_CONSTANT * temp)
 kinds = bound.kinds
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L56-L56)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.net
 
@@ -553,7 +563,7 @@ kinds = bound.kinds
 net = np.asarray(bound.net)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L55-L55)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.ng
 
@@ -563,7 +573,7 @@ net = np.asarray(bound.net)
 ng = self.gm.size
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L38-L38)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.orders
 
@@ -573,7 +583,7 @@ ng = self.gm.size
 orders = np.asarray(bound.orders)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L54-L54)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.partial_volume
 
@@ -583,7 +593,7 @@ orders = np.asarray(bound.orders)
 partial_volume = self.pm / particles.density
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L39-L39)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.pm
 
@@ -593,7 +603,7 @@ partial_volume = self.pm / particles.density
 pm = np.asarray(bound.particle_masses)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L36-L36)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.reference
 
@@ -603,7 +613,7 @@ pm = np.asarray(bound.particle_masses)
 reference = masses / particles.density.sum(axis=1)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L35-L35)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.sources
 
@@ -613,7 +623,7 @@ reference = masses / particles.density.sum(axis=1)
 sources = bound.sources
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L55-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L57-L57)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.speed
 
@@ -623,7 +633,7 @@ sources = bound.sources
 speed = np.sqrt(8 * GAS_CONSTANT * temp / np.pi * self.gm)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L57-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L69-L69)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.transport
 
@@ -633,7 +643,7 @@ speed = np.sqrt(8 * GAS_CONSTANT * temp / np.pi * self.gm)
 transport = bound.transport
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L58-L58)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.weights
 
@@ -643,7 +653,7 @@ transport = bound.transport
 weights = slot_density(particles)[0]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L34-L34)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.__init__
 
@@ -653,7 +663,19 @@ weights = slot_density(particles)[0]
 def __init__(bound, aerosol)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L28-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L30-L71)
+
+### particula.dynamics.chemistry.resolved._BoxKinetics._sum_gas_rates
+
+*method*
+
+```python
+def _sum_gas_rates(dg, fluxes)
+```
+
+Combine gas and uptake fluxes in mol/m³-air/s for one stage.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L82-L97)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.admissible
 
@@ -665,7 +687,7 @@ def admissible(state)
 
 Reject a negative concentration or an emptied active slot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L61-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L73-L80)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.publish
 
@@ -677,7 +699,7 @@ def publish(aerosol, final)
 
 Publish changed lanes and preserve inactive and inert values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L117-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L156-L167)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.rate
 
@@ -689,4 +711,4 @@ def rate(time, state)
 
 Return gas mol/m³-air/s and material mol/m³-initial-particle/s.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L70-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L99-L154)
