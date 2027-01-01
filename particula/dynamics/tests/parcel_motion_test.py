@@ -2723,6 +2723,7 @@ def test_released_entry_frees_its_own_slot(trace, device, capacity, direct):
         ("early", "periodic"),
         ("solo", "retain"),
         ("peer", "retain"),
+        ("middle", "retain"),
     ],
 )
 @pytest.mark.parametrize("sign", [-1, 1])
@@ -2767,6 +2768,8 @@ def test_contact_keeps_source_occupied(
         "c": ((x - 4, 0, -4), (x + 1, 1, 0)),
         "d": ((-2, 0, 4), (2, 1, 5)),
     }
+    if case == "middle":
+        bounds["g"] = ((x - 4, -1.25, -4), (x + 1, 0, 0))
     if sign < 0:
         bounds = {
             k: ((-hi[0], *lo[1:]), (-lo[0], *hi[1:]))
@@ -2777,7 +2780,7 @@ def test_contact_keeps_source_occupied(
     q = tracer("q", "c", (sign * (x - 1), 0.25, -entry))
     r = tracer("r", "b", (sign * (np.longdouble(x + 4) - gap), 0.25, 0.5))
     s = tracer("s", "d", (0, 0.25, 4.5))
-    state = MotionState(start, (p, q, r, s) if case == "peer" else (p, q, r))
+    rows = (p, q, r, s) if case in ("peer", "middle") else (p, q, r)
     slip = get_particle_settling_velocity_via_system_state(
         p.radius, p.density, 288.15, 101325.0
     )
@@ -2788,8 +2791,20 @@ def test_contact_keeps_source_occupied(
         "d": (0, 0, 1 + slip),
     }
     expected = [("p", contact, start + (1 - y))]
-    if case == "peer":
+    cells = ["a", "c", "b"]
+    retained = (("p", 1, 1),) if contact == "retain" else ()
+    if case == "middle":
+        # q retains on y before its deferred z transfer. Its own
+        # source must still block t on the next link of the chain.
+        rows = (*rows, tracer("t", "g", (sign * (x - 2), -1.25, -2)))
+        wind["c"] = (0, 1, 1 + slip)
+        wind["g"] = (0, 1, slip)
+        expected.append(("q", "retain", start + 0.5))
+        cells.append("g")
+        retained += (("q", 1, 1),)
+    if case in ("peer", "middle"):
         expected.append(("s", "open", start + 0.5))
+    state = MotionState(start, rows)
     for duration in (1.0, np.longdouble(1)):
         result = advance_motion(
             cluster,
@@ -2805,19 +2820,77 @@ def test_contact_keeps_source_occupied(
             device=device,
         )
         assert [(e.particle, e.kind, e.time) for e in result.events] == expected
-        assert [row.cell for row in result.particles] == ["a", "c", "b"]
-        assert result.retained == (
-            (("p", 1, 1),) if contact == "retain" else ()
-        )
+        assert [row.cell for row in result.particles] == cells
+        assert result.retained == retained
         assert result.particles[1].position[2] == 1 - entry
+
+
+@pytest.mark.parametrize("capacity", [1, 2])
+@pytest.mark.parametrize("contact", [None, "retain", "periodic", "open"])
+def test_contact_before_deferred_axis(trace, device, contact, capacity):
+    """Only a real departure on x frees the slot before the z entry."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    u = math.ulp(1.0)
+    y = 33 + 32 * u
+    gap = 2.0**-58
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((0, y - 4, 0), (1, y + 1, 1)),
+            "b": ((0, y + 1, 0), (1, y + 4, 1)),
+            "c": ((0, y - 4, -4), (1, y + 1, 0)),
+        },
+    )
+    p = tracer("p", "a", (0, y, 0.5))
+    q = tracer("q", "c", (0.25, y - 1, -1 - u))
+    r = tracer("r", "b", (0.25, np.longdouble(y + 4) - gap, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {
+        "a": (1 if contact else 0, 1 - 16 * u, slip),
+        "b": (0, gap / (1 + 3 * u), slip),
+        "c": (0, 0, 1 + slip),
+    }
+    rules = {("a", 0, 1): contact or "retain", ("b", 1, 1): "open"}
+    for duration in (np.longdouble(1), 1.0):
+        result = advance_motion(
+            cluster,
+            MotionState(0.0, (p, q, r)),
+            duration=duration,
+            capacity=capacity,
+            device=device,
+            air_velocity=wind,
+            boundaries=rules,
+        )
+        expected = [("p", contact)] if contact else []
+        cells = ["a", "c", "b"]
+        if contact == "open":
+            cells = ["c", "b"]
+            if isinstance(duration, float):
+                expected.append(("q", "cross"))
+                cells[0] = "a"
+        assert [(e.particle, e.kind) for e in result.events] == expected
+        assert [row.cell for row in result.particles] == cells
 
 
 @pytest.mark.parametrize("contact", ["retain", "periodic"])
 @pytest.mark.parametrize("wall", ["open", "deposit", "periodic", "cross"])
-def test_contact_preserves_a_deferred_corner(trace, device, contact, wall):
-    """A same-cell contact on z cannot release a second late face on y."""
+@pytest.mark.parametrize("axes", [(0, 1, 2), (0, 2, 1), (1, 2, 0)])
+def test_contact_preserves_a_deferred_corner(
+    trace, device, contact, wall, axes
+):
+    """A same-cell contact cannot release a second late face."""
     if np.finfo(np.longdouble).nmant < 63:
         pytest.skip("the stored gap needs a 64-bit significand")
+    entry, corner, normal = axes
+
+    def orient(x, y, z):
+        point = [0.0] * 3
+        point[entry], point[corner], point[normal] = x, y, z
+        return tuple(point)
+
     u = math.ulp(1.0)
     face = 8 - 4 * u
     gap = 2.0**-56
@@ -2826,20 +2899,23 @@ def test_contact_preserves_a_deferred_corner(trace, device, contact, wall):
         "b": ((face, -2, 0), (10, 0, 1)),
         "d": ((0, -4, 0), (1, -3, 1)),
     }
-    rules = {("a", 2, 1): contact, ("b", 0, 1): "open"}
+    rules = {("a", normal, 1): contact, ("b", entry, 1): "open"}
     if wall == "cross":
         bounds["e"] = ((7, 0, 0), (face, 2, 1))
     else:
-        rules["a", 1, 1] = wall
+        rules["a", corner, 1] = wall
+    bounds = {k: (orient(*lo), orient(*hi)) for k, (lo, hi) in bounds.items()}
     cluster = _motion_cluster(trace, bounds)
-    p = tracer("p", "a", (face - 0.2, -1 - 4 * u, 0.5))
-    r = tracer("r", "b", (np.longdouble(10) - gap, -1, 0.5))
+    p = tracer("p", "a", orient(face - 0.2, -1 - 4 * u, 0.5))
+    r = tracer("r", "b", orient(np.longdouble(10) - gap, -1, 0.5))
     slip = get_particle_settling_velocity_via_system_state(
         p.radius, p.density, 288.15, 101325.0
     )
     wind = {k: (0, 0, slip) for k in bounds}
-    wind["a"] = (0.2 * (1 - 12 * u), 1, slip + 0.5)
-    wind["b"] = (gap / (1 + 13 * u), 0, slip)
+    vx, vy, vz = orient(0.2 * (1 - 12 * u), 1, 0.5)
+    wind["a"] = (vx, vy, vz + slip)
+    vx, vy, vz = orient(gap / (1 + 13 * u), 0, 0)
+    wind["b"] = (vx, vy, vz + slip)
     for duration in (1.0, np.longdouble(1)):
         result = advance_motion(
             cluster,
@@ -2852,7 +2928,7 @@ def test_contact_preserves_a_deferred_corner(trace, device, contact, wall):
         )
         assert [
             (e.particle, e.kind, e.axis, e.time) for e in result.events
-        ] == [("p", contact, 2, 1.0)]
+        ] == [("p", contact, normal, 1.0)]
         assert [row.cell for row in result.particles] == ["a", "b"]
 
 
@@ -2992,6 +3068,373 @@ def test_retain_resolves_deferred_face(
     if occupied:
         expected.append("c")
     assert [row.cell for row in result.particles] == expected
+
+
+@pytest.mark.parametrize("pair", ["self", "absent", "other"])
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_excluded_periodic_destination(trace, device, pair, sign):
+    """Only a wrap into another cell could release the resident's slot."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    u, gap = math.ulp(1.0), 2.0**-55
+    bounds = {
+        "a": ((0, -2, 0), (4, 0, 1)),
+        "b": ((0, 0, 0), (4, 2, 1)),
+    }
+    if pair != "self":
+        y = 0 if pair == "other" else 3
+        bounds["c"] = ((-3, y, 0), (-2, y + 2, 1))
+    cluster = _motion_cluster(trace, _mirror_motion_boxes(bounds, sign))
+    p = tracer("p", "a", (sign * 2, -1 - 4 * u, 0.5))
+    r = tracer("r", "b", (sign * (np.longdouble(4) - gap), 1, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {k: (0, 0, slip) for k in bounds}
+    wind["a"] = (0, 1, slip)
+    wind["b"] = (sign * gap / (1 + 3 * u), 0, slip)
+    state = MotionState(0.0, (p, r))
+    opts = dict(
+        air_velocity=wind,
+        device=device,
+        boundaries={("b", 0, sign): "periodic"},
+    )
+    for capacity in (1, 2):
+        if pair != "other" and capacity == 1:
+            with pytest.raises(ValueError, match="capacity"):
+                advance_motion(
+                    cluster, state, duration=1.0, capacity=capacity, **opts
+                )
+            assert not state.events
+            continue
+        result = advance_motion(
+            cluster, state, duration=1.0, capacity=capacity, **opts
+        )
+        assert [(e.particle, e.destination) for e in result.events] == (
+            [] if pair == "other" else [("p", "b")]
+        )
+    if pair == "absent":
+        with pytest.raises(ValueError, match="unpaired periodic"):
+            advance_motion(
+                cluster,
+                MotionState(0.0, (r,)),
+                duration=2.0,
+                capacity=1,
+                **opts,
+            )
+
+
+@pytest.mark.parametrize("delay", [10, 12])
+@pytest.mark.parametrize("wall", ["open", "deposit", "cross"])
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_delayed_face_after_wrap(trace, device, delay, wall, sign):
+    """Rounding x away from the new wall must not suppress y."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    u, gap = math.ulp(1.0), 2.0**-55
+    bounds = {
+        "a": ((60, 0, 0), (64, 2, 1)),
+        "b": ((64, 0, 0.5), (68, 2, 1)),
+    }
+    rules = {("a", 2, 1): "periodic", ("b", 0, sign): "open"}
+    if wall == "cross":
+        bounds["c"] = ((60, 2, 0), (64, 4, 1))
+    else:
+        rules["a", 1, 1] = wall
+    cluster = _motion_cluster(trace, _mirror_motion_boxes(bounds, sign))
+    p = tracer("p", "a", (sign * 62.875, 1 - delay * u, u))
+    r = tracer("r", "b", (sign * (np.longdouble(68) - gap), 1, 0.75))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {k: (0, 0, slip) for k in bounds}
+    wind["a"] = (sign * 1.125 * (1 - 14 * u), 1, slip + 1)
+    wind["b"] = (sign * gap / (1 + 3 * u), 0, slip)
+    opts = dict(air_velocity=wind, device=device, boundaries=rules, capacity=1)
+    # After the wrap, x arrives about 27.44 spacings late. Only the
+    # later y estimate groups x into the ordinary 16-spacing window.
+    point = (sign * (64 - 32 * u), 2 - (delay + 1) * u, 0.0)
+    restart = MotionState(1 - u, (replace(p, position=point), r))
+    control = advance_motion(cluster, restart, duration=u, **opts)
+    expected = [("retain", 0)] if delay == 12 else []
+    assert [(e.kind, e.axis) for e in control.events] == [*expected, (wall, 1)]
+    state = MotionState(0.0, (p, r))
+    result = advance_motion(cluster, state, duration=1.0, **opts)
+    assert result.events[0].kind == "periodic"
+    assert result.events[1:] == control.events
+    if wall == "cross":
+        s = tracer("s", "c", (sign * 62, 3, 0.25))
+        full = MotionState(0.0, (p, r, s))
+        with pytest.raises(ValueError, match="capacity"):
+            advance_motion(cluster, full, duration=1.0, **opts)
+        assert not full.events
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("capacity", [1, 2])
+def test_grouped_retain_before_opening(trace, device, sign, capacity):
+    """An accepted retain starts the slide in time for the next patch."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    u, gap = math.ulp(1.0), 2.0**-55
+    bounds = {
+        "a": ((11, 0, 0), (15.25, 4, 1)),
+        "b": ((15.25, 0, u), (19, 2, 1)),
+    }
+    cluster = _motion_cluster(trace, _mirror_motion_boxes(bounds, sign))
+    p = tracer("p", "a", (sign * 15, 1 - 8 * u, 2 * u))
+    r = tracer("r", "b", (sign * (np.longdouble(19) - gap), 1, 0.75))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        capacity=capacity,
+        device=device,
+        air_velocity={
+            "a": (sign * 0.25 * (1 - 4 * u), 1, slip + 1),
+            "b": (sign * gap / (1 + 3 * u), 0, slip),
+        },
+        boundaries={("a", 2, 1): "periodic", ("b", 0, sign): "open"},
+    )
+    # The wrap and retain commit at 1 - 2u. Sliding at 1 m/s from
+    # z = 0 reaches the opening at z = u one spacing later.
+    wall = replace(p, position=(sign * 15.25, 2 - 10 * u, 0.0))
+    restart = MotionState(1 - 2 * u, (wall, r), retained=(("p", 0, sign),))
+    for state in (restart, MotionState(0.0, (p, r))):
+        dt = 1 - state.time
+        if capacity == 1:
+            with pytest.raises(ValueError, match="capacity"):
+                advance_motion(cluster, state, duration=dt, **opts)
+            assert not state.events
+            continue
+        result = advance_motion(cluster, state, duration=dt, **opts)
+        last = result.events[-1]
+        assert (last.kind, last.destination, last.time) == ("cross", "b", 1 - u)
+        assert last.record.position[2] == u
+        assert not result.retained
+
+
+@pytest.mark.parametrize("wall", ["periodic", "retain"])
+@pytest.mark.parametrize("targeted", [False, True])
+@pytest.mark.parametrize("capacity", [1, 2])
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_reroute_after_window_shrinks(
+    trace, device, wall, targeted, capacity, sign
+):
+    """Both patches still have a resident when the window halves."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    u = math.ulp(1.0)
+    gap = 2.0**-60
+    # Initially p faces b. A wrap returns to the bottom patch, while
+    # retention reaches the top patch after an earlier x exit.
+    split = 0.5 if wall == "periodic" else 1 - 12 * u
+    lower, upper = ("c", "b") if wall == "periodic" else ("b", "c")
+    bounds = {
+        "a": ((-4, 0, 0), (1, 1, 1)),
+        lower: ((1, 0, 0), (4, split, 1)),
+        upper: ((1, split, 0), (4, 1, 1)),
+        "e": ((1, 0, -4), (4, 1, 0)),
+        "d": ((-2, 2, 0), (0, 3, 1)),
+    }
+    cluster = _motion_cluster(trace, _mirror_motion_boxes(bounds, sign))
+    p = tracer("p", "a", (0, 0, 0.5))
+    x = sign * (np.longdouble(4) - gap)
+    y = {lower: split / 2, upper: (split + 1) / 2}
+    rows = [
+        p,
+        tracer("r", "b", (x, y["b"], 0.5)),
+        tracer("t", "c", (x, y["c"], 0.5)),
+    ]
+    if targeted:
+        rows.append(tracer("q", "e", (2 * sign, y["c"], -1 - 4 * u)))
+    expected = []
+    if wall == "retain":
+        rows.append(tracer("s", "d", (sign * (-1 + 24 * u), 2.5, 0.5)))
+        expected.append(("s", "open", -1.5 - 24 * u))
+    expected.append(("p", wall, -1.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {
+        "a": (sign * (1 - 8 * u), 1, slip),
+        "b": (sign * gap / (1 + 28 * u), 0, slip),
+        "c": (sign * gap / (1 + 28 * u), 0, slip),
+        "e": (0, 0, 1 + slip),
+        "d": (sign, 0, slip),
+    }
+    rules = {(k, 0, sign): "open" for k in ("b", "c", "d")}
+    rules["a", 1, 1] = wall
+    for duration in (np.longdouble(1), 1.0):
+        result = advance_motion(
+            cluster,
+            MotionState(-2.5, tuple(rows)),
+            duration=duration,
+            capacity=capacity,
+            device=device,
+            air_velocity=wind,
+            boundaries=rules,
+        )
+        assert [(e.particle, e.kind, e.time) for e in result.events] == expected
+        assert {r.id: r.cell for r in result.particles} == {
+            r.id: r.cell for r in rows if r.id != "s"
+        }
+
+
+def _mirror_motion_boxes(bounds, sign):
+    """Reflect the x coordinates and preserve the order of each pair."""
+    if sign > 0:
+        return bounds
+    return {
+        k: ((-hi[0], *lo[1:]), (-lo[0], *hi[1:]))
+        for k, (lo, hi) in bounds.items()
+    }
+
+
+@pytest.mark.parametrize("capacity", [1, 2])
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("earlier", [False, True])
+def test_later_entry_after_window_shrinks(
+    trace, device, capacity, sign, earlier
+):
+    """The excluded resident blocks w with or without an earlier entry."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    u = math.ulp(1.0)
+    face = 33 + 32 * u
+    gap = 2.0**-58
+    bounds = {
+        "a": ((30, 0, 0), (face, 1, 1)),
+        "b": ((face, 0, 0), (36, 1, 1)),
+        "d": ((face, 0, -2), (36, 1, 0)),
+        "e": ((-2, 2, 0), (0, 3, 1)),
+    }
+    cluster = _motion_cluster(trace, _mirror_motion_boxes(bounds, sign))
+    p = tracer("p", "a", (sign * (face - 1), 0.5, 0.5))
+    r = tracer("r", "b", (sign * (np.longdouble(36) - gap), 0.5, 0.5))
+    s = tracer("s", "e", (sign * (-1 + 20 * u), 2.5, 0.5))
+    w = tracer("w", "d", (sign * 35, 0.5, -1 - 13 * u))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    # The first batch ends 12 spacings beyond the endpoint. The next
+    # sees w at +13, but no longer includes the departure at +31.
+    wind = {
+        "a": (sign * (1 - 10 * u), 0, slip),
+        "b": (sign * gap / (1 + 31 * u), 0, slip),
+        "d": (0, 0, 1 + slip),
+        "e": (sign, 0, slip),
+    }
+    rows = (p, r, s, w) if earlier else (r, s, w)
+    for duration in (np.longdouble(1), 1.0):
+        result = advance_motion(
+            cluster,
+            MotionState(-2.5, rows),
+            duration=duration,
+            air_velocity=wind,
+            boundaries={("b", 0, sign): "open", ("e", 0, sign): "open"},
+            capacity=capacity,
+            device=device,
+        )
+        assert [(e.particle, e.time) for e in result.events] == [
+            ("s", -1.5 - 20 * u)
+        ]
+        assert [r.cell for r in result.particles] == (
+            ["a", "b", "d"] if earlier else ["b", "d"]
+        )
+
+
+@pytest.mark.parametrize("width", [3, 9])
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_pending_cycle_after_retain(trace, device, width, sign):
+    """An independent exit cannot free either slot of a deferred cycle."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    x, start, gap = 2.0**52, 2.0**50, 2.0**-11
+    end = x + 1 + width
+    bounds = {
+        "a": ((x - 4, 0, 0), (x + 1, 1, 1)),
+        "b": ((x + 1, 0, 0), (end, 0.75, 1)),
+        "c": ((x + 1, 0.75, 0), (end, 1, 1)),
+        "d": ((x - 4, 2, 4), (end, 3, 5)),
+        "e": ((x - 4, 4, 4), (end, 5, 5)),
+    }
+    cluster = _motion_cluster(trace, _mirror_motion_boxes(bounds, sign))
+    p = tracer("p", "a", (sign * x, 0.25, 0.5))
+    q = tracer("q", "c", (sign * (end - 1), 0.875, 0.5))
+    r = tracer("r", "b", (sign * (np.longdouble(end) - gap), 0.25, 0.5))
+    s = tracer("s", "d", (sign * end, 2.25, 4.5))
+    t = tracer("t", "e", (sign * x, 4.25, 4.2))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {
+        "a": (sign * 0.8, 1, slip),
+        "b": (sign * gap / 1.25, 0, slip),
+        "c": (sign * 0.8, 0, slip),
+        "d": (sign, 0, slip),
+        "e": (0, 0, 1 + slip),
+    }
+    rules = {
+        ("a", 0, -sign): "periodic",
+        ("b", 0, sign): "open",
+        ("c", 0, sign): "periodic",
+        ("d", 0, sign): "open",
+        ("e", 2, 1): "open",
+    }
+    # s is on its face. At +0.75 s p retains and now faces c instead
+    # of b. Both legs of the resulting a <-> c cycle are due at +1.25 s.
+    for rows in ((p, q, r, s), (p, q, r, s, t)):
+        for duration in (np.longdouble(1), 1.0):
+            result = advance_motion(
+                cluster,
+                MotionState(start, rows),
+                duration=duration,
+                capacity=1,
+                device=device,
+                air_velocity=wind,
+                boundaries=rules,
+            )
+            assert [
+                (e.particle, e.kind, e.time - start)
+                for e in result.events
+                if e.particle != "t"
+            ] == [("s", "open", 0.0), ("p", "retain", 0.75)]
+            assert [row.cell for row in result.particles] == ["a", "c", "b"]
+            assert [e.kind for e in result.events if e.particle == "t"] == (
+                ["open"] if t in rows else []
+            )
+    if width == 9:
+        # Opening c on a different axis really frees its slot.
+        leaving = replace(q, position=(*q.position[:2], 0.95))
+        released = advance_motion(
+            cluster,
+            MotionState(start, (p, leaving, r, s)),
+            duration=1.0,
+            capacity=1,
+            device=device,
+            air_velocity={**wind, "c": (sign * 0.8, 0, slip + 0.0625)},
+            boundaries={**rules, ("c", 2, 1): "open"},
+        )
+        assert [(e.particle, e.kind) for e in released.events[-2:]] == [
+            ("q", "open"),
+            ("p", "cross"),
+        ]
+        assert [row.cell for row in released.particles] == ["c", "b"]
+        # Ordinary simultaneous exchanges with no deferred route still
+        # use the shared capacity of the batch.
+        swap = advance_motion(
+            cluster,
+            MotionState(
+                start, (replace(p, position=(sign * x, 0.875, 0.5)), q)
+            ),
+            duration=1.0,
+            capacity=1,
+            device=device,
+            air_velocity={**wind, "a": wind["c"]},
+            boundaries=rules,
+        )
+        assert [row.cell for row in swap.particles] == ["c", "a"]
 
 
 @pytest.mark.parametrize("arrival", [None, 1.0, 1.25])

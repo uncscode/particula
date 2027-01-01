@@ -745,7 +745,8 @@ def _ordinary_step(
         }
     next_time = max(instant, next_time)
     h = float(next_time - (common[2] if common is not None else instant))
-    return next_time, hits, h, excluded
+    reaches_end = first is not None and first + tol >= remaining
+    return next_time, hits, h, excluded, reaches_end
 
 
 def _late_hits(hits, keys, origins, bounds, velocity, endpoint):
@@ -821,28 +822,69 @@ class _DeferredEntry:
     waiting_axes: set[int]
 
 
-def _withheld_axes(keys, live, held):
-    """Keep the original routes only while their slot dependencies hold."""
-    routes, residents = held
-    if not routes:
-        residents.clear()
-        return []
-    # Another axis can release a slot anywhere in the chain. Rebuild
-    # from the corrected departures that still occupy their cells.
+def _release_routes(live, routes, residents):
+    """Release pending transfers starting at cells that lost a blocker."""
     for k, cell in list(residents.items()):
         if k not in live or live[k].cell != cell:
             del residents[k]
+    if not routes:
+        return
+    # A reroute can close a cycle of already deferred transfers. Each
+    # still occupies its source. Propagate actual vacancies backwards
+    # instead of assuming a cycle can release itself on the next batch.
+    occupied = Counter(residents.values())
     entries = {}
-    for k, route in routes.items():
-        if k in live and live[k].cell == route.record.cell:
-            entries.setdefault(route.destination, []).append(k)
-    blocked = _blocked_entries(entries, set(residents.values()), live)
-    indices = {k: i for i, k in enumerate(keys)}
-    withheld = []
     for k, route in list(routes.items()):
-        if k not in blocked:
+        if k not in live or live[k].cell != route.record.cell:
             del routes[k]
             continue
+        occupied[live[k].cell] += 1
+        entries.setdefault(route.destination, []).append(k)
+    free = [cell for cell in entries if not occupied[cell]]
+    while free:
+        for k in entries.get(free.pop(), ()):
+            del routes[k]
+            source = live[k].cell
+            occupied[source] -= 1
+            if not occupied[source]:
+                free.append(source)
+
+
+def _withheld_axes(keys, live, held, starts, v, cluster, boxes, policies):
+    """Recheck receiving patches and keep only pending dependencies."""
+    routes, residents = held
+    if not routes and not residents:
+        return []
+    indices = {k: i for i, k in enumerate(keys)} if routes else {}
+    # A same-cell contact can expose a different patch, even when the
+    # new flight estimate misses the window. Check its own launch point
+    # before withholding the other faces on account of the old patch.
+    for k, route in list(routes.items()):
+        if (
+            k not in live
+            or route.record is live[k]
+            or route.record.cell != live[k].cell
+        ):
+            continue
+        i, axis = indices[k], route.first_axis
+        sign = 1 if v[i, axis] > 0 else -1
+        dst, _, _ = _face_rule(
+            cluster,
+            live[k].cell,
+            axis,
+            sign,
+            starts[i],
+            boxes,
+            policies,
+            validate=False,
+        )
+        if dst is None or dst == live[k].cell:
+            del routes[k]
+        else:
+            route.destination = dst
+    _release_routes(live, routes, residents)
+    withheld = []
+    for k, route in routes.items():
         # A retain or a wrap to the same cell replaces the record but
         # keeps the slot. The new launch can reach a different patch
         # on its first face. Later faces still wait for that transfer.
@@ -950,12 +992,14 @@ def _advance_to_face(
         )
         corrected = _wide_arrivals(wide_rows, bounds, v) if wide_rows else {}
         held = ({}, {}) if held is None else held
-        routes, _ = held
-        withheld = _withheld_axes(keys, live, held)
+        routes, residents = held
+        withheld = _withheld_axes(
+            keys, live, held, starts, v, cluster, boxes, policies
+        )
         while True:
             for index in withheld:
                 arrivals_host[index] = np.inf
-            next_time, hits, h, excluded = _ordinary_step(
+            next_time, hits, h, excluded, reaches_end = _ordinary_step(
                 arrivals_host,
                 keys,
                 flights,
@@ -967,7 +1011,7 @@ def _advance_to_face(
             )
             late = (
                 _late_hits(hits, keys, origins, bounds, v, endpoint)
-                if excluded or routes
+                if excluded or routes or residents
                 else ()
             )
             moved = _ordinary_displacement(
@@ -998,6 +1042,22 @@ def _advance_to_face(
             trial = {} if late else positions
             trial.update(zip(keys, moved, strict=True))
             _bound_hits(outer_hits, trial, keys, bounds, v, ())
+            # A later window can shrink or target a previously unused
+            # patch. Remember excluded occupants once a batch reaches
+            # the endpoint, even if it has no late entrants yet.
+            if excluded and (late or reaches_end):
+                _excluded_departures(
+                    cluster,
+                    keys,
+                    live,
+                    trial,
+                    boxes,
+                    policies,
+                    origins,
+                    v,
+                    excluded,
+                    residents,
+                )
             if not late:
                 return next_time, hits
             waiting = _endpoint_entries(
@@ -1007,11 +1067,9 @@ def _advance_to_face(
                 trial,
                 boxes,
                 policies,
-                origins,
                 v,
                 hits,
                 late,
-                excluded,
                 held,
             )
             if not waiting:
@@ -1088,33 +1146,22 @@ def _endpoint_entries(
     positions,
     boxes,
     policies,
-    origins,
     v,
     hits,
     late,
-    excluded,
     held,
 ):
     """Record the dependencies of late entries on corrected departures."""
-    # A source slot may depend on another particle crossing on any
-    # axis. For each particle only its first face is known. Later faces
-    # of a corner must be located again after that crossing.
+    # The ordinary batch lists each row's hits in axis order. An in-step
+    # retain or self-wrap keeps its source occupied, so look past it for
+    # the first late face. A real departure ends the current route.
     routes, residents = held
     first = {}
+    entries = {}
+    candidates = {i for i, _ in late}
     for i, axis in hits:
         key = keys[i]
-        first[key] = min(axis, first.get(key, axis))
-    # Preserve the occupied slot even if rounding puts the new launch
-    # outside this window. Only its first face can change the route.
-    prior = {
-        k: route.destination
-        for k, route in routes.items()
-        if first.get(k) != route.first_axis
-    }
-    entries = {}
-    for i, axis in late:
-        key = keys[i]
-        if axis != first[key] or key in prior:
+        if i not in candidates or key in first:
             continue
         cell = live[key].cell
         sign = 1 if v[i, axis] > 0 else -1
@@ -1130,36 +1177,27 @@ def _endpoint_entries(
             policies,
             validate=False,
         )
-        if dst is not None and dst != cell:
+        if (i, axis) not in late and dst == cell:
+            continue
+        first[key] = axis
+        if key in routes and routes[key].first_axis != axis:
+            continue
+        if (i, axis) in late and dst is not None and dst != cell:
             entries.setdefault(dst, []).append(key)
-    departures = _excluded_departures(
-        cluster,
-        keys,
-        live,
-        positions,
-        boxes,
-        policies,
-        origins,
-        v,
-        entries,
-        excluded,
-    )
-    waiting = set(departures.values())
-    # An earlier batch already established these dependencies. A smaller
-    # window after retention does not free an unchanged destination.
-    waiting.update(
-        dst
-        for dst, candidates in entries.items()
-        for k in candidates
-        if k in routes and routes[k].destination == dst
-    )
-    waiting.update(live[k].cell for k in prior)
+    # Preserve the occupied slot even if rounding puts the new launch
+    # outside this window. Only its first face can change the route.
+    prior = {
+        k: route.destination
+        for k, route in routes.items()
+        if first.get(k) != route.first_axis
+    }
+    waiting = set(residents.values())
+    waiting.update(live[k].cell for k in routes)
     blocked = _blocked_entries(entries, waiting, live)
     # A later window can expose another late face of a waiting particle.
     # It depends on the original destination too. An in-step hit is
     # never in late and can still release the slot on another axis.
     blocked.update(prior)
-    residents.update(departures)
     pending = [(i, axis) for i, axis in late if keys[i] in blocked]
     for key, dst in blocked.items():
         if key not in prior:
@@ -1178,29 +1216,26 @@ def _excluded_departures(
     policies,
     origins,
     v,
-    entries,
     excluded,
+    residents,
 ):
     """Identify each corrected departure and the slot it still occupies."""
-    waiting = {}
     for (i, axis), arrival in excluded.items():
         key = keys[i]
-        cell = live[key].cell
-        if cell not in entries:
+        if key in residents:
             continue
+        cell = live[key].cell
         sign = 1 if v[i, axis] > 0 else -1
         point = _impact_position(
             positions[key], axis, v[i], origins[key], arrival, boxes[cell], True
         )
         # A retained wall cannot release a slot. Leave validation of
         # any future periodic wrap to the step that reaches it.
-        dst, _ = _destination(cluster, cell, axis, sign, point, boxes)
-        if (
-            dst is not None
-            or policies.get((cell, axis, sign), "retain") != "retain"
-        ):
-            waiting[key] = cell
-    return waiting
+        dst, _, kind = _face_rule(
+            cluster, cell, axis, sign, point, boxes, policies, validate=False
+        )
+        if kind in ("open", "deposit") or (dst is not None and dst != cell):
+            residents[key] = cell
 
 
 def _bound_hits(outer_hits, positions, keys, bounds, v, exact_hits):
@@ -1353,9 +1388,11 @@ def _cross_faces(
     near_limit=False,
     wide_starts=(),
     routes=None,
+    finish=np.inf,
 ):
     # Process one axis at a time. Re-locate corner hits in the new cell.
-    now = float(now)
+    batch = now
+    now = _event_time(batch, finish)
     axis = min(a for _, a in hits)
     pending = []
     origins = _flight_origins(positions, now) if origins is None else origins
@@ -1420,7 +1457,15 @@ def _cross_faces(
             if kind == "retain":
                 blocked[k, a] = sign
                 epoch, initial = origins[k]
-                epoch[a], initial[a] = instant, positions[k][a]
+                # Ordinary grouping can admit a retain whose unrounded
+                # impact lies beyond the step. The committed wall must
+                # be active for openings between this batch and finish.
+                epoch[a] = (
+                    batch
+                    if not extended and _float64_instant(instant) > finish
+                    else instant
+                )
+                initial[a] = positions[k][a]
             else:
                 point = _transfer_position(
                     positions[k],
@@ -1626,11 +1671,19 @@ def advance_motion(
     also round past the endpoint. These entries keep their source
     slots occupied until they leave. After each committed axis the
     solver rechecks dependent entries against the remaining occupants.
+    A narrower window does not release a slot, even if an entry first
+    targets that cell after the window shrinks. If already deferred
+    transfers form a cycle, each waits until a route changes or a
+    participant leaves.
     Retention and periodic wraps into the same cell keep the slot
-    occupied even if rounding delays the next face estimate. The new
-    flight can still reach a different receiving patch. If the deferred
-    face now retains the particle, that contact resolves the transfer
-    and the solver reconsiders the remaining faces.
+    occupied even when they come first in axis order and rounding
+    delays the next face estimate. The new flight can still reach
+    a different receiving patch. The solver rechecks that patch at
+    relaunch even if rounding delays the previously deferred face.
+    A wrap back into the same cell does not count as a departure.
+    If the ordinary batch accepts a retain whose impact would round
+    past the endpoint, the slide starts at the accepted batch time
+    so it can reach openings before the checkpoint.
     At a corner, later axes that miss the endpoint wait with the
     deferred transfer. The remaining flights set the batch time and
     displacement using the ordinary window.
@@ -1780,7 +1833,7 @@ def advance_motion(
             blocked,
             occupancy,
             mesh,
-            _event_time(now, finish),
+            now,
             limits,
             events,
             velocity,
@@ -1793,6 +1846,7 @@ def advance_motion(
             near_limit=near_limit,
             wide_starts=wide_starts,
             routes=routes,
+            finish=finish,
         )
     result = MotionState(
         finish,

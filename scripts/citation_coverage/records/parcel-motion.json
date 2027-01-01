@@ -520,21 +520,33 @@
       ],
       "calls": {}
     },
+    "_release_routes": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "A pending cycle keeps its source slots occupied until a route changes or a participant leaves."}
+      ],
+      "calls": {
+        "Counter": {"status": "reviewed", "reason": "Count blocking residents and pending transfers in each source cell."},
+        "entries.get": {"status": "reviewed", "reason": "Find transfers waiting on a newly available destination."},
+        "entries.setdefault": {"status": "reviewed", "reason": "Group waiting flights by their original destination."},
+        "entries.setdefault(route.destination, []).append": {"status": "reviewed", "reason": "Remember the particle competing for each slot."},
+        "free.append": {"status": "reviewed", "reason": "Propagate a release only when the last blocker clears."},
+        "free.pop": {"status": "reviewed", "reason": "Visit each released destination once."},
+        "list": {"status": "reviewed", "reason": "Snapshot the records before removing expired dependencies."},
+        "residents.items": {"status": "reviewed", "reason": "Test whether each blocking resident still occupies its original cell."},
+        "residents.values": {"status": "reviewed", "reason": "Start from cells with a remaining blocker."},
+        "routes.items": {"status": "reviewed", "reason": "Check source occupancy independently of flight record replacement."}
+      }
+    },
     "_withheld_axes": {
       "decisions": [
         {"branch": "event handling", "status": "no-independent-claim", "reason": "Recheck the original slot dependencies after committed contacts."}
       ],
       "calls": {
-        "_blocked_entries": {"status": "reviewed", "reason": "Keep only transfers that still depend on an occupied slot."},
-        "entries.setdefault": {"status": "reviewed", "reason": "Group waiting flights by their original destination."},
-        "entries.setdefault(route.destination, []).append": {"status": "reviewed", "reason": "Remember the particle competing for each slot."},
+        "_release_routes": {"status": "reviewed", "reason": "Remove expired dependencies before choosing which axes to defer."},
+        "_face_rule": {"status": "reviewed", "reason": "Recheck a pending face against the new launch point without enforcing a future periodic crossing."},
+        "list": {"status": "reviewed", "reason": "Snapshot the pending routes before removing obsolete destinations."},
         "enumerate": {"status": "reviewed", "reason": "Locate each active particle in device order."},
-        "list": {"status": "reviewed", "reason": "Snapshot the records before removing expired dependencies."},
-        "residents.clear": {"status": "reviewed", "reason": "Discard blockers when no transfers are pending."},
-        "residents.items": {"status": "reviewed", "reason": "Test whether each blocking resident still occupies its original cell."},
-        "residents.values": {"status": "reviewed", "reason": "Start from cells with a remaining blocker."},
-        "routes.items": {"status": "reviewed", "reason": "Check source occupancy independently of flight record replacement."},
-        "set": {"status": "reviewed", "reason": "Check each occupied destination once."},
+        "routes.items": {"status": "reviewed", "reason": "Locate each pending face in the current batch."},
         "withheld.extend": {"status": "reviewed", "reason": "Allow a new flight to revisit the first face while other late faces wait."}
       }
     },
@@ -556,6 +568,7 @@
       "calls": {
         "_bound_hits": {"status": "reviewed", "reason": "Limit overshoot at accepted faces."},
         "_endpoint_entries": {"status": "reviewed", "reason": "Defer competing late transfers before publishing a batch."},
+        "_excluded_departures": {"status": "reviewed", "reason": "Remember occupied slots when the batch reaches the endpoint, including cells first targeted in later windows."},
         "_late_hits": {"status": "reviewed", "reason": "Check the actual impact time before deferring an ordinary entry."},
         "_ordinary_displacement": {"status": "reviewed", "reason": "Use the same device to displace each proposed batch."},
         "_withheld_axes": {"status": "reviewed", "reason": "Exclude deferred contacts while the blocking chain remains intact."},
@@ -597,17 +610,13 @@
       "calls": {
         "_DeferredEntry": {"status": "reviewed", "reason": "Store the original receiving patch and the first axis of a blocked transfer."},
         "_blocked_entries": {"status": "reviewed", "reason": "Follow dependent entries across axes before selecting a batch."},
-        "_excluded_departures": {"status": "reviewed", "reason": "Identify source slots still occupied in the current batch."},
-        "_face_rule": {"status": "reviewed", "reason": "Match the receiving patch used by the ordinary crossing."},
+        "_face_rule": {"status": "reviewed", "reason": "Distinguish same-cell contacts from departures before selecting the first late transfer."},
         "blocked.items": {"status": "reviewed", "reason": "Record each newly blocked transfer once per particle."},
         "blocked.update": {"status": "reviewed", "reason": "Keep newly exposed late faces tied to the original deferred transfer."},
-        "departures.values": {"status": "reviewed", "reason": "Find destinations still occupied by a corrected departure."},
-        "entries.items": {"status": "reviewed", "reason": "Check whether the relaunched flight still faces its previous destination."},
         "entries.setdefault": {"status": "reviewed", "reason": "Group competing entries by receiving cell."},
         "entries.setdefault(dst, []).append": {"status": "reviewed", "reason": "Remember the incoming particle on this axis."},
         "first.get": {"status": "reviewed", "reason": "Check which face has priority for this particle."},
-        "min": {"status": "reviewed", "reason": "Use the same axis order as the crossing loop."},
-        "residents.update": {"status": "reviewed", "reason": "Remember which residents block the original routes."},
+        "residents.values": {"status": "reviewed", "reason": "Keep all still-occupied slots across changes of receiving patch or window width."},
         "routes.items": {"status": "reviewed", "reason": "Preserve slot dependencies until the first face is reconsidered."},
         "routes[keys[i]].waiting_axes.add": {"status": "reviewed", "reason": "Keep every dependent late face with its blocked transfer."},
         "set": {"status": "reviewed", "reason": "Track cells and transfers without duplicates."},
@@ -619,10 +628,9 @@
         {"branch": "event handling", "status": "unresolved", "reason": "Carry the endpoint admission decision for a corrected departure into capacity handling."}
       ],
       "calls": {
-        "_destination": {"status": "reviewed", "reason": "Distinguish a transfer from a wall contact at the corrected impact point."},
+        "_face_rule": {"status": "reviewed", "reason": "Count only actual departures, excluding self-wraps and unmatched periodic patches."},
         "_impact_position": {"status": "reviewed", "reason": "Recover the corrected contact from its flight origin."},
-        "excluded.items": {"status": "reviewed", "reason": "Check corrected departures in the ordinary timing window."},
-        "policies.get": {"status": "reviewed", "reason": "A retained contact leaves its source slot occupied."}
+        "excluded.items": {"status": "reviewed", "reason": "Check corrected departures in the ordinary timing window."}
       }
     },
     "_bound_hits": {
@@ -709,7 +717,8 @@
         "int": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "next_occupancy.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
-        "float": {"status": "reviewed", "reason": "Round the transfer time for the mesh position and event record."},
+        "_event_time": {"status": "reviewed", "reason": "Bound the event timestamp to the accepted interval."},
+        "_float64_instant": {"status": "reviewed", "reason": "Start a grouped slide at the batch time if the normal impact would round past the step."},
         "occupancy.copy": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "openings.pop": {"status": "reviewed", "reason": "Invalidate the schedule only for the particle undergoing a crossing."},
         "origins.get": {"status": "reviewed", "reason": "Reset the start of an axis released from a retained contact."},
@@ -816,7 +825,6 @@
         "_advance_to_face": {"status": "reviewed", "reason": "Delegate to _advance_to_face under the enclosing branch decision."},
         "_boundary_rules": {"status": "reviewed", "reason": "Delegate to _boundary_rules under the enclosing branch decision."},
         "_cross_faces": {"status": "reviewed", "reason": "Delegate to _cross_faces under the enclosing branch decision."},
-        "_event_time": {"status": "reviewed", "reason": "Bound the event timestamp to the accepted interval."},
         "_initial_motion": {"status": "reviewed", "reason": "Delegate to _initial_motion under the enclosing branch decision."},
         "_native_motion": {"status": "reviewed", "reason": "Delegate to _native_motion under the enclosing branch decision."},
         "_plan_slides": {"status": "reviewed", "reason": "Prepare retained contacts for the next event."},
