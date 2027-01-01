@@ -983,7 +983,7 @@ def _stage_small_debits(
     carry: _GasCarry,
     gas: NDArray[np.float64],
     mass: NDArray[np.float64],
-    admitted: float,
+    diagnostics: SourceDiagnostics,
     density: float,
     lanes: set[int],
     staged: NDArray[np.float64],
@@ -992,6 +992,9 @@ def _stage_small_debits(
     """Keep products below the normal range until publishing this box."""
     if density <= 0:
         raise ValueError("represented source density underflowed")
+    admitted = diagnostics.gas_admitted_event_count[0]
+    potential = Fraction(diagnostics.potential_event_count[0])
+    target = potential
     balances = carry.balances.copy()
     for lane in lanes:
         if lane not in balances:
@@ -1005,15 +1008,24 @@ def _stage_small_debits(
         # slot for it. Otherwise debit the finalized density after scaling.
         remaining = available - Fraction(density) * event_mass
         limit = available / event_mass
-        if limit <= np.finfo(float).max and admitted == float(limit):
-            if abs(remaining) > available / 10**12:
-                raise ValueError("source cannot represent remaining gas")
+        target = min(target, limit)
+        if (
+            limit <= potential
+            and admitted == float(limit)
+            and abs(remaining) <= available / 10**12
+        ):
             remaining = Fraction(0)
         if remaining < 0:
             raise ValueError("source demand exceeds remaining gas")
         balances[lane] = remaining
         staged[0, lane] = float(remaining)
         next_roundoff[0, lane] = 0
+    # A subnormal density can round to the same value as a larger gas
+    # limit. Compare against the actual minimum, including the potential.
+    if admitted < np.finfo(float).tiny and (
+        abs(Fraction(admitted) - target) > target / 10**12
+    ):
+        raise ValueError("source cannot represent remaining gas")
     return balances
 
 
@@ -1202,19 +1214,16 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
                 represented_events[box_index] / prefix
             )
             request_charge[box_index, :prefix] = config.source_charge
-        if (
-            native
-            and request_concentration[box_index, 0] < np.finfo(float).tiny
-        ):
-            # Rounding a count near zero can change the represented density
-            # substantially even when its absolute mass is below 1e-30.
-            actual = (
-                request_concentration[box_index, 0]
-                * prefix
-                / staged_particles.volume[box_index]
+        weight = request_concentration[box_index, 0]
+        admitted = diagnostics.gas_admitted_event_count[box_index]
+        if native and min(weight, admitted) < np.finfo(float).tiny:
+            # Dividing the rounded count by volume can round straight
+            # back to the admitted density and conceal a large error.
+            actual = Fraction(weight) * prefix
+            expected = Fraction(admitted) * Fraction(
+                staged_particles.volume[box_index]
             )
-            expected = diagnostics.gas_admitted_event_count[box_index]
-            if abs(actual - expected) > 1e-12 * expected:
+            if abs(actual - expected) > expected / 10**12:
                 raise ValueError("represented source count lost precision")
     counts_before_birth = (
         staged_particles.population.copy()
@@ -1253,8 +1262,11 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
     )
     lanes: set[int] = set()
     if native and diagnostics.gas_admitted_event_count[0] > 0:
+        # For a subnormal event density, check every participating gas
+        # limit even when its mass debit is normal.
         small = (demand.per_event_mass > 0) & (
-            gas_mass_removed[0] < np.finfo(float).tiny
+            (gas_mass_removed[0] < np.finfo(float).tiny)
+            | (diagnostics.gas_admitted_event_count[0] < np.finfo(float).tiny)
         )
         lanes.update(np.flatnonzero(small))
         if carry is not None:
@@ -1280,7 +1292,7 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
                 carry,
                 gas_pre,
                 demand.per_event_mass,
-                diagnostics.gas_admitted_event_count[0],
+                diagnostics,
                 density_events[0],
                 lanes,
                 staged_gas,

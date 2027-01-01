@@ -245,3 +245,90 @@ def test_subnormal_event_limit_cannot_overdraw_gas(steps):
         process.execute(state, 2.0, sub_steps=steps)
     np.testing.assert_array_equal(state.gas.concentration, before)
     np.testing.assert_array_equal(state.particles.population, 0.0)
+
+
+@pytest.mark.parametrize("steps", [1, 2])
+@pytest.mark.parametrize("volume", [1.25, 1.5, 1.75, 2.5])
+def test_subnormal_count_round_trip_cannot_hide_volume_error(volume, steps):
+    """A rounded count divided by volume can round back to q events/m³."""
+    q = np.finfo(float).smallest_subnormal
+    state, process = _case(1e-307, 2, (volume,))
+    state.gas.molar_mass[0] = 100.0 * AVOGADRO_NUMBER
+    state.gas.concentration[0, [0, 2]] = [100 * q, 1e-16]
+    before = state.gas.concentration.copy()
+    with pytest.raises(ValueError, match="represented source count"):
+        process.execute(state, 2.0, sub_steps=steps)
+    np.testing.assert_array_equal(state.gas.concentration, before)
+    np.testing.assert_array_equal(state.particles.volume, [volume])
+    np.testing.assert_array_equal(state.particles.population, 0)
+    np.testing.assert_array_equal(state.particles.masses, 0)
+
+
+@pytest.mark.parametrize("steps", [1, 2])
+def test_subnormal_density_accepts_exact_slot_counts(steps):
+    """One density quantum can map to subnormal or normal slot counts."""
+    q = np.finfo(float).smallest_subnormal
+    volumes = (1.0, 2.0, 3.0, 2.0**54)
+    state, process = _case(1e-307, 2, volumes)
+    state.gas.molar_mass[0] = 100.0 * AVOGADRO_NUMBER
+    state.gas.concentration[:, [0, 2]] = [100 * q, 1e-16]
+    process.execute(state, 2.0, sub_steps=steps)
+    np.testing.assert_array_equal(
+        state.particles.population[:, 0], q * np.array(volumes)
+    )
+    np.testing.assert_array_equal(state.particles.population[:, 1], 0)
+    np.testing.assert_array_equal(state.particles.masses[:, 0, 1], 100.0)
+    np.testing.assert_array_equal(state.gas.concentration[:, 0], 0)
+
+
+def test_subnormal_slot_split_preserves_only_representable_prefix():
+    """A second box cannot split three count quanta across two slots."""
+    q = np.finfo(float).smallest_subnormal
+    state, process = _case(q, 6, (2.0, 3.0))
+    process.commit_config = replace(
+        process.commit_config, maximum_slot_weight=2 * q
+    )
+    state.gas.molar_mass[0] = 100.0 * AVOGADRO_NUMBER
+    state.gas.concentration[:, [0, 2]] = [300 * q, 0.2 / AVOGADRO_NUMBER]
+    # Both boxes admit 2q events/m³ first. The remaining 1q events/m³
+    # would give the second box two slots of 1.5q each, rounded to 2q.
+    with pytest.raises(ValueError, match="represented source count"):
+        process.execute(state, 2.0, sub_steps=2)
+    np.testing.assert_array_equal(
+        state.particles.population,
+        np.array([[2, 2, 0, 0, 0, 0], [2, 2, 2, 0, 0, 0]]) * q,
+    )
+    np.testing.assert_array_equal(state.gas.concentration[:, 0], 100 * q)
+
+
+@pytest.mark.parametrize("inventory", [99, 100, 101, 120, 140, 149, 150, 160])
+@pytest.mark.parametrize("volume", [1e8, 2.0**54])
+def test_subnormal_potential_preserves_affordable_remainder(inventory, volume):
+    """A rounded q event limit need not mean that q exhausts the gas."""
+    q = np.finfo(float).smallest_subnormal
+    state, process = _case(1.7e-9, 2, (volume,))
+    state.gas.molar_mass[0] = 100.0 * AVOGADRO_NUMBER
+    state.gas.concentration[0, [0, 2]] = [inventory * q, 1e-16]
+    process.execute(state, q)
+    # The rounded potential is q events/m³. At 99q even that smallest
+    # event density is unaffordable, so the entire inventory stays in gas.
+    paid = 100 if inventory >= 100 else 0
+    assert state.gas.concentration[0, 0] == (inventory - paid) * q
+    assert state.particles.population[0, 0] == (q * volume if paid else 0)
+    assert state.particles.masses[0, 0, 1] == paid
+    assert state.particles.population[0, 1] == 0
+
+
+@pytest.mark.parametrize("volume", [1e8, 2.0**54])
+@pytest.mark.parametrize("mass", [100.0, 2.0**60])
+def test_subnormal_true_limit_cannot_discard_gas(volume, mass):
+    """The 1.25q limit must hold even with normal counts and debits."""
+    q = np.finfo(float).smallest_subnormal
+    state, process = _case(1e-307, 2, (volume,))
+    state.gas.molar_mass[0] = mass * AVOGADRO_NUMBER
+    state.gas.concentration[0, [0, 2]] = [1.25 * mass * q, 1e-16]
+    before = state.gas.concentration.copy()
+    with pytest.raises(ValueError, match="remaining gas"):
+        process.execute(state, 2.0)
+    np.testing.assert_array_equal(state.gas.concentration, before)
+    np.testing.assert_array_equal(state.particles.population, 0)
