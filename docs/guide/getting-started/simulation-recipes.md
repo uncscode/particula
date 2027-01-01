@@ -269,8 +269,10 @@ use the same strings as `WallLossFactory`, including `"distribution_type":
 wall coefficient times the step duration is strictly below one in every
 bin. At equality, rounding can make the calculated removal exceed the
 available count. Coagulation can populate initially empty bins. If this
-check fails, reduce the step and check convergence again. Native execution also
-rejects negative counts before publishing. Ordered v2 runs reject both
+check fails, reduce the step and check convergence again. This check
+only bounds the loss fraction, so intermediate calculations with extreme
+counts can still underflow or overflow at runtime. Invalid updates stop
+the run before publication. Ordered v2 runs reject both
 `citations_path` and an enclosing `citations.collect()` context.
 
 From the checkout root, use your own neutral `initial.aerosol` or create

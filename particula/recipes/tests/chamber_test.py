@@ -360,6 +360,24 @@ def _record_short(chamber, tmp_path, fields=None):
     return output
 
 
+def test_chamber_history_byte_limit(short_history, chamber):
+    """Exercise both sides of the shared limit on a small real archive."""
+    case = json.loads(SOURCE)
+    case["integration"]["steps"] = 7
+    source = json.dumps(case)
+    arrays = load_analysis(short_history).arrays
+    size = sum(array.nbytes for array in arrays.values())
+    limit = "particula.recipes.simulation._MAX_HISTORY_BYTES"
+    with patch(limit, size):
+        assert resolve_simulation(source, aerosol=chamber).output_bytes == size
+        load_analysis(short_history)
+    with patch(limit, size - 1):
+        with pytest.raises(ValueError, match="numeric history limit"):
+            load_analysis(short_history)
+        with pytest.raises(ValueError, match="numeric history limit"):
+            resolve_simulation(source, aerosol=chamber)
+
+
 def test_missing_digest_and_budget(short_history):
     """A v2 declaration alone requires the complete verified wall history."""
     metadata, arrays, _ = read_archive(short_history, kind="analysis")
