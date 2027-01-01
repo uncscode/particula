@@ -627,7 +627,10 @@ def _ordinary_starts(keys, live, positions, flights, instant):
     starts = []
     for k in keys:
         if k not in flights or flights[k][0] is not live[k]:
-            flights[k] = live[k], epoch, positions[k].copy()
+            # Use device precision for mixed-launch replay too. Adding
+            # in longdouble then narrowing can round onto a patch rim.
+            # The separate flight origins retain genuinely wider starts.
+            flights[k] = live[k], epoch, positions[k].astype(float)
         starts.append(flights[k][2])
     launch = flights[keys[0]][1]
     common = launch if all(flights[k][1] is launch for k in keys) else None
@@ -705,7 +708,13 @@ def _ordinary_step(
     # Correct the affected rows before applying the same timing window
     # to everyone. Keep absolute instants for the selected batch below.
     for index, arrival in arrivals.items():
-        left[index] = max(0.0, _remaining_flight_time(instant, arrival))
+        # As in slide tracking, a corrected arrival must round inside
+        # the step before it can release a slot in a nearby batch.
+        left[index] = (
+            max(0.0, _remaining_flight_time(instant, arrival))
+            if _float64_instant(arrival) <= endpoint
+            else np.inf
+        )
     tol = 16 * math.ulp(max(abs(epoch[0]), abs(float(endpoint)), 1.0))
     remaining = _remaining_flight_time(instant, endpoint)
     hits = _ordinary_batch(left, remaining, tol)
@@ -1303,6 +1312,8 @@ def advance_motion(
     from an exactly representable start returns to the float64 clock.
     If a local restart coordinate needs more precision, the host uses
     its full value for that particle's arrival times and patch selection.
+    On a float64 clock these corrected arrivals can join a batch only
+    when their rounded times are at or before the endpoint.
     Other particles keep their ordinary timing and routing rules.
     A nonfinite endpoint raises ValueError before motion begins.
     Recorded event times and individual displacements remain subject to
