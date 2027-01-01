@@ -194,6 +194,22 @@ def test_overflow_only_on_conducting_faces():
             flow.interval(opened, 0.0, 1.0, None)
 
 
+def _sampled_wind_frame(speed, dt):
+    """Preserve the custom sampler's native wind dtype."""
+
+    class Sampler(SpatialFlow):
+        def sample(self, xyz, time, *, device="cpu"):
+            row = np.array([speed, 0, 0, 290, 100000, 0], dtype=speed.dtype)
+            return np.tile(row, (len(xyz), 1))
+
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1), (0, 2.0**-520), (0, 1)),
+        ("open", "open", *["closed"] * 4),
+    )
+    return Sampler().interval(grid, np.zeros_like(dt), dt, None)
+
+
 @pytest.mark.parametrize(
     "speed, dt, expected",
     [
@@ -220,18 +236,17 @@ def test_overflow_only_on_conducting_faces():
 )
 def test_sampled_wind_precision(speed, dt, expected):
     """A custom sampler can supply integer winds even at the range limits."""
+    frame = _sampled_wind_frame(speed, dt)
+    np.testing.assert_array_equal(frame.transfer[0, :2], [-expected, expected])
 
-    class Sampler(SpatialFlow):
-        def sample(self, xyz, time, *, device="cpu"):
-            row = np.array([speed, 0, 0, 290, 100000, 0], dtype=speed.dtype)
-            return np.tile(row, (len(xyz), 1))
 
-    grid = FlowGrid(
-        (1, 1, 1),
-        ((0, 1), (0, 2.0**-520), (0, 1)),
-        ("open", "open", *["closed"] * 4),
-    )
-    frame = Sampler().interval(grid, np.zeros_like(dt), dt, None)
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_integer_wind_wide_clock(sign):
+    """Rounding the wind first can move the volume one float above tiny."""
+    speed = np.int64(sign * (2**60 - 64))
+    dt = np.ldexp(np.longdouble(1) + np.longdouble(5) * 2.0**-55, -562)
+    frame = _sampled_wind_frame(speed, dt)
+    expected = float(int(speed) * Fraction(*dt.as_integer_ratio()) / 2**520)
     np.testing.assert_array_equal(frame.transfer[0, :2], [-expected, expected])
 
 
@@ -348,16 +363,22 @@ def test_smallest_normal_policy(sign, area, dt):
 
 @pytest.mark.parametrize("sign", [-1, 1])
 @pytest.mark.parametrize(
-    "area, dt, deficit",
+    "wind, area, dt, deficit",
     [
-        (1.0, 1.0, None),
-        (1.5, np.nextafter(2 / 3, 1.0), None),  # Rounds down to tiny.
-        (1.0, np.nextafter(1.0, 0.0), 0.5),
-        (1.5, 2 / 3, 0.25),
-        (1 + 2.0**-52, 1 - 2.0**-52, 0.25),
+        (1.0, 1.0, 1.0, None),
+        (1.0, 1.5, np.nextafter(2 / 3, 1.0), None),  # Rounds down to tiny.
+        (1.0, 1.0, np.nextafter(1.0, 0.0), 0.5),
+        (1.0, 1.5, 2 / 3, 0.25),
+        (1.0, 1 + 2.0**-52, 1 - 2.0**-52, 0.25),
+        # Integer winds up to 64 below 2**60 round up to it in frexp.
+        (np.int64(2**60 + 1), 1.0, 2.0**-60, None),
+        (np.int64(2**60), 1.0, 2.0**-60, None),
+        (np.int64(2**60 - 1), 1.0, 2.0**-60, 0.25),
+        (np.int64(2**60 - 64), 1.0, 2.0**-60, 0.25),
+        (np.int64(2**60 - 81), 1.0, 2.0**-60, 0.5),
     ],
 )
-def test_underflow_probe_at_smallest_normal(sign, area, dt, deficit):
+def test_underflow_probe_at_smallest_normal(sign, wind, area, dt, deficit):
     """Check the probe's exact deficit even on hosts that ignore it."""
     out = np.zeros(1)
     with (
@@ -365,7 +386,7 @@ def test_underflow_probe_at_smallest_normal(sign, area, dt, deficit):
         patch.object(np, "multiply", wraps=np.multiply) as multiply,
     ):
         _swept_volume(
-            np.array([float(sign)]),
+            np.array([sign * wind]),
             np.array([area * 2.0**-520]),
             dt * 2.0**-502,
             np.array([True]),

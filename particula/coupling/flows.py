@@ -45,10 +45,11 @@ def _swept_volume(wind, area, dt, active, out):
     # Preserve the dot product's +0 for still air in replay IDs.
     active = active & (wind != 0)
 
-    # The three nonzero fractions give a magnitude in [1/8, 1). Only
-    # these exponent bands can straddle the subnormal rounding range
-    # (from 2**-1075) or the largest finite float64 (just below 2**1024).
-    if exponent.min() > -1020 and exponent.max() < 1024:
+    # Three nonzero fractions give a magnitude in [1/8, 1). For integer
+    # winds, frexp can round up to a power of two and raise the exponent
+    # by one. Include that extra bin at the smallest normal boundary.
+    lower_band_end = -1019 if wind.dtype.kind in "iu" else -1020
+    if exponent.min() > lower_band_end and exponent.max() < 1024:
         np.ldexp(fraction, exponent, out=out, where=active)
         return
 
@@ -56,7 +57,7 @@ def _swept_volume(wind, area, dt, active, out):
         active
         & np.isfinite(fraction)
         & (
-            ((exponent >= -1074) & (exponent <= -1020))
+            ((exponent >= -1074) & (exponent <= lower_band_end))
             | ((exponent >= 1024) & (exponent <= 1026))
         )
     )
