@@ -884,22 +884,26 @@ def test_grid_escape_clock(tmp_path, device, start, cells, units):
         for key, value in expected.items():
             np.testing.assert_array_equal(actual[key], value)
 
-    if start:
-        with np.load(path) as archive:
-            data = dict(archive)
-        for bad in (
-            np.nextafter(float(start), -np.inf),
-            np.nextafter(float(end), np.inf),
-        ):
-            data["event_time"][0] = bad
-            np.savez(path, **data)
-            with pytest.raises(
-                ValueError, match="invalid particle event times"
-            ):
-                resumed.restore(path)
+    with np.load(path) as archive:
+        data = dict(archive)
+    for bad in (
+        np.nextafter(float(start), -np.inf),
+        np.nextafter(float(end) + 1e-12, np.inf),
+    ):
+        data["event_time"][0] = bad
+        np.savez(path, **data)
+        with pytest.raises(ValueError, match="invalid particle event times"):
+            resumed.restore(path)
         np.testing.assert_array_equal(
             resumed.snapshot()["event_time"], expected["event_time"]
         )
+    if start == 0:
+        # The legacy allowance is representable at this clock scale.
+        for late in (end + 5e-13, end + 1e-12):
+            data["event_time"][0] = late
+            np.savez(path, **data)
+            resumed.restore(path)
+            assert resumed.snapshot()["event_time"][0] == late
 
 
 @pytest.mark.parametrize("start", [0.0, 2.0**30, -0.25])
