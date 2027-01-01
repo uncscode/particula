@@ -304,6 +304,11 @@ def _slide_cluster(trace, rim=0.0, *, other=None):
     }
     if other is not None:
         bounds["d"] = ((0.0, 2.0, 0.0), (other, 3.0, 1.0))
+    return _motion_cluster(trace, bounds)
+
+
+def _motion_cluster(trace, bounds):
+    """Use the same reference air in each box."""
     return ParcelCluster.custom(
         {k: replace(trace, parcel_id=k) for k in bounds},
         centers={k: np.mean(box, axis=0) for k, box in bounds.items()},
@@ -458,11 +463,7 @@ def test_extended_flight_after_peer_exit(
     if transfer:
         bounds["b"] = ((1.0, 0.0, 0.0), (2.0, 1.0, 1.0))
         particles += (tracer("q", "b", (1.5, 0.5, 0.5)),)
-    cluster = ParcelCluster.custom(
-        {k: replace(trace, parcel_id=k) for k in bounds},
-        centers={k: np.mean(box, axis=0) for k, box in bounds.items()},
-        bounds=bounds,
-    )
+    cluster = _motion_cluster(trace, bounds)
     duration = np.longdouble(0.5) + offset
     for group in (particles, (peer, *particles)):
         end = advance_motion(
@@ -512,6 +513,122 @@ def test_extended_survivor_after_several_exits(trace, device):
     (survivor,) = end.particles
     assert survivor.id == target.id
     assert survivor.position[0] == 1.0
+
+
+@pytest.mark.parametrize("capacity", [0, 1])
+def test_extended_rim_after_peer_exits(trace, device, capacity):
+    """Take the lower-ID patch at a shared rim despite earlier exits."""
+    if np.finfo(np.longdouble).nmant <= 52:
+        pytest.skip("longdouble has no extra precision on this platform")
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((0.0, 0.0, 0.0), (1.0, 2.0, 1.0)),
+            "b": ((1.0, 0.0, 0.0), (2.0, 1.0, 1.0)),
+            "c": ((1.0, 1.0, 0.0), (2.0, 2.0, 1.0)),
+            "d": ((0.0, 3.0, 0.0), (0.5, 4.0, 1.0)),
+        },
+    )
+    target = tracer("p", "a", (0.5, 0.5, 0.5))
+    peers = tuple(
+        tracer(str(x), "d", (x, 3.5, 0.5)) for x in (0.04, 0.09, 0.18)
+    )
+    slip = get_particle_settling_velocity_via_system_state(
+        target.radius, target.density, 288.15, 101325.0
+    )
+    wind = {k: (1, int(k == "a"), slip) for k in cluster.bounds}
+    for group in ((target,), (target, *peers)):
+        end = advance_motion(
+            cluster,
+            MotionState(0.0, group),
+            duration=np.longdouble(0.5),
+            air_velocity=wind,
+            capacity={"a": 1, "b": 1, "c": capacity, "d": 3},
+            boundaries={("d", 0, 1): "open"},
+            device=device,
+        )
+        (survivor,) = end.particles
+        assert survivor.cell == "b"
+        impact = end.events[-1]
+        assert (impact.particle, impact.destination, impact.time) == (
+            "p",
+            "b",
+            0.5,
+        )
+        assert impact.record.position[:2] == (1.0, 1.0)
+
+
+def test_extended_flight_with_overflowing_distance(trace, device):
+    """A finite time can span a distance too large for the device."""
+    if np.finfo(np.longdouble).nmant <= 52:
+        pytest.skip("longdouble has no extra precision on this platform")
+    span = 2.0**1023
+    cluster = _motion_cluster(
+        trace, {"a": ((-span, 0.0, 0.0), (span, 1.0, 1.0))}
+    )
+    p = tracer("p", "a", (-span, 0.5, 0.5))
+    q = tracer("q", "a", (0.0, 0.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (p, q)),
+        duration=np.longdouble(span) * 1.25,
+        air_velocity=(2.0, 0.0, slip),
+        capacity=2,
+        boundaries={("a", 0, 1): "open"},
+        device=device,
+    )
+    assert not end.particles
+    assert [(e.particle, e.time) for e in end.events] == [
+        ("q", span / 2),
+        ("p", span),
+    ]
+
+
+@pytest.mark.parametrize("at_endpoint", [False, True])
+def test_extended_capacity_with_different_flight_origins(
+    trace, device, at_endpoint
+):
+    """Two flights reach opposite sides of a full cell at the same time."""
+    if np.finfo(np.longdouble).nmant <= 52:
+        pytest.skip("longdouble has no extra precision on this platform")
+    time = 0.75 + 2.0**-53
+    entry = 3.0 * 2.0**-56
+    departure = 0.125 + 2.0**-54
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((-1.0, 0.0, 0.0), (0.0, 1.0, 1.0)),
+            "b": ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0)),
+            "c": ((0.0, -1.0, 0.0), (1.0, 0.0, 1.0)),
+            "d": ((0.0, 2.0, 0.0), (departure, 3.0, 1.0)),
+        },
+    )
+    p = tracer("p", "a", (-time, 0.5, 0.5))
+    q = tracer("q", "c", (1.0 - time, -entry, 0.5))
+    peer = tracer("r", "d", (0.0, 2.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {k: (1, int(k == "c"), slip) for k in cluster.bounds}
+    for group in ((p, q), (p, q, peer)):
+        end = advance_motion(
+            cluster,
+            MotionState(0.0, group),
+            duration=np.longdouble(time if at_endpoint else 1),
+            air_velocity=wind,
+            capacity=1,
+            device=device,
+            boundaries={("b", 0, 1): "open", ("d", 0, 1): "open"},
+        )
+        assert [
+            (e.particle, e.destination, e.time)
+            for e in end.events
+            if e.particle != "r"
+        ] == [("q", "b", entry), ("p", "b", time), ("q", None, time)]
+        assert [(item.id, item.cell) for item in end.particles] == [("p", "b")]
 
 
 def test_motion_exit_before_overflowing_interval(trace, device):
