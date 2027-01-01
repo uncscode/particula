@@ -9,6 +9,7 @@ import numpy as np
 
 from particula.particles._distribution_citations import record
 from particula.particles._statistical import packet_ops
+from particula.particles._statistical.condensation_shape import _stored_minimum
 from particula.particles._statistical.transport_layout import (
     _get_mandatory_starts,
     _get_priorities,
@@ -340,26 +341,11 @@ def _feasible_scales(scales, group, live, totals):
     return scales
 
 
-@np.errstate(under="ignore")
-def _stored_minimum(scale):
-    """Get the smallest normal stored count that stays normal at scale."""
-    tiny = packet_ops.MIN_POSITIVE_COUNT
-    minimum = np.maximum(tiny, tiny / scale)
-    previous = np.nextafter(minimum, tiny)
-    return np.where(
-        previous * scale >= tiny,
-        previous,
-        np.where(
-            minimum * scale < tiny, np.nextafter(minimum, np.inf), minimum
-        ),
-    )
-
-
 def _close_floor_counts(group, trial, target, scale):
     """Reserve enough of the stored count for every live physical endpoint."""
     from particula.particles._statistical.condensation_shape import (
         _close_subgroup_counts,
-        _split_corrected_flanks,
+        _reserve_flank_counts,
     )
 
     minimum = float(_stored_minimum(scale))
@@ -374,23 +360,8 @@ def _close_floor_counts(group, trial, target, scale):
     for parent in np.unique(group[unsafe]):
         edges = group == parent
         pair = original[edges]
-        pair[(pair > 0) & (pair < minimum)] = minimum
-        floor = minimum * np.count_nonzero(pair, axis=1)
-        # Sum in packet order. Subtracting rounded flanks backwards alone
-        # can leave the leading flanks below their minimum feasible sum.
-        prefix = np.cumsum(floor)
-        required = target[parent]
-        if prefix[-1] > required:
+        if not _reserve_flank_counts(pair, target[parent], minimum):
             continue
-        flank = pair.sum(1)
-        corrected = flank.copy()
-        for i in range(len(pair) - 1, 0, -1):
-            before = max(required - flank[i], prefix[i - 1])
-            if before + flank[i] != required:
-                corrected[i] = max(floor[i], required - before)
-            required = before
-        corrected[0] = required
-        _split_corrected_flanks(pair, flank, corrected, minimum)
         trial[edges] = pair
 
 

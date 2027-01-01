@@ -1031,6 +1031,228 @@ def test_refinement_rejects_nonfinite_flank(invalid):
     np.testing.assert_array_equal(counts, [[0.0, invalid]])
 
 
+def _refinement_source(counts, masses, groups, weight=1.0):
+    """Build one row with the specified flank order and subgroup identities."""
+    n = max(groups) + 1
+    packet = _get_shape_packet(
+        np.array([7]),
+        np.array([1.0]),
+        np.zeros(n, dtype=int),
+        np.ones(n, dtype=int),
+        np.array(groups),
+        np.array(masses),
+        np.array(counts),
+        np.full(len(counts), 10),
+        exchange_origin=np.arange(100, 100 + n),
+    )
+    box = StatisticalParticleBox.from_packet(packet, weight=[weight])
+    return StatisticalParticleData((box,), ("organic",), np.ones(1), 1, 0)
+
+
+@pytest.mark.filterwarnings("error")
+@pytest.mark.parametrize("mode", ["warn", "raise"])
+@pytest.mark.parametrize(
+    "intervals,weight,coincident",
+    [
+        (3, 1.0, True),
+        (4, 1.0, True),
+        (5, 1.1, True),
+        (3, 1.0, False),
+        (4, 1.0, False),
+    ],
+)
+def test_refined_nodes_at_count_ceiling(intervals, weight, coincident, mode):
+    """Coincident endpoints keep the packet count through growth and projection."""
+    maximum = np.finfo(float).max
+    if weight == 1.0:
+        counts = [
+            float.fromhex("0x1.147ae147ae147p+1023"),
+            float.fromhex("0x1.d70a3d70a3d70p+1022"),
+        ]
+    else:
+        counts = [
+            float.fromhex("0x1.f6b0df6b0df6ap+1022"),
+            float.fromhex("0x1.ac37dac37dac2p+1022"),
+        ]
+    assert sum(counts) * weight == maximum
+    left = np.array([1e-18, 1e-19])
+    right = left if coincident else 2 * left
+    source = _refinement_source([counts], [[left, right]], [0], weight)
+    with np.errstate(over=mode, invalid="raise"):
+        layout, nodes = StatisticalCondensationLayout.from_particles(
+            source, water_index=1, flank_intervals=intervals
+        )
+        assert np.isfinite(nodes.population).all()
+        if coincident:
+            np.testing.assert_array_equal(nodes.population, [[maximum]])
+        else:
+            assert nodes.population.shape == (1, intervals + 1)
+        packet = layout.packets[0]
+        np.testing.assert_array_equal(
+            packet["resolution"], np.full(intervals, intervals)
+        )
+        np.testing.assert_array_equal(
+            packet["draws"], np.full(intervals, round(10 / intervals))
+        )
+        restored = layout.restore(nodes, elapsed=0.0)
+        np.testing.assert_array_equal(restored.population, [[maximum]])
+        nodes.masses[:, :, 1] *= 1.01
+        grown = layout.restore(nodes, elapsed=1.0)
+        grown.validate_representation()
+        np.testing.assert_array_equal(grown.population, [[maximum]])
+        np.testing.assert_array_equal(grown.charge_inventory, [maximum])
+        np.testing.assert_allclose(
+            grown.water_mass_inventory,
+            source.water_mass_inventory * 1.01,
+            rtol=1e-15,
+            atol=0,
+        )
+        np.testing.assert_allclose(
+            grown.species_mass_inventory,
+            source.species_mass_inventory,
+            rtol=1e-15,
+            atol=0,
+        )
+        projected = compress_shape_packet(grown.boxes[0].packet, mode="flank")
+        _validate_shape(projected, 1)
+        np.testing.assert_array_equal(projected["count"], [sum(counts)])
+        np.testing.assert_array_equal(
+            projected["draws"], [packet["draws"].sum()]
+        )
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_coincident_node_retry_respects_flank_and_subgroup_order(reverse):
+    """A distinct point and an identical mass in another group stay separate."""
+    maximum = np.finfo(float).max
+    pair = [
+        float.fromhex("0x1.147ae147ae147p+1023"),
+        float.fromhex("0x1.d70a3d70a3d70p+1022"),
+    ]
+    mass = [1.0e-18, 1.0e-19]
+    counts = [pair, [0.0, 2.0], [0.0, 1.0]]
+    masses = [
+        [mass, mass],
+        [[0.0, 0.0], mass],
+        [[0.0, 0.0], [2.0e-18, 2.0e-19]],
+    ]
+    order = -1 if reverse else 1
+    source = _refinement_source(counts[::order], masses[::order], [0, 1, 0])
+    with np.errstate(over="raise"):
+        layout, nodes = StatisticalCondensationLayout.from_particles(
+            source, flank_intervals=3
+        )
+        np.testing.assert_array_equal(
+            nodes.population, [[maximum, 2.0, 1.0][::order]]
+        )
+        resumed = StatisticalCondensationLayout.from_bytes(
+            layout.to_bytes(), nodes, require_initial=True
+        )
+        nodes.masses[:, :, 1] *= 1.01
+        result = resumed.restore(nodes, elapsed=1.0)
+        result.validate_representation()
+        np.testing.assert_array_equal(
+            result.boxes[0].packet["count"], [maximum, 2.0]
+        )
+        np.testing.assert_array_equal(
+            result.boxes[0].packet["exchange_origin"], [100, 101]
+        )
+
+
+def test_coincident_node_keeps_finite_solver_reduction():
+    """Ordinary solver counts keep the original checkpoint addition order."""
+    source = _refinement_source([[3.24, 2.76]], [[[1.0, 0.1], [1.0, 0.1]]], [0])
+    layout, nodes = StatisticalCondensationLayout.from_particles(
+        source, flank_intervals=5
+    )
+    expected = np.cumsum(layout.packets[0]["node_count"].ravel())[-1]
+    np.testing.assert_array_equal(nodes.population, [[expected]])
+    nodes.masses *= 1.01
+    result = layout.restore(nodes, elapsed=1.0)
+    np.testing.assert_array_equal(result.population, [[6.0]])
+
+
+@pytest.mark.parametrize("weight", [1.0, 2.0])
+def test_coincident_node_rejects_true_row_overflow(weight):
+    """Two valid parents can exceed the range of one row quadrature node."""
+    count = 0.8 * np.finfo(float).max / weight
+    source = _refinement_source(
+        [[0.0, count]] * 2,
+        [[[0.0, 0.0], [1.0e-18, 1.0e-19]]] * 2,
+        [0, 1],
+        weight,
+    )
+    with np.errstate(over="raise", invalid="raise"):
+        with pytest.raises(ValueError, match="nonfinite statistical"):
+            StatisticalCondensationLayout.from_particles(
+                source, quadrature="row"
+            )
+        source.validate_representation()
+        np.testing.assert_array_equal(
+            source.boxes[0].packet["count"], [count, count]
+        )
+
+
+@pytest.mark.parametrize("weight", [1.0, 0.5])
+def test_refinement_rejects_insufficient_physical_count(weight):
+    """Two minimum endpoints cannot supply four live endpoints."""
+    count = np.finfo(float).tiny / weight
+    source = _refinement_source(
+        [[count, count]], [[[1.0, 0.2], [4.0, 0.4]]], [0], weight
+    )
+    with pytest.raises(ValueError, match="insufficient count"):
+        StatisticalCondensationLayout.from_particles(source, flank_intervals=2)
+    source.validate_representation()
+    np.testing.assert_array_equal(
+        source.population, [[2 * np.finfo(float).tiny]]
+    )
+
+
+@pytest.mark.parametrize(
+    "intervals,lines,high,low,weight",
+    [
+        (3, 5, 10, 9, 1.0),
+        (3, 5, 10, 9, 0.5),
+        (7, 4, 17, 15, 1.0),
+        (7, 4, 17, 15, 0.5),
+        (2, 2, 21, 0, 0.559),
+    ],
+)
+def test_refinement_reserves_floor_across_smaller_trailing_flanks(
+    intervals, lines, high, low, weight
+):
+    """Smaller trailing flanks have enough slack to keep all endpoints normal."""
+    tiny = np.finfo(float).tiny
+    base = intervals * tiny
+    values = (
+        base + np.array([high] + [low] * (lines - 1)) * np.spacing(base)
+    ) / weight
+    source = _refinement_source(
+        np.column_stack((values, values)),
+        [[[1.0, 0.2], [4.0, 0.4]]] * lines,
+        [0] * lines,
+        weight,
+    )
+    target = source.population.copy()
+    layout, nodes = StatisticalCondensationLayout.from_particles(
+        source, flank_intervals=intervals
+    )
+    refined = layout.packets[0]
+    assert np.all(refined["node_count"] * weight >= tiny)
+    np.testing.assert_array_equal(refined["count"] * weight, target[0])
+    nodes.masses *= 1.01
+    result = layout.restore(nodes, elapsed=1.0)
+    result.validate_representation()
+    np.testing.assert_array_equal(result.population, target)
+    for field in ("species_mass_inventory", "water_mass_inventory"):
+        np.testing.assert_allclose(
+            getattr(result, field),
+            getattr(source, field) * 1.01,
+            rtol=3e-15,
+            atol=0,
+        )
+
+
 @pytest.mark.parametrize("intervals,steps,ratio", [(6, 2, 2), (10, 7, 1)])
 def test_refinement_shares_residual_at_normal_floor(intervals, steps, ratio):
     """Concentrating all the rounding error on one endpoint can underflow."""

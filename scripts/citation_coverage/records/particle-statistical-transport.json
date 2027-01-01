@@ -11,10 +11,11 @@
     "from particula.particles._distribution_citations import record",
     "from particula.particles._statistical import packet_ops",
     "from particula.particles._statistical.condensation_shape import _close_subgroup_counts",
-    "from particula.particles._statistical.condensation_shape import _close_subgroup_counts, _split_corrected_flanks",
+    "from particula.particles._statistical.condensation_shape import _close_subgroup_counts, _reserve_flank_counts",
     "from particula.particles._statistical.condensation_shape import _get_condensation_shape",
     "from particula.particles._statistical.condensation_shape import _get_condensation_shape, _get_shape_packet, _pack_draw_budgets",
     "from particula.particles._statistical.condensation_shape import _populate_shape_caches",
+    "from particula.particles._statistical.condensation_shape import _stored_minimum",
     "from particula.particles._statistical.transport_layout import _get_mandatory_starts, _get_priorities, _get_rows, _move_boundary",
     "from particula.particles.statistical_exchange import _next_exchange_origin",
     "from particula.particles.statistical_particle_data import StatisticalParticleBox",
@@ -202,17 +203,6 @@
         "np.zeros_like": {"status": "reviewed", "reason": "Initialize per-weight lower bounds before summing the minimum counts in flank order."}
       }
     },
-    "_stored_minimum": {
-      "decisions": [
-        {"branch": "representability", "reason": "Account for separate rounding of division by the trial weight and multiplication back to a physical count. Both stored and physical counts must remain normal.", "status": "no-independent-claim"}
-      ],
-      "calls": {
-        "np.errstate": {"status": "reviewed", "reason": "Probe neighbors of the smallest normal count without signaling intentional underflow to the caller."},
-        "np.maximum": {"status": "reviewed", "reason": "Require at least the smallest normal float64 even before applying the weight."},
-        "np.nextafter": {"status": "reviewed", "reason": "Check adjacent stored counts at the rounding boundary."},
-        "np.where": {"status": "reviewed", "reason": "Select the lower neighbor if it still meets the physical floor or increase an insufficient quotient."}
-      }
-    },
     "_close_floor_counts": {
       "decisions": [
         {"branch": "representability", "reason": "Redistribute rounding residuals within a parent at a trial row weight. Keep earlier flanks above their cumulative count floor and preserve inactive endpoints.", "status": "no-independent-claim"}
@@ -221,18 +211,11 @@
         "((original > 0) & (trial < minimum)).any": {"status": "reviewed", "reason": "Locate flanks with an active endpoint below the scale-dependent bound."},
         "FloatingPointError": {"status": "reviewed", "reason": "Discard the trial weight when its uncorrected flank sums overflow, as with an overflowing individual flank."},
         "_close_subgroup_counts": {"status": "reviewed", "reason": "Apply the same count correction and overflow detection as unit-weight detachment."},
-        "_split_corrected_flanks": {"status": "reviewed", "reason": "Split each corrected flank total between its existing endpoints subject to the stored minimum."},
+        "_reserve_flank_counts": {"status": "reviewed", "reason": "Use the same packet-order minimum count reservations as interval refinement. Reject a scale when the minimum total exceeds the parent."},
         "_stored_minimum": {"status": "reviewed", "reason": "Convert the physical count floor to a per-endpoint storage bound."},
-        "flank.copy": {"status": "reviewed", "reason": "Retain unadjusted flank sums to identify which splits need correction."},
         "float": {"status": "reviewed", "reason": "Use the single candidate weight's minimum as a scalar."},
-        "len": {"status": "reviewed", "reason": "Locate the last flank of the parent."},
-        "max": {"status": "reviewed", "reason": "Reserve the minimum count for a flank and its predecessors."},
-        "np.count_nonzero": {"status": "reviewed", "reason": "Count only live endpoints when reserving each flank's minimum."},
-        "np.cumsum": {"status": "reviewed", "reason": "Build minimum subtotals in the order used by the detached packet."},
         "np.unique": {"status": "reviewed", "reason": "Process each affected parent once."},
         "overflow.any": {"status": "reviewed", "reason": "Check whether any parent exceeds storage limits at this candidate weight."},
-        "pair.sum": {"status": "reviewed", "reason": "Recover each original flank total before assigning the residual."},
-        "range": {"status": "reviewed", "reason": "Walk from the last flank toward the first to preserve required subtotals."},
         "trial.copy": {"status": "reviewed", "reason": "Retain the starting endpoint proportions for a constrained retry."}
       }
     },
