@@ -12,7 +12,9 @@ from particula.dynamics.nucleation.statistical_source import (
 from particula.gpu.kernels._statistical_coagulation import Cohorts
 from particula.gpu.kernels._statistical_loss import _attenuate
 from particula.gpu.warp_types import WarpParticleData
+from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
 
+_MIN_COUNT = wp.constant(wp.float64(MIN_POSITIVE_COUNT))
 _EXACT_CHARGE = wp.constant(wp.int64(2**53))
 _MIN_EXACT_CHARGE = wp.constant(wp.int64(-(2**53)))
 _POOL_LIMIT = wp.constant(wp.float64(2**52))
@@ -463,6 +465,19 @@ def _transfer_pools(
 
 
 @no_type_check
+@wp.func
+def _check_exchange_counts(
+    trial: Edges, receiver: int, used: int, failure: wp.array(dtype=wp.int32)
+):
+    """Check final endpoint counts after matching flanks combine."""
+    for endpoint in range(2 * used):
+        count = trial.particles.population[receiver, endpoint]
+        if count > wp.float64(0.0) and count < _MIN_COUNT:
+            wp.atomic_max(failure, 0, 93)
+            return
+
+
+@no_type_check
 @wp.kernel
 def exchange(
     live: Edges,
@@ -499,6 +514,7 @@ def exchange(
                     if used < 0:
                         wp.atomic_max(failure, 0, 93)
                         return
+    _check_exchange_counts(trial, receiver, used, failure)
 
 
 @no_type_check

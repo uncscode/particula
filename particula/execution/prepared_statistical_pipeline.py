@@ -25,6 +25,7 @@ from particula.execution.statistical_endpoints import (
     initial_side,
 )
 from particula.gpu.statistical_pipeline import StatisticalWorkspace
+from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
 
 _NODE_TYPES = (MassCondensation, StatisticalChemistry, GasChemistry)
 
@@ -278,7 +279,7 @@ def validate_pipeline(saved):
 
 
 def _validate_labels(particles, nodes, labels, slots, next_origin):
-    """Reject invalid origins or different charges on a single live flank."""
+    """Check endpoint counts, charges and origins against the fitted layout."""
     from particula.particles.statistical_exchange import _get_exchange_packets
 
     packets = _get_exchange_packets(particles)
@@ -288,7 +289,10 @@ def _validate_labels(particles, nodes, labels, slots, next_origin):
     if next_origin <= highest:
         raise ValueError("invalid statistical product origin counter")
     for index, box in enumerate(particles.boxes):
-        occupied = nodes.population[index].reshape(-1, 2) > 0
+        counts = nodes.population[index].reshape(-1, 2)
+        occupied = counts > 0
+        if np.any(occupied & (counts < MIN_POSITIVE_COUNT)):
+            raise ValueError("subnormal statistical endpoint count")
         live = occupied.any(1)
         charge = nodes.charge[index].reshape(-1, 2)
         if (
