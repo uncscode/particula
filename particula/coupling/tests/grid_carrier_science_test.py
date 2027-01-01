@@ -110,6 +110,85 @@ def test_prepare_inlet_preserves_cell_specific_mixing_ratios():
     )
 
 
+@pytest.mark.parametrize("key", ["inlet", "inlet_mixing_ratio"])
+@pytest.mark.parametrize("dtype", [np.longdouble, object])
+@pytest.mark.parametrize("tiny_units", [2, 3])
+def test_trace_inlet_uses_stored_precision(
+    device, tmp_path, key, dtype, tiny_units
+):
+    """Use the same float64 inlet for both gathers and checkpoint identity."""
+    grid = FlowGrid(
+        (1, 2, 1),
+        ((0, 1), (0, 2), (0, 1)),
+        ("open", "open", "closed", "closed", "open", "open"),
+    )
+    frame = _still_interval(grid)
+    if key == "inlet_mixing_ratio":
+        frame = replace(frame, dry_air_mass=np.ones(2))
+    # The second cell forces two substeps. An odd number of float64
+    # units at its inlet also forces preparation of a temporary table.
+    tiny = tiny_units * np.finfo(float).smallest_subnormal
+    frame.transfer[:, 0] = [-0.5, -tiny]
+    frame.transfer[:, 1] = [0.5, tiny]
+    frame.transfer[1, 4:] = [-1, 1]
+    replay = GridReplay(grid, [frame, replace(frame, start=1, end=2)], key)
+    layout = InventoryLayout(("gas",))
+    initial = np.zeros((2, 1))
+    wide = np.zeros((2, 6, 1), dtype=dtype)
+    gas = float(Decimal(-715).exp())
+    with np.errstate(under="ignore"):
+        wide[0, 0, 0] = np.longdouble(gas) * np.longdouble("0.7")
+        stored = wide.astype(float)
+    assert stored[0, 0, 0] == float(Decimal(gas) * Decimal("0.7"))
+    path = tmp_path / "trace-inlet.npz"
+    with np.errstate(under="raise"):
+        run = GridRun(replay, layout, initial, device=device, **{key: wide})
+        run.advance()
+        run.checkpoint(path)
+        control = GridRun(
+            replay, layout, initial, device=device, **{key: stored}
+        )
+        assert control.signature == run.signature
+        control.restore(path)
+    share = float(Decimal(float(stored[0, 0, 0])) / 4)
+    retained = float(Decimal(share) * Decimal("0.75"))
+    result = run.snapshot()
+    assert result["imports"][0, 0] == 2 * share
+    assert result["state"][0, 0] == retained + share
+    with np.errstate(under="warn"):
+        run.advance()
+        control.advance()
+    restored = control.snapshot()
+    for name, values in run.snapshot().items():
+        np.testing.assert_array_equal(restored[name], values)
+
+
+@pytest.mark.skipif(
+    bool(np.finfo(np.longdouble).minexp >= np.finfo(float).minexp),
+    reason="requires a wider exponent range",
+)
+@pytest.mark.parametrize("dtype", [np.longdouble, object])
+def test_reject_inlet_below_storage_range(device, dtype):
+    """A large boundary volume could turn a lost trace into a normal mass."""
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1e20), (0, 1), (0, 1)),
+        ("open", "open") + ("closed",) * 4,
+    )
+    frame = _still_interval(grid)
+    frame.transfer[0, :2] = [-5e19, 5e19]
+    inlet = np.array([np.longdouble("1e-325")], dtype=dtype)
+    assert float(inlet[0] * np.longdouble("5e19")) == 5e-306
+    with np.errstate(under="raise"), pytest.raises(ValueError, match="inlet"):
+        GridRun(
+            GridReplay(grid, [frame], "tiny inlet"),
+            InventoryLayout(("gas",)),
+            [[0.0]],
+            inlet=inlet,
+            device=device,
+        )
+
+
 def test_step_schedule_accounts_for_settling_in_compressed_layers():
     """The physical layer thickness sets the vertical slip contribution to CFL."""
     grid = FlowGrid((1, 1, 2), ((0, 1), (0, 1), (0, 1)), bed=(0.5, 0.5))
@@ -484,6 +563,60 @@ def test_wide_host_after_strong_uptake(device, policy, wide):
         result["state"][:, 0],
         [float(Decimal(value) * Decimal(-1).exp()) for value in (left, right)],
     )
+
+
+@pytest.mark.parametrize("tenths, error", [(3, 1), (5, -1)])
+def test_host_split_must_balance_after_rounding(device, tenths, error):
+    """Round the export first when both gas shares land on half steps."""
+    grid = _two_cells(open_ends=True)
+    still = replace(_still_interval(grid), end=720)
+    frames = [still, replace(still, start=720, end=721)]
+    initial = np.array([[1.0, 1, 1, 0], [0, 0, 0, 0]])
+    run = GridRun(
+        GridReplay(grid, frames, "host split"),
+        InventoryLayout(("gas",), ("fine",), ("seed", "product")),
+        initial,
+        uptake=Uptake("gas", "fine", "product", 1.0),
+        owner="host",
+        device=device,
+    )
+    zero = np.zeros_like(initial)
+    run.advance(HostTransport(0, 720, initial, zero, zero))
+    before = run.snapshot()
+    gas = before["state"][0, 0]
+    assert gas == float(Decimal(-720).exp())
+
+    # Split in units of the smallest float64 spacing so the two exact
+    # halves of a step survive until conversion, even for a 30% export.
+    step = np.finfo(float).smallest_subnormal
+    units = gas / step
+    outgoing = units * tenths / 10
+    rows = before["state"].astype(np.longdouble)
+    exports = np.zeros_like(rows)
+    with np.errstate(under="ignore"):
+        exports[0, 0] = np.longdouble(outgoing) * step
+        rows[0, 0] = np.longdouble(units - outgoing) * step
+        rounded = exports.astype(float)
+        stored = rows.astype(float)
+    assert stored[0, 0] + rounded[0, 0] - gas == error * step
+
+    with np.errstate(under="raise"):
+        with pytest.raises(ValueError, match="inventories disagree"):
+            run.advance(HostTransport(720, 721, rows, zero, exports))
+        assert run.index == 1
+        after = run.snapshot()
+        for key, value in before.items():
+            np.testing.assert_array_equal(after[key], value)
+
+        retained = before["state"] - rounded
+        run.advance(HostTransport(720, 721, retained, zero, rounded))
+    assert run.index == 2
+    result = run.snapshot()
+    assert rounded[0, 0] == round(outgoing) * step
+    np.testing.assert_array_equal(result["exports"], rounded)
+    np.testing.assert_array_equal(result["imports"], zero)
+    expected = float(Decimal(float(retained[0, 0])) * Decimal(-1).exp())
+    assert result["state"][0, 0] == expected
 
 
 @pytest.mark.skipif(
