@@ -1033,28 +1033,40 @@ def _stage_small_debits(
     potential = Fraction(diagnostics.potential_event_count[0])
     target = potential
     balances = carry.balances.copy()
+    # Find the common event limit before deciding which species exhausted
+    # its supply. Distinct capacities can round to the same float64 value.
+    limits: dict[int, Fraction] = {}
     for lane in lanes:
-        available = balances.get(lane)
-        if available is None:
-            available = Fraction(gas[0, lane]) + Fraction(
+        if lane not in balances:
+            balances[lane] = Fraction(gas[0, lane]) + Fraction(
                 carry.roundoff[0, lane]
             )
-        event_mass = Fraction(mass[lane])
-        debit = density * event_mass
+        limits[lane] = balances[lane] / Fraction(mass[lane])
+        target = min(target, limits[lane])
+    for lane, limit in limits.items():
+        available = balances[lane]
+        debit = density * Fraction(mass[lane])
         remaining = available - debit
-        limit = available / event_mass
-        target = min(target, limit)
         # Even an affordable event density just below the gas limit can
         # cross it when split into equal float64 counts. Apply the same
         # relative tolerance to that packing error as to a rounded limit.
-        packing_overdraw = remaining < 0 and Fraction(admitted) <= limit
-        at_limit = limit <= potential and admitted <= float(limit)
-        if (packing_overdraw or (at_limit and float(remaining) <= 0)) and abs(
-            remaining
-        ) <= available / 10**12:
-            remaining = Fraction(0)
         if remaining < 0:
-            raise ValueError("source demand exceeds remaining gas")
+            affordable = Fraction(admitted) <= limit
+            rounded_limit = limit <= potential and admitted <= float(limit)
+            if (
+                not (affordable or rounded_limit)
+                or -remaining > available / 10**12
+            ):
+                raise ValueError("source demand exceeds remaining gas")
+            remaining = Fraction(0)
+        elif (
+            limit == target
+            and float(remaining) == 0
+            and remaining <= available / 10**12
+        ):
+            # Only a limiting species can discard this rounding remnant.
+            # Other species may still fund a birth despite displaying zero.
+            remaining = Fraction(0)
         balances[lane] = remaining
         gas_mass_removed[0, lane] = float(debit)
         staged[0, lane] = float(remaining)
