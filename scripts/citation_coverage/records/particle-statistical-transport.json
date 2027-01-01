@@ -207,6 +207,7 @@
         {"branch": "representability", "reason": "Account for separate rounding of division by the trial weight and multiplication back to a physical count. Both stored and physical counts must remain normal.", "status": "no-independent-claim"}
       ],
       "calls": {
+        "np.errstate": {"status": "reviewed", "reason": "Probe neighbors of the smallest normal count without signaling intentional underflow to the caller."},
         "np.maximum": {"status": "reviewed", "reason": "Require at least the smallest normal float64 even before applying the weight."},
         "np.nextafter": {"status": "reviewed", "reason": "Check adjacent stored counts at the rounding boundary."},
         "np.where": {"status": "reviewed", "reason": "Select the lower neighbor if it still meets the physical floor or increase an insufficient quotient."}
@@ -235,7 +236,7 @@
     },
     "_get_floor_row": {
       "decisions": [
-        {"branch": "representability", "reason": "Select one weight for all subgroups in a row with a count at the normal limit. Prefer exact endpoint recovery among the initial candidates and reject exhausted searches.", "status": "no-independent-claim"}
+        {"branch": "representability", "reason": "Select one weight when counts reach the normal floor or independently scaled sums overflow. Prefer exact endpoint recovery among initial candidates and reject exhausted searches.", "status": "no-independent-claim"}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Keep the transport session unchanged when no shared representation passes."},
@@ -245,6 +246,7 @@
         "enumerate": {"status": "reviewed", "reason": "Distinguish the initial exact endpoint preference from the wider search."},
         "len": {"status": "reviewed", "reason": "Count parents in this row."},
         "np.array_equal": {"status": "reviewed", "reason": "Compare each reconstructed physical endpoint with its initial weighted count."},
+        "np.errstate": {"status": "reviewed", "reason": "Compare weighted counts at the lower rounding boundary independently of the caller's underflow mode."},
         "np.zeros": {"status": "reviewed", "reason": "Assign all candidate parents to the one row being checked."}
       }
     },
@@ -258,6 +260,7 @@
         "all": {"status": "reviewed", "reason": "Require every derived material and diameter cache to pass."},
         "np.any": {"status": "reviewed", "reason": "Reject active endpoints below the stored or physical count floor."},
         "np.array_equal": {"status": "reviewed", "reason": "Require exact parent counts both before closure and after rebuilding the packet."},
+        "np.bincount": {"status": "reviewed", "reason": "Accumulate the stored subgroup counts in population reader order and check that both this sum and its weighted value are finite."},
         "np.errstate": {"status": "reviewed", "reason": "Reject a trial if its endpoint or flank sums overflow even with a finite target. Check rescaled counts and derived caches before accepting the weight."},
         "np.isfinite": {"status": "reviewed", "reason": "Detect unrepresentable trial counts and cache values."},
         "np.isfinite(packet[key]).all": {"status": "reviewed", "reason": "Check every entry of each trial cache."},
@@ -266,12 +269,15 @@
     },
     "_detach_counts": {
       "decisions": [
-        {"branch": "representability", "reason": "Convert transported multiplicities into detached endpoint counts. Only rows at the normal float64 limit need a separate weight search. No physical exchange or loss occurs during conversion.", "status": "no-independent-claim"}
+        {"branch": "representability", "reason": "Convert transported multiplicities into detached endpoint counts. Reserve a separate weight search for rows at the lower count limit or with overflowing unit-scale reductions. No physical exchange or loss occurs during conversion.", "status": "no-independent-claim"}
       ],
       "calls": {
         "((stored > 0) & (counts <= tiny)).any": {"status": "reviewed", "reason": "Identify flanks whose live endpoints reach the normal count floor."},
-        "_close_subgroup_counts": {"status": "reviewed", "reason": "Restore the totals of the final parent groups after folding in source weights."},
+        "_close_subgroup_counts": {"status": "reviewed", "reason": "Restore final parent totals where unit-weight sums are finite and identify overflowing groups for rescaling."},
         "_get_floor_row": {"status": "reviewed", "reason": "Choose a common representation for an affected row, including any reunited fragments."},
+        "np.bincount": {"status": "reviewed", "reason": "Check the unit-weight row sums in population reader order, including rows whose individual parent totals are all finite."},
+        "np.errstate": {"status": "reviewed", "reason": "Evaluate unit-weight endpoint counts near the float64 floor before explicitly checking the stored and physical limits."},
+        "np.isfinite": {"status": "reviewed", "reason": "Route rows with overflowing unit-weight counts to the same scale search as overflowing flanks."},
         "np.ones": {"status": "reviewed", "reason": "Use unit weights by default after folding multiplicities into the counts."},
         "np.unique": {"status": "reviewed", "reason": "Visit each affected row once and map its parent IDs into local indices."},
         "unsafe.any": {"status": "reviewed", "reason": "Return immediately when ordinary unit-weight detachment is sufficient."}
@@ -451,6 +457,7 @@
         "_get_condensation_shape": {"status": "reviewed", "reason": "Retain distinct fitted chemistry ranks when detaching the transported parcel."},
         "_get_shape_packet": {"status": "reviewed", "reason": "Pack the transported endpoint masses and counts."},
         "_pack_draw_budgets": {"status": "reviewed", "reason": "Keep diagnostic budgets exact when joining signed and unsigned sources."},
+        "np.errstate": {"status": "reviewed", "reason": "Permit products rounding to the smallest normal physical parent count before checking its representation."},
         "int": {"status": "reviewed", "reason": "Convert individual draw counts without rounding."},
         "np.result_type": {"status": "reviewed", "reason": "Check whether concatenation would promote integer budgets to floating point."},
         "counts.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
@@ -469,13 +476,21 @@
         "resolutions.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
         "_reunite_origins": {"status": "reviewed", "reason": "Bind returned flanks to their shared finite parents."},
         "self._get_transport_origins": {"status": "reviewed", "reason": "Identify each live subgroup within this session."},
-        "self.get_row_inventories": {"status": "reviewed", "reason": "Read current membership or extensive inventory."},
+        "self._get_row_roles": {"status": "reviewed", "reason": "Copy row roles without repeating weighted reductions at the normal count limit."},
         "self.get_row_members": {"status": "reviewed", "reason": "Read current membership or extensive inventory."},
         "source_box.allocation.copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
         "source_box.rng.copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
         "source_box.row_ids[source_box.packet['row'][original_group]].copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
         "sum": {"status": "reviewed", "reason": "Reduce array values."},
         "zip": {"status": "reviewed", "reason": "Index or traverse aligned data."}
+      }
+    },
+    "StatisticalParticleTransport._get_row_roles": {
+      "decisions": [
+        {"branch": "role", "reason": "Keep the existing mapping between transport row membership and core or buffer roles.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.array": {"status": "reviewed", "reason": "Collect the original role codes in membership order."}
       }
     },
     "StatisticalParticleTransport.get_row_inventories": {
@@ -487,6 +502,7 @@
         "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
         "np.array": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
         "np.array([weights[row] @ self._masses[row] for row in members]).reshape": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "self._get_row_roles": {"status": "reviewed", "reason": "Read the same transport roles used to construct the detached population."},
         "self.get_row_members": {"status": "reviewed", "reason": "Read current membership or extensive inventory."}
       }
     },

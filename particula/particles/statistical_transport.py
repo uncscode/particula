@@ -331,15 +331,16 @@ def _feasible_scales(scales, group, live, totals):
         lower = np.zeros_like(scales)
         for ends in live[group == parent]:
             lower += minimum * ends
-        with np.errstate(over="ignore"):
+        with np.errstate(over="ignore", under="ignore"):
             target = total / scales
-        keep = (target * scales == total) & (lower <= target)
+            keep = (target * scales == total) & (lower <= target)
         scales, minimum = scales[keep], minimum[keep]
         if not len(scales):
             break
     return scales
 
 
+@np.errstate(under="ignore")
 def _stored_minimum(scale):
     """Get the smallest normal stored count that stays normal at scale."""
     tiny = packet_ops.MIN_POSITIVE_COUNT
@@ -389,8 +390,9 @@ def _close_floor_counts(group, trial, target, scale):
 
 
 def _get_floor_row(stored, group, totals, source, mass, density):
-    """Choose a common count scale for a row at the normal float64 limit."""
-    original = stored * source[:, None]
+    """Choose a common count scale for a row at a float64 limit."""
+    with np.errstate(under="ignore"):
+        original = stored * source[:, None]
     active = stored > 0
     packet = dict(
         row=np.zeros(len(totals), dtype=int),
@@ -409,8 +411,9 @@ def _get_floor_row(stored, group, totals, source, mass, density):
                 continue
             # Prefer exact endpoints among the initial scales. Stop the
             # wider search once a scale passes all physical checks.
-            if index or np.array_equal(trial * value, original):
-                return trial, value
+            with np.errstate(under="ignore"):
+                if index or np.array_equal(trial * value, original):
+                    return trial, value
             if fallback is None:
                 fallback = trial, value
         if fallback is not None:
@@ -428,17 +431,17 @@ def _try_floor_scale(packet, stored, original, source, active, totals, value):
     with np.errstate(over="ignore", under="ignore"):
         target = totals / value
         trial = original / value
-    if not np.isfinite(trial).all() or not np.array_equal(
-        target * value, totals
-    ):
-        return None
+        if not np.isfinite(trial).all() or not np.array_equal(
+            target * value, totals
+        ):
+            return None
     # Avoid a multiply/divide round trip for flanks at their own scale.
     same = source == value
     trial[same] = stored[same]
     # A finite target can still have an overflowing sum of independently
     # rounded endpoints or flanks. Discard only this trial in that case.
     try:
-        with np.errstate(over="raise", invalid="raise"):
+        with np.errstate(over="raise", invalid="raise", under="ignore"):
             _close_floor_counts(packet["edge_group"], trial, target, value)
             recovered = trial * value
     except FloatingPointError:
@@ -450,7 +453,15 @@ def _try_floor_scale(packet, stored, original, source, active, totals, value):
     packet["node_count"] = trial
     with np.errstate(over="ignore", invalid="ignore"):
         _populate_shape_caches(packet)
-    if not np.array_equal(packet["count"] * value, totals) or not all(
+    with np.errstate(over="ignore", under="ignore"):
+        # Population and row quadrature sum stored subgroup counts before
+        # applying the weight. Finite individual counts are insufficient.
+        row_count = np.bincount(packet["row"], weights=packet["count"])[0]
+        if not np.isfinite(row_count) or not np.isfinite(row_count * value):
+            return None
+        if not np.array_equal(packet["count"] * value, totals):
+            return None
+    if not all(
         np.isfinite(packet[key]).all() for key in ("total", "water", "target")
     ):
         return None
@@ -458,7 +469,7 @@ def _try_floor_scale(packet, stored, original, source, active, totals, value):
 
 
 def _detach_counts(stored, group, totals, weights, rows, size, mass, density):
-    """Fold in ledger weights while retaining a valid scale at the floor.
+    """Fold in ledger weights while retaining a valid scale at count limits.
 
     Each flank has its source weight. Totals and storage scales belong to
     the final parents and rows, including any reunited fragments.
@@ -468,18 +479,25 @@ def _detach_counts(stored, group, totals, weights, rows, size, mass, density):
     )
 
     scale = np.ones(size)
-    counts = stored * weights[:, None]
-    _close_subgroup_counts(group, counts, totals)
+    with np.errstate(under="ignore"):
+        counts = stored * weights[:, None]
+        overflow = _close_subgroup_counts(
+            group, counts, totals, defer_overflow=True
+        )
+    # Even finite unit-weight parents can overflow in reader order.
+    row_counts = np.bincount(rows, weights=totals, minlength=size)
+    overflow |= ~np.isfinite(row_counts[rows])
     # Separately rounded endpoints can both equal tiny even when the
     # weighted parent is one spacing below 2*tiny. A unit scale cannot
     # encode that total without making an active endpoint subnormal.
     tiny = packet_ops.MIN_POSITIVE_COUNT
-    unsafe = ((stored > 0) & (counts <= tiny)).any(1)
+    unsafe = overflow[group] | ((stored > 0) & (counts <= tiny)).any(1)
     if not unsafe.any():
         return counts, scale
 
-    for index in np.unique(rows[unsafe]):
-        edges = rows == index
+    edge_rows = rows[group]
+    for index in np.unique(edge_rows[unsafe]):
+        edges = edge_rows == index
         source = weights[edges]
         parents, local = np.unique(group[edges], return_inverse=True)
         expected = totals[parents]
@@ -892,10 +910,13 @@ class StatisticalParticleTransport:
             resolutions.append(packet["resolution"][keep])
         edge_group = np.concatenate(groups)
         weights = self._weights[parcel, member]
-        totals = self._counts[member] * weights
+        # A product can signal underflow even when it rounds to the
+        # smallest normal count. Detachment checks the rounded counts.
+        with np.errstate(under="ignore"):
+            totals = self._counts[member] * weights
         edge_weights = weights[edge_group]
         charge = self._charge[member]
-        role = self.get_row_inventories(parcel)["role"]
+        role = self._get_row_roles(parcel, rows)
         origins = self._get_transport_origins()
         if origins is not None:
             origins = origins[self._order[member]]
@@ -911,7 +932,7 @@ class StatisticalParticleTransport:
             edge_group,
             totals,
             edge_weights,
-            row[edge_group],
+            row,
             len(role),
             node_mass,
             density,
@@ -961,6 +982,16 @@ class StatisticalParticleTransport:
             (self._box_ids[parcel],),
         )
 
+    def _get_row_roles(self, parcel, members):
+        """Read roles without recomputing all weighted inventories."""
+        roles = np.array(
+            [self._original_roles[row[0]] for row in members], dtype=np.uint8
+        )
+        if self._relabeled[parcel]:
+            roles[:] = 0
+            roles[self._core[parcel] :] = 3
+        return roles
+
     def get_row_inventories(self, parcel):
         """Read extensive counts, masses and charges for the current live rows.
 
@@ -977,14 +1008,8 @@ class StatisticalParticleTransport:
         members = self.get_row_members(parcel)
         weights = self._weights[parcel]
         row_count = len(members)
-        roles = np.array(
-            [self._original_roles[row[0]] for row in members], dtype=np.uint8
-        )
-        if self._relabeled[parcel]:
-            roles[:] = 0
-            roles[self._core[parcel] :] = 3
         return dict(
-            role=roles,
+            role=self._get_row_roles(parcel, members),
             number=np.array(
                 [weights[row] @ self._counts[row] for row in members]
             ),

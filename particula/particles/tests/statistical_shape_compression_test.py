@@ -371,8 +371,8 @@ def test_detached_floor_can_reuse_the_other_flanks_scale():
     )
 
 
-def _multiflank_transport(left, right, targets, *, peer=None):
-    """Exchange two floor parents and an optional large peer into one row."""
+def _multiflank_transport(left, right, targets, *, peer=None, left_peer=None):
+    """Exchange two floor parents and optional large peers into one row."""
     # Keep the large peer's physical mass finite so only a trial count can
     # overflow. All parents use the same geometry for regrouping.
     mass = (
@@ -406,7 +406,10 @@ def _multiflank_transport(left, right, targets, *, peer=None):
             box.role[1] = 2
         return box
 
-    boxes = (make_box(93, *left), make_box(94, *right, extra=peer))
+    boxes = (
+        make_box(93, *left, extra=left_peer),
+        make_box(94 if left_peer is None else 95, *right, extra=peer),
+    )
     source = StatisticalParticleData(
         boxes, ("organic",), np.ones(2), 1, int(peer is not None)
     )
@@ -546,6 +549,169 @@ def test_detached_floor_skips_overflowing_peer_prefix():
             getattr(source, field).sum(0),
             rtol=1e-15,
             atol=0,
+        )
+
+
+@pytest.mark.parametrize("left_share,right_share", [(0.28, 0.27), (0.35, 0.30)])
+def test_detached_floor_checks_complete_row(left_share, right_share):
+    """Readers sum all stored parent counts before applying the row scale."""
+    maximum = np.finfo(float).max
+    left, right, targets = _interior_floor_parents()
+    a, b = left_share * maximum, right_share * maximum
+    source, pair = _multiflank_transport(
+        left,
+        right,
+        targets,
+        left_peer=np.full((1, 2), a / 2),
+        peer=np.full((1, 2), b / 2),
+    )
+    before = pair.get_inventory(0)
+    with np.errstate(over="raise", invalid="raise"):
+        if left_share == 0.35:
+            with pytest.raises(
+                ValueError, match="cannot preserve detached row"
+            ):
+                pair.to_statistical_particles(0)
+        else:
+            result = pair.to_statistical_particles(0)
+            result.validate_representation()
+            box = result.boxes[0]
+            order = np.argsort(box.packet["exchange_origin"])
+            np.testing.assert_array_equal(
+                box.packet["count"][order] * box.weight[0],
+                [targets[0], a, targets[1], b],
+            )
+            np.testing.assert_array_equal(result.population, [[a + b, 0.0]])
+            np.testing.assert_array_equal(result.number_density, [a + b])
+            _, nodes = StatisticalCondensationLayout.from_particles(
+                result, quadrature="row"
+            )
+            np.testing.assert_array_equal(nodes.population, [[a + b]])
+            inventory = nodes.masses[0, 0] * nodes.population[0, 0]
+            np.testing.assert_allclose(
+                inventory,
+                [
+                    source.species_mass_inventory.sum(),
+                    source.water_mass_inventory.sum(),
+                ],
+                rtol=1e-15,
+                atol=0,
+            )
+    after = pair.get_inventory(0)
+    for key, value in before.items():
+        np.testing.assert_array_equal(after[key], value)
+
+
+def _boundary_transport(weight, counts, mass, *, ordinary_row=False):
+    """Create a parent at a count limit and optionally a separate point row."""
+    groups = np.zeros(len(counts), dtype=int)
+    weights = [weight]
+    if ordinary_row:
+        counts = np.vstack((counts, [0.0, 3.0]))
+        groups = np.append(groups, 1)
+        weights.append(2.0)
+    n = len(counts)
+    packet = _get_shape_packet(
+        np.array([7]),
+        np.array([1.0]),
+        np.arange(len(weights)),
+        np.ones(len(weights), dtype=int),
+        groups,
+        np.tile([mass, 2 * mass], (n, 1, 1)) * (counts > 0)[..., None],
+        counts,
+        np.ones(n, dtype=int),
+    )
+    box = StatisticalParticleBox.from_packet(packet, weight=weights)
+    source = StatisticalParticleData(
+        (box,), ("organic",), np.ones(1), len(weights), 0
+    )
+    return StatisticalParticleTransport.from_populations(source)
+
+
+@pytest.mark.parametrize(
+    "flanks,ordinary_row", [(1, False), (2, False), (3, False), (1, True)]
+)
+def test_detached_ceiling_avoids_overflowing_unit_sums(flanks, ordinary_row):
+    """A finite weighted sum can overflow if its terms are scaled first."""
+    weight = 1.1
+    maximum = np.finfo(float).max
+    total = maximum / weight
+    small = total / 3 - 47 * np.spacing(total / 3)
+    counts = np.array([[small, total - small]])
+    if flanks > 1:
+        counts = np.array([[0.0, small], [0.0, total - small], [0.0, 1.0]])[
+            :flanks
+        ]
+    assert counts.sum(1).sum() * weight == maximum
+    pair = _boundary_transport(
+        weight, counts, np.array([0.001, 0.0001]), ordinary_row=ordinary_row
+    )
+    with np.errstate(over="raise", invalid="raise"):
+        result = pair.to_statistical_particles(0)
+        result.validate_representation()
+        box = result.boxes[0]
+        assert result.population[0, 0] == maximum
+        np.testing.assert_array_equal(
+            box.packet["node_count"][:flanks] * box.weight[0], counts * weight
+        )
+        if ordinary_row:
+            assert box.weight[1] == 1.0
+            assert result.population[0, 1] == 6.0
+
+
+def test_detached_ceiling_checks_unit_row_in_reader_order():
+    """Eight finite parents sum to infinity only after folding in the weight."""
+    maximum = np.finfo(float).max
+    weight = 1.1
+    shares = np.array([14, 17, 19, 12, 15, 8, 11, 4]) / 100
+    counts = shares * (maximum / weight)
+    # Pairwise reduction misses the overflow in sequential packet order.
+    assert (counts * weight).sum() == maximum
+    packet = _get_shape_packet(
+        np.array([7]),
+        np.array([1.0]),
+        np.zeros(8, dtype=int),
+        np.ones(8, dtype=int),
+        np.arange(8),
+        np.array([[[0.0, 0.0], [0.002, 0.0002]]] * 8),
+        np.column_stack((np.zeros(8), counts)),
+        np.ones(8, dtype=int),
+    )
+    box = StatisticalParticleBox.from_packet(packet, weight=[weight])
+    source = StatisticalParticleData((box,), ("organic",), np.ones(1), 1, 0)
+    pair = StatisticalParticleTransport.from_populations(source)
+    with np.errstate(over="raise", invalid="raise"):
+        result = pair.to_statistical_particles(0)
+        result.validate_representation()
+        np.testing.assert_array_equal(result.population, [[maximum]])
+        detached = result.boxes[0]
+        np.testing.assert_array_equal(
+            detached.packet["count"] * detached.weight[0], counts * weight
+        )
+
+
+@pytest.mark.parametrize(
+    "weight,point",
+    [(0.559, False), (0.559, True), (np.nextafter(1.0, 2.0), False)],
+)
+@pytest.mark.parametrize("mode", ["warn", "raise"])
+def test_detached_floor_respects_caller_underflow_mode(weight, point, mode):
+    """Intentional boundary probes must not change the selected scale."""
+    tiny = np.finfo(float).tiny
+    counts = np.array([[tiny, 1.5 * tiny]])
+    if weight == 0.559:
+        counts[:] = np.nextafter(2 * tiny, 0) / weight / 2
+    if point:
+        counts[0, 0] = 0.0
+    pair = _boundary_transport(weight, counts, np.array([10.0, 10.0]))
+    with np.errstate(under=mode):
+        settings = np.geterr()
+        result = pair.to_statistical_particles(0)
+        result.validate_representation()
+        assert np.geterr() == settings
+        np.testing.assert_array_equal(result.boxes[0].weight, [weight])
+        np.testing.assert_array_equal(
+            result.boxes[0].packet["node_count"], counts
         )
 
 
