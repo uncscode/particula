@@ -16,6 +16,9 @@ from particula.particles.cloud_moments import (
     project_cloud_moments,
 )
 from particula.particles.particle_data import ParticleData
+from particula.particles.particle_data_initialization import (
+    create_lognormal_binned_particle_data,
+)
 
 _CUTOFF = 1e-12
 _KINDS = ("particle_resolved", "discrete")
@@ -274,14 +277,21 @@ def test_empty_and_occupied_slot_validation(kind):
     with pytest.raises(ValueError, match="contain material"):
         _project(particles, eligible=np.array([[False, True]]))
     particles.population[0, 0] = 0
+    fields = _project(particles, eligible=np.array([[True, True]])).values
+    npt.assert_array_equal(fields["number", "cloud"], [0])
+    npt.assert_array_equal(fields["number", "rain"], [1])
     particles.charge[0, 0] = -2
     if kind == "particle_resolved":
         with pytest.raises(ValueError, match="free resolved"):
             _project(particles)
+        with pytest.raises(ValueError, match="free resolved"):
+            _project(particles, eligible=np.array([[False, True]]))
         particles.charge[0, 0] = 0
         particles.masses[0, 0] = _CUTOFF
         with pytest.raises(ValueError, match="free resolved"):
             _project(particles)
+        with pytest.raises(ValueError, match="free resolved"):
+            _project(particles, eligible=np.array([[False, True]]))
     else:
         particles.masses[0, 0] = _CUTOFF
         npt.assert_array_equal(
@@ -402,6 +412,121 @@ def test_masked_inputs_cannot_supply_hidden_values():
     missing = np.ma.array([[False, True]], mask=[[False, True]])
     with pytest.raises(ValueError, match="masked"):
         _project(particles, eligible=missing)
+    with pytest.raises(ValueError, match="masked"):
+        _project(particles, dry_air_mass=np.ma.array([2.0], mask=[True]))
     particles.population = np.ma.array(particles.population, mask=missing.mask)
     with pytest.raises(ValueError, match="masked"):
         _project(particles)
+
+
+def test_empty_discrete_bin_may_keep_dry_material():
+    """Unused grid material does not require an activation decision."""
+    particles = _drops("discrete")
+    particles.population[0, 0] = 0
+    particles.masses = np.array([[[1.0, 0.0], [0.0, _CUTOFF]]])
+    particles.density = np.array([2100.0, 1000.0])
+    result = _project(particles, materials=_MIXTURE[:2], water_index=1)
+    npt.assert_array_equal(result.values["number", "rain"], [1])
+    npt.assert_array_equal(result.dry_mass["salt"], [0])
+    npt.assert_array_equal(result.excluded_dry_mass["salt"], [0])
+
+
+def test_subnormal_rain_in_a_separate_category():
+    """A cloud peak cannot hide a representable rain tail."""
+    particles = _drops("discrete")
+    particles.population[0] = [1e8, 1e-300]
+    particles.masses[0, 1] = 2e-12
+    with np.errstate(all="raise"):
+        policy = np.geterr()
+        fields = _project(particles, dry_air_mass=np.ones(1)).values
+        assert np.geterr() == policy
+    npt.assert_array_equal(fields["number", "rain"], [1e-300])
+    npt.assert_array_equal(fields["mass", "rain"], [2e-312])
+    npt.assert_array_equal(fields["number", "cloud"], [1e8])
+
+
+def test_narrow_native_lognormal_preserves_total_water():
+    """The last populated bins include subnormal water contributions."""
+    particles = create_lognormal_binned_particle_data(
+        distribution_type="discrete",
+        radius_bins=np.geomspace(1e-6, 1e-3, 100),
+        mode=[1e-5],
+        geometric_standard_deviation=[1.1],
+        number_concentration=[1e8],
+        density=1000.0,
+    )
+    products = [
+        float(count) * float(mass)
+        for count, mass in zip(
+            particles.population[0], particles.masses[0, :, 0], strict=True
+        )
+    ]
+    assert any(0 < x < np.finfo(float).tiny for x in products)
+    fields = _project(particles, dry_air_mass=np.ones(1)).values
+    total = fields["mass", "cloud"] + fields["mass", "rain"]
+    npt.assert_allclose(total, [fsum(products)], rtol=_RTOL, atol=0)
+    npt.assert_allclose(total, [4.363568103266245e-4], rtol=_RTOL, atol=0)
+
+
+@pytest.mark.parametrize("md", [1.0, 2.0**-1000, 3.0 * 2.0**25])
+def test_tiny_selected_and_excluded_inventories(md):
+    """Normalize exactly representable products, including inexact division."""
+    particles = _drops()
+    particles.population.fill(2.0**-1000)
+    particles.density = np.array([2100.0, 1000.0])
+    particles.masses = np.array([[[2.0**-45, 2.0**-43]] * 2])
+    result = _project(
+        particles,
+        materials=_MIXTURE[:2],
+        water_index=1,
+        dry_air_mass=np.array([md]),
+        eligible=np.array([[True, False]]),
+    )
+    for number in (result.values["number", "cloud"], result.excluded_number):
+        npt.assert_array_equal(number, [2.0**-1000 / md])
+    for water in (result.values["mass", "cloud"], result.excluded_water):
+        npt.assert_array_equal(water, [2.0**-1043 / md])
+    for salt in (result.dry_mass["salt"], result.excluded_dry_mass["salt"]):
+        npt.assert_array_equal(salt, [2.0**-1045 / md])
+
+
+def test_negligible_product_does_not_invalidate_a_populated_category():
+    """The second cloud bin contributes less than half a float64 subnormal."""
+    particles = _drops("discrete")
+    particles.population[0] = [1.0, 2.0**-1000]
+    particles.masses[0, 1] = 2.0**-76
+    fields = _project(particles).values
+    npt.assert_array_equal(fields["mass", "cloud"], [_CUTOFF / 4])
+    npt.assert_array_equal(fields["number", "cloud"], [0.5])
+
+
+@pytest.mark.parametrize("md", [1.0, 2.0**-1000])
+def test_products_that_round_to_zero_recover_before_normalization(md):
+    """Two half-subnormal products together equal the smallest float."""
+    particles = _drops()
+    particles.population.fill(2.0**-1000)
+    particles.masses.fill(2.0**-75)
+    result = _project(particles, dry_air_mass=np.array([md]))
+    npt.assert_array_equal(result.values["mass", "cloud"], [2.0**-1074 / md])
+
+
+@pytest.mark.parametrize("selected", [True, False])
+@pytest.mark.parametrize("lost", ["number", "liquid", "dry"])
+def test_reject_unrepresentable_positive_inventory(selected, lost):
+    """An inventory that would disappear after normalization is invalid."""
+    particles = _drops()
+    particles.population[0] = [2.0**-1000, 0.0]
+    particles.density = np.array([2100.0, 1000.0])
+    dry = 2.0**-70 if lost == "dry" else 1.0
+    liquid = 2.0**-70 if lost == "liquid" else 1.0
+    if lost == "number":
+        dry = liquid = 2.0**20
+    particles.masses = np.array([[[dry, liquid], [0.0, 0.0]]])
+    with pytest.raises(ValueError, match="float64 range"):
+        _project(
+            particles,
+            materials=_MIXTURE[:2],
+            water_index=1,
+            dry_air_mass=np.array([2.0 ** (80 if lost == "number" else 10)]),
+            eligible=np.array([[selected, False]]),
+        )
