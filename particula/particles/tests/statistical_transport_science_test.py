@@ -326,6 +326,151 @@ def test_shared_row_published_population(water_index, counts, units):
     assert_array_equal(particles.population[:, 0], [0.0] * last + [sum(counts)])
 
 
+@pytest.mark.parametrize("water_index", [None, 1])
+@pytest.mark.parametrize(
+    "order",
+    [[0, 1, 2, 3, 4], [2, 4, 1, 3, 0], [0, 1, 2, 4, 3]],
+)
+def test_shared_row_fractional_target(water_index, order):
+    """The physical target rounds to 10.625 in every subgroup order."""
+    unit = np.finfo(float).smallest_subnormal
+    counts = np.array([0.2, 3.5, 3.65, 4.6, 0.6])
+    masses = np.column_stack(
+        (np.arange(1, 6) * 1e-18, np.array([32, 35, 39, 46, 12]) * unit)
+    )
+    particles = _range_parcels(
+        masses[order], counts[order], water_index=water_index
+    )
+    receiver = order.index(4)
+    edges = tuple(
+        (order.index(i), receiver, rate)
+        for i, rate in enumerate([0.5, 1.0, 0.5, 1.0])
+    )
+    StatisticalExchange(edges).apply(particles, 1.0)
+    box = particles.boxes[receiver]
+    assert_array_equal(
+        np.sort(box.packet["node_count"].sum(1) * box.weight[0]),
+        [0.1, 0.6, 1.825, 3.5, 4.6],
+    )
+    trace = (
+        particles.species_mass_inventory[:, 1]
+        if water_index is None
+        else particles.water_mass_inventory
+    )
+    assert_array_equal(trace / unit, np.array([3, 0, 71, 0, 416])[order])
+    assert_array_equal(
+        particles.population[:, 0],
+        np.array([0.1, 0.0, 1.825, 0.0, 10.625])[order],
+    )
+
+
+def test_shared_row_target_overflow_preserves_finite_flanks():
+    """The tiny incoming flank forces a trial on a row too large to sum."""
+    counts = [1.7e308, 1.7e308, 1e-16]
+    particles = _range_parcels([[1e-18], [2e-18], [10.0]], counts)
+    StatisticalExchange(((1, 0, 1.0), (2, 0, 1.0))).apply(particles, 1.0)
+    box = particles.boxes[0]
+    assert_array_equal(box.packet["node_count"].sum(1) * box.weight[0], counts)
+    assert np.isfinite(particles.species_mass_inventory).all()
+
+
+@pytest.mark.parametrize("water_index", [None, 1])
+def test_shared_row_trace_crosses_normal_range(water_index):
+    """Four subnormal stored amounts sum beyond one-unit spacing."""
+    from fractions import Fraction
+
+    counts = [48.0, 32.0, 50.0, 29.0]
+    trace = [
+        1.0082365921360756e-308,
+        1.5123548882041115e-308,
+        9.67907128450632e-309,
+        1.668805393880402e-308,
+    ]
+    expected = sum(
+        Fraction(m) * Fraction(n) for m, n in zip(trace, counts, strict=True)
+    )
+    particles = _range_parcels(
+        np.column_stack((np.arange(1, 5) * 1e-18, trace)),
+        counts,
+        water_index=water_index,
+    )
+    StatisticalExchange(((0, 3, 1.0), (1, 3, 1.0), (2, 3, 1.0))).apply(
+        particles, 1.0
+    )
+    inventory = (
+        particles.species_mass_inventory[:, 1]
+        if water_index is None
+        else particles.water_mass_inventory
+    )
+    assert_array_equal(inventory, [0, 0, 0, float(expected)])
+    assert particles.population[3, 0] == 159.0
+
+
+@pytest.mark.parametrize("retained", [0.75, 0.375])
+def test_shared_row_retained_population(retained):
+    """Scaling a valid weight can change the row sum but no flank."""
+    unit = np.finfo(float).smallest_subnormal
+    counts = np.array([56.0, 32.0, 16.0])
+    trace = np.array([36, 42, 12])
+    particles = _range_parcels(
+        np.column_stack((np.arange(1, 4) * 1e-18, trace * unit)), counts
+    )
+    StatisticalExchange(((1, 0, 1.0), (2, 0, 1.0))).apply(particles, 1.0)
+    assert particles.population[0, 0] == 104.0
+    StatisticalExchange(((0, 1, 1 - retained),)).apply(particles, 1.0)
+    box = particles.boxes[0]
+    assert_array_equal(
+        box.packet["node_count"].sum(1) * box.weight[0], counts * retained
+    )
+    shares = np.array([retained, 1 - retained, 0.0])
+    assert_array_equal(particles.population[:, 0], 104 * shares)
+    assert_array_equal(
+        particles.species_mass_inventory[:, 1] / unit, (counts @ trace) * shares
+    )
+
+
+def test_shared_row_reunited_subgroup_count():
+    """After growth the 42 and 6 flanks carry one subgroup's charge."""
+    unit = np.finfo(float).smallest_subnormal
+    totals = np.array([78.0, 42.0, 35.0, 6.0])
+    groups = np.array([1, 0, 2, 0])
+    weights = np.array([78.0])
+    masses = np.zeros((4, 2, 2))
+    masses[:, 1, 0] = np.arange(1, 5) * 1e-18
+    masses[:, 1, 1] = np.array([44, 38, 2, 38]) * unit
+    relative = _pack_exchange_counts(
+        np.column_stack((np.zeros(4), totals)),
+        totals,
+        np.zeros(4, dtype=int),
+        weights,
+        masses,
+        edge_group=groups,
+    )
+    published = np.bincount(groups, weights=relative.sum(1))
+    assert_array_equal(relative.sum(1) * weights[0], totals)
+    assert_array_equal(published * weights[0], [48, 78, 35])
+    assert published.sum() * weights[0] == 161
+
+
+@pytest.mark.parametrize("receiver", [1e308, 1.2e308])
+def test_shared_row_nonfinite_trial_rolls_back(receiver):
+    """A subunit scale can overflow the receiving flank during refinement."""
+    unit = np.finfo(float).smallest_subnormal
+    particles = _range_parcels(
+        [[1e-18, unit], [2e-18, unit], [3e-18, unit], [4e-18, 0.0]],
+        [3.0, 3.0, 3.0, receiver],
+    )
+    StatisticalExchange(((1, 0, 1.0), (2, 0, 1.0))).apply(particles, 1.0)
+    original = particles.boxes
+    before = particles.species_mass_inventory.copy()
+    with np.errstate(over="raise", invalid="raise"):
+        with pytest.raises(ValueError, match="unrepresentable"):
+            StatisticalExchange(((0, 3, 0.5),)).apply(particles, 1.0)
+    assert particles.boxes is original
+    assert_array_equal(particles.population[:, 0], [9, 0, 0, receiver])
+    assert_array_equal(particles.species_mass_inventory, before)
+
+
 @pytest.mark.parametrize(
     "counts,trace,water,expected",
     [

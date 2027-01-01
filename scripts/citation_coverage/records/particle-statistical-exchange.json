@@ -147,6 +147,19 @@
         "np.unique": {"status": "reviewed", "reason": "Identify distinct values or cuts."}
       }
     },
+    "_physical_count_sums": {
+      "decisions": [
+        {"branch": "storage", "reason": "Sum represented counts once per row or subgroup, retaining the existing overflow behavior of nonnegative totals.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "fsum": {"status": "reviewed", "reason": "Sum the physical flank totals once per row without intermediate subgroup rounding."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate targets by row or subgroup."},
+        "parts.items": {"status": "reviewed", "reason": "Compute each constrained target only once before refinement."},
+        "parts.setdefault": {"status": "reviewed", "reason": "Collect physical flank totals separately for each constrained row."},
+        "parts.setdefault(row, []).append": {"status": "reviewed", "reason": "Retain each represented flank total for the precise row sum."},
+        "zip": {"status": "reviewed", "reason": "Match the physical flank totals to the constrained rows."}
+      }
+    },
     "_limit_exchange_weights": {
       "decisions": [
         {"branch": "range", "reason": "Constrain the shared storage scale to keep endpoints normal while avoiding unnecessary growth in the cached diameter moment.", "status": "no-independent-claim"}
@@ -154,8 +167,8 @@
       "calls": {
         "(relative * trial[:, None] != physical).any": {"status": "reviewed", "reason": "Check both physical endpoints for every flank on a constrained row."},
         "_lost_trace": {"status": "reviewed", "reason": "Check trace contributions at the endpoint cap and subsequent candidate weights."},
+        "_physical_count_sums": {"status": "reviewed", "reason": "Target the precise sums of the represented flanks for both population and charge."},
         "failed.any": {"status": "reviewed", "reason": "Stop once all constrained rows pass or reach the binary fallback."},
-        "np.arange": {"status": "reviewed", "reason": "Treat each flank as its own subgroup when no packet mapping is supplied."},
         "np.bincount": {"status": "reviewed", "reason": "Sum flanks by subgroup and then subgroups by row in the same order as the public population reader."},
         "np.ceil": {"status": "reviewed", "reason": "Select the next smaller point on the binary grid."},
         "np.errstate": {"status": "reviewed", "reason": "Allow range checks on trial storage scales."},
@@ -172,14 +185,28 @@
         "weights.copy": {"status": "reviewed", "reason": "Keep the binary scale for each row."}
       }
     },
+    "_stored_trace_sums": {
+      "decisions": [
+        {"branch": "storage", "reason": "Reproduce the reader reductions when a sum of subnormal masses can round during addition.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "(sums >= 2 * np.finfo(float).tiny).any": {"status": "reviewed", "reason": "Use the packet order when intermediate sums can round."},
+        "np.bincount": {"status": "reviewed", "reason": "Add endpoint amounts by flank, subgroup and material within each row."},
+        "np.column_stack": {"status": "reviewed", "reason": "Pair each row and material index with its flank or subgroup."},
+        "np.finfo": {"status": "reviewed", "reason": "Identify the first change in the spacing of the stored mass sum."},
+        "np.unique": {"status": "reviewed", "reason": "Order each selected set of flanks and subgroups as stored in the packet."}
+      }
+    },
     "_lost_trace": {
       "decisions": [
         {"branch": "range", "reason": "Check subnormal species and water contributions both individually and in the sum before applying each row weight.", "status": "no-independent-claim"}
       ],
       "calls": {
+        "(limit >= scale[affected]).any": {"status": "reviewed", "reason": "Prepare an alternative when a trace proposal stalls. Apply it only if no count or trace update lowers the row weight."},
         "(physical == 0).any": {"status": "reviewed", "reason": "Detect positive contributions below the representable range."},
         "Fraction": {"status": "reviewed", "reason": "Preserve the exact products for shared sums and the half-unit threshold for the next change in stored mass."},
         "ValueError": {"status": "reviewed", "reason": "Stop before storing a vanished trace contribution."},
+        "_stored_trace_sums": {"status": "reviewed", "reason": "Check shared material totals in the published order."},
         "min": {"status": "reviewed", "reason": "Bound each exact transition by its active row weight before converting to float64."},
         "np.asarray": {"status": "reviewed", "reason": "Round each shared physical sum and each candidate weight once."},
         "np.bincount": {"status": "reviewed", "reason": "Sum stored trace amounts by material within each row and identify rows with several contributions."},
@@ -188,13 +215,31 @@
         "np.finfo": {"status": "reviewed", "reason": "Read the smallest normal float64 mass."},
         "np.maximum.at": {"status": "reviewed", "reason": "Find the first constituent to gain a stored unit as the shared weight decreases."},
         "np.minimum": {"status": "reviewed", "reason": "Retain any tighter limit when capping a missing contribution at its first stored change."},
+        "np.multiply": {"status": "reviewed", "reason": "Exclude absent species from products with unrepresentable trial counts."},
         "np.nextafter": {"status": "reviewed", "reason": "Try one more stored unit for a short inventory or a weight just inside a shared rounding boundary."},
         "np.nonzero": {"status": "reviewed", "reason": "Select positive contributions stored below the normal threshold."},
-        "(limit >= scale[affected]).any": {"status": "reviewed", "reason": "Prepare an alternative when a trace proposal stalls. Apply it only if no count or trace update lowers the row weight."},
         "np.unique": {"status": "reviewed", "reason": "Group subnormal trace contributions by row and material."},
         "np.where": {"status": "reviewed", "reason": "Consider one more unit only for short contributions and preserve the original amounts for the fallback."},
         "np.zeros": {"status": "reviewed", "reason": "Initialize one transition weight per material and row."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Initialize zero mass for absent species."},
         "zip": {"status": "reviewed", "reason": "Match each trace contribution to its row, per-member mass and physical count."}
+      }
+    },
+    "_close_exchange_counts": {
+      "decisions": [
+        {"branch": "storage", "reason": "Close the split against its physical total and reject nonfinite stored counts before subtraction.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unrepresentable flank counts."},
+        "bool": {"status": "reviewed", "reason": "Report whether a correction needs a new inventory check."},
+        "np.array_equal": {"status": "reviewed", "reason": "Require exact physical counts after rebuilding the split."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow a trial scale to fail before final packet validation."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate splits requiring closure at the transferred total."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check the representability of scaled flanks and their targets."},
+        "np.isfinite(flanks).all": {"status": "reviewed", "reason": "Stop before subtracting nonfinite endpoints."},
+        "np.isfinite(target).all": {"status": "reviewed", "reason": "Require a finite target before closing the split."},
+        "relative.sum": {"status": "reviewed", "reason": "Check the same endpoint reduction used by physical loss."},
+        "relative[repair].argmin": {"status": "reviewed", "reason": "Select the smaller endpoint for stable subtraction."}
       }
     },
     "_pack_exchange_counts": {
@@ -202,23 +247,22 @@
         {"branch": "storage", "reason": "Encode the transferred physical flank total relative to a shared row. Close the split against that total if the independently rounded endpoints disagree.", "status": "no-independent-claim"}
       ],
       "calls": {
-        "(relative * scale[:, None] != counts).any": {"status": "reviewed", "reason": "Detect a change in either endpoint after scaling back to physical counts."},
         "((counts > 0) & (relative < np.finfo(float).tiny)).any": {"status": "reviewed", "reason": "Check for positive endpoints stored below the normal range even when counts round-trip."},
+        "(relative * scale[:, None] != counts).any": {"status": "reviewed", "reason": "Detect a change in either endpoint after scaling back to physical counts."},
         "ValueError": {"status": "reviewed", "reason": "Reject a flank that cannot reproduce the transferred total or trace inventory."},
+        "_close_exchange_counts": {"status": "reviewed", "reason": "Close the stored endpoint split before verifying its final inventory."},
         "_limit_exchange_weights": {"status": "reviewed", "reason": "Protect tiny endpoints when changing a shared weight."},
         "_lost_trace": {"status": "reviewed", "reason": "Identify rows that need physical mass units and check repaired splits."},
         "changed.any": {"status": "reviewed", "reason": "Repack only if a shared scale changes a physical count."},
         "enumerate": {"status": "reviewed", "reason": "Reuse unmerged local endpoints in their original order."},
-        "np.array_equal": {"status": "reviewed", "reason": "Require exact physical counts after rebuilding the split."},
+        "np.arange": {"status": "reviewed", "reason": "Treat each flank as its own subgroup when no packet mapping is supplied."},
         "np.errstate": {"status": "reviewed", "reason": "Allow a trial scale to fail before final packet validation."},
         "np.finfo": {"status": "reviewed", "reason": "Read binary64 limits on normal counts and row weights."},
-        "np.flatnonzero": {"status": "reviewed", "reason": "Locate splits requiring closure at the transferred total."},
         "np.frexp": {"status": "reviewed", "reason": "Find the binary exponent of the original row weight."},
         "np.isin": {"status": "reviewed", "reason": "Repack every flank on the rows whose traces still fail."},
         "np.ldexp": {"status": "reviewed", "reason": "Construct the adjacent finite binary scale."},
         "np.minimum": {"status": "reviewed", "reason": "Keep the upper trial for trace-bearing rows within the float64 exponent range."},
         "np.where": {"status": "reviewed", "reason": "Use half units when physical units already failed to preserve shared trace totals."},
-        "relative[repair].argmin": {"status": "reviewed", "reason": "Select the smaller endpoint for stable subtraction."},
         "relative.sum": {"status": "reviewed", "reason": "Check the same endpoint reduction used by physical loss."}
       }
     },
@@ -230,10 +274,16 @@
         "_get_shape_packet": {"status": "reviewed", "reason": "Rebuild the cached inventories from retained endpoints."},
         "_lost_trace": {"status": "reviewed", "reason": "Verify the donor still stores each trace contribution after a partial transfer."},
         "_pack_exchange_counts": {"status": "reviewed", "reason": "Pack the physical totals after the outgoing transfer."},
+        "_physical_count_sums": {"status": "reviewed", "reason": "Compare the retained population against the sum of represented flank totals."},
         "bool": {"status": "reviewed", "reason": "Preserve the controller flag."},
         "deepcopy": {"status": "reviewed", "reason": "Keep the retained geometry independent of the source."},
         "nodes.sum": {"status": "reviewed", "reason": "Compute the relative flank total before applying its row weight."},
-        "np.array_equal": {"status": "reviewed", "reason": "Keep the original split when scaling alone preserves each physical total."}
+        "np.array_equal": {"status": "reviewed", "reason": "Keep the original split when scaling alone preserves each physical total."},
+        "np.bincount": {"status": "reviewed", "reason": "Reproduce the donor population reader before deciding whether to reuse its weight."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow comparison when the row total exceeds float64 range."},
+        "np.floor": {"status": "reviewed", "reason": "Identify exact integer targets without altering fractional counts."},
+        "np.zeros": {"status": "reviewed", "reason": "Initialize the mask of donor rows requiring a new scale."},
+        "repack_rows.any": {"status": "reviewed", "reason": "Reuse the packet only when no retained integer row needs correction."}
       }
     },
     "_combine_flank": {

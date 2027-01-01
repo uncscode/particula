@@ -224,6 +224,22 @@ def _group_products(keys, wet_mass, counts):
     return first[order], products, centers
 
 
+def _physical_count_sums(keys, totals, size):
+    """Sum the represented flank counts independently of packet order."""
+    parts: dict[int, list[float]] = {}
+    for row, total in zip(keys, totals, strict=True):
+        parts.setdefault(row, []).append(total)
+    population = np.zeros(size)
+    for row, values in parts.items():
+        try:
+            population[row] = fsum(values)
+        except OverflowError:
+            # Counts are nonnegative. Preserve the existing infinite row
+            # total when finite individual flanks exceed float64 together.
+            population[row] = np.inf
+    return population
+
+
 def _limit_exchange_weights(counts, totals, rows, weights, masses, edge_group):
     """Protect small endpoints and trace mass while limiting moment growth."""
     tiny = np.finfo(float).tiny
@@ -236,7 +252,9 @@ def _limit_exchange_weights(counts, totals, rows, weights, masses, edge_group):
     np.minimum.at(weights, rows[edges], counts[edges, ends] / tiny)
     with np.errstate(under="ignore", over="ignore"):
         relative = counts / weights[rows, None]
-    trace, limit, _ = _lost_trace(masses, counts, relative, weights[rows], rows)
+    trace, limit, _, _ = _lost_trace(
+        masses, counts, relative, weights[rows], rows, edge_group
+    )
     np.minimum.at(weights, rows[trace], limit)
     if not edges.size and not trace.size:
         return
@@ -250,15 +268,14 @@ def _limit_exchange_weights(counts, totals, rows, weights, masses, edge_group):
     # Match _get_shape_packet and get_row_population. Flanks are local
     # first, but the packet sums each subgroup before visiting the groups
     # in (row, origin) order. Keep that order when selecting active rows.
-    if edge_group is None:
-        edge_group = np.arange(rows.size)
     _, first, group = np.unique(
         edge_group[constrained], return_index=True, return_inverse=True
     )
     group_rows = shared[first]
-    population = np.bincount(
-        group_rows, weights=np.bincount(group, weights=expected)
-    )
+    # Target the represented totals rounded once. Only the trial values
+    # follow packet reduction order. Subgroup counts also carry charge.
+    population = _physical_count_sums(shared, expected, weights.size)
+    subgroup = _physical_count_sums(group, expected, first.size)
     # Check the starting weight and every refinement, including the last.
     for remaining in range(np.finfo(float).nmant + 1, -1, -1):
         trial = weights[shared]
@@ -267,12 +284,12 @@ def _limit_exchange_weights(counts, totals, rows, weights, masses, edge_group):
             failed = (relative * trial[:, None] != physical).any(axis=1)
             flanks = relative.sum(1)
             failed |= flanks * trial != expected
-            row_count = np.bincount(
-                group_rows, weights=np.bincount(group, weights=flanks)
-            )
+            group_count = np.bincount(group, weights=flanks)
+            failed |= group_count[group] * trial != subgroup[group]
+            row_count = np.bincount(group_rows, weights=group_count)
             failed |= row_count[shared] * trial != population[shared]
-        trace, limit, fallback = _lost_trace(
-            masses[constrained], physical, relative, trial, shared
+        trace, limit, fallback, _ = _lost_trace(
+            masses[constrained], physical, relative, trial, shared, group
         )
         lower = np.ldexp(1.0, np.frexp(trial)[1] - 1)
         failed &= trial > lower
@@ -302,10 +319,37 @@ def _limit_exchange_weights(counts, totals, rows, weights, masses, edge_group):
         np.minimum.at(weights, affected[stalled], fallback[stalled])
 
 
-def _lost_trace(masses, counts, relative, scale, rows):
-    """Return affected flanks, weight limits and stalled-row alternatives."""
+def _stored_trace_sums(amount, index, edge, edge_group):
+    """Add the selected endpoint masses in the inventory readers' order."""
+    sums = np.bincount(index, weights=amount)
+    # Below twice the normal threshold the spacing is still one minimum
+    # mass unit. Above it, even a sum of subnormals can depend on order.
+    if not (sums >= 2 * np.finfo(float).tiny).any():
+        return sums
+    flanks, inverse = np.unique(
+        np.column_stack((index, edge)), axis=0, return_inverse=True
+    )
+    by_flank = np.bincount(inverse, weights=amount)
+    groups, inverse = np.unique(
+        np.column_stack((flanks[:, 0], edge_group[flanks[:, 1]])),
+        axis=0,
+        return_inverse=True,
+    )
+    by_group = np.bincount(inverse, weights=by_flank)
+    return np.bincount(groups[:, 0], weights=by_group)
+
+
+def _lost_trace(masses, counts, relative, scale, rows, edge_group):
+    """Return lost flanks, limits, alternatives and rows with wide sums."""
     with np.errstate(under="ignore", over="ignore"):
-        stored = masses * relative[:, :, None]
+        # An overflowing trial already fails the count check. Do not
+        # multiply an absent material by its infinite trial count.
+        stored = np.multiply(
+            masses,
+            relative[:, :, None],
+            out=np.zeros_like(masses),
+            where=masses > 0,
+        )
         edge, end, material = np.nonzero(
             (stored < np.finfo(float).tiny)
             & (masses > 0)
@@ -318,10 +362,10 @@ def _lost_trace(masses, counts, relative, scale, rows):
             raise ValueError("unrepresentable statistical exchange inventory")
         individual = stored[edge, end, material]
         amount = individual
+        wide = edge[:0]
         # Both inventory readers sum each material on the row before
-        # applying its weight. Subnormal sums are exact in minimum kg
-        # units, but rounding the weighted sum need not match the sum of
-        # the individually recovered contributions.
+        # applying its weight. Rounding the weighted sum need not match
+        # the sum of the individually recovered contributions.
         if edge.size > 1:
             _, first, index, size = np.unique(
                 rows[edge] * masses.shape[2] + material,
@@ -337,10 +381,10 @@ def _lost_trace(masses, counts, relative, scale, rows):
             for group, m, n in zip(index, mass, count, strict=True):
                 if shared[group]:
                     totals[group] += Fraction(m) * Fraction(n)
+            sums = _stored_trace_sums(amount, index, edge, edge_group)
+            wide = rows[edge[first[sums >= 2 * np.finfo(float).tiny]]]
             edge = np.concatenate((edge, edge[first[shared]]))
-            amount = np.concatenate(
-                (amount, np.bincount(index, weights=amount)[shared])
-            )
+            amount = np.concatenate((amount, sums[shared]))
             physical = np.concatenate(
                 (physical, np.asarray(totals, dtype=float)[shared])
             )
@@ -393,17 +437,50 @@ def _lost_trace(masses, counts, relative, scale, rows):
             # stored value is zero. Cap the trial at that first change.
             missing = recovered[lost] == 0
             limit[missing] = np.minimum(limit[missing], fallback[missing])
-        return affected, limit, fallback
+        return affected, limit, fallback, wide
+
+
+def _close_exchange_counts(relative, totals, scale):
+    """Close each split in place and reject nonfinite stored counts."""
+    # Close the split as in coagulation. Subtract the larger endpoint
+    # back to preserve the exact total even for asymmetric flanks.
+    with np.errstate(over="ignore"):
+        flanks = relative.sum(1)
+        if not np.isfinite(flanks).all():
+            raise ValueError("unrepresentable statistical exchange count")
+        repair = np.flatnonzero(flanks * scale != totals)
+    if repair.size:
+        with np.errstate(over="ignore"):
+            target = totals[repair] / scale[repair]
+        if not np.isfinite(target).all():
+            raise ValueError("unrepresentable statistical exchange count")
+        small = relative[repair].argmin(axis=1)
+        large = target - relative[repair, small]
+        relative[repair, 1 - small] = large
+        relative[repair, small] = target - large
+        if not np.array_equal(relative.sum(1) * scale, totals):
+            raise ValueError("unrepresentable statistical exchange count")
+    return bool(repair.size)
 
 
 def _pack_exchange_counts(
-    counts, totals, rows, weights, masses, originals=(), *, edge_group=None
+    counts,
+    totals,
+    rows,
+    weights,
+    masses,
+    originals=(),
+    *,
+    edge_group=None,
+    repack_rows=None,
 ):
     """Pack physical flanks at their source totals, adjusting weights in place.
 
     Each total comes from summing the source endpoints *before* scaling.
     Independently scaled endpoints need not add back to that same value.
     """
+    if edge_group is None:
+        edge_group = np.arange(rows.size)
     scale = weights[rows]
     with np.errstate(over="ignore", under="ignore"):
         relative = counts / scale[:, None]
@@ -415,7 +492,11 @@ def _pack_exchange_counts(
         changed |= ((counts > 0) & (relative < np.finfo(float).tiny)).any(
             axis=1
         )
-    trace, _, _ = _lost_trace(masses, counts, relative, scale, rows)
+    if repack_rows is not None:
+        changed |= repack_rows[rows]
+    trace, _, _, wide = _lost_trace(
+        masses, counts, relative, scale, rows, edge_group
+    )
     changed[trace] = True
     if not changed.any():
         return relative
@@ -426,36 +507,34 @@ def _pack_exchange_counts(
     weights[rows[changed]] = np.ldexp(1.0, exponent)
     # Allow a full interval above the binary neighbor for traces.
     # One stored unit at weight 65 can keep the moment finite where
-    # two units at 32.5 cannot.
+    # two units at 32.5 cannot. When the shared sum already spans
+    # multiple float spacings, start at the adjacent binary scale to
+    # retain the low bits needed for the published inventory.
+    if wide.size:
+        trace = trace[~np.isin(rows[trace], wide)]
     above = np.frexp(weights[rows[trace]])[1]
     weights[rows[trace]] = np.ldexp(
         1.0, np.minimum(above, np.finfo(float).maxexp - 1)
     )
     _limit_exchange_weights(counts, totals, rows, weights, masses, edge_group)
     repack = scale != weights[rows]
-    relative[repack] = counts[repack] / weights[rows[repack], None]
+    with np.errstate(over="ignore"):
+        relative[repack] = counts[repack] / weights[rows[repack], None]
     # A binary scale can still round away a trace species or water in the
     # per-weight inventory. If physical units already failed, a half-unit
     # scale can retain half-integer contributions until the row is summed.
-    trace, _, _ = _lost_trace(masses, counts, relative, weights[rows], rows)
+    trace, _, _, _ = _lost_trace(
+        masses, counts, relative, weights[rows], rows, edge_group
+    )
     if trace.size:
         affected = rows[trace]
         weights[affected] = np.where(weights[affected] == 1.0, 0.5, 1.0)
         direct = np.isin(rows, affected)
-        relative[direct] = counts[direct] / weights[rows[direct], None]
-    # Close the split as in coagulation. Subtract the larger endpoint
-    # back to preserve the exact total even for asymmetric flanks.
-    repair = np.flatnonzero(relative.sum(1) * weights[rows] != totals)
-    if repair.size:
-        target = totals[repair] / weights[rows[repair]]
-        small = relative[repair].argmin(axis=1)
-        large = target - relative[repair, small]
-        relative[repair, 1 - small] = large
-        relative[repair, small] = target - large
-        if not np.array_equal(relative.sum(1) * weights[rows], totals):
-            raise ValueError("unrepresentable statistical exchange count")
-    if (repair.size or trace.size) and _lost_trace(
-        masses, counts, relative, weights[rows], rows
+        with np.errstate(over="ignore"):
+            relative[direct] = counts[direct] / weights[rows[direct], None]
+    repaired = _close_exchange_counts(relative, totals, weights[rows])
+    if (repaired or trace.size) and _lost_trace(
+        masses, counts, relative, weights[rows], rows, edge_group
     )[0].size:
         raise ValueError("unrepresentable statistical exchange inventory")
     return relative
@@ -472,11 +551,30 @@ def _retain_donor(box, packet, fraction):
     totals = nodes.sum(1) * source * fraction
     box.weight *= fraction
     counts = nodes * source[:, None] * fraction
-    trace, _, _ = _lost_trace(
-        packet["node_mass"], counts, nodes, box.weight[rows], rows
+    trace, _, _, _ = _lost_trace(
+        packet["node_mass"],
+        counts,
+        nodes,
+        box.weight[rows],
+        rows,
+        packet["edge_group"],
     )
-    if not trace.size and np.array_equal(
-        nodes.sum(1) * box.weight[rows], totals
+    # Scaling can preserve each flank yet move a whole row population
+    # off its integer. Do not round any of the fractional flanks.
+    repack_rows = np.zeros(box.weight.size, dtype=bool)
+    if rows.size > box.weight.size:
+        published = np.bincount(
+            packet["row"], weights=packet["count"], minlength=box.weight.size
+        )
+        expected = _physical_count_sums(rows, totals, box.weight.size)
+        with np.errstate(over="ignore"):
+            repack_rows = (expected == np.floor(expected)) & (
+                published * box.weight != expected
+            )
+    if (
+        not repack_rows.any()
+        and not trace.size
+        and np.array_equal(nodes.sum(1) * box.weight[rows], totals)
     ):
         box.packet = packet
         return box
@@ -495,6 +593,7 @@ def _retain_donor(box, packet, fraction):
             packet["node_mass"],
             nodes,
             edge_group=packet["edge_group"],
+            repack_rows=repack_rows,
         ),
         packet["draws"],
         resolution=packet["resolution"],
@@ -535,7 +634,12 @@ def _receiver(particles, packets, index, weights):
         return _retain_donor(box, packets[index], weights[index])
     # Merge only identical affine flanks. Summing their linear number
     # densities preserves the entire distribution, including point masses.
-    edges = {}
+    edges: dict[
+        tuple[int, bytes, int, int],
+        tuple[
+            np.ndarray, list[tuple[np.ndarray, float]], int, np.ndarray | None
+        ],
+    ] = {}
     local = {}
     if weights[index]:
         sources.remove(index)
@@ -589,11 +693,11 @@ def _receiver(particles, packets, index, weights):
             empty,
         )
         return box
-    edge_masses, edge_counts, totals, edge_draws, originals = zip(
+    edge_masses, edge_counts, edge_totals, edge_draws, originals = zip(
         *(_combine_flank(*edge) for edge in edges.values()), strict=True
     )
     masses, counts = np.array(edge_masses), np.array(edge_counts)
-    totals = np.array(totals)
+    totals = np.array(edge_totals)
     draws = _pack_draw_budgets(list(map(int, edge_draws)))
     charges = np.array([key[0] for key in edges])
     resolution = np.array([key[2] for key in edges])
