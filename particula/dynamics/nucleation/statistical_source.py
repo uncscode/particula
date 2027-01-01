@@ -26,7 +26,7 @@ from particula.particles.statistical_exchange import _get_rebuilt_origins
 from particula.particles.statistical_particle_data import (
     StatisticalParticleData,
 )
-from particula.runnable import _bind_cycle_clocks, _clock_start
+from particula.runnable import _bind_cycle_clocks, _cycle_clock
 
 DEFAULT_MAXIMUM_SLOT_WEIGHT = np.finfo(np.float64).max
 SOURCE_GAS_DEBIT_RTOL = 1e-4
@@ -199,10 +199,13 @@ class StatisticalSourceLayout:
         """
         result = self.template.copy()
         for index, box in enumerate(result.boxes):
-            start = _clock_start(self, index, box.clock)
-            updated = start + elapsed
-            if not np.isfinite(updated) or (elapsed > 0 and updated <= start):
-                raise ValueError("statistical source clock cannot advance")
+            updated = _cycle_clock(self, index, elapsed)
+            if updated is None:
+                updated = box.clock + elapsed
+                if not np.isfinite(updated) or (
+                    elapsed > 0 and updated <= box.clock
+                ):
+                    raise ValueError("statistical source clock cannot advance")
             box.clock = updated
             if np.array_equal(count[index], self.count[index]):
                 continue
@@ -686,7 +689,7 @@ def execute_statistical_nucleation(
             )
         remaining = get_depleted_source_gas(gas, demand.gas_mass_removed)
         layout = StatisticalSourceLayout.from_particles(particles)
-        _bind_cycle_clocks(aerosol, layout)
+        _bind_cycle_clocks(aerosol, layout, "source")
         staged = _admit_points(
             layout,
             counts,

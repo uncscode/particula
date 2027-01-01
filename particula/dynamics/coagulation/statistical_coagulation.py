@@ -37,7 +37,7 @@ from particula.particles.statistical_exchange import _get_rebuilt_origins
 from particula.particles.statistical_particle_data import (
     StatisticalParticleData,
 )
-from particula.runnable import _bind_cycle_clocks, _restore_box_clock
+from particula.runnable import _bind_cycle_clocks, _cycle_clock
 
 DEFAULT_MAX_EVENTS = 4096
 DEFAULT_MAX_PAIR_EVALUATIONS = 1_048_576
@@ -239,6 +239,16 @@ class StatisticalCoagulationLayout:
         )
         return mass, count, packet["charge"][group].copy(), group.copy()
 
+    def _restored_clock(self, index, clock, elapsed):
+        """Use the split endpoint or advance the native collision clock."""
+        endpoint = _cycle_clock(self, index, elapsed)
+        if endpoint is not None:
+            return endpoint
+        updated = clock + elapsed
+        if not np.isfinite(updated) or (elapsed > 0 and updated == clock):
+            raise ValueError("statistical coagulation clock cannot advance")
+        return updated
+
     def restore_box(
         self, index, member_mass, count, charge, origin, *, elapsed
     ):
@@ -259,11 +269,7 @@ class StatisticalCoagulationLayout:
             promotion changes its storage location without averaging species.
         """
         box = deepcopy(self.template.boxes[index])
-        start, endpoint = _restore_box_clock(
-            self, index, box, elapsed, in_place=False
-        )
-        if not np.isfinite(box.clock) or (elapsed > 0 and endpoint == start):
-            raise ValueError("statistical coagulation clock cannot advance")
+        box.clock = self._restored_clock(index, box.clock, elapsed)
         live = count > 0
         count, origin = count[live], origin[live]
         member_mass, charge = member_mass[live], charge[live]
@@ -1366,7 +1372,7 @@ def execute_statistical_coagulation(
                 else None
             ),
         )
-        _bind_cycle_clocks(aerosol, layout)
+        _bind_cycle_clocks(aerosol, layout, "coagulation")
         boxes = tuple(
             _advance_box(
                 process,

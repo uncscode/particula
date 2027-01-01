@@ -23,7 +23,7 @@ from particula.dynamics.condensation.statistical_condensation import (
 from particula.particles.statistical_particle_data import (
     StatisticalParticleData,
 )
-from particula.runnable import RunnableABC, _bind_cycle_clocks, _clock_start
+from particula.runnable import RunnableABC, _bind_cycle_clocks
 
 
 def _validate_state(aerosol):
@@ -173,7 +173,7 @@ class StatisticalChemistry(RunnableABC):
         layout, nodes = StatisticalCondensationLayout.from_particles(
             particles, quadrature="rank"
         )
-        _bind_cycle_clocks(aerosol, layout)
+        split = _bind_cycle_clocks(aerosol, layout, "chemistry")
         staged = Aerosol(
             particles=nodes,
             gas=aerosol.gas.copy(),
@@ -188,10 +188,10 @@ class StatisticalChemistry(RunnableABC):
             restored = layout.restore(
                 nodes, (step + 1) * duration, allow_retirement=False
             )
-            if any(
-                box.clock <= _clock_start(layout, index, previous.clock)
-                for index, (box, previous) in enumerate(
-                    zip(restored.boxes, particles.boxes, strict=True)
+            if not split and any(
+                box.clock <= previous.clock
+                for box, previous in zip(
+                    restored.boxes, particles.boxes, strict=True
                 )
             ):
                 raise ValueError("statistical chemistry clock cannot advance")

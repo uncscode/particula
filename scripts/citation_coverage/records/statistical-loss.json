@@ -18,7 +18,7 @@
     "from particula.particles._statistical.condensation_shape import _get_shape_packet",
     "from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT",
     "from particula.particles.statistical_exchange import _get_rebuilt_origins",
-    "from particula.runnable import _bind_cycle_clocks, _restore_box_clock",
+    "from particula.runnable import _bind_cycle_clocks, _cycle_clock",
     "import numpy as np"
   ],
   "symbols": {
@@ -334,7 +334,7 @@
         {"branch": "restore loss box", "status": "no-independent-claim", "reason": "Restore unchanged or extinct cohorts directly. Start at unit weight where a binary row scale would underflow an occupied survivor endpoint and check the resulting packet scale."}
       ],
       "calls": {
-        "_restore_box_clock": {"status": "reviewed", "reason": "Retain a committed split endpoint or advance the clock on the detached loss box."},
+        "_cycle_clock": {"status": "reviewed", "reason": "Retain a committed split endpoint or advance the clock on the detached loss box."},
         "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
         "_check_loss_inventory": {"status": "reviewed", "reason": "Check represented totals after row reconstruction and before publication."},
         "_get_initial_cloud_allocation": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."},
@@ -367,7 +367,7 @@
         {"branch": "step", "status": "no-independent-claim", "reason": "Stage all boxes. Accumulate removed counts, dry and water mass and signed charge. Only dilution attenuates gas and multiplies concentration loss by air volume."}
       ],
       "calls": {
-        "_bind_cycle_clocks": {"status": "reviewed", "reason": "Pass per-box starting times to the native layout for split execution."},
+        "_bind_cycle_clocks": {"status": "reviewed", "reason": "Bind detached per-box clocks to the native layout for split execution."},
         "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
         "_attenuate": {"status": "reviewed", "reason": "Apply exponential survival with a log-domain branch for large depth."},
         "_binomial_survivors": {"status": "reviewed", "reason": "Sample integral member survival using rare-event gaps."},
