@@ -839,7 +839,9 @@ overflows, `pack` checks the final cell count. Near the float64 range
 limits it computes each material mass from the unrounded count. An empty
 bin contributes zero count and mass. If a positive cell count or material
 mass would round to zero or overflow, `pack` raises `ValueError` before
-transport or uptake.
+transport or uptake. The stored masses divided by the stored count must
+also give valid per-particle masses. For example, rounding a tiny count
+down can make this quotient overflow even when both cell inventories fit.
 
 `unpack` scales cell counts to the target sample volume, divides occupied-bin
 mass by cell counts, and retains the template mass coordinates in empty bins.

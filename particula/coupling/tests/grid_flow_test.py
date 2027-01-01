@@ -1611,6 +1611,22 @@ def test_pack_rounds_material_from_unrounded_cell_count():
             layout.pack(grid, gas, particles)
 
 
+def test_pack_requires_reconstructible_particle_mass():
+    """Rounding the cell count down must not hide per-particle overflow."""
+    grid, layout, gas, particles = _seed_column()
+    grid = FlowGrid(grid.shape, ((0, 1), (0, 1), (0, 40)))
+    particles.volume[0] = 4
+    particles.population[0, 0] = 5 * np.finfo(float).smallest_subnormal
+    particles.masses[0, 0, 0] = np.finfo(float).max
+    # The cell count rounds from 1.25 subnormal units to one. Dividing
+    # the finite cell mass by that stored count would give 1.25 * max.
+    with (
+        np.errstate(all="raise"),
+        pytest.raises(ValueError, match="per-particle"),
+    ):
+        layout.pack(grid, gas, particles)
+
+
 def test_gas_only_native_inventory_preserves_empty_particle_axes():
     """Transport the gas mass in cells without particle or material lanes."""
     grid = FlowGrid((1, 1, 1), ((0, 2), (0, 1), (0, 4)))
