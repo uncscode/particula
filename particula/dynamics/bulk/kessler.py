@@ -13,14 +13,29 @@ Its production P = qc (1 - f) + f A dt satisfies
     P / dt = (A + b qc) / (1 + b dt).
 
 The limit as dt tends to zero gives the continuous sensitivity law.
-Accretion has no positive rain floor. WRF clamps negative rain to zero
-in b and clips both updated masses at zero. For nonnegative inputs,
-P <= qc exactly when A dt <= qc. Outside that domain WRF can clip cloud
-without reducing the rain credit. This closed-box calculation rejects such
-steps. The equations target the collection subset, without reproducing
-Fortran rounding or the full host sequence.
+WRF clamps negative rain to zero in b and clips both updated masses at
+zero. In exact arithmetic for nonnegative inputs, P <= qc exactly when
+A dt <= qc. Outside that domain WRF can clip cloud without reducing the
+rain credit. Particula rejects computed A dt > qc. At nominal equality
+rounding can also cause rejection, e.g. qc = 0.009 kg/kg and dt = 1125 s.
+
+The law has no positive rain floor. In IEEE binary32 round-to-nearest,
+1 + b dt can round to 1 for b dt at or below about 2**-24, erasing
+accretion in 1 - 1/(1 + b dt). The corresponding qr scale is
+(2**-24 / (2.2 dt))**(1/0.875), about 2.09e-11 kg/kg at 60 s.
+For qc = 9e-4 and qr = 1e-11 kg/kg, a NumPy float32 transcription leaves
+qr unchanged after 30 such steps. Particula evaluates the fraction
+directly in float64 and reaches qr about 3.17764e-4 kg/kg. This example
+illustrates precision dependence only. Compiled WRF behavior can vary
+with precision and evaluation order.
 
 References:
+    Edwin Kessler (1969), historical origin of the warm-cloud scheme
+    as credited in the ARW technical note (NCAR/TN–475+STR, §8.1.1, p. 66).
+    https://doi.org/10.1007/978-1-935704-36-2
+    https://www2.mmm.ucar.edu/wrf/users/docs/attic/arw_v3_bw.pdf#page=78
+    The collection equations, coefficients and finite step were verified
+    against the WRF source below. The monograph was not checked for them.
     NCAR, WRF v4.6.1, Registry/Registry.EM_COMMON line 3015 (option 1),
     phys/module_mp_kessler.F lines 23-26, 78 and 205-212.
     https://github.com/wrf-model/WRF/blob/d66e442fccc04111067e29274c9f9eaccc3cef28/phys/module_mp_kessler.F#L205-L212
