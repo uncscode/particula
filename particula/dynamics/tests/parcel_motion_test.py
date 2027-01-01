@@ -784,6 +784,50 @@ def test_extended_slide_spans_float64_range(trace, device):
     assert start == MotionState(0.0, (p,))
 
 
+def test_extended_batch_checks_each_event_time(trace, device):
+    """A representable peer cannot hide a crossing beyond float64 time."""
+    if np.finfo(np.longdouble).maxexp <= sys.float_info.max_exp:
+        pytest.skip("longdouble has no extra range on this platform")
+    limit = sys.float_info.max
+    tick = math.ulp(limit)
+    epoch = limit - tick
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((-2.0, 0.0, 0.0), (0.0, 1.0, 1.0)),
+            "b": ((-2.0, 2.0, 0.0), (0.0, 3.0, 1.0)),
+        },
+    )
+    target = tracer("p", "a", (-2.0, 0.5, 0.5))
+    peer = tracer("q", "b", (-1.0, 2.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        target.radius, target.density, 288.15, 101325.0
+    )
+    opts = dict(
+        air_velocity=(1.0 / tick, 0.0, slip),
+        capacity=1,
+        boundaries={("a", 0, 1): "open", ("b", 0, 1): "open"},
+        device=device,
+    )
+    duration = np.longdouble(tick) * 3
+    valid = advance_motion(
+        cluster, MotionState(epoch, (peer,)), duration=duration, **opts
+    )
+    assert not valid.particles
+    assert [(e.particle, e.time) for e in valid.events] == [("q", limit)]
+    for group in ((target,), (target, peer), (peer, target)):
+        state = MotionState(epoch, group)
+        with pytest.raises(ValueError, match="event time"):
+            advance_motion(cluster, state, duration=duration, **opts)
+        assert state == MotionState(epoch, group)
+        # A shorter step excludes p before the timestamp check.
+        end = advance_motion(
+            cluster, state, duration=np.longdouble(tick), **opts
+        )
+        assert end.events == (valid.events if peer in group else ())
+        assert end.particles == (replace(target, position=(-1.0, 0.5, 0.5)),)
+
+
 def test_motion_exit_before_overflowing_interval(trace, device):
     """Select a finite flight when the endpoint difference overflows."""
     duration = sys.float_info.max
