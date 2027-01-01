@@ -511,6 +511,11 @@ smallest normal float64 value, about 2.23 × 10⁻³⁰⁸. A compact fit can me
 this limit for a subgroup but fall below it when split among ranks and
 flanks. In that case `from_populations` raises `ValueError`.
 
+At this limit, two endpoint counts can each round to the smallest normal
+value while their weighted subgroup total rounds just below twice that
+value. Detachment can retain a non-unit row weight to preserve both the
+endpoints and the total. Use `population` to read the physical row counts.
+
 Even when each subgroup fits separately, the receiver's total count and
 number density (count divided by its air volume in m³) must remain finite.
 If either overflows or an endpoint in either parcel falls below the limit,

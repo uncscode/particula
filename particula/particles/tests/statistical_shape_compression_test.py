@@ -1,5 +1,7 @@
 """Tests for F01 shape-node compression, bounded projection and ROS3 budget."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 from particula import Aerosol
@@ -172,6 +174,175 @@ def test_subgroup_count_after_growth(weight, detach, intervals):
         with pytest.raises(ValueError, match="integral cohort"):
             loss.execute(air, 1.0)
         np.testing.assert_array_equal(box.rng, before)
+
+
+@pytest.mark.parametrize("fraction", [0.25, 0.5])
+@pytest.mark.parametrize("weight", [2.0, np.nextafter(2.0, 0)])
+def test_reunited_subgroups_keep_their_original_counts(fraction, weight):
+    """A second transport session must close the two fragments together."""
+    rng = np.random.default_rng(101)
+    volume = np.pi / 6 * rng.lognormal(np.log(110e-9), 0.18, 48) ** 3
+    organic = rng.beta(4.0, 2.5, 48)
+    dry = volume * (organic * 1400 + (1 - organic) * 1770)
+    masses = np.zeros((2, 48, 3))
+    masses[0] = np.column_stack((dry * organic, dry * (1 - organic), dry * 0.2))
+    resolved = ParticleData(
+        masses=masses,
+        population=np.repeat([[weight], [0.0]], 48, axis=1),
+        charge=np.vstack((rng.integers(-1, 2, 48), np.zeros(48))),
+        density=np.array([1400.0, 1770.0, 1000.0]),
+        volume=np.full(2, 0.8),
+        distribution_type="particle_resolved",
+    )
+    initial = StatisticalParticleData.from_resolved(
+        resolved,
+        species=("org", "so4"),
+        water_index=2,
+        capacity=16,
+        buffer_capacity=8,
+        attempts=1,
+    )
+
+    def move(data, donor, share):
+        """Detach both parcels before the next transfer."""
+        pair = StatisticalParticleTransport.from_populations(
+            data, data, boxes=(0, 1)
+        )
+        pair.exchange(donor, share)
+        boxes = tuple(pair.to_statistical_particles(i).boxes[0] for i in (0, 1))
+        return replace(data, boxes=boxes)
+
+    reunited = move(move(initial, 0, fraction), 1, 1.0)
+    layout, nodes = StatisticalCondensationLayout.from_particles(
+        reunited, quadrature="subgroup"
+    )
+    nodes.masses *= 1.01
+    projected = layout.restore(nodes, elapsed=1.0)
+    source = initial.boxes[0].packet
+    for data in (reunited, projected):
+        box = data.boxes[0]
+        packet = box.packet
+        origins = packet["exchange_origin"]
+        np.testing.assert_array_equal(np.sort(origins), np.arange(35))
+        np.testing.assert_array_equal(
+            packet["charge"], source["charge"][origins]
+        )
+        np.testing.assert_array_equal(
+            packet["count"] * box.weight[packet["row"]],
+            source["count"][origins] * weight,
+        )
+
+
+def _floor_box(weight, ratio=1):
+    """Return a flank whose smaller physical endpoint weight equals tiny."""
+    tiny = np.finfo(float).tiny
+    endpoint = (
+        np.nextafter(2 * tiny, 0) / weight / 2
+        if weight == 0.559
+        else tiny / weight
+    )
+    assert endpoint * weight == tiny
+    packet = _get_shape_packet(
+        registry=np.array([7]),
+        density=np.array([1500.0]),
+        row=np.array([0]),
+        charge=np.array([2]),
+        group=np.array([0]),
+        mass=np.array([[[1.0, 0.2], [4.0, 0.4]]]),
+        count=np.array([[endpoint, ratio * endpoint]]),
+        draws=np.array([12]),
+        exchange_origin=np.array([93]),
+    )
+    return StatisticalParticleBox.from_packet(packet, weight=[weight])
+
+
+@pytest.mark.parametrize("weight, ratio", [(0.559, 1), (0.7, 2), (1.0, 1)])
+def test_detachment_preserves_normal_endpoints_at_the_floor(weight, ratio):
+    """Scaling the sum can round below the sum of the scaled endpoints."""
+    tiny = np.finfo(float).tiny
+    total = (1 + ratio) * tiny
+    if weight < 1:
+        total = np.nextafter(total, 0)
+    box = _floor_box(weight, ratio)
+    source = StatisticalParticleData((box,), ("organic",), np.ones(1), 4, 2)
+    transport = StatisticalParticleTransport.from_populations(source)
+    result = transport.to_statistical_particles(0)
+    result.validate_representation()
+    detached = result.boxes[0]
+    np.testing.assert_array_equal(
+        detached.packet["node_count"] * detached.weight[0],
+        [[tiny, ratio * tiny]],
+    )
+    assert result.population[0, 0] == total
+    np.testing.assert_array_equal(detached.packet["exchange_origin"], [93])
+    np.testing.assert_array_equal(
+        detached.packet["node_mass"], box.packet["node_mass"]
+    )
+    for field in (
+        "species_mass_inventory",
+        "water_mass_inventory",
+        "charge_inventory",
+    ):
+        np.testing.assert_array_equal(
+            getattr(result, field), getattr(source, field)
+        )
+
+
+@pytest.mark.parametrize("origin", [93, 94])
+@pytest.mark.parametrize("count", [1.0, np.nextafter(1.0, 0)])
+def test_detached_floor_shares_a_row_with_another_scale(origin, count):
+    """Retain both flanks whether the second fragment shares a parent or not."""
+    peer = _get_shape_packet(
+        registry=np.array([7]),
+        density=np.array([1500.0]),
+        row=np.array([0]),
+        charge=np.array([2]),
+        group=np.array([0]),
+        mass=np.array([[[0.0, 0.0], [3.0, 0.4]]]),
+        count=np.array([[0.0, count]]),
+        draws=np.array([1]),
+        exchange_origin=np.array([origin]),
+    )
+    boxes = (_floor_box(0.559), StatisticalParticleBox.from_packet(peer))
+    data = StatisticalParticleData(boxes, ("organic",), np.ones(2), 1, 0)
+    pair = StatisticalParticleTransport.from_populations(
+        data, data, boxes=(0, 1)
+    )
+    pair.exchange(1, 1.0)
+    result = pair.to_statistical_particles(0)
+    box = result.boxes[0]
+    tiny = np.finfo(float).tiny
+    np.testing.assert_array_equal(
+        box.packet["node_count"] * box.weight[0], [[tiny, tiny], [0, count]]
+    )
+    np.testing.assert_array_equal(
+        box.packet["exchange_origin"], [93] if origin == 93 else [93, 94]
+    )
+    assert result.population[0, 0] == count
+
+
+def test_different_floor_weights_in_one_receiver_row():
+    """Both parents retain their own physical flank counts at a common scale."""
+    boxes = (_floor_box(0.559), _floor_box(0.7, 2))
+    boxes[1].packet["exchange_origin"][:] = 94
+    source = StatisticalParticleData(boxes, ("organic",), np.ones(2), 1, 0)
+    pair = StatisticalParticleTransport.from_populations(
+        source, source, boxes=(0, 1)
+    )
+    pair.exchange(1, 1.0)
+    result = pair.to_statistical_particles(0)
+    box = result.boxes[0]
+    order = np.argsort(box.packet["exchange_origin"])
+    np.testing.assert_array_equal(
+        box.packet["count"][order] * box.weight[0], source.population[:, 0]
+    )
+    for field in ("species_mass_inventory", "water_mass_inventory"):
+        np.testing.assert_allclose(
+            getattr(result, field)[0],
+            getattr(source, field).sum(0),
+            rtol=1e-15,
+            atol=0,
+        )
 
 
 @pytest.mark.parametrize("slots", [[1, 5], [5, 1]])
