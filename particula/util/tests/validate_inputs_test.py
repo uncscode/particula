@@ -313,7 +313,7 @@ def test_masked_validation_respects_excluded_entries():
         validate_positive(values, "value")
 
 
-@pytest.mark.parametrize("size", [8, 9])
+@pytest.mark.parametrize("size", [8, 9, 16, 17])
 @pytest.mark.parametrize("rule", ["positive", "nonnegative"])
 def test_small_vector_sign_and_finiteness(size, rule):
     """Strided doubles keep sign precedence, signed zero and identity."""
@@ -331,6 +331,9 @@ def test_small_vector_sign_and_finiteness(size, rule):
             checked(values)
     else:
         assert checked(values) is values
+    values[-1] = -1.0
+    with pytest.raises(ValueError, match=f"must be {rule}"):
+        checked(values)
     for bad in (np.inf, np.nan):
         values[-1] = 1.0
         values[0] = bad
@@ -339,3 +342,20 @@ def test_small_vector_sign_and_finiteness(size, rule):
         values[-1] = -1.0
         with pytest.raises(ValueError, match=f"must be {rule}"):
             checked(values)
+
+
+@pytest.mark.parametrize("size", [0, 1, 16, 17])
+def test_finite_strided_vector(size):
+    """Accept either sign and check the last element across the cutoff."""
+
+    @validate_inputs({"x": "finite"})
+    def checked(x):
+        return x
+
+    values = np.full(2 * size, -1.0)[::-2]
+    assert checked(values) is values
+    if size:
+        for bad in (-np.inf, np.inf, np.nan):
+            values[-1] = bad
+            with pytest.raises(ValueError, match="must be finite"):
+                checked(values)

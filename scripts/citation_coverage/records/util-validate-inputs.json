@@ -98,22 +98,26 @@
     },
     "_valid_small_vector": {
       "decisions": [
-        {"branch": "short vector", "status": "no-independent-claim", "reason": "Recognize finite values satisfying a positive or nonnegative constraint."}
+        {"branch": "short vector", "status": "no-independent-claim", "reason": "Check finiteness alone or together with a positive or nonnegative constraint."}
       ],
       "calls": {
+        "all": {"status": "reviewed", "reason": "Require every element to be finite."},
+        "map": {"status": "reviewed", "reason": "Apply the finiteness check to each scalar."},
         "math.isfinite": {"status": "reviewed", "reason": "Check each element for finiteness."},
         "value.tolist": {"status": "reviewed", "reason": "Read the short vector as Python scalars."}
       }
     },
     "_validate_constraint": {
       "decisions": [
-        {"branch": "short vector", "status": "no-independent-claim", "reason": "Accept validated float64 vectors of at most eight elements."},
+        {"branch": "short vector", "status": "no-independent-claim", "reason": "Accept validated float64 vectors of at most sixteen elements."},
+        {"branch": "scalar", "status": "no-independent-claim", "reason": "Accept a finite float satisfying its sign constraint."},
         {"branch": "general checks", "status": "no-independent-claim", "reason": "Check signs before finiteness to preserve error precedence."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an unknown constraint."},
         "_valid_small_vector": {"status": "reviewed", "reason": "Recognize valid short vectors before the general checks."},
-        "type": {"status": "reviewed", "reason": "Restrict the shortcut to plain NumPy arrays."},
+        "math.isfinite": {"status": "reviewed", "reason": "Check a scalar before accepting its sign."},
+        "type": {"status": "reviewed", "reason": "Restrict the shortcuts to plain floats and NumPy arrays."},
         "validate_finite": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
         "validate_negative": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
         "validate_nonnegative": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
