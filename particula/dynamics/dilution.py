@@ -19,6 +19,7 @@ APIs and are not exported from ``particula.dynamics``. This module provides no
 GPU behavior.
 """
 
+from decimal import Context, Decimal, localcontext
 from numbers import Number
 
 import numpy as np
@@ -305,6 +306,41 @@ def get_dilution_rate(
     return _return_scalar_if_appropriate(result, coefficient, concentration)
 
 
+def _midpoint_survivors(
+    rate: NDArray[np.float64],
+    initial: NDArray[np.float64],
+    duration: NDArray[np.float64],
+) -> NDArray[np.float64]:
+    """Resolve products near half the smallest subnormal."""
+    # A native step shares a single rate and duration across all slots.
+    if np.all(rate == rate[0]) and np.all(duration == duration[0]):
+        pairs = np.asarray([[rate[0], duration[0]]])
+        inverse = None
+    else:
+        pairs, inverse = np.unique(
+            np.column_stack((rate, duration)), axis=0, return_inverse=True
+        )
+    cutoffs = np.empty(len(pairs))
+    with localcontext(Context(prec=80, traps=[])):
+        midpoint = Decimal(2) ** -1075
+        for index, (alpha, dt) in enumerate(pairs):
+            depth = Decimal.from_float(alpha) * Decimal.from_float(dt)
+            limit = midpoint * depth.exp()
+            # Round the limiting initial amount down. Only a strictly larger
+            # float survives, since a tie rounds to even (zero).
+            cutoff = float(limit)
+            if Decimal.from_float(cutoff) > limit:
+                cutoff = np.nextafter(cutoff, 0.0)
+            cutoffs[index] = cutoff
+    if inverse is not None:
+        cutoffs = cutoffs[inverse.ravel()]
+    return np.where(
+        initial > cutoffs,
+        np.finfo(np.float64).smallest_subnormal,
+        0.0,
+    )
+
+
 @loss_query("dilution.decay")
 @validate_inputs(
     {
@@ -367,7 +403,20 @@ def get_dilution_step(
                 coefficient_array, concentration_array, time_step_array, deep
             )
             quarter = np.exp(-rate[deep] * duration[deep] * 0.25)
-            result[deep] = initial[deep] * quarter * quarter * quarter * quarter
+            # Scale the last multiplication by 2**53 so the zero/positive
+            # rounding midpoint (2**-1075) becomes the smallest normal float.
+            before_last = initial[deep] * quarter * quarter * quarter
+            scaled = before_last * (quarter * 2.0**53)
+            survivors = scaled * 2.0**-53
+            # Rounding alpha * dt below 1455 can shift the exponent by up to
+            # 2**-43. Include a margin for exp and the four multiplications.
+            tiny = np.finfo(np.float64).tiny
+            near = np.abs(scaled - tiny) <= tiny * 1e-12
+            if np.any(near):
+                survivors[near] = _midpoint_survivors(
+                    rate[deep][near], initial[deep][near], duration[deep][near]
+                )
+            result[deep] = survivors
     result = _require_finite_result(result, "dilution step")
     return _return_scalar_if_appropriate(
         result,

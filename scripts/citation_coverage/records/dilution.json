@@ -4,6 +4,7 @@
   "catalog": "particula/citations/catalog",
   "topic": "chamber-loss/methods.json",
   "imports": [
+    "from decimal import Context, Decimal, localcontext",
     "from numbers import Number",
     "from numpy.typing import NDArray",
     "from particula._array_validation import validate_writable_arrays",
@@ -135,6 +136,30 @@
         "validate_inputs": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
       }
     },
+    "_midpoint_survivors": {
+      "decisions": [
+        {"branch": "zero rounding boundary", "status": "no-independent-claim", "reason": "Compare the initial amount with half the smallest subnormal times exp(αΔt). This resolves rounding of the existing dilution law."}
+      ],
+      "calls": {
+        "Context": {"status": "reviewed", "reason": "Set precision for the cutoff independently of caller arithmetic."},
+        "Decimal": {"status": "reviewed", "reason": "Represent the binary rounding midpoint at higher precision."},
+        "Decimal.from_float": {"status": "reviewed", "reason": "Convert the supplied float64 values exactly."},
+        "depth.exp": {"status": "reviewed", "reason": "Invert the decay fraction to find the limiting initial amount."},
+        "enumerate": {"status": "reviewed", "reason": "Visit each distinct rate and duration pair once."},
+        "float": {"status": "reviewed", "reason": "Convert the limiting amount to float64."},
+        "inverse.ravel": {"status": "reviewed", "reason": "Restore the order of the selected entries."},
+        "len": {"status": "reviewed", "reason": "Size the cutoff array."},
+        "localcontext": {"status": "reviewed", "reason": "Keep decimal arithmetic local to the cutoff calculation."},
+        "np.all": {"status": "reviewed", "reason": "Detect a common rate and duration."},
+        "np.asarray": {"status": "reviewed", "reason": "Store one shared pair."},
+        "np.column_stack": {"status": "reviewed", "reason": "Pair each rate with its duration."},
+        "np.empty": {"status": "reviewed", "reason": "Allocate one cutoff per pair."},
+        "np.finfo": {"status": "reviewed", "reason": "Select the smallest positive float64."},
+        "np.nextafter": {"status": "reviewed", "reason": "Round the limiting amount toward zero for a strict comparison."},
+        "np.unique": {"status": "reviewed", "reason": "Share the exponential among identical inputs."},
+        "np.where": {"status": "reviewed", "reason": "Select zero or the smallest subnormal for each ambiguous product."}
+      }
+    },
     "get_dilution_step": {
       "decisions": [
         {"branch": "finite interval", "status": "mapped", "reason": "Return c exp(−αΔt) for constant α. Quarter factors preserve the same decay law when the full factor loses precision. The final product can underflow to zero.", "scope": "dilution.decay"}
@@ -144,7 +169,9 @@
         "_require_finite_result": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
         "_return_scalar_if_appropriate": {"status": "reviewed", "reason": "Preserve scalar versus array return shape."},
         "loss_query": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."},
-        "np.any": {"status": "reviewed", "reason": "Check whether any decay factor needs scaling before it rounds away."},
+        "_midpoint_survivors": {"status": "reviewed", "reason": "Resolve ambiguous zero versus positive products using the original rate and duration."},
+        "np.abs": {"status": "reviewed", "reason": "Measure distance from the scaled rounding midpoint."},
+        "np.any": {"status": "reviewed", "reason": "Restrict scaling and high precision to the affected products."},
         "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
         "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy broadcast_arrays for local array arithmetic or validation."},
         "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
