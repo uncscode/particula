@@ -230,6 +230,114 @@ def test_grid_uptake_resolves_weak_first_order_transfer():
     np.testing.assert_array_equal(state[1], [9e-6, 0, 0, 0])
 
 
+@pytest.mark.parametrize(
+    "rate, seconds, gas",
+    [
+        (1e-200, 1e-150, 1e300),  # Exposure rounds to zero.
+        (1e-150, 1e-200, 1e300),
+        (1e-160, 1e-163, 1e300),  # Positive but only two subnormal units.
+        (1e-163, 1e-160, 1e300),
+        (1e-200, 1e-100, 1e300),  # Normal exposure.
+        (0.0, 1e-150, 1e300),
+        (1e-200, 1e-150, 0.0),
+        (2.0**-600, 2.0**-500, 2.0**26),  # Smallest stored product.
+        (2.0**-600, 2.0**-500, 2.0**24),  # Below storage precision.
+        (2.0**-1050, 2.0**-1047, 2.0**1023),
+        (2.0**-1074, 1.5, 1e308),  # Multiplying gas by time first overflows.
+        (1.5, 2.0**-1074, 1e308),
+    ],
+)
+@pytest.mark.parametrize("clock", [float, np.longdouble])
+def test_weak_uptake_product(device, clock, rate, seconds, gas):
+    """Resolve product kg independently of the gas spacing and clock dtype."""
+    grid = _two_cells()
+    frame = replace(_still_interval(grid), end=clock(seconds))
+    initial = [[gas, 1, 1, 0], [gas, 0, 0, 0]]
+    run = GridRun(
+        GridReplay(grid, [frame], "weak uptake"),
+        InventoryLayout(("gas",), ("fine",), ("seed", "product")),
+        initial,
+        uptake=Uptake("gas", "fine", "product", rate),
+        device=device,
+    )
+    with np.errstate(under="raise"):
+        settings = np.geterr()
+        run.advance()
+        assert np.geterr() == settings
+    # For x = rate * seconds <= 1e-300 the relative correction to M*x
+    # is at most x/2. Decimal keeps the intermediate exposure in range.
+    expected = float(Decimal(gas) * Decimal(rate) * Decimal(seconds))
+    state = run.snapshot()["state"]
+    assert state[0, 3] == pytest.approx(expected, rel=ROUNDOFF, abs=0)
+    np.testing.assert_array_equal(state[0, :3], initial[0][:3])
+    np.testing.assert_array_equal(state[1], initial[1])
+
+    # GridRun uses NumPy on CPU. Exercise the Warp kernel on both devices.
+    direct = _array(np.array(initial), device)
+    factors = _uptake_factors(rate, frame.end)
+    wp.launch(
+        grid_warp._uptake_occupied,
+        2,
+        [direct, 0, 1, 3, *factors, 2, 4],
+        device=device,
+    )
+    np.testing.assert_allclose(direct.numpy(), state, rtol=ROUNDOFF, atol=0)
+
+
+def test_weak_uptake_per_particle_underflow_rolls_back(device):
+    """A stored product that vanishes per particle rejects the live frame."""
+    grid = _two_cells()
+    live = LiveGrid(grid, 0, "weak uptake")
+    run = GridRun(
+        live,
+        InventoryLayout(("gas",), ("fine",), ("seed", "product")),
+        [[1e300, 1, 1, 0], [2.0**26, 4, 1, 0]],
+        uptake=Uptake("gas", "fine", "product", 2.0**-600),
+        device=device,
+    )
+    before = run.snapshot()
+    with np.errstate(under="raise"):
+        with pytest.raises(ValueError, match="unrepresentable per-particle"):
+            run.advance_interval(replace(_still_interval(grid), end=2.0**-500))
+    assert run.index == 0 and not live.frames
+    after = run.snapshot()
+    for key, value in before.items():
+        np.testing.assert_array_equal(after[key], value)
+
+
+def test_weak_uptake_mixed_clock_restart(device, tmp_path):
+    """Recover both product increments across a float64 clock boundary."""
+    grid = _two_cells()
+    # Keep rate * dt = 2**-1100. Where possible, use a duration that
+    # would itself vanish if narrowed to float64 before scaling.
+    wide = np.finfo(np.longdouble).minexp <= -1600
+    seconds = np.ldexp(np.longdouble(1), -1600 if wide else -600)
+    sink = Uptake("gas", "fine", "product", 2.0 ** (500 if wide else -500))
+    still = _still_interval(grid)
+    frames = [
+        replace(still, start=-seconds, end=0.0),
+        replace(still, start=0.0, end=seconds),
+    ]
+    replay = GridReplay(grid, frames, "mixed clocks")
+    layout = InventoryLayout(("gas",), ("fine",), ("seed", "product"))
+    initial = [[2.0**900, 1, 1, 0], [1, 0, 0, 0]]
+    run = GridRun(replay, layout, initial, uptake=sink, device=device)
+    run.advance()
+    assert run.snapshot()["state"][0, 3] == 2.0**-200
+    replay.save(tmp_path / "forcing.npz")
+    run.checkpoint(tmp_path / "state.npz")
+    saved = GridReplay.load(tmp_path / "forcing.npz")
+    restored = GridRun(saved, layout, initial, uptake=sink, device=device)
+    restored.restore(tmp_path / "state.npz")
+    for current in (run, restored):
+        with np.errstate(under="warn"):
+            current.advance()
+        np.testing.assert_array_equal(
+            current.snapshot()["state"],
+            [[2.0**900, 1, 1, 2.0**-199], initial[1]],
+        )
+
+
 @pytest.mark.parametrize("seconds, pieces", [(37, 1), (40, 1), (40, 8)])
 def test_uptake_survival_and_next_export(device, tmp_path, seconds, pieces):
     """A half-cell flush exports half the surviving gas before more uptake."""

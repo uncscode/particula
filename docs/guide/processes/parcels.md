@@ -842,6 +842,14 @@ After all transport substeps, `GridRun` applies uptake once over the full
 forcing interval. Only cells where the bin is occupied at the end of
 transport undergo uptake.
 
+For weak uptake, check the receiving material in `run.snapshot()["state"]`
+in kg per cell. If that material starts at zero, its mass shows the
+transfer even when the gas loss is too small to change the stored gas.
+When the rate times the duration falls below the normal float64 range,
+`GridRun` scales the calculation to preserve the product mass. The final
+transfer can still round to zero or be too small to change an existing
+material inventory. For strong uptake, read the remaining gas directly.
+
 Consider three equal cells in a row with 8 mg of gas on the left and
 seed particles on the right. One 3 s forcing interval contains two 1.5 s
 transport substeps. On each substep, neighboring cells exchange a quarter
