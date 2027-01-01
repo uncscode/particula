@@ -99,7 +99,8 @@ first evaluation onward. Without forcing, each box uses its stored temperature.
 Both CPU modes also check ambient pressures at the forced ROS3 endpoint,
 using the trial concentrations and the active forcing segment. Custom
 partial pressure laws can guard intermediate NumPy overflows, invalid
-operations and divisions by zero. The solver checks the returned value.
+operations and divisions by zero. The returned pressure must be finite
+after conversion to float64, even if the law uses a wider numeric type.
 An infinite or NaN result, or a law that raises `FloatingPointError`,
 `ZeroDivisionError` or `OverflowError`, causes a `ValueError` before the
 trial can change the accepted state or time.
