@@ -126,3 +126,63 @@ def test_ordinary_replay_bytes():
         _, area = grid.face_geometry(side)
         expected[:, side] = np.einsum("ij,ij->i", frame.air[:, :3], area) * dt
     assert frame.transfer.tobytes() == expected.tobytes()
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize(
+    "width, area, speed, dt",
+    [
+        pytest.param(
+            float.fromhex("0x1.ef2058d6aed9ep+873"),
+            float.fromhex("0x1.08b96ea6c006ap+150"),
+            float.fromhex("0x1.0075a3b3a58c2p+950"),
+            float.fromhex("0x1.ee3d3acefd622p-77"),
+            id="largest-finite",
+        ),
+        pytest.param(
+            2.0**-950,
+            float.fromhex("0x1.fffffffffffffp-121"),
+            float.fromhex("0x1.0000000000001p-970"),
+            2.0**15,
+            id="above-half-subnormal",
+        ),
+    ],
+)
+def test_range_endpoints(device, sign, width, area, speed, dt):
+    """Round once even if a rounded intermediate crosses a range limit."""
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, width), (0, area), (0, 1)),
+        ("open", "open", *["closed"] * 4),
+    )
+    flow = UniformFlow((sign * speed, 0, 0), 290, 1e5, 0.008)
+    expected = float(Fraction(sign * speed) * Fraction(area) * Fraction(dt))
+    with np.errstate(over="raise"):
+        frame = flow.interval(grid, 0.0, dt, None, device=device)
+    np.testing.assert_array_equal(frame.transfer[0, :2], [-expected, expected])
+    if abs(expected) == np.finfo(float).smallest_subnormal:
+        # The donor spans sixteen minimum volumes. One of them leaves.
+        run = GridRun(
+            LiveGrid(grid, 0.0, "minimum volume"),
+            InventoryLayout(("gas",)),
+            [[16.0]],
+            device=device,
+        )
+        run.advance_interval(frame)
+        result = run.snapshot()
+        np.testing.assert_array_equal(result["state"], [[15.0]])
+        np.testing.assert_array_equal(result["exports"], [[1.0]])
+
+
+def test_overflow_only_on_conducting_faces():
+    """True overflow follows NumPy policy and closed faces stay zero."""
+    bounds = ((0, 1), (0, 1.5), (0, 1))
+    flow = UniformFlow((1.5 * 2.0**1023, 0, 0), 290, 1e5, 0.008)
+    closed = FlowGrid((1, 1, 1), bounds)
+    opened = FlowGrid((1, 1, 1), bounds, ("open",) * 6)
+    with np.errstate(over="raise"):
+        np.testing.assert_array_equal(
+            flow.interval(closed, 0.0, 1.0, None).transfer, 0
+        )
+        with pytest.raises(FloatingPointError):
+            flow.interval(opened, 0.0, 1.0, None)

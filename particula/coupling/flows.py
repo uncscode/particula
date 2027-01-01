@@ -26,6 +26,46 @@ def _interval_duration(start, end):
         return np.subtract(end, start, dtype=dtype)
 
 
+def _swept_volume(wind, area, dt, active, out):
+    """Write signed volumes (m³) into a zeroed face column."""
+    # Keep the original multiplication order without forming a rate or
+    # displacement that could underflow or overflow before integration.
+    wind_frac, wind_exp = np.frexp(wind)
+    area_frac, area_exp = np.frexp(area)
+    time_frac, time_exp = np.frexp(dt)
+    fraction = wind_frac * area_frac * time_frac
+    exponent = wind_exp + area_exp + time_exp
+    # Preserve the dot product's +0 for still air in replay IDs.
+    active = active & (wind != 0)
+
+    # The three nonzero fractions give a magnitude in [1/8, 1). Only
+    # these exponent bands can straddle the subnormal rounding range
+    # (from 2**-1075) or the largest finite float64 (just below 2**1024).
+    if exponent.min() > -1020 and exponent.max() < 1024:
+        np.ldexp(fraction, exponent, out=out, where=active)
+        return
+
+    edge = (
+        active
+        & np.isfinite(fraction)
+        & (
+            ((exponent >= -1074) & (exponent <= -1020))
+            | ((exponent >= 1024) & (exponent <= 1026))
+        )
+    )
+    np.ldexp(fraction, exponent, out=out, where=active & ~edge)
+    for row in np.flatnonzero(edge):
+        # Divide integers once to avoid rounding through a mantissa tie.
+        w, wd = wind[row].as_integer_ratio()
+        a, ad = area[row].as_integer_ratio()
+        t, td = dt.as_integer_ratio()
+        try:
+            out[row] = (w * a * t) / (wd * ad * td)
+        except OverflowError:
+            # Honor NumPy's overflow policy for a truly unrepresentable result.
+            out[row] = np.ldexp(np.copysign(1.0, fraction[row]), 1024)
+
+
 @dataclass(frozen=True)
 class GridInterval:
     """Accepted forcing for one interval, with outward-positive transfers.
@@ -114,7 +154,8 @@ class SpatialFlow(FlowStrategy, ABC):
         midpoint normal wind (m/s) times face area (m²) times duration (s).
         Scaling the three factors together allows the volume to fit in
         float64 even when the intermediate rate (m³/s) would underflow or
-        overflow. The wind and area must already be representable. Flow
+        overflow. At the float64 range limits the product is rounded
+        once. The wind and area must already be representable. Flow
         along terrain layers gives zero transfer across their interfaces.
         """
         if not np.isfinite([start, end]).all() or not end > start:
@@ -130,25 +171,16 @@ class SpatialFlow(FlowStrategy, ABC):
             speed[:, 2] = 0
         q = np.zeros((len(air), 6))
         mix = np.zeros_like(q)
-        time_frac, time_exp = np.frexp(dt)
         for side in range(6):
             axis = side // 2
             ref, area = grid.face_geometry(side)
             face = self.reference_air(grid, ref, mid, device)
             neighbor = grid.neighbors[:, side]
             # Only terrain layer faces are tilted, and they carry no flow.
-            # Combine exponents last so neither rate nor displacement
-            # needs to be representable on its own.
             if not (grid.bed and axis == 2):
-                wind_frac, wind_exp = np.frexp(face[:, axis])
-                area_frac, area_exp = np.frexp(area[:, axis])
-                # Preserve the dot product's +0 for still air in replay IDs.
                 active = (neighbor >= 0) | (grid.boundaries[side] == "open")
-                np.ldexp(
-                    wind_frac * area_frac * time_frac,
-                    wind_exp + area_exp + time_exp,
-                    out=q[:, side],
-                    where=active & (wind_frac != 0),
+                _swept_volume(
+                    face[:, axis], area[:, axis], dt, active, q[:, side]
                 )
             # Directional diffusion along grid lines. The transmissibility
             # uses face area projected perpendicular to the center spacing.

@@ -36,6 +36,23 @@
         "np.subtract": {"status": "reviewed", "reason": "Calculate the duration before converting it to float64."}
       }
     },
+    "_swept_volume": {
+      "decisions": [
+        {"branch": "volume arithmetic", "status": "no-independent-claim", "reason": "Evaluate the same signed volume product with a single rounding at the limits of float64."}
+      ],
+      "calls": {
+        "area[row].as_integer_ratio": {"status": "reviewed", "reason": "Recover the signed face area exactly."},
+        "dt.as_integer_ratio": {"status": "reviewed", "reason": "Keep the supplied precision of the elapsed time."},
+        "exponent.max": {"status": "reviewed", "reason": "Skip overflow checks for ordinary exponents."},
+        "exponent.min": {"status": "reviewed", "reason": "Skip subnormal checks for ordinary exponents."},
+        "np.copysign": {"status": "reviewed", "reason": "Preserve flow direction on true overflow."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Restrict exact arithmetic to active rows near the range limits."},
+        "np.frexp": {"status": "reviewed", "reason": "Separate normal wind, signed face area and elapsed seconds into binary fractions and exponents."},
+        "np.isfinite": {"status": "reviewed", "reason": "Only finite products admit exact integer ratios."},
+        "np.ldexp": {"status": "reviewed", "reason": "Restore swept volume exponents and retain NumPy overflow handling."},
+        "wind[row].as_integer_ratio": {"status": "reviewed", "reason": "Recover the sampled normal wind exactly."}
+      }
+    },
     "GridInterval": {
       "decisions": [
         {"branch": "GridInterval", "status": "no-independent-claim", "reason": "Stores a time span, sampled air, reference speeds, diffusivities and integrated signed and symmetric faces in a common carrier unit."}
@@ -127,6 +144,7 @@
         "GridInterval": {"status": "reviewed", "reason": "Build the GridInterval record or provider."},
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "_interval_duration": {"status": "reviewed", "reason": "Scale face transfers by elapsed seconds and locate the midpoint."},
+        "_swept_volume": {"status": "reviewed", "reason": "Integrate signed volumes across active faces."},
         "air[:, :3].copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
         "grid.face_geometry": {"status": "reviewed", "reason": "Read the mapped geometry in SI units."},
         "grid.jacobian": {"status": "reviewed", "reason": "Read the mapped geometry in SI units."},
@@ -134,10 +152,8 @@
         "mixing.coefficient": {"status": "unindexed", "reason": "May supply constant K, evaluate stability widths or dispatch to an external closure."},
         "np.abs": {"status": "reviewed", "reason": "Take magnitudes independently of orientation."},
         "np.empty": {"status": "reviewed", "reason": "Allocate the required array shape."},
-        "np.frexp": {"status": "reviewed", "reason": "Separate normal wind, signed face area and elapsed seconds into binary fractions and exponents."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
         "np.isfinite([start, end]).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
-        "np.ldexp": {"status": "reviewed", "reason": "Apply the combined exponent to the swept volume on conducting faces."},
         "np.zeros": {"status": "reviewed", "reason": "Initialize blocked and terrain layer transfers to zero."},
         "np.zeros_like": {"status": "reviewed", "reason": "Allocate the required array shape."},
         "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
