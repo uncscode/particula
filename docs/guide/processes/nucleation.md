@@ -320,9 +320,12 @@ substep.
 
 The same tolerance applies to the combined error from rounding the
 admitted event density and splitting it among slots. Even a normal event
-density can produce subnormal counts in a small volume. If the admitted
-density or the stored counts cannot represent the transfer within
-tolerance, the substep fails before publishing particles or gas.
+density can produce subnormal counts in a small volume. When the event
+density, slot weight or final volume is subnormal, the source uses the
+stored counts and final volume to calculate the debit for every reacting
+gas. If the admitted density or the stored counts cannot represent the
+transfer within tolerance, the substep fails before publishing particles
+or gas.
 
 Event densities, slot counts and published concentrations still use
 float64. A new call starts from the stored gas alone, so a transfer below
