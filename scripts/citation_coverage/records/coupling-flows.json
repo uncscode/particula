@@ -56,7 +56,7 @@
         "exponent.max": {"status": "reviewed", "reason": "Skip overflow checks for ordinary exponents."},
         "exponent.min": {"status": "reviewed", "reason": "Skip subnormal checks for ordinary exponents."},
         "np.copysign": {"status": "reviewed", "reason": "Retain the sign when signaling overflow or underflow."},
-        "np.finfo": {"status": "reviewed", "reason": "Identify float64 results below the normal range."},
+        "np.finfo": {"status": "reviewed", "reason": "Identify float64 results at or below the smallest normal value."},
         "np.flatnonzero": {"status": "reviewed", "reason": "Restrict exact arithmetic to active rows near the range limits."},
         "np.frexp": {"status": "reviewed", "reason": "Separate normal wind, signed face area and elapsed seconds into binary fractions and exponents."},
         "np.isfinite": {"status": "reviewed", "reason": "Only finite products admit exact integer ratios."},

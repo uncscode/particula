@@ -74,12 +74,13 @@ def _swept_volume(wind, area, dt, active, out):
             # Honor NumPy's overflow policy for a truly unrepresentable result.
             out[row] = np.ldexp(np.copysign(1.0, fraction[row]), 1024)
             continue
-        # A tiny result is exact only for whole multiples of 2**-1074.
-        # Signal inexact underflow through NumPy without rounding again.
-        if (
-            abs(volume) < np.finfo(float).tiny
-            and (numerator << 1074) % denominator
-        ):
+        # Keep the once-rounded volume. At the smallest normal, let
+        # NumPy detect tininess by scaling the normalized exact ratio.
+        tiny = np.finfo(float).tiny
+        if abs(volume) == tiny:
+            np.ldexp((numerator << 1022) / denominator, -1022)
+        elif abs(volume) < tiny and (numerator << 1074) % denominator:
+            # Only whole multiples of 2**-1074 are exact below tiny.
             np.ldexp(np.copysign(1.0, volume), -1075)
         out[row] = volume
 

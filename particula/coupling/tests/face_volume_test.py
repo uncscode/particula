@@ -303,3 +303,38 @@ def test_exact_minimum_and_zero_volumes_do_not_trap():
     tiny = np.finfo(float).smallest_subnormal
     np.testing.assert_array_equal(frame.transfer, [[-tiny, tiny, 0, 0, 0, 0]])
     np.testing.assert_array_equal(blocked.transfer, 0)
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize(
+    "area, dt",
+    [
+        (2.0**-520, 2.0**-502),  # Smallest normal.
+        (2.0**-520, np.nextafter(2.0**-502, 0.0)),  # Half a unit below.
+        (2.0**-520, 2.0**-502 * (1 - 2.0**-52)),  # Largest subnormal.
+        (1.5 * 2.0**-520, (2 / 3) * 2.0**-502),  # Quarter unit below.
+        (2.0**-520 * (1 + 2.0**-52), 2.0**-502 * (1 - 2.0**-52)),
+    ],
+)
+def test_smallest_normal_policy(sign, area, dt):
+    """Match host underflow detection within one subnormal unit of tiny."""
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1), (0, area), (0, 1)),
+        ("open", "open", *["closed"] * 4),
+    )
+    flow = UniformFlow((sign, 0, 0), 290, 1e5, 0.008)
+    expected = float(sign * Fraction(area) * Fraction(dt))
+    with np.errstate(under="ignore"):
+        frame = flow.interval(grid, 0.0, dt, None)
+    np.testing.assert_array_equal(frame.transfer[0, :2], [-expected, expected])
+
+    # With unit wind, a single NumPy multiply gives the host's policy.
+    with np.errstate(under="raise"):
+        try:
+            np.multiply(sign * area, dt)
+        except FloatingPointError:
+            with pytest.raises(FloatingPointError, match="underflow"):
+                flow.interval(grid, 0.0, dt, None)
+        else:
+            flow.interval(grid, 0.0, dt, None)
