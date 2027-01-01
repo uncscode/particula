@@ -227,3 +227,41 @@ def test_sampled_wind_precision(speed, dt, expected):
     )
     frame = Sampler().interval(grid, np.zeros_like(dt), dt, None)
     np.testing.assert_array_equal(frame.transfer[0, :2], [-expected, expected])
+
+
+@pytest.mark.parametrize("shape", [(), (1,), (1, 1), (1, 1, 1)])
+@pytest.mark.parametrize(
+    "area, dt, volume",
+    [
+        (1.0, 0.5, 0.5),
+        (2.0**-520, 2.0**-530, 2.0**-1050),
+        (
+            2.0**-520,
+            np.nextafter(np.longdouble(2.0**-555), np.longdouble(1)),
+            2.0**-1074,
+        ),
+    ],
+)
+def test_singleton_clock_faces(shape, area, dt, volume):
+    """One duration applies to both cells regardless of endpoint rank."""
+    grid = FlowGrid(
+        (2, 1, 1),
+        ((0, 2), (0, area), (0, 1)),
+        ("open", "open", *["closed"] * 4),
+    )
+    flow = UniformFlow((1, 0, 0), 290, 1e5, 0.008)
+    end = np.full(shape, dt)
+    start = np.zeros_like(end)
+    frame = flow.interval(grid, start, end, None)
+    assert frame.start is start and frame.end is end
+    np.testing.assert_array_equal(
+        frame.transfer[:, :2], [[-volume, volume]] * 2
+    )
+
+
+def test_multiple_clock_values_rejected():
+    """Two clock values cannot supply a separate duration for each cell."""
+    grid = FlowGrid((2, 1, 1), ((0, 2), (0, 1), (0, 1)))
+    flow = UniformFlow((1, 0, 0), 290, 1e5, 0.008)
+    with pytest.raises(ValueError):
+        flow.interval(grid, np.zeros(2), np.ones(2), None)

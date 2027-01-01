@@ -178,6 +178,9 @@ class SpatialFlow(FlowStrategy, ABC):
             speed[:, 2] = 0
         q = np.zeros((len(air), 6))
         mix = np.zeros_like(q)
+        # A single clock value can have extra axes. Keep its precision
+        # without broadcasting those axes into the face columns.
+        face_dt = np.asarray(dt).reshape(())[()]
         for side in range(6):
             axis = side // 2
             ref, area = grid.face_geometry(side)
@@ -187,7 +190,7 @@ class SpatialFlow(FlowStrategy, ABC):
             if not (grid.bed and axis == 2):
                 active = (neighbor >= 0) | (grid.boundaries[side] == "open")
                 _swept_volume(
-                    face[:, axis], area[:, axis], dt, active, q[:, side]
+                    face[:, axis], area[:, axis], face_dt, active, q[:, side]
                 )
             # Directional diffusion along grid lines. The transmissibility
             # uses face area projected perpendicular to the center spacing.

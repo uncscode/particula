@@ -159,6 +159,8 @@
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "mixing.coefficient": {"status": "unindexed", "reason": "May supply constant K, evaluate stability widths or dispatch to an external closure."},
         "np.abs": {"status": "reviewed", "reason": "Take magnitudes independently of orientation."},
+        "np.asarray": {"status": "reviewed", "reason": "Retain the dtype of the elapsed time."},
+        "np.asarray(dt).reshape": {"status": "reviewed", "reason": "Extract a single duration without broadcasting clock axes over faces."},
         "np.empty": {"status": "reviewed", "reason": "Allocate the required array shape."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
         "np.isfinite([start, end]).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
