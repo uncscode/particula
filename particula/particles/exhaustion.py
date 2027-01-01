@@ -842,7 +842,7 @@ def _exact_survivor_mass(
     species: int,
     count: float = 1.0,
 ) -> float:
-    """Retry an overflowing inventory or mean with exact donor products."""
+    """Resolve an inventory or mean near overflow with exact donor products."""
     inventory = _exact_inventory(
         (weight for _, weight in terms),
         (masses[index, species] for index, _ in terms),
@@ -862,17 +862,22 @@ def _fit_survivor_mass_range(
     """Handle rounding overflow in the staged means and their ledger."""
     # At least one target must carry half the average at the binary64
     # ceiling. Skip the extra reductions for ordinary masses.
-    threshold = (np.finfo(float).max / 2) / len(means)
+    half_max = np.finfo(float).max / 2
+    threshold = half_max / len(means)
     maximum = float(np.max(means))
-    if maximum == float("inf") and 0 < count < 1:
-        # A convex mean cannot exceed max, but rounded donor products can
-        # push the quotient to infinity. Only the last target takes extra
-        # weight. Resolve its overflowing species from the actual products,
-        # including the signed parts of any split donor.
-        for species in np.flatnonzero(np.isposinf(means[-1])):
-            means[-1, species] = _exact_survivor_mass(
+    if maximum >= half_max and count > 0:
+        # Only the last target takes excess weight. Rounded products can
+        # hide a true overflow even several steps below max. Check the
+        # upper exponent range, preserving valid finite proposals.
+        last = means[-1]
+        for species in np.flatnonzero(last >= half_max):
+            exact_mean = _exact_survivor_mass(
                 last_terms, masses, int(species), float(count)
             )
+            proposed = last[species]
+            last[species] = proposed if isfinite(proposed) else exact_mean
+    if maximum == float("inf") and 0 < count < 1:
+        # All earlier targets are convex means.
         maximum = float(np.finfo(float).max)
         np.minimum(means, maximum, out=means)
     if not isfinite(maximum):

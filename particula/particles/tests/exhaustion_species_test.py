@@ -214,6 +214,35 @@ def test_split_donor_at_overflow_midpoint(device, bits, overflow):
         assert result[1] == float(mean)
 
 
+@pytest.mark.parametrize(
+    "weights,steps,side",
+    [
+        ([1 / 9, 2 / 3], 0, 1),
+        ([1 / 19, 11 / 19], 0, 1),
+        ([0.25, 0.25], 0, -1),
+        ([1 / 3, 1 / 3], 0, -1),
+        ([0.25 - 2**-54, 0.25 + 2**-53], 1, 0),
+        ([0.25 - 2**-54, 0.25 + 2**-53], 2, -1),
+    ],
+)
+def test_finite_division_near_overflow(device, weights, steps, side):
+    """Identical rounded quotients can lie on either side of the true limit."""
+    maximum = float(np.finfo(float).max)
+    masses = np.array([maximum - steps * ulp(maximum), maximum])
+    count = float(sum(map(Fraction, weights)))
+    rounded = sum(weights * masses) / count
+    assert rounded in (maximum, nextafter(maximum, 0.0))
+    mean = sum(
+        Fraction(w) * Fraction(m) for w, m in zip(weights, masses, strict=True)
+    ) / Fraction(count)
+    gap = mean - (2**1024 - 2**970)
+    assert (gap > 0) - (gap < 0) == side
+    result, population = _remap(device, weights, masses, 1, side >= 0)
+    if side < 0:
+        np.testing.assert_array_equal(population, [count, 0])
+        np.testing.assert_array_equal(result, [rounded, 0])
+
+
 def test_last_survivor_mean_overflow(device):
     """Rounding one third down leaves too much mass for the last target."""
     maximum = np.finfo(float).max

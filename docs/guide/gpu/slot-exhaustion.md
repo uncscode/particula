@@ -200,14 +200,18 @@ For a survivor count below one, division can overflow even for identical
 finite donors. Each survivor except the last has exactly its assigned
 weight, so the planner can bound its mean by the largest finite mass.
 The last survivor receives the remainder. Extra weight can push its mean
-out of range, but a lighter donor can offset the excess. For an overflowing
-division, native CPU recomputes that species' mean with exact products.
-Warp makes one more pass over that survivor's donors, including signed
-overlap corrections. It scales the products by $2^{-64}$ to compare their
-sum with the binary64 overflow midpoint times the assigned count. Warp
-uses the largest finite mass only when the sum is below that threshold
-after accounting for unresolved rounding error. A tie or an unresolved
-comparison fails before commit.
+out of range, but a lighter donor can offset the excess. Rounded products
+can also hide a true overflow behind a finite quotient. The planner checks
+each final survivor species whose proposed mean is at least half the
+largest finite mass, including a quotient that rounded to infinity.
+
+Native CPU checks the mean with exact products. Warp makes one more pass
+over that survivor's donors, including signed overlap corrections. It
+scales the products by $2^{-64}$ to compare their sum with the binary64
+overflow midpoint times the assigned count. A tie, an excess or an
+unresolved comparison fails before commit. A finite quotient that passes
+this check keeps its value. For a spurious division overflow, native CPU
+uses the recomputed mean and Warp uses the largest finite mass.
 
 Near the largest finite inventory, rounding can overflow either a survivor's
 weighted mass or the sum across survivors. For that species the planner

@@ -891,14 +891,14 @@ def _plan_resampling(  # noqa: C901, PLR0915
                 + replacement_masses[box, kept, species]
             )
             mean_mass = inventory / equal
-            # Only the last target can exceed its nominal count.
+            # Only the last target takes excess weight. As on CPU, check
+            # the upper exponent range even if the division stayed finite.
             if (
-                mean_mass > _MAX_MASS
+                mean_mass >= _HALF_MAX
                 and wp.isfinite(inventory)
                 and equal > wp.float64(0.0)
-                and equal < wp.float64(1.0)
             ):
-                if not last or _last_mass_fits(
+                if last and not _last_mass_fits(
                     masses,
                     concentration,
                     sorted_indices,
@@ -911,7 +911,11 @@ def _plan_resampling(  # noqa: C901, PLR0915
                     tail,
                     equal,
                 ):
-                    mean_mass = _MAX_MASS
+                    # Use the existing nonfinite rejection path after
+                    # clearing the correction row for every species.
+                    mean_mass = wp.float64(wp.inf)
+                else:
+                    mean_mass = wp.min(mean_mass, _MAX_MASS)
             if mean_mass * equal >= mass_threshold:
                 near_ceiling = True
             replacement_masses[box, target, species] = mean_mass
