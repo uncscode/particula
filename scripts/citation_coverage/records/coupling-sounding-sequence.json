@@ -25,7 +25,7 @@
     },
     "_rounded_reversal": {
       "decisions": [
-        {"branch": "clock rounding", "status": "no-independent-claim", "reason": "Round a crossing once when cancellation near zero or a knot could erase a reversal."}
+        {"branch": "clock rounding", "status": "no-independent-claim", "reason": "Round each candidate crossing once at the requested clock precision."}
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Keep exact binary inputs for the rounding decision."},
@@ -39,6 +39,27 @@
         "round": {"status": "reviewed", "reason": "Round the absolute tick index with ties to even."},
         "type": {"status": "reviewed", "reason": "Identify the requested clock type."},
         "value.as_integer_ratio": {"status": "reviewed", "reason": "Read the full precision of the clock or wind."}
+      }
+    },
+    "_reversal_candidates": {
+      "decisions": [
+        {"branch": "candidate selection", "status": "no-independent-claim", "reason": "Use normalized crossing fractions to bound the search for the next accepted time without merging nearby reversals."}
+      ],
+      "calls": {
+        "_rounded_reversal": {"status": "reviewed", "reason": "Evaluate each distinct candidate using the original winds and clock."},
+        "len": {"status": "reviewed", "reason": "Skip duplicate handling for a single pair."},
+        "np.abs": {"status": "reviewed", "reason": "Read the two endpoint wind magnitudes."},
+        "np.all": {"status": "reviewed", "reason": "Detect a uniform reversing column."},
+        "np.array": {"status": "reviewed", "reason": "Collect candidate times at the requested precision."},
+        "np.column_stack": {"status": "reviewed", "reason": "Keep initial and final wind values paired."},
+        "np.finfo": {"status": "reviewed", "reason": "Bound rounding in the preliminary fraction comparisons."},
+        "np.maximum": {"status": "reviewed", "reason": "Scale by the larger wind magnitude."},
+        "np.min": {"status": "reviewed", "reason": "Find the first crossing clearly beyond the rounding boundary."},
+        "np.minimum": {"status": "reviewed", "reason": "Select the smaller wind magnitude."},
+        "np.nextafter": {"status": "reviewed", "reason": "Locate the first clock tick after the accepted start."},
+        "np.unique": {"status": "reviewed", "reason": "Avoid repeating the same calculation for identical wind pairs."},
+        "np.where": {"status": "reviewed", "reason": "Choose the normalized initial wind magnitude."},
+        "type": {"status": "reviewed", "reason": "Identify the requested clock type."}
       }
     },
     "_short_frame_profile": {
@@ -162,29 +183,21 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
-        "_rounded_reversal": {"status": "reviewed", "reason": "Resolve near-knot and nearly cancelling reversal times."},
-        "_short_frame_profile": {"status": "reviewed", "reason": "Retain the mean wind near a reversal on short frames."},
+        "_reversal_candidates": {"status": "reviewed", "reason": "Find crossings that can limit the next frame."},
+        "_short_frame_profile": {"status": "reviewed", "reason": "Retain the mean wind on short frames, including layers calm at a knot."},
         "all": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
-        "any": {"status": "reviewed", "reason": "Check whether either component reverses near the short frame."},
         "clock": {"status": "reviewed", "reason": "Use the precision of the requested interval."},
         "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
-        "left[flip].astype": {"status": "reviewed", "reason": "Use the clock precision for the initial reversing winds."},
         "map": {"status": "reviewed", "reason": "Convert both sounding times to the interval clock."},
         "min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
-        "np.abs": {"status": "reviewed", "reason": "Compare wind magnitudes to find the nearer knot."},
         "np.any": {"status": "reviewed", "reason": "Detect sign changes and reversals that round to a knot."},
         "np.finfo": {"status": "reviewed", "reason": "Use the floating point resolution of the profile."},
-        "np.flatnonzero": {"status": "reviewed", "reason": "Restrict exact comparisons to cancellation-prone crossings."},
         "np.interp": {"status": "reviewed", "reason": "Interpolate linearly between samples."},
         "np.min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
-        "np.nextafter": {"status": "reviewed", "reason": "Find the inward neighbor of each knot."},
         "np.result_type": {"status": "reviewed", "reason": "Retain the wider endpoint precision with a float64 minimum."},
         "np.sqrt": {"status": "reviewed", "reason": "Detect time scales where cancellation can cost half the significant bits."},
-        "np.where": {"status": "reviewed", "reason": "Measure each reversal from its nearer knot."},
         "provider.interval": {"status": "unindexed", "reason": "Dynamic provider owns wind sampling, time partition and face quadrature."},
-        "reversals.append": {"status": "reviewed", "reason": "Retain crossing times for the short-frame check."},
-        "right[flip].astype": {"status": "reviewed", "reason": "Use the clock precision for the final reversing winds."},
         "self._provider": {"status": "reviewed", "reason": "Choose a flat or terrain-following provider."},
         "self.sequence._interpolate": {"status": "reviewed", "reason": "Evaluate the midpoint column using the local time fraction."},
         "self.sequence.bracket": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."}
