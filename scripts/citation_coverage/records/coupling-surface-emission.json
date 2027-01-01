@@ -142,13 +142,22 @@
     },
     "_binary_fraction": {
       "decisions": [
-        {"branch": "binary fraction", "status": "no-independent-claim", "reason": "Keep sampled components and clock values exact for contact decisions."}
+        {"branch": "binary fraction", "status": "no-independent-claim", "reason": "Preserve binary inputs for contact decisions and computed masses for bed accounting."}
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Represent the binary input exactly."},
         "int": {"status": "reviewed", "reason": "Keep integer arithmetic unbounded in the interpolation fraction."},
         "isinstance": {"status": "reviewed", "reason": "Recognize NumPy integers."},
         "value.as_integer_ratio": {"status": "reviewed", "reason": "Extract the exact ratio without narrowing it to a Python float."}
+      }
+    },
+    "_debit": {
+      "decisions": [
+        {"branch": "finite inventory", "status": "no-independent-claim", "reason": "Apply the existing stock limit without rounding away small withdrawals. Positive overflow exhausts the bed."}
+      ],
+      "calls": {
+        "_binary_fraction": {"status": "reviewed", "reason": "Keep the computed segment demand at its original precision."},
+        "max": {"status": "reviewed", "reason": "Limit the withdrawal to the available mass."}
       }
     },
     "_linear_winds": {
@@ -353,10 +362,12 @@
         {"branch": "shared motion", "status": "mapped", "scope": "coupling.emission.hysteresis", "reason": "An enabled patch uses one motion path for all classes. Only distinct thresholds receive the additional credit."}
       ],
       "calls": {
+        "_binary_fraction": {"status": "reviewed", "reason": "Initialize each patch and class from its float64 stock."},
+        "_debit": {"status": "reviewed", "reason": "Debit each wind segment against the unrounded balance."},
         "_excess_integral": {"status": "reviewed", "reason": "Integrate independent class excess shear on normalized time."},
         "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
-        "min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
+        "mass.copy": {"status": "reviewed", "reason": "Keep opening balances to compute each frame's release before rounding."},
         "next": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
         "np.empty": {"status": "reviewed", "reason": "Allocate the required array shape."},

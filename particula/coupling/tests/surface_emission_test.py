@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from decimal import Decimal, localcontext
+from math import fsum
 from types import SimpleNamespace
 
 import numpy as np
@@ -171,6 +172,76 @@ def test_capacity_and_multiple_patches():
     np.testing.assert_allclose(
         run.budget()["state"][2:].reshape(2, 2).sum(axis=1), [3.5, 7.5]
     )
+
+
+@pytest.mark.parametrize("n", [1, 32])
+def test_sub_spacing_debits_exhaust_bed_on_time(n, tmp_path):
+    """At 3 × 2⁻¹⁰ kg/s the prefix removes exactly six stock spacings."""
+    flow = UniformFlow((2.0, 0.0, 0.0), 290.0, 1e5, 0.005)
+    stock = 3 * 2.0**-10
+    patch = BedPatch("bed", 0, 2.0**-10, (stock, 0.0))
+    prefix = [k * 2.0**-50 / n for k in range(n + 1)]
+    times = [*prefix, 1.0, 1.25]
+    forcing = GridReplay.record(GRID, flow, times, provenance="steady")
+    surf = source(forcing, flow, "resolved", patches=[patch])
+    expected = [stock - stock * t for t in prefix] + [0, 0]
+    np.testing.assert_array_equal(surf.remaining[:, 0, 0], expected)
+    assert surf.remaining[n, 0, 0].hex() == "0x1.7fffffffffffap-9"
+    np.testing.assert_array_equal(surf.emitted[:n, 0, 0], 3 * 2.0**-60 / n)
+    assert surf.emitted[-1, 0, 0] == 0
+    assert fsum(surf.emitted[:, 0, 0]) == stock
+    np.testing.assert_array_equal(surf.records[:, 0], np.arange(n + 1))
+
+    path = tmp_path / "steady.npz"
+    forcing.save(path)
+    rebuilt = source(
+        GridReplay.load(path), flow, "resolved", patches=[patch], capacity=n + 1
+    )
+    assert rebuilt.identity == surf.identity
+    with pytest.raises(ValueError, match="capacity"):
+        source(forcing, flow, "resolved", patches=[patch], capacity=n)
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+def test_small_debit_survives_near_exhaustion(mode):
+    """A debit hidden in the initial float64 stock becomes visible in the tail."""
+    flow = UniformFlow((2.0, 0.0, 0.0), 290.0, 1e5, 0.005)
+    patches = (
+        BedPatch("crest", 0, 1.0, (3.0, 6.0)),
+        BedPatch("toe", 0, 0.5, (0.0, 1.5), start_threshold=1.5),
+    )
+    tiny = 2.0**-100
+    gap = 2.0**-51
+    times = [-tiny, 0.0, 1 - gap, 1.0]
+    tail = 3 * (gap - tiny)
+    for end in (1.25, np.longdouble(1.25)):
+        forcing = GridReplay.record(
+            GRID, flow, [*times, end], provenance="tail"
+        )
+        surf = source(forcing, flow, mode, patches=patches)
+        np.testing.assert_array_equal(
+            surf.emitted[0], [[3 * tiny, 3 * tiny], [0, 1.5 * tiny]]
+        )
+        np.testing.assert_array_equal(
+            surf.remaining[2], [[tail, 3 + 3 * gap], [0, tail / 2]]
+        )
+        np.testing.assert_array_equal(
+            surf.emitted[2], [[tail, 3 * gap], [0, tail / 2]]
+        )
+        np.testing.assert_array_equal(surf.emitted[3], [[0, 0.75], [0, 0]])
+
+
+def test_sub_spacing_debits_within_frame():
+    """A large first segment must not hide later releases in the same frame."""
+    prefix = [k * 2.0**-55 for k in range(33)]
+    knots = [-1.0, *prefix, 1.0]
+    _, wind = setup([2.0] * len(knots), knots)
+    steady, _ = setup([2.0] * 3, [-1.0, prefix[-1], 1.0])
+    patch = BedPatch("bed", 0, 1.0, (6.0, 0.0))
+    surf = source(steady, wind, "binned", patches=[patch])
+    debit = 3 * 2.0**-50
+    np.testing.assert_array_equal(surf.emitted[:, 0, 0], [3 + debit, 3 - debit])
+    np.testing.assert_array_equal(surf.remaining[:, 0, 0], [6, 3 - debit, 0])
 
 
 def test_shear_tangent_at_midpoint():

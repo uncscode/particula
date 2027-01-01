@@ -229,10 +229,20 @@ def _integrate_shear(terms):
 
 
 def _binary_fraction(value):
-    """Preserve the supplied scalar exactly when locating a crossing."""
+    """Preserve the supplied binary scalar without narrowing it."""
     if isinstance(value, np.integer):
         return Fraction(int(value))
     return Fraction(*value.as_integer_ratio())
+
+
+def _debit(stock, demand):
+    """Subtract computed kg exactly, capped by the available bed mass."""
+    if not stock or not demand:
+        return stock
+    if demand == np.inf:
+        # A positive overflow still exhausts a finite bed.
+        return 0
+    return max(0, stock - _binary_fraction(demand))
 
 
 def _linear_winds(knots, records, wind, p):
@@ -374,6 +384,10 @@ class SurfaceEmission:
     Each interval's integrated release enters at its left endpoint. Refining
     accepted intervals refines the resulting transport timing. Forcing and
     emission have independent outputs and share the same fixed grid and clock.
+    The bed balance for each patch and class retains every computed debit
+    across wind segments. The remaining mass and total release for each
+    frame are reported in kg, rounded to float64.
+
     For patches with a start threshold, moving[boundary, patch] records
     sand motion at accepted replay times. Other columns are False, and
     moving is None when all patches use the memoryless law. Contact
@@ -611,10 +625,17 @@ class SurfaceEmission:
         return schedules
 
     def _integrate(self, forcing, segments, schedules, drag_coefficient):
-        mass = np.array([p.available for p in self.patches], dtype=float)
-        self.remaining = np.empty((len(forcing.times), *mass.shape))
-        self.remaining[0] = mass
-        self.emitted = np.zeros((len(forcing.frames), *mass.shape))
+        initial = np.array([p.available for p in self.patches], dtype=float)
+        self.remaining = np.empty((len(forcing.times), *initial.shape))
+        self.remaining[0] = initial
+        self.emitted = np.empty((len(forcing.frames), *initial.shape))
+        # A withdrawal can be smaller than one spacing of the stock or
+        # the frame total. Never feed a rounded diagnostic back into either.
+        mass = np.array(
+            [[_binary_fraction(kg) for kg in row] for row in initial],
+            dtype=object,
+        )
+        frame_start = mass.copy()
         motion = np.zeros(len(self.patches), dtype=bool)
         self.moving = None
         for p in schedules:
@@ -636,14 +657,12 @@ class SurfaceEmission:
                             dust.threshold,
                             drag_coefficient,
                         )
-                    dm = min(
-                        mass[p, j],
-                        patch.area * dust.coefficient * duration * integral,
-                    )
-                    mass[p, j] -= dm
-                    self.emitted[i, p, j] += dm
+                    demand = patch.area * dust.coefficient * duration * integral
+                    mass[p, j] = _debit(mass[p, j], demand)
             if final:
+                self.emitted[i] = frame_start - mass
                 self.remaining[i + 1] = mass
+                frame_start = mass.copy()
                 if self.moving is not None:
                     self.moving[i + 1] = motion
 
