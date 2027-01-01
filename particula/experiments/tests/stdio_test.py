@@ -88,14 +88,34 @@ async def _exercise():
         for changes in (
             {"target": "ssh"},
             {"path": "../other"},
-            {"plan_sha256": "0" * 64},
             {"handle": "../other"},
         ):
             error = await session.call_tool(
                 "run_experiment", {**review, **changes}
             )
             assert error.isError
+        stale = await session.call_tool(
+            "run_experiment", {**review, "plan_sha256": "0" * 64}
+        )
+        assert stale.isError
+        assert stale.structuredContent["code"] == "stale_plan"
         assert not (plan.directory / "runs").exists()
+
+        # Simulate interruption after the claim, before Compute reserved a run.
+        interrupted = experiment.plan()
+        (interrupted.directory / "submitted").touch()
+        error = await session.call_tool(
+            "run_experiment",
+            {
+                "handle": interrupted.handle,
+                "plan_sha256": interrupted.plan_sha256,
+            },
+        )
+        assert error.isError
+        assert error.structuredContent["code"] == "not_found"
+        assert "outcome is unknown" in error.structuredContent["message"]
+        assert "do not resubmit" in error.structuredContent["message"]
+        assert not (interrupted.directory / "runs").exists()
     async with (
         stdio_client(server) as streams,
         ClientSession(*streams) as session,
@@ -124,3 +144,13 @@ async def _exercise():
         assert observed.arrays.keys() == expected.arrays.keys()
         for key, array in expected.arrays.items():
             np.testing.assert_array_equal(observed.arrays[key], array)
+
+        # Compute reports a corrupt retained copy with the original IDs.
+        plan.inspect()._path.write_bytes(b"changed")
+        failed = await session.call_tool("inspect_results", review)
+        assert failed.isError
+        assert failed.structuredContent["code"] == "integrity"
+        for field in ("run_id", "attempt"):
+            assert (
+                failed.structuredContent[field] == run.structuredContent[field]
+            )

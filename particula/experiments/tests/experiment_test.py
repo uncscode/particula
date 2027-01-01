@@ -1,5 +1,6 @@
 """Scientific and admission checks for the local experiment boundary."""
 
+import hashlib
 import json
 import math
 import subprocess
@@ -66,6 +67,10 @@ def test_plan_equivalence(monkeypatch):
     assert baseline["estimates"]["slot_pair_steps"] == 2_250_000
     assert baseline["estimates"]["output_bytes"] == 26752
     assert baseline["records"] == 11
+    assert baseline["assumptions"]["tutorial-v1"]["radius_bounds_m"] == [
+        1e-8,
+        1e-5,
+    ]
     assert baseline["runnable"]
     for plan in plans:
         assert not (plan.directory / "runs").exists()
@@ -380,6 +385,8 @@ def test_unknown_without_reservation(monkeypatch):
     with pytest.raises(ExperimentError) as exc:
         plan.run()
     assert exc.value.code == "not_found"
+    assert "outcome is unknown" in str(exc.value)
+    assert "do not resubmit" in str(exc.value)
     assert actions == ["submit", "lookup"]
 
 
@@ -419,6 +426,11 @@ def test_lost_response(monkeypatch):
     assert 7e-5 < 1 - number[-1] / number[0] < 7.3e-5
     assert np.max(abs(mass / mass[0] - 1)) < 5.1e-8
     bundle = result.save("bundle")
+    review = (bundle / "review.json").read_bytes()
+    assert review == (plan.directory / "review.json").read_bytes()
+    assert hashlib.sha256(review).hexdigest() == plan.plan_sha256
+    with pytest.raises(FileExistsError):
+        result.save(bundle)
     resolved = resolve_simulation(
         (bundle / "simulation.json").read_bytes(),
         aerosol=bundle / "initial.aerosol",

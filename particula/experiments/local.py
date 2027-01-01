@@ -100,9 +100,9 @@ def prepare(
     plan = _request(client, "plan", job=source)
     estimates = plan["estimates"]
     warnings = [
-        "runnable checks resource limits only. Dense populations may need "
-        "a smaller step than 0.1 s. Use an advanced recipe and check grid "
-        "and time step convergence.",
+        "The runnable flag checks resource limits only. Dense populations "
+        "can lose accuracy or fail at 0.1 s. Test a smaller step with an "
+        "advanced recipe and check convergence.",
         "CPU and memory are advisory. Numeric bytes exclude overhead.",
     ]
     if not _allowed(estimates):
@@ -143,15 +143,20 @@ class ExperimentPlan:
             raise ValueError("invalid experiment handle")
         return _ordinary(_workspace() / self.handle)
 
-    @property
-    def summary(self) -> dict:
-        """Read a detached review, including assumptions and numeric limits."""
+    def _review(self) -> tuple[bytes, dict]:
+        """Keep the verified source bytes separate from the public summary."""
         data = _ordinary(self.directory / "review.json").read_bytes()
         if _sha(data) != self.plan_sha256:
             raise ExperimentError("stale_plan", "Experiment plan changed")
         review = json.loads(data)
         if review["handle"] != self.handle:
             raise ExperimentError("stale_plan", "Wrong experiment handle")
+        return data, review
+
+    @property
+    def summary(self) -> dict:
+        """Return the verified review plus its SHA-256 digest."""
+        _, review = self._review()
         return {**review, "plan_sha256": self.plan_sha256}
 
     def _inputs(self, review: dict) -> dict[str, bytes]:
@@ -174,7 +179,13 @@ class ExperimentPlan:
         return inputs
 
     def run(self) -> "ExperimentResults":
-        """Submit at most once. Repeated calls only inspect the original ID."""
+        """Submit once and reopen the verified local history.
+
+        The first call checks the inputs and budget, then writes a claim in
+        the case directory before submission. Even after interruption, later
+        calls only inspect that submission. ExperimentError carries the
+        failure code and any known run and attempt IDs.
+        """
         case = self.directory
         marker = case / "submitted"
         if marker.exists():
@@ -201,10 +212,27 @@ class ExperimentPlan:
         return self._read_result(client, ref, review)
 
     def inspect(self) -> "ExperimentResults":
-        """Look up the original submission and verify and reopen its history."""
+        """Look up the submission and fetch a verified copy into the case.
+
+        Raises ExperimentError for a missing or unsuccessful attempt, a
+        changed review or a mismatch between the job and the returned data.
+        """
         review = self.summary
         client = ComputeClient(_ordinary(self.directory / "runs"))
-        ref = _request(client, "lookup", submission_id=self.handle)
+        try:
+            ref = _request(client, "lookup", submission_id=self.handle)
+        except ExperimentError as error:
+            if (
+                error.code == "not_found"
+                and (self.directory / "submitted").exists()
+            ):
+                raise ExperimentError(
+                    error.code,
+                    "Submission outcome is unknown. Inspect this plan later "
+                    "and do not resubmit.",
+                    **error.ids,
+                ) from error
+            raise
         return self._read_result(client, ref, review)
 
     def _read_result(
@@ -261,7 +289,11 @@ class ExperimentResults:
     _path: Path
 
     def summary(self) -> dict:
-        """Report both endpoints and maximum relative mass drift over time."""
+        """Report initial and final time (s) and densities (m⁻³ and kg/m³).
+
+        Maximum relative mass drift is the largest absolute fractional
+        change from the initial particle mass density across saved times.
+        """
         data = self.history.arrays
         mass = data["particle_mass_density"][:, 0, 0]
         number = data["number_density"][:, 0]
@@ -282,14 +314,19 @@ class ExperimentResults:
         }
 
     def save(self, directory: str | Path) -> Path:
-        """Copy the verified history and original inputs to a new directory."""
-        review = self.plan.summary
+        """Copy the original inputs, verified review and history to directory.
+
+        Returns the new bundle path. An existing directory raises
+        FileExistsError. Changed inputs raise ExperimentError before writing.
+        An I/O failure can leave a partial bundle.
+        """
+        review_bytes, review = self.plan._review()
         inputs = self.plan._inputs(review)
         verified = self.plan.inspect()
         bundle = Path(directory)
         bundle.mkdir(mode=0o700)
         for name, data in inputs.items():
             (bundle / name).write_bytes(data)
-        (bundle / "review.json").write_bytes(_json_bytes(review))
+        (bundle / "review.json").write_bytes(review_bytes)
         (bundle / "history.analysis").write_bytes(verified._path.read_bytes())
         return bundle

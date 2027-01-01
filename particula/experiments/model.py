@@ -32,7 +32,7 @@ _PROFILE: dict = {
     "saturation_ratio": 0,
     "temperature_K": 298.15,
     "pressure_Pa": 101325,
-    "log_radius_m": [1e-8, 1e-5],
+    "radius_bounds_m": [1e-8, 1e-5],
     "bins": 150,
     "forcing": None,
 }
@@ -262,7 +262,13 @@ class Experiment:
         return state, recipe, assumptions
 
     def plan(self) -> "ExperimentPlan":
-        """Write a fresh local case and resolve its work without submitting."""
+        """Prepare a local case without submitting it.
+
+        Writes the request, recipe, aerosol, job and review under
+        `.artifacts/experiments/<handle>`in the working directory. Returns
+        an ExperimentPlan with the handle and review digest. Invalid inputs
+        raise ValueError. File operations can raise OSError.
+        """
         from particula.experiments.local import prepare
 
         return prepare(self, *self._prepare())
@@ -314,7 +320,7 @@ def _initial(parameters: dict) -> Aerosol:
     number = parameters["number_density_m3"]
     gsd = parameters["geometric_std"]
     sigma = math.log(gsd)
-    low, high = _PROFILE["log_radius_m"]
+    low, high = _PROFILE["radius_bounds_m"]
     grid = np.logspace(math.log10(low), math.log10(high), _PROFILE["bins"])
     center = math.log(radius)
     if sigma < 4 * math.log(grid[1] / grid[0]):
