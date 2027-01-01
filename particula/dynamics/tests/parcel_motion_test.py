@@ -246,7 +246,32 @@ def test_motion_duration_does_not_narrow_epoch(trace, device, dtype):
     assert end.events[0].time == end.time
 
 
-def test_motion_extended_endpoint(trace, device):
+@pytest.mark.parametrize(
+    ("dtype", "epoch"), [(np.float16, 2049.0), (np.float32, float(2**30 + 1))]
+)
+def test_motion_array_duration_restart(trace, device, dtype, epoch):
+    """A scalar array must reach the retaining wall and restart there."""
+    end = _unit_flight(
+        trace, device, epoch, np.array(0.5, dtype=dtype), "retain"
+    )
+    assert float(end.time) - epoch == 0.5
+    assert end.particles[0].position[0] == 1.0
+    assert end.retained == (("a", 0, 1),)
+    continued = advance_motion(
+        column(trace, (1, 1, 1)),
+        end,
+        duration=0.25,
+        air_velocity=(1.0, 0.0, 0.0),
+        capacity=1,
+        boundaries={("0", 0, 1): "retain"},
+        device=device,
+    )
+    assert continued.particles[0].position[0] == 1.0
+    assert continued.events == end.events
+
+
+@pytest.mark.parametrize("array", [False, True])
+def test_motion_extended_endpoint(trace, device, array):
     """Travel a half tick only when the endpoint retains that interval."""
     epoch = float(2**30)
     half_tick = 2.0**-23
@@ -257,12 +282,54 @@ def test_motion_extended_endpoint(trace, device):
     duration = np.longdouble(half_tick)
     if epoch + duration == epoch:
         pytest.skip("longdouble has no extra precision on this platform")
+    if array:
+        duration = np.array(duration)
     peer = tracer("b", "0", (1.0 - half_tick / 2, 0.5, 0.5))
     for peers in ((), (peer,)):
         end = _unit_flight(trace, device, epoch, duration, peers=peers)
         assert end.time - epoch == duration
         assert [e.particle for e in end.events] == [p.id for p in peers]
         assert end.particles[0].position[0] == 0.5 + duration
+
+
+@pytest.mark.parametrize("export", [False, True])
+def test_motion_extended_slide(trace, device, export):
+    """Retain, transfer twice at the rim, then stop inside or leave."""
+    bounds = {
+        "a": ((-1.0, -1.0, 0.0), (0.0, 0.0, 1.0)),
+        "b": ((-1.0, 0.0, 0.0), (0.0, 1.0, 1.0)),
+        "c": ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0)),
+    }
+    cluster = ParcelCluster.custom(
+        {k: replace(trace, parcel_id=k) for k in bounds},
+        centers={k: np.mean(box, axis=0) for k, box in bounds.items()},
+        bounds=bounds,
+    )
+    particle = tracer("p", "a", (-0.25, -0.5, 0.5))
+    duration = np.longdouble(2) if export else np.longdouble(0.75) + 2.0**-54
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (particle,)),
+        duration=duration,
+        air_velocity={"a": (1, 1, 0), "b": (1, 1, 0), "c": (1, 0, 0)},
+        capacity=1,
+        boundaries={("c", 0, 1): "open"},
+        device=device,
+    )
+    expected = [
+        (0.25, "a", "a", 0),
+        (0.5, "a", "b", 1),
+        (0.5, "b", "c", 0),
+    ]
+    if export:
+        expected.append((1.5, "c", None, 0))
+        assert not end.particles
+    else:
+        assert end.particles[0].cell == "c"
+        assert end.particles[0].position[0] == duration - 0.5
+    assert [
+        (e.time, e.source, e.destination, e.axis) for e in end.events
+    ] == expected
 
 
 def test_motion_exit_before_overflowing_interval(trace, device):
