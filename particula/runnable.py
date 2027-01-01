@@ -491,14 +491,15 @@ def _publication_rollback(particles, gas):
 class _CycleAerosol(Aerosol[StatisticalParticleData]):
     """Bind private interval starts without changing any physical storage."""
 
-    def __init__(self, state, starts):
+    def __init__(self, state, start_for):
         # The native leaf validates the caller's actual containers, including
         # all array aliases, and publishes through the caller's box setter.
         self._particles = state.particles
         self._gas = state.gas
         self._environment = state.environment
         self._fields = state.fields
-        self.starts = starts
+        self.start_for = start_for
+        self.starts = ()
 
     def execute_leaf(self, execute, provider, process, interval, options):
         """Keep the current leaf's publication inside its rollback boundary."""
@@ -541,6 +542,12 @@ def _bind_cycle_clocks(aerosol, layout):
         if len(owned) != len(template.boxes):
             # A plain deepcopy preserves aliases between physical box IDs.
             layout.template = StatisticalParticleData.copy(template)
+    # The native layout has now validated the population. Looking up IDs
+    # earlier can mask its diagnostics for missing or mismatched box IDs.
+    aerosol.starts = tuple(
+        aerosol.start_for(key, box)
+        for key, box in zip(original.box_ids, original.boxes, strict=True)
+    )
     layout._cycle_starts = aerosol.starts
 
 
@@ -609,16 +616,12 @@ def _statistical_cycle_executor(execute_leaf):
         ):
             return execute_leaf(state, provider, process, interval, **options)
 
-        starts = tuple(
-            start_for(key, box)
-            for key, box in zip(particles.box_ids, particles.boxes, strict=True)
-        )
-        candidate = _CycleAerosol(state, starts)
+        candidate = _CycleAerosol(state, start_for)
         result = candidate.execute_leaf(
             execute_leaf, provider, process, interval, options
         )
         for key, start, after in zip(
-            particles.box_ids, starts, particles.boxes, strict=True
+            particles.box_ids, candidate.starts, particles.boxes, strict=True
         ):
             clocks[key] = start, _clock_snapshot(after.clock)
         return state if result is candidate else result

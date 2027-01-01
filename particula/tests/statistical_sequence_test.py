@@ -822,6 +822,50 @@ def test_malformed_gas_reaches_native_validation():
         assert state.particles.boxes is boxes
 
 
+@pytest.mark.parametrize("ids", [None, (), (0, 1)])
+@pytest.mark.parametrize("after_growth", [False, True])
+def test_invalid_box_ids_reach_native_validation(ids, after_growth):
+    """Bad IDs reject the current leaf before clock lookup or publication."""
+
+    class Invalidate(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            self.accepted = aerosol.particles.boxes
+            aerosol.particles.box_ids = ids
+            return aerosol
+
+    state, _, growth = _case(True)
+    particles = state.particles
+    particles.boxes[0].clock = 20.0
+    original_ids = particles.box_ids
+    gas = state.gas.concentration.copy()
+    loss = Dilution(DilutionStrategy(np.log(2)))
+    invalidate = Invalidate()
+    if after_growth:
+        sequence = growth | invalidate | loss
+    else:
+        invalidate.execute(state, 1)
+        sequence = loss | loss
+
+    for process in (sequence, loss):
+        with pytest.raises(
+            ValueError, match="^box IDs must be distinct nonnegative integers$"
+        ):
+            process.execute(state, 1)
+        assert particles.box_ids is ids
+        assert particles.boxes is invalidate.accepted
+        assert particles.boxes[0].clock == 20 + after_growth
+        assert particles.population.sum() == 2
+        assert loss.last_statistical_sink is None
+        np.testing.assert_array_equal(state.gas.concentration, gas)
+
+    # Once corrected, two half-loss steps share one new second.
+    particles.box_ids = original_ids
+    (loss | loss).execute(state, 1)
+    assert particles.boxes[0].clock == 21 + after_growth
+    assert particles.population.sum() == pytest.approx(0.5)
+    np.testing.assert_allclose(state.gas.concentration, gas / 4, atol=0)
+
+
 @pytest.mark.parametrize(
     "owner", ["context", "continued", "generator", "legacy"]
 )
