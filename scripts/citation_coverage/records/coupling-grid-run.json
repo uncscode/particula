@@ -101,11 +101,11 @@
         "inlet.copy": {"status": "reviewed", "reason": "Keep a writable NumPy inlet table for the CPU gather."},
         "json.dumps": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "json.dumps(cfg, sort_keys=True, allow_nan=False).encode": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
-        "layout.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "np.zeros_like": {"status": "reviewed", "reason": "Allocate the required array shape."},
         "self._device_array": {"status": "reviewed", "reason": "Copy to the selected Warp device."},
         "self._init_particles": {"status": "reviewed", "reason": "Bind initial and scheduled particle records."},
+        "self._initial_inventory": {"status": "reviewed", "reason": "Validate the initial state and its float64 storage."},
         "self._prepare_inlet": {"status": "reviewed", "reason": "Validate and broadcast incoming carrier values."},
         "setattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
         "surface.bind": {"status": "reviewed", "reason": "Resolve previously computed schedule records."},
@@ -113,6 +113,17 @@
         "uptake.bind": {"status": "reviewed", "reason": "Select destination lanes without evaluating the sink."},
         "wp.empty_like": {"status": "reviewed", "reason": "Declare or allocate typed Warp arrays."},
         "wp.get_device": {"status": "reviewed", "reason": "Warp primitive in init."}
+      }
+    },
+    "GridRun._initial_inventory": {
+      "decisions": [
+        {"branch": "initial inventory", "status": "no-independent-claim", "reason": "Check the starting inventory before transport or uptake."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an unrepresentable initial inventory."},
+        "_lost_nonzero": {"status": "reviewed", "reason": "Detect complete loss of any initial inventory lane in float64 storage."},
+        "np.asarray": {"status": "reviewed", "reason": "Retain the initial inventory at its supplied precision for the storage check."},
+        "self.layout.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."}
       }
     },
     "GridRun._prepare_inlet": {

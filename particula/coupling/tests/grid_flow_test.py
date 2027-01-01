@@ -1946,6 +1946,35 @@ def test_wide_trace_inventory_rejects_invalid_lanes():
     reason="requires a wider exponent range",
 )
 @pytest.mark.parametrize("policy", ["ignore", "warn", "raise"])
+@pytest.mark.parametrize(
+    "lanes", [(0,), (1, 2), (3,)], ids=["gas", "bin", "product"]
+)
+def test_initial_inventory_preserves_nonzero_lanes(device, policy, lanes):
+    """Reject loss of gas, a whole occupied bin or a single material."""
+    grid, layout, _, _ = _trace_box(1.0)
+    replay = record(grid)
+    expected = np.array([[0.0, 1.0, 1.0, 0.0]])
+    expected[0, lanes] = np.finfo(float).smallest_subnormal
+    initial = expected.astype(np.longdouble)
+    with np.errstate(under=policy):
+        settings = np.geterr()
+        run = GridRun(replay, layout, initial, device=device)
+        np.testing.assert_array_equal(run.snapshot()["state"], expected)
+        initial[0, lanes] /= 4
+        # Public validation checks occupancy after rounding. Construction
+        # also checks the original values before publishing the state.
+        stored = layout.validate(initial, 1)
+        np.testing.assert_array_equal(stored[0, lanes], 0)
+        with pytest.raises(ValueError, match="unrepresentable initial"):
+            GridRun(replay, layout, initial, device=device)
+        assert np.geterr() == settings
+
+
+@pytest.mark.skipif(
+    bool(np.finfo(np.longdouble).minexp >= np.finfo(float).minexp),
+    reason="requires a wider exponent range",
+)
+@pytest.mark.parametrize("policy", ["ignore", "warn", "raise"])
 def test_unpack_requires_representable_gas_mass(policy):
     """Even a recoverable concentration requires a storable gas inventory."""
     grid, layout, gas, particles = _trace_box(0.25)
