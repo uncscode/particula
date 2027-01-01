@@ -149,8 +149,10 @@ class ChangingSoundingFlow(SpatialFlow):
         """Split at knots and face reversals before integrating linear flux.
 
         Reversal times use the precision of the requested seconds (at least
-        float64). If a reversal rounds onto a sounding knot in the accepted
-        interval, raise ValueError. Use a local time origin or a wider clock.
+        float64). Rounding an interior reversal to a clock tick can affect
+        the volume exchanged during a very short frame. If a reversal rounds
+        onto a sounding knot in the accepted interval, raise ValueError.
+        Use a local time origin or a wider clock to improve resolution.
         """
         i = self.sequence.bracket(start)
         self.sequence.bracket(end)
@@ -179,7 +181,11 @@ class ChangingSoundingFlow(SpatialFlow):
                 continue
             left = left[flip].astype(clock, copy=False)
             right = right[flip].astype(clock, copy=False)
-            roots = a + (b - a) * (left / (left - right))
+            # The larger fractional distance can round to one even when
+            # the shorter distance spans a full tick at the nearer knot.
+            near_left = np.abs(left) <= np.abs(right)
+            offset = np.where(near_left, left, right) / (left - right)
+            roots = np.where(near_left, a, b) + (b - a) * offset
             if start == a and np.any(roots <= a):
                 raise ValueError("clock cannot resolve wind reversal")
             unresolved_end |= np.any(roots >= b)
@@ -187,7 +193,12 @@ class ChangingSoundingFlow(SpatialFlow):
         if stop == b and unresolved_end:
             raise ValueError("clock cannot resolve wind reversal")
         # A one-tick frame has no absolute midpoint on the caller's clock.
-        # Interpolate in local seconds to retain its mean wind.
-        fraction = ((start - a) + (stop - start) / 2) / (b - a)
-        provider = self._provider(self.sequence._interpolate(i, fraction))
+        # Measure from the nearer knot so the smaller interpolation weight
+        # survives even when its complement rounds to one.
+        before, after = start - a, b - stop
+        fraction = (min(before, after) + (stop - start) / 2) / (b - a)
+        profile = self.sequence._interpolate(
+            i, fraction, from_right=after < before
+        )
+        provider = self._provider(profile)
         return provider.interval(grid, start, stop, mixing, device=device)
