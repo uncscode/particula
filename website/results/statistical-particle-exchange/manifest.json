@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 2.9231042980682105,
-  "package_source_sha256": "f00c840324e15f8ffec91c9ccd2a70c761c7a96353e35d9133ede0c5e90569b2",
-  "scientific_source_sha256": "d8f0ee91643b4264d6644989d3d083fc869ec17a320836fd97e2632811dfec7c",
+  "elapsed_seconds": 4.347213003085926,
+  "package_source_sha256": "dbd4411dea83b86c9c161dce2635efb93f574c2d247eafd4b349cf7bf6959dea",
+  "scientific_source_sha256": "cb08c2b1f735d53564590405fa2bc31667295fe9e8ef531903be28eb75b8f53a",
   "input_sha256": {
-    "particula/particles/statistical_exchange.py": "3d2664bfdbb3e336a5c582214d6c226e4d9b9cc1014de5545c70b48e7a774661",
+    "particula/particles/statistical_exchange.py": "d817ab0341ba09c4e8911dcd2657f0abac58687232178cc3576c2ef129fc4b39",
     "particula/execution/statistical_coupling.py": "e00ca32e61b3cef34fcbd157f4505cab9ae13c025ab101d700b47adb432d9c21",
     "particula/particles/statistical_particle_data.py": "b7d48fb1305cfb13f3e33791dd518c9b4c653e459e7a2a43b59180c1996d46dd"
   },
   "example": "statistical-particle-exchange",
-  "fingerprint": "4682a42e40f4a5bcff87ef9bee31f1a6400acbc977bae38bd56532c0c038f15a",
+  "fingerprint": "628bf5d6a3f9c50ab0cf5c35e1b65401ac9b23789fa3b58c719c210daf2e9dca",
   "source": "docs/studies/tutorials/building-an-aerosol/statistical_particle_exchange.py",
-  "revision": "c8ad42a3e124f2bf54d002b62736c8f0ad66ff0a",
+  "revision": "1121142acec0f823718abeea0e3c2a64ee0523f0",
   "package_dirty": false,
-  "executed_at": "2027-01-01T00:44:39.479578+00:00",
+  "executed_at": "2027-01-01T01:02:02.444760+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -46,5 +46,5 @@
     "data.json": "592ae4c013f5a82d4ddf532414061e2d96761c2ceef6175ce83201dbe10934f4",
     "figure-5-1.png": "d31fb4bbae3101c72e30ffbf7ec9f8552748225344b0f9fe754ece956f75e7c8"
   },
-  "simulation_fingerprint": "9c14e347fe255d7f11829949b246e37319d95971ef81e74a999359c0f2d8b2d0"
+  "simulation_fingerprint": "d56e3cf2c2fa70aea45755a9dd8895263f540116368f112f3c8215d58cc8e8c4"
 }
