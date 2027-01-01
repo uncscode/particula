@@ -1,6 +1,7 @@
 """Expected or physical-member survival on statistical mass-flank cohorts."""
 
 from copy import deepcopy
+from fractions import Fraction
 from numbers import Integral
 
 import numpy as np
@@ -14,7 +15,10 @@ from particula.dynamics.coagulation.statistical_coagulation import (
 from particula.dynamics.dilution import DilutionStrategy
 from particula.dynamics.wall_loss.wall_loss_strategies import WallLossStrategy
 from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
-from particula.particles.statistical_exchange import _get_rebuilt_origins
+from particula.particles.statistical_exchange import (
+    _get_rebuilt_origins,
+    _stored_trace_sums,
+)
 
 MAX_BINOMIAL_GAPS = 65536
 
@@ -243,6 +247,114 @@ def _validate_aerosol(aerosol, writes_gas):
             )
 
 
+def _loss_trace_shifts(affected, edge_rows, group, mass, count):
+    """Preserve combined trace mass (kg) for each row and material."""
+    shift = np.zeros(len(affected), dtype=int)
+    with np.errstate(under="ignore"):
+        edge, end, species = np.nonzero(
+            affected[edge_rows, None, None]
+            & (mass > 0)
+            & (mass * count[:, :, None] < np.finfo(float).tiny)
+        )
+    if not edge.size:
+        return shift
+    rows = edge_rows[edge]
+    members = count[edge, end]
+    amounts = mass[edge, end, species]
+    _, first, index = np.unique(
+        rows * mass.shape[2] + species, return_index=True, return_inverse=True
+    )
+    # Separate endpoint products can round to zero even when their sum
+    # survives. Round the exact sum once, then check packet reduction order.
+    totals = [Fraction() for _ in first]
+    for key, n, m in zip(index, members, amounts, strict=True):
+        totals[key] += Fraction(n) * Fraction(m)
+    target = np.asarray(totals, dtype=float)
+    material_rows = rows[first]
+    with np.errstate(under="ignore"):
+        # Try unit weight and up to one full significand of binary shifts.
+        for _ in range(np.finfo(float).nmant + 2):
+            stored = np.ldexp(members, -shift[rows]) * amounts
+            sums = _stored_trace_sums(stored, index, edge, group)
+            lost = np.ldexp(sums, shift[material_rows]) != target
+            if not np.any(lost):
+                return shift
+            shift[material_rows[lost]] -= 1
+    raise ValueError("unrepresentable statistical survivor inventory")
+
+
+def _get_loss_packet(weights, at_risk, row, group, mass, count, **metadata):
+    """Fit the dry diameter moment without losing a trace endpoint or mass.
+
+    Rows switched to physical units can overflow the intermediate sum of
+    dry mass times diameter, even when both mass and mean diameter fit.
+    Adjust only affected weights in place. Prefer physical units, lowering
+    the scale for trace material or raising it for an overflowing moment.
+    """
+    from particula.particles._statistical.condensation_shape import (
+        _get_shape_packet,
+    )
+
+    def build(stored):
+        return _get_shape_packet(
+            row=row, group=group, mass=mass, count=stored, **metadata
+        )
+
+    if not np.any(at_risk):
+        return build(count)
+    edge_rows = row[group]
+    affected = np.zeros(len(weights), dtype=bool)
+    affected[edge_rows[at_risk]] = True
+    shift = _loss_trace_shifts(affected, edge_rows, group, mass, count)
+    # A trial can overflow the intermediate moment. Inspect its target
+    # before publishing or validating the packet with the final weight.
+    with np.errstate(over="ignore", invalid="ignore"):
+        stored_counts = np.ldexp(count, -shift[edge_rows, None])
+        if not np.isfinite(stored_counts).all():
+            raise ValueError("unrepresentable statistical survivor count")
+        packet = build(stored_counts)
+    failed = ~np.isfinite(packet["target"])
+    if not np.any(failed):
+        weights[:] = np.ldexp(weights, shift)
+        return packet
+
+    # The count floor is a power of two. Subtract exponents instead of
+    # dividing by the floor, which can overflow for ordinary large counts.
+    upper = shift.copy()
+    upper[affected & (shift == 0)] = np.finfo(float).maxexp - 1
+    edge, end = np.nonzero(count)
+    limit = np.frexp(count[edge, end])[1] - np.frexp(MIN_POSITIVE_COUNT)[1]
+    np.minimum.at(upper, edge_rows[edge], limit)
+    lower = shift.copy()
+    # For a fixed profile, doubling the weight halves the stored moment.
+    # Bisect each row independently over at most 1024 possible exponents.
+    while True:
+        overflow = np.zeros(len(weights), dtype=bool)
+        overflow[row[failed]] = True
+        if np.any(overflow & (shift == upper)):
+            raise ValueError("unrepresentable statistical survivor moment")
+        lower[overflow] = shift[overflow] + 1
+        upper[~overflow] = shift[~overflow]
+        if np.array_equal(lower, shift):
+            break
+        shift = (lower + upper) // 2
+        with np.errstate(over="ignore", invalid="ignore"):
+            packet = build(np.ldexp(count, -shift[edge_rows, None]))
+        failed = ~np.isfinite(packet["target"])
+
+    # Even the smallest weight that fits the moment can round a trace
+    # species or water contribution when stored per unit of weight.
+    changed = shift[edge_rows] > 0
+    with np.errstate(under="ignore"):
+        physical = mass[changed] * count[changed, :, None]
+        stored = mass[changed] * packet["node_count"][changed, :, None]
+        recovered = np.ldexp(stored, shift[edge_rows[changed], None, None])
+    if not np.array_equal(physical, recovered):
+        raise ValueError("unrepresentable statistical survivor inventory")
+    weights[:] = np.ldexp(weights, shift)
+    return packet
+
+
 def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
     """Restore surviving affine geometry with well-conditioned row scales.
 
@@ -260,7 +372,6 @@ def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
     """
     from particula.particles._statistical.condensation_shape import (
         _get_initial_cloud_allocation,
-        _get_shape_packet,
     )
 
     template = layout.template
@@ -303,8 +414,8 @@ def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
     share = fraction[flank, smaller] / fraction.sum(1)
     # Check the smallest occupied endpoint before division can erase it.
     # A point flank has one occupied endpoint carrying the whole count.
-    # Use physical units on affected rows so the scale cannot also round
-    # away trace material when the packet forms its per-weight inventory.
+    # Start in physical units on affected rows. Packet construction also
+    # checks trace inventories and the dry diameter moment at that scale.
     with np.errstate(under="ignore"):
         smallest = count[live] * np.where(share > 0, share, 1.0)
         at_risk = smallest < MIN_POSITIVE_COUNT * weights[edge_rows]
@@ -320,15 +431,17 @@ def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
         raise ValueError(
             "statistical survivor endpoint below MIN_POSITIVE_COUNT"
         )
-    restored.packet = _get_shape_packet(
-        packet["registry"],
-        packet["rho"],
-        group_rows,
-        packet["charge"][groups],
-        edges,
-        packet["node_mass"][live],
-        endpoints,
-        packet["draws"][live],
+    restored.packet = _get_loss_packet(
+        weights,
+        at_risk,
+        row=group_rows,
+        group=edges,
+        mass=packet["node_mass"][live],
+        count=endpoints,
+        registry=packet["registry"],
+        density=packet["rho"],
+        charge=packet["charge"][groups],
+        draws=packet["draws"][live],
         resolution=packet["resolution"][live],
         controller=True,
         exchange_origin=_get_rebuilt_origins(template, box_index, groups),
