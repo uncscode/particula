@@ -56,6 +56,62 @@ def _get_probability_coordinates(quantile, intercept, gradient):
     )
 
 
+def _close_subgroup_counts(group, counts, totals):
+    """Conserve known parent counts in newly subdivided endpoint arrays.
+
+    Match the packet cache's reduction order. Only subdivision and weight
+    conversion have known totals. After retirement or loss the surviving
+    endpoints themselves determine the new count.
+    """
+    flank = counts.sum(1)
+    current = np.bincount(group, weights=flank, minlength=len(totals))
+    changed = current != totals
+    if not changed.any():
+        return
+    if not np.isfinite(totals).all() or np.any(flank <= 0):
+        raise ValueError("invalid statistical subgroup or flank count")
+
+    # Transport can interleave groups. Keep their internal order, including
+    # when a tiny trailing flank is the only carrier of a material.
+    edges = np.flatnonzero(changed[group])
+    edges = edges[np.argsort(group[edges], kind="stable")]
+    corrected = flank.copy()
+    for indices in np.split(edges, np.flatnonzero(np.diff(group[edges])) + 1):
+        values = flank[indices]
+        prefix = np.cumsum(values)
+        largest = np.maximum.accumulate(values)
+        required = float(totals[group[indices[0]]])
+        for i in range(len(indices) - 1, -1, -1):
+            # Put the residual on a largest flank. For smaller trailing
+            # flanks, work backwards to the subtotal they need instead.
+            before = prefix[i - 1] if i else 0.0
+            if values[i] == largest[i]:
+                amount = required - before
+                corrected[indices[i]] = amount
+                if before + amount == required:
+                    break
+                required = np.nextafter(before, required - amount)
+            else:
+                subtotal = required - values[i]
+                if subtotal + values[i] != required:
+                    # Halfway tie: move the smaller addend one spacing
+                    # toward the exact complement of the rounded subtotal.
+                    corrected[indices[i]] = np.nextafter(
+                        values[i], required - subtotal
+                    )
+                required = subtotal
+
+    # Keep each corrected flank's linear density. Computing the smaller
+    # endpoint as the complement makes the pair sum exact.
+    edge = np.flatnonzero(corrected != flank)
+    pair = counts[edge]
+    small = pair.argmin(1)
+    share = pair.min(1) / flank[edge]
+    large = corrected[edge] - corrected[edge] * share
+    counts[edge, 1 - small] = large
+    counts[edge, small] = corrected[edge] - large
+
+
 def _refine_flanks(packet, intervals):
     """Subdivide live nondegenerate flanks into equal-number intervals.
 
@@ -107,6 +163,8 @@ def _refine_flanks(packet, intervals):
     unchanged = parts[edge] == 1
     mass[unchanged] = packet["node_mass"][edge[unchanged]]
     new_count[unchanged] = count[edge[unchanged]]
+    group = packet["edge_group"][edge]
+    _close_subgroup_counts(group, new_count, packet["count"])
     # Round to nearest, ties to even, without converting large point budgets
     # to float when another flank in the same parcel needs refinement.
     divisors = parts.astype(np.uint64)
@@ -121,7 +179,7 @@ def _refine_flanks(packet, intervals):
         packet["rho"],
         packet["row"],
         packet["charge"],
-        packet["edge_group"][edge],
+        group,
         np.maximum(mass, 0),
         new_count,
         draws[edge],
@@ -444,6 +502,7 @@ def _get_condensation_shape(packet, *, max_ranks=1):
             vertices, mode, number, rank_weights, max_ranks
         )
         draws = np.maximum(1, np.rint(count.sum(1))).astype(np.int64)
+        _close_subgroup_counts(group, count, number)
     return _get_shape_packet(
         packet["registry"],
         packet["rho"],
@@ -591,7 +650,7 @@ def compress_shape_packet(packet, *, mode="flank"):
         order = np.argsort(g_mass.sum(axis=1), kind="stable")
         g_mass = g_mass[order]
         g_count = g_count[order]
-        total_count = float(g_count.sum())
+        total_count = shape["count"][g]
         half = 0.5 * total_count
         cum = np.cumsum(g_count)
         split_idx = int(np.searchsorted(cum, half, side="left"))
