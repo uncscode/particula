@@ -128,6 +128,9 @@ def _parcels(*, empty=False):
         buffer_capacity=0,
         attempts=0,
     )
+    particles.box_ids = (41, 17)
+    particles.boxes[0].rng[0] = 23
+    particles.boxes[1].rng[0] = 61
     state = Aerosol(
         particles=particles,
         gas=GasData(
@@ -146,6 +149,14 @@ def _parcels(*, empty=False):
         particles, 2, 0, counts=[[2.5, 0.125, 4], [0.375, 3, 7]]
     )
     return state, ions
+
+
+def _parcel_keys():
+    """Identify each synthetic stream by its root seed and physical box ID."""
+    return [
+        np.random.SeedSequence(pair).generate_state(1, dtype=np.uint64)[0]
+        for pair in ((23, 41), (61, 17))
+    ]
 
 
 def _stage(*, empty=False):
@@ -182,8 +193,10 @@ def test_wet_stage_retains_box_inventories():
     Each 40 or 80 nm radius sphere has water to core volume ratio 3:1.
     Count times mass/density gives m³ per box, not a volume fraction.
     Allow a few binary64 roundings through geometry and cohort packing.
+    Each parcel keeps its seed and physical ID for the event stream.
     """
     stage = _stage()
+    assert_array_equal(stage.keys, _parcel_keys())
     assert_array_equal(stage.volume, [2e-12, 8e-12])
     assert_array_equal(stage.pools, [[2.5, 0.125, 4], [0.375, 3, 7]])
     assert_array_equal(stage.density, [900, 1600, 1200, 1000])
@@ -216,38 +229,52 @@ def test_fractional_event_flux():
 
 
 def test_wet_attachment_competes_with_pair_processes():
-    """Resolve all four hazards (s⁻¹) in each synthetic wet parcel.
+    """Resolve all six active hazards (s⁻¹) in each synthetic wet parcel.
 
     Particula contributors (2026), event channels. Bundled S1/S2 (2022).
     https://github.com/uncscode/particula/blob/dd716886a5af29c05295dcf64c7d8ea5759506f2/particula/dynamics/ions/statistical.py#L213-L244
     https://github.com/uncscode/particula/tree/dd716886a5af29c05295dcf64c7d8ea5759506f2/particula/util/lf2013_coagulation
     At 298.15 K and 101325 Pa, births scale as source density times
     volume. Divide pair flux kLR/V by the transferable count. Box 0
-    transfers 1/8 in recombination, 1/2 or 1/8 in attachment. Box 1
-    transfers 3/8, 3/8 or 1. Use original wet radii in the decimal
-    fits and allow for log, radius and power rounding in binary64.
+    transfers 1/8 in recombination, 1/2 or 1/8 on its first cohort.
+    Box 1 transfers 3/8, 3/8 or 1 respectively. Add two members of
+    the opposite box's size and charge beyond a vacancy. Their two
+    hazard multipliers LR/min(1,L,R) are (5,2) and (2,6). Use original
+    wet radii in the decimal fits and allow for log, radius and power
+    rounding in binary64.
     """
     stage = _stage()
+    stage.mass[:, 2] = stage.mass[::-1, 0]
+    stage.charge[:, 2] = stage.charge[::-1, 0]
+    stage.count[:, 2] = 2
     expected = [
         [
             1,
             2.5,
             2.5 * _flux(1, 2, 40e-9) / 2e-12,
             0.5 * _flux(-1, 2, 40e-9) / 2e-12,
+            0,
+            0,
+            5 * _flux(1, -3, 80e-9) / 2e-12,
+            2 * _flux(-1, -3, 80e-9) / 2e-12,
         ],
         [
             4,
             0.75,
             3.5 * _flux(1, -3, 80e-9) / 8e-12,
             10.5 * _flux(-1, -3, 80e-9) / 8e-12,
+            0,
+            0,
+            2 * _flux(1, 2, 40e-9) / 8e-12,
+            6 * _flux(-1, 2, 40e-9) / 8e-12,
         ],
     ]
     for box, row in enumerate(expected):
         rates, _ = statistical._get_rates(
             stage, box, 5e11, 2e-12, "reject", None
         )
-        assert_allclose(rates[:4], row, rtol=2e-12, atol=0)
-        assert_array_equal(rates[4:], np.zeros(2 * (stage.count.shape[1] - 1)))
+        inactive = np.zeros(2 * (stage.count.shape[1] - 3))
+        assert_allclose(rates, np.r_[row, inactive], rtol=2e-12, atol=0)
 
 
 def test_depletion_scales_with_transferred_count():
@@ -414,7 +441,8 @@ def test_neutral_exports_are_local_and_include_prior_products(monkeypatch):
             max_events=1,
         )
         if duration:
-            assert sorted(calls.values()) == [[5, 6], [13, 14]]
+            first, second = _parcel_keys()
+            assert calls == {first: [5, 6], second: [13, 14]}
         else:
             assert not calls
         assert_array_equal(
