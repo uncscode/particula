@@ -552,6 +552,10 @@ over an integer needs another trial. For float64 acceptance near underflow,
 native stepping scales duration and selector volume by the same power of
 two to retain up to 53 significant bits. Physical volume stays unchanged.
 If the scaled volume overflows, the step raises before drawing.
+The standalone binned selector also accepts a `fractions.Fraction` duration
+in float64 range. It keeps that fraction exact for the trial ceiling.
+For acceptance it scales subnormal fractions into the normal range before
+conversion and restores the exponent in the probability calculation.
 Earlier collisions can reduce $N$ by consuming donors. If the initial or
 reduced count puts the result near an integer, both modes recompute the
 weighted rates at the original occupied extremes and round each sum once.
