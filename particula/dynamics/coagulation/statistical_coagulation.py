@@ -963,13 +963,20 @@ def _get_full_pair_kernel(
     return _pair_kernel_from_matrix(kernel, count, subgroup, pair_budget)
 
 
-def _get_pair_race_from_kernel(first, second, pair_kernel, count, volume):
+def _get_pair_race_from_kernel(
+    first, second, pair_kernel, count, volume, *, max_batch_size=1
+):
     """Compute packet sizes and event frequencies from pair kernels."""
     smaller_count = np.minimum(count[first], count[second])
     larger_count = np.maximum(count[first], count[second])
     diagonal = first == second
-    amount = np.minimum(1.0, smaller_count)
-    amount[diagonal] = np.minimum(1.0, smaller_count[diagonal] / 2)
+    cap = float(max_batch_size)
+    amount = np.minimum(cap, smaller_count)
+    amount[diagonal] = np.minimum(cap, smaller_count[diagonal] / 2)
+    # Group whole encounters only. Keep the exact fractional terminal jump
+    # and never split an odd integral population into half-members.
+    if cap > 1:
+        np.floor(amount, out=amount, where=amount >= 1)
     volume_scale = np.sqrt(volume)
     with np.errstate(over="raise", divide="raise", invalid="raise"):
         hazard = _get_weighted_rates(
@@ -990,11 +997,12 @@ def _get_pair_race(
     pair_budget,
     *,
     algorithm_mode="optimized",
+    max_batch_size=1,
 ):
     """Return unordered pair indices, packet sizes and event frequencies (s⁻¹).
 
     The material kernel includes the finite-member and diagonal corrections.
-    Each event consumes at most one member from either parent. The event
+    Each jump groups up to max_batch_size binary collisions. The event
     intensity includes the inverse of the packet size to preserve the
     physical number loss when a parent carries fractional multiplicity.
     """
@@ -1008,7 +1016,12 @@ def _get_pair_race(
         algorithm_mode=algorithm_mode,
     )
     return _get_pair_race_from_kernel(
-        first, second, pair_kernel, state[1], volume
+        first,
+        second,
+        pair_kernel,
+        state[1],
+        volume,
+        max_batch_size=max_batch_size,
     )
 
 
@@ -1031,7 +1044,8 @@ def _debit_parents(
         # The smaller parent can itself be rounded, even into a tie. Carry
         # its exact transfer into the daughter and both parent debits.
         available = first / 2 if left == right else min(first, second)
-        amount = min(Fraction(1), available)
+        # A whole batch can also be the rounded value of an exact tail.
+        amount = min(Fraction(max(1.0, transferred)), available)
         if float(amount) != transferred or transferred <= 0:
             raise ValueError(error)
         if amount != float(transferred):
@@ -1221,7 +1235,12 @@ def _build_proposal(
             process.statistical_max_pair_evaluations,
         )
         first, second, amount, hazard = _get_pair_race_from_kernel(
-            first, second, pair_kernel, count, volume
+            first,
+            second,
+            pair_kernel,
+            count,
+            volume,
+            max_batch_size=process.statistical_max_batch_size,
         )
         return _FullPairProposal(first, second, amount, np.cumsum(hazard))
     first, second, amount, hazard = _get_pair_race(
@@ -1233,6 +1252,7 @@ def _build_proposal(
         volume,
         process.statistical_max_pair_evaluations,
         algorithm_mode=algorithm_mode,
+        max_batch_size=process.statistical_max_batch_size,
     )
     return _FullPairProposal(first, second, amount, np.cumsum(hazard))
 

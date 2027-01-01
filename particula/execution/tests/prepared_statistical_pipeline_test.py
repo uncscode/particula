@@ -126,13 +126,15 @@ def test_ion_events(device):
         )
 
 
-def test_buffered_daughters(device, tmp_path):
+@pytest.mark.parametrize("batch_size", [1, 4])
+def test_buffered_daughters(device, tmp_path, batch_size):
     """Match the independent full-pair race and restart with a live buffer."""
     from particula.execution.tests.prepared_statistical_coagulation_test import (
         _make_case,
     )
 
     collision, state = _make_case()
+    collision.statistical_max_batch_size = batch_size
     pipeline = collision | Dilution(DilutionStrategy(0.0))
     controls = dict(device=device, time=20.0, time_step=0.5, root_seed=83)
     with collision.prepare(state, **controls) as standalone:
@@ -2160,3 +2162,45 @@ def test_statistical_failure_protects_sidecars(device, stage):
         with owner._scope():
             owner._device_failure.assign(np.array([17], dtype=np.int32))
         _assert_event_stop(owner, 17)
+
+
+def test_grouped_pipeline_entry_cutoff(device):
+    """A tiled sum of eleven 1/11 weights can lose the first event."""
+    from particula.particles.tests.statistical_particle_data_test import (
+        _build_test_aerosol as build_aerosol,
+    )
+    from particula.particles.tests.statistical_particle_data_test import (
+        _fit_test_population,
+        _make_resolved_population,
+    )
+
+    source = _make_resolved_population(
+        np.ones((1, 11, 3)) * 1e-18,
+        np.full((1, 11), 1 / 11),
+        np.zeros((1, 11)),
+        [2e-14],
+    )
+    state = build_aerosol(_fit_test_population(source, capacity=11))
+    collision = Coagulation(
+        BrownianCoagulationStrategy("particle_resolved"),
+        statistical_max_batch_size=8,
+        statistical_max_events=16,
+    )
+    pipeline = collision | Dilution(DilutionStrategy(0.0))
+    with pipeline.prepare(
+        state,
+        device=device,
+        time_step=1e5,
+        statistical_capacity=32,
+        root_seed=83,
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        result = owner.snapshot().particles
+        np.testing.assert_allclose(result.population.sum(), 10 / 11, rtol=1e-14)
+        np.testing.assert_allclose(
+            result.species_mass_inventory,
+            state.particles.species_mass_inventory,
+            rtol=2e-13,
+            atol=0,
+        )

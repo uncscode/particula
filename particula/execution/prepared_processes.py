@@ -275,6 +275,7 @@ def _plan_dilution(process: Any, _aerosol: Aerosol) -> _ProcessPlan:
 
 def _plan_coagulation(process: Any, aerosol: Aerosol) -> _ProcessPlan:
     """Require the ordinary GPU sampler's equal positive resolved weights."""
+    process._validate_statistical_batch_size()
     if aerosol.particles.distribution_type != "particle_resolved":
         raise ValueError("prepared coagulation requires particle_resolved")
     for row in aerosol.particles.population:

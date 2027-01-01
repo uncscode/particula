@@ -431,3 +431,35 @@ def test_weighted_preparation_rejects_supplied_efficiency():
     process.coagulation_strategy.strategies[1].collision_efficiency = 0.5
     with pytest.raises(ValueError, match="collision_efficiency"):
         process.prepare(aerosol, device="cpu", time_step=0.5, root_seed=83)
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_prepared_collision_batches(device, mode, tmp_path):
+    """Replay a grouped jump ledger and reject a changed or forged cap."""
+    process, aerosol = _make_case()
+    process.algorithm_mode = mode
+    process.statistical_max_batch_size = 4
+    with process.prepare(
+        aerosol, device=device, time_step=0.5, root_seed=83
+    ) as owner:
+        owner.step()
+        events = owner.coagulation_diagnostics()["events"]
+        assert events[0] > 0 and events[1] == 0
+        assert 36 - owner.snapshot().particles.population.sum() > events[0]
+        path = tmp_path / "batch.npz"
+        save_checkpoint(owner.checkpoint(), path)
+        saved = load_checkpoint(path)
+        with process.resume(saved) as replay:
+            owner.step()
+            replay.step()
+            _compare_ledgers(owner.checkpoint(), replay.checkpoint())
+        process.statistical_max_batch_size = 1
+        with pytest.raises(ValueError, match="original process"):
+            process.resume(saved)
+        process.statistical_max_batch_size = 4
+        dict(saved.state)["options"][6] = 2
+        with pytest.raises(ValueError, match="cohort lineage"):
+            process.resume(saved)
+        dict(saved.state)["options"][6] = 8
+        with pytest.raises(ValueError, match="batch size"):
+            process.resume(saved)

@@ -996,6 +996,8 @@ class Coagulation(_NativeBatchRunnable):
 
     _strategy_attribute = "coagulation_strategy"
     _namespace = "coagulation"
+    # Objects serialized before the option retain the exact process.
+    statistical_max_batch_size = 1
 
     def __init__(
         self,
@@ -1004,6 +1006,7 @@ class Coagulation(_NativeBatchRunnable):
         algorithm_mode: str = "optimized",
         statistical_flank_intervals=1,
         statistical_sampler="full_pairs",
+        statistical_max_batch_size: int = 1,
         statistical_max_events=DEFAULT_MAX_EVENTS,
         statistical_max_pair_evaluations=DEFAULT_MAX_PAIR_EVALUATIONS,
     ):
@@ -1022,6 +1025,12 @@ class Coagulation(_NativeBatchRunnable):
             statistical_sampler: "full_pairs" evaluates all active pairs.
                 "size_first" thins proposals using Brownian size bounds; it
                 supports the native Brownian strategy only.
+            statistical_max_batch_size: Maximum physical pairs per event
+                (1 to 2**53). Values above one opt into approximate grouped
+                full_pairs jumps on NumPy and Warp. They preserve
+                instantaneous mean loss but change fluctuations and can
+                shift later means. Check convergence as the cap decreases
+                to one.
             statistical_max_events: Maximum accepted collision events per box
                 and substep, including daughter collisions.
             statistical_max_pair_evaluations: Maximum number of unordered
@@ -1040,8 +1049,28 @@ class Coagulation(_NativeBatchRunnable):
         self.algorithm_mode = algorithm_mode
         self.statistical_flank_intervals = statistical_flank_intervals
         self.statistical_sampler = statistical_sampler
+        self.statistical_max_batch_size = statistical_max_batch_size
         self.statistical_max_events = statistical_max_events
         self.statistical_max_pair_evaluations = statistical_max_pair_evaluations
+
+    def _validate_statistical_batch_size(self, *, statistical=False):
+        """Reject unsupported grouping before dispatch or prepared planning."""
+        size = self.statistical_max_batch_size
+        if (
+            isinstance(size, (bool, np.bool_))
+            or not isinstance(size, Integral)
+            or not 1 <= int(size) <= 2**53
+        ):
+            raise ValueError(
+                "statistical_max_batch_size must be an integer in [1, 2**53]"
+            )
+        if size != 1 and (
+            not statistical or self.statistical_sampler != "full_pairs"
+        ):
+            raise ValueError(
+                "statistical_max_batch_size > 1 requires "
+                "StatisticalParticleData with full_pairs"
+            )
 
     def execute(
         self, aerosol, time_step, sub_steps=1, *, context=None, time=0.0
@@ -1059,7 +1088,9 @@ class Coagulation(_NativeBatchRunnable):
         Returns:
             The input aerosol with completed substeps committed.
         """
-        if _is_statistical_coagulation(aerosol):
+        statistical = _is_statistical_coagulation(aerosol)
+        self._validate_statistical_batch_size(statistical=statistical)
+        if statistical:
             from particula.dynamics.coagulation.statistical_coagulation import (
                 execute_statistical_coagulation,
             )
@@ -1082,7 +1113,9 @@ class Coagulation(_NativeBatchRunnable):
             (m⁻³ s⁻¹), without consuming random tickets. Other representations
             use their existing per-particle or sectional rate conventions.
         """
-        if _is_statistical_coagulation(aerosol):
+        statistical = _is_statistical_coagulation(aerosol)
+        self._validate_statistical_batch_size(statistical=statistical)
+        if statistical:
             from particula.dynamics.coagulation.statistical_coagulation import (
                 get_statistical_coagulation_rate,
             )

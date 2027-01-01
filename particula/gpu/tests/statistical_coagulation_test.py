@@ -36,15 +36,20 @@ def _population(count):
 
 
 @pytest.mark.parametrize("count", [(12, 8), (8.25, 5.75)])
-def test_multiple_generations_match_native_tickets(device, count):
+@pytest.mark.parametrize("batch_size", [1, 4])
+def test_multiple_generations_match_native_tickets(device, count, batch_size):
     """Compare per-member masses, charge groups, multiplicities and clocks."""
     particles = _population(count)
     reference = _build_test_aerosol(particles.copy())
-    process = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+    process = Coagulation(
+        BrownianCoagulationStrategy("particle_resolved"),
+        statistical_max_batch_size=batch_size,
+    )
     carrier = WarpStatisticalCoagulation(
         particles,
         device=device,
         max_pair_evaluations=512,
+        max_batch_size=batch_size,
     )
     environment = reference.environment
     for _ in range(8):
@@ -83,11 +88,16 @@ def test_multiple_generations_match_native_tickets(device, count):
     assert current.boxes[1].rng[1] == 0
 
 
-def test_staged_failure_preserves_parent_and_restart(device):
+@pytest.mark.parametrize("batch_size", [1, 4])
+def test_staged_failure_preserves_parent_and_restart(device, batch_size):
     """Check atomic rollback across boxes, budget errors and checkpoint checks."""
     particles = _population((12, 8))
     owner = WarpStatisticalCoagulation(
-        particles, device=device, max_events=1, max_pair_evaluations=64
+        particles,
+        device=device,
+        max_events=1,
+        max_pair_evaluations=64,
+        max_batch_size=batch_size,
     )
     initial = owner.checkpoint_state()
     for error, forces, duration in (
@@ -230,8 +240,11 @@ def test_single_unit_debit_cannot_round_to_two(device):
         np.testing.assert_array_equal(current, before[key])
 
 
-def test_all_native_encounters_drive_the_weighted_race(device):
+@pytest.mark.parametrize("batch_size", [1, 4])
+def test_all_native_encounters_drive_the_weighted_race(device, batch_size):
     """Exercise every additive mask through staged weighted daughter creation."""
+    from dataclasses import replace
+
     from particula.dynamics import VanDerWaalsCoagulationStrategy
     from particula.dynamics.coagulation.statistical_coagulation import (
         StatisticalCoagulationLayout,
@@ -250,7 +263,14 @@ def test_all_native_encounters_drive_the_weighted_race(device):
     # Neutral sulfate keeps every daughter within the dispersion fit domain.
     fit.boxes[0].packet["charge"][1] = 0
     owner = WarpStatisticalCoagulation(
-        fit, device=device, max_pair_evaluations=210
+        fit, device=device, max_pair_evaluations=210, max_batch_size=batch_size
+    )
+    direct = WarpStatisticalCoagulation(
+        fit,
+        device=device,
+        max_pair_evaluations=210,
+        max_batch_size=batch_size,
+        algorithm_mode="reference",
     )
     layout = StatisticalCoagulationLayout.from_particles(fit)
     names = (
@@ -274,6 +294,7 @@ def test_all_native_encounters_drive_the_weighted_race(device):
             1e5,
             fit.volume[0],
             210,
+            max_batch_size=batch_size,
         )
         expected.append(hazard.sum())
     for mask in (*range(1, 16), 16, 20, 24, 28):
@@ -293,6 +314,25 @@ def test_all_native_encounters_drive_the_weighted_race(device):
         rates = fork.total_propensity(290.0, 1e5, **options)
         np.testing.assert_allclose(rates, [reference, 0.0], rtol=5e-10, atol=0)
         fork.step(290.0, 1e5, 3.0 / reference, **options)
+        baseline = direct.copy()
+        options["mechanism_config"] = replace(
+            options["mechanism_config"], algorithm_mode="reference"
+        )
+        baseline.step(290.0, 1e5, 3.0 / reference, **options)
+        np.testing.assert_array_equal(fork.last_events, baseline.last_events)
+        actual = fork.checkpoint_state()
+        expected_state = baseline.checkpoint_state()
+        for name in ("counter", "count"):
+            np.testing.assert_array_equal(
+                actual[name], expected_state[name], err_msg=f"{mask=} {name}"
+            )
+        live = actual["count"] > 0
+        for name in ("charge", "mass", "origin", "subgroup"):
+            np.testing.assert_array_equal(
+                actual[name][live],
+                expected_state[name][live],
+                err_msg=f"{mask=} {name}",
+            )
         snapshot = fork.to_cpu()
         assert fork.last_events[0] > 0
         np.testing.assert_allclose(
@@ -489,3 +529,110 @@ def test_optimized_workspace_bytes_accounts_for_scratch(device):
     )
     with pytest.raises(MemoryError):
         tight.total_propensity(290.0, 1e5, mechanism_config=cfg)
+
+
+def test_batch_propensity_and_work(device):
+    """With ample parents every initial hazard scales by the inverse cap."""
+    particles = _population((128, 64))
+    exact = WarpStatisticalCoagulation(
+        particles, device=device, max_pair_evaluations=8192
+    )
+    grouped = WarpStatisticalCoagulation(
+        particles, device=device, max_pair_evaluations=8192, max_batch_size=8
+    )
+    rate = exact.total_propensity(290.0, 1e5)
+    np.testing.assert_allclose(
+        grouped.total_propensity(290.0, 1e5), rate / 8, rtol=1e-12, atol=0
+    )
+    np.testing.assert_allclose(
+        grouped.proposal_rate(290.0, 1e5), rate / 8, rtol=1e-12, atol=0
+    )
+    for owner in (exact, grouped):
+        owner.step(290.0, 1e5, 48 / rate[0])
+        loss = 192 - owner.to_cpu().population.sum()
+        assert loss == owner.last_events[0] * owner.max_batch_size
+    assert 0 < grouped.last_events[0] < exact.last_events[0]
+    with pytest.raises(ValueError, match="requires full_pairs"):
+        WarpStatisticalCoagulation(
+            particles, device=device, sampler="size_first", max_batch_size=2
+        )
+
+
+def test_fractional_batch_exhaustion_matches_reference(device):
+    """Do not postpone the final collision when the live sum exceeds one."""
+    from particula.gpu.kernels._coagulation_config import (
+        CoagulationMechanismConfig,
+    )
+
+    fit = _population((1000.7, 37.3))
+    results = []
+    for mode in ("reference", "optimized"):
+        owner = WarpStatisticalCoagulation(
+            fit,
+            device=device,
+            max_batch_size=8,
+            algorithm_mode=mode,
+            max_pair_evaluations=65536,
+        )
+        config = CoagulationMechanismConfig(
+            mechanisms=("sedimentation_sp2016",), algorithm_mode=mode
+        )
+        events = []
+        for _ in range(3):
+            owner.step(
+                290.0,
+                1e5,
+                1e10,
+                mechanism_config=config,
+                settling_density="mean",
+            )
+            events.append(int(owner.last_events[0]))
+        assert events[0] > 0 and events[1:] == [0, 0]
+        results.append(owner.checkpoint_state())
+    for field in ("counter", "count"):
+        np.testing.assert_array_equal(results[0][field], results[1][field])
+
+
+@pytest.mark.parametrize("slots,weight", [(257, 16.0), (11, 1 / 11), (10, 0.1)])
+def test_grouped_brownian_entry(device, slots, weight):
+    """Compare wide pair tables and the one-member boundary on entry."""
+    from particula.particles.tests.statistical_particle_data_test import (
+        _make_resolved_population,
+    )
+
+    masses = np.ones((1, slots, 3)) * 1e-18
+    masses[0, :, 0] *= np.linspace(1, 2, slots)
+    source = _make_resolved_population(
+        masses, np.full((1, slots), weight), np.zeros((1, slots)), [2e-14]
+    )
+    fit = _fit_test_population(source, capacity=slots, buffer_capacity=8)
+    outputs = []
+    for mode in ("reference", "optimized"):
+        owner = WarpStatisticalCoagulation(
+            fit,
+            device=device,
+            max_batch_size=8,
+            algorithm_mode=mode,
+            max_events=16,
+            max_pair_evaluations=65536,
+        )
+        assert np.count_nonzero(owner.checkpoint_state()["count"]) == slots
+        rate = owner.total_propensity(290.0, 1e5)[0]
+        if mode == "reference":
+            reference_rate = rate
+            duration = 4 / rate if slots > 256 else 1e10
+        else:
+            np.testing.assert_allclose(rate, reference_rate, rtol=1e-12, atol=0)
+        owner.step(290.0, 1e5, duration)
+        outputs.append((int(owner.last_events[0]), owner.checkpoint_state()))
+    assert outputs[0][0] == outputs[1][0]
+    if slots > 256:
+        assert outputs[0][0] > 0
+    else:
+        # The reference sums in slot order, just above one for 11 slots
+        # and just below for 10. One collision takes the total below one.
+        assert outputs[0][0] == int(slots == 11)
+    for field in ("count", "counter", "mass", "charge"):
+        np.testing.assert_array_equal(
+            outputs[0][1][field], outputs[1][1][field]
+        )

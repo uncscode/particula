@@ -180,10 +180,12 @@ def _validate_checkpoint_arrays(state, template, owner):
         **owner._layout_options(),
     )
     for box in range(owner.n_boxes):
-        _validate_checkpoint_box(state, layout, box, elapsed)
+        _validate_checkpoint_box(
+            state, layout, box, elapsed, owner.max_batch_size
+        )
 
 
-def _validate_checkpoint_box(state, layout, box, elapsed):
+def _validate_checkpoint_box(state, layout, box, elapsed, max_batch_size):
     """Verify one parcel's physical inventory and shape-cohort provenance.
 
     Args:
@@ -191,6 +193,7 @@ def _validate_checkpoint_box(state, layout, box, elapsed):
         layout: Original statistical shape and physical parent cohorts.
         box: Positional parcel index.
         elapsed: Accumulated duration since binding (s).
+        max_batch_size: Maximum initial multiplicity of any daughter cohort.
     """
     initial = layout.template.boxes[box]
     initial_mass, initial_count, initial_charge, initial_group = (
@@ -222,7 +225,7 @@ def _validate_checkpoint_box(state, layout, box, elapsed):
                 or state["last_events"][box]
             )
         )
-        or np.any(count[live][~parent] > 1)
+        or np.any(count[live][~parent] > max_batch_size)
         or count.sum() > initial_count.sum() * (1.0 + 1e-13)
         or np.any(group[~parent] != -1)
         or np.any(mass.sum(axis=1) <= 0)
@@ -269,6 +272,7 @@ class WarpStatisticalCoagulation:
         device,
         stream_keys=None,
         sampler="full_pairs",
+        max_batch_size=1,
         algorithm_mode="optimized",
         flank_intervals=1,
         max_events=DEFAULT_MAX_EVENTS,
@@ -281,7 +285,11 @@ class WarpStatisticalCoagulation:
             particles: Statistical particles, with independent physical box IDs.
             device: Warp device, such as "cuda:0".
             sampler: "full_pairs" for an exact pair CDF or "size_first" for
-                Brownian size-bin thinning. Both sample the same event law.
+                Brownian size-bin thinning.
+            max_batch_size: Physical pair cap per full-pair jump. Above one,
+                group whole collisions with inverse-frequency weighting.
+                This changes fluctuations and can shift later means. The
+                optimized mode uses tiled full-pair rebuilds for batches.
             algorithm_mode: Kernel evaluation mode: ``"optimized"`` (default,
                 reusing parcel gas properties and exact zero-charge-product
                 limits) or ``"reference"`` (textbook per-pair evaluation).
@@ -304,6 +312,11 @@ class WarpStatisticalCoagulation:
             raise ValueError(
                 "algorithm_mode must be 'optimized' or 'reference'"
             )
+        self.max_batch_size = _positive_integer(
+            "max_batch_size", max_batch_size, 2**53
+        )
+        if self.max_batch_size > 1 and sampler != "full_pairs":
+            raise ValueError("max_batch_size > 1 requires full_pairs")
         self.sampler = sampler
         self.algorithm_mode = algorithm_mode
         self._set_options(
@@ -605,6 +618,7 @@ class WarpStatisticalCoagulation:
             )
             forcing.fluid_density = self._field(fluid_density, "fluid_density")
         forcing.volume = self._volume
+        forcing.max_batch_size = float(self.max_batch_size)
         if reuse_race is not None:
             race = reuse_race
             race.status.zero_()
@@ -828,6 +842,7 @@ class WarpStatisticalCoagulation:
             opt_kernels.admit_pairs_tiled,
             dim=[boxes],
             inputs=[
+                forcing.max_batch_size,
                 state,
                 race,
                 self.max_pair_evaluations,
@@ -850,7 +865,9 @@ class WarpStatisticalCoagulation:
                 inputs=[state, race, forcing, mask, transport],
                 device=self.device,
             )
-            if mask == BROWNIAN_MECHANISM_FLAG:
+            # Specialized tiles assume unit transfers in their bulk sums.
+            unit = self.max_batch_size == 1
+            if unit and mask == BROWNIAN_MECHANISM_FLAG:
                 from particula.gpu.kernels import (
                     _statistical_coagulation_v3 as v3,
                 )
@@ -876,7 +893,7 @@ class WarpStatisticalCoagulation:
                     block_dim=v3.ROW_BLOCK_DIM,
                     device=self.device,
                 )
-            elif (mask & 0xFF) == CHARGED_HARD_SPHERE_MECHANISM_FLAG:
+            elif unit and (mask & 0xFF) == CHARGED_HARD_SPHERE_MECHANISM_FLAG:
                 from particula.gpu.kernels import (
                     _statistical_coagulation_v3 as v3,
                 )
@@ -960,7 +977,7 @@ class WarpStatisticalCoagulation:
                     block_dim=v3.ROW_BLOCK_DIM,
                     device=self.device,
                 )
-            elif (mask & ~0xD) == 0 and mask != 0:
+            elif unit and (mask & ~0xD) == 0 and mask != 0:
                 from particula.gpu.kernels import (
                     _statistical_coagulation_v3 as v3,
                 )
@@ -1440,7 +1457,7 @@ class WarpStatisticalCoagulation:
         self._state, self._counter, self._elapsed = state, counter, elapsed
         return self
 
-    def _step_optimized(
+    def _step_optimized(  # noqa: C901
         self,
         staged,
         temperature,
@@ -1528,7 +1545,8 @@ class WarpStatisticalCoagulation:
                 mask & 0xFF
             ) == CHARGED_HARD_SPHERE_MECHANISM_FLAG
             if (
-                mask == BROWNIAN_MECHANISM_FLAG
+                self.max_batch_size > 1
+                or mask == BROWNIAN_MECHANISM_FLAG
                 or is_charged_only
                 or is_additive_neutral
             ):
@@ -1536,7 +1554,28 @@ class WarpStatisticalCoagulation:
                     _statistical_coagulation_v3 as v3,
                 )
 
-                if mask == BROWNIAN_MECHANISM_FLAG:
+                if self.max_batch_size > 1:
+                    # Rebuild every row on device after each grouped jump.
+                    loop_k = opt_kernels.pipeline_general_races_tiled
+                    loop_inputs = [
+                        state,
+                        self._density,
+                        race,
+                        forcing,
+                        mask,
+                        capture,
+                        transport,
+                        self._key,
+                        counter,
+                        float(time_step),
+                        self.max_events,
+                        self.max_pair_evaluations,
+                        density_override,
+                        cache["col_scratch"],
+                        cache["row_recompute"],
+                        cache["slice_sums"],
+                    ]
+                elif mask == BROWNIAN_MECHANISM_FLAG:
                     loop_k = opt_kernels.multi_event_brownian_tiled
                     loop_inputs = [
                         state,
@@ -1739,7 +1778,16 @@ class WarpStatisticalCoagulation:
             self.max_pair_evaluations,
             self.max_workspace_bytes,
         ]
-        if self.algorithm_mode == "reference":
+        # Preserve the original option vectors for all unit-event runs.
+        if self.max_batch_size > 1:
+            option_values.extend(
+                [
+                    0,
+                    int(self.algorithm_mode == "reference"),
+                    self.max_batch_size,
+                ]
+            )
+        elif self.algorithm_mode == "reference":
             option_values.extend([1 if self.sampler == "size_first" else 0, 1])
         elif self.sampler == "size_first":
             option_values.append(1)
@@ -1789,6 +1837,12 @@ class WarpStatisticalCoagulation:
         options = state["options"]
         valid_options = options.dtype == np.int64 and (
             options.shape == (4,)
+            or (
+                options.shape == (7,)
+                and options[4] == 0
+                and options[5] in (0, 1)
+                and 1 < options[6] <= 2**53
+            )
             or (options.shape == (5,) and options[4] == 1)
             or (
                 options.shape == (6,)
@@ -1807,8 +1861,11 @@ class WarpStatisticalCoagulation:
             else "full_pairs"
         )
         owner.algorithm_mode = (
-            "reference" if options.shape == (6,) else "optimized"
+            "reference"
+            if len(options) >= 6 and options[5] == 1
+            else "optimized"
         )
+        owner.max_batch_size = int(options[6]) if len(options) == 7 else 1
         owner._set_options(*options[:4])
         header = state["initial_header"]
         if header.ndim != 1 or header.dtype != np.uint8:
@@ -1886,6 +1943,7 @@ class WarpStatisticalCoagulation:
             device=device,
             stream_keys=state["stream_keys"],
             sampler=options.sampler,
+            max_batch_size=options.max_batch_size,
             algorithm_mode=options.algorithm_mode,
             flank_intervals=options.flank_intervals,
             max_events=options.max_events,

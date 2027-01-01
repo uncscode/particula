@@ -155,6 +155,23 @@ interval failure or exhausted pass budget discards the entire candidate outer
 step, including its random counters. The last successful step reports per-box
 event counts and accepted substep durations in seconds.
 
+For high multiplicities, set `statistical_max_batch_size=8` on the
+`Coagulation` runnable to group up to eight binary collisions per event.
+Read the [accuracy and convergence guidance](../processes/coagulation.md#grouping-collisions-at-high-multiplicity)
+before changing the default of one. Standalone prepared runs and fixed
+statistical pipelines support this option with `full_pairs`. The grouped
+sampler recomputes pair rates after each batch. Optimized runs use tiled
+device kernels for that calculation. Reference runs retain their direct
+pair evaluation. Compare wall time as well as event counts because the
+unit-event path can update some kernels incrementally.
+
+The device uses binary64 balances with checked debits. The NumPy CPU
+sampler can retain additional precision for fractional balances. Compare
+inventories and ensembles across devices. Use the same cap on restart.
+The direct Warp carrier calls the option `max_batch_size`. Its propensities,
+adaptive work estimates and diagnostic event counts refer to grouped jumps.
+The runnable's `rate()` still reports physical number loss per volume.
+
 Fresh preparation starts independent streams from the root seed and box IDs.
 Use the same sampler, runnable and exact-device checkpoint to continue the existing
 streams, buffered daughter state and clock. Environment and gas can be updated

@@ -205,12 +205,14 @@ size–composition correlations. Brownian rates depend on wet mass and radius;
 stored charge is carried through the collision. For a charge-dependent
 collision law, use `full_pairs`.
 
-Both samplers target the same event distribution for a given flank resolution.
+At the default batch size of one, both samplers target the same event
+distribution for a given flank resolution.
 Their random streams consume different numbers of draws, so trajectories for
 the same seed can differ. A newly formed daughter is immediately eligible in
 either sampler.
 
-A sampled event transfers one physical member from each parent when available.
+By default, a sampled event transfers one physical member from each parent
+when available.
 Fractional parents transfer the smaller available count, capped at one; a
 diagonal pair can transfer at most half the cohort. Dividing the physical
 collision rate by this transfer sets the event frequency. Parent-count debits
@@ -254,6 +256,39 @@ charge must fit in a signed 64-bit integer measured in elementary charges.
 If either falls outside that range, the process raises `OverflowError`
 and leaves the current substep uncommitted.
 
+### Grouping collisions at high multiplicity
+
+For cohorts with large multiplicities, set `statistical_max_batch_size=8` on the
+`Coagulation` constructor above to try up to eight binary collisions per
+accepted event. This approximation requires `StatisticalParticleData` with
+`full_pairs` on NumPy CPU or [Warp CPU and CUDA](../gpu/support.md#statistical-coagulation).
+Both kernel evaluation modes support it. The `size_first` sampler and
+ordinary particle populations reject a cap above one. The cap must be an
+integer from 1 through $2^{53}$.
+
+For two cohorts the available count is the smaller multiplicity. For a
+self-pair it is half the multiplicity. The sampler takes the largest whole
+batch $b$ within that availability and the cap, or the available fraction
+when less than one pair remains. For example, counts of 13 and 8.25 with
+a cap of 8 can produce eight identical daughters in one jump, leaving 5
+and 0.25 parents. Each daughter contains one member of each kind. All
+survivors and daughters compete again immediately. A lone collector still
+takes one partner at a time.
+
+For a physical pair rate $R$ in collisions per second, the jump rate is
+$R/b$. The mean instantaneous number loss stays at $R$, so `rate()` is
+unchanged. The contribution to number variance per second is $bR$.
+Larger jumps can also shift later means as the population evolves.
+Compare ensembles at decreasing caps down to 1 before relying on a size
+tail or a rare collision. Shorter timesteps alone do not remove this error.
+
+Each batch spends one event from `statistical_max_events` and uses one
+waiting ticket and one pair ticket. A wait past the end still uses a ticket.
+Keep the cap and substeps fixed when replaying a particle archive. Pair
+limits, daughter storage, charge checks and substep rollback still apply.
+
+### Pair and event budgets
+
 For `size_first`, `statistical_max_pair_evaluations` caps candidate trials per
 box and substep, including rejections. An exhausted budget rejects the substep.
 The public `rate()` diagnostic evaluates the exact weighted physical number
@@ -272,8 +307,8 @@ count stays fixed, a compact fit that passed the check can yield a detached
 population that raises `OverflowError` before the first collision.
 Increasing the limit raises the cost of each event. The native CPU reference
 builds a dense live-cohort kernel, while Warp evaluates the pairs on demand.
-Each event consumes at most one physical collision, so a high-concentration
-box can exhaust the event budget even with few stored rows. CPU strategies include Brownian, charged, settling, turbulent
+By default, each event consumes at most one physical collision. A dense box
+can exhaust the event budget even with few stored rows. CPU strategies include Brownian, charged, settling, turbulent
 shear, turbulent DNS, van der Waals and supported combinations. See the
 [device execution and restart contract](../gpu/support.md#statistical-coagulation)
 for Warp mechanisms and adaptive work limits.
