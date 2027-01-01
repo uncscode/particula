@@ -675,6 +675,37 @@ def test_trace_receivers_keep_headroom_for_counts_and_inventory():
     np.testing.assert_array_equal(weights, [np.sqrt(tiny), 1, 1, tiny])
 
 
+def test_trace_receiver_preserves_large_diameter_moment():
+    """A large dimer's mass fits at the trace scale but its moment does not."""
+
+    class MonomerKernel(_UnitKernel):
+        def kernel(self, particle, temperature, pressure):
+            active = particle.masses[0, :, 0] == 1e118
+            return 10.0 * np.outer(active, active)
+
+    source = create_resolved_particle_data(
+        masses=[1e118, 2e118],
+        population=[3, 1e4 * np.finfo(float).tiny],
+        density=1500.0,
+        charge=[1, -3],
+        volume=1.0,
+    )
+    fit = StatisticalParticleData.from_resolved(
+        source, species=("org",), capacity=2, buffer_capacity=0
+    )
+    process = Coagulation(MonomerKernel("particle_resolved"))
+    process.execute(_build_test_aerosol(fit), time_step=2.5)
+    packet = fit.boxes[0].packet
+    np.testing.assert_array_equal(packet["row"], [0, 1, 1])
+    np.testing.assert_array_equal(packet["charge"], [1, -3, 2])
+    np.testing.assert_allclose(
+        packet["target"],
+        np.cbrt(6 / np.pi * np.array([1, 2, 2]) * 1e118 / 1500),
+        rtol=2e-15,
+        atol=0,
+    )
+
+
 def test_changed_flank_respects_endpoint_floor():
     """A proportional debit can reach the endpoint floor but cannot cross it."""
     tiny = np.finfo(float).tiny
