@@ -845,3 +845,172 @@ def test_custom_shallow_copy_cannot_expose_private_carry():
         for owner in (process, strategy):
             assert owner._gas_roundoff is None
             assert owner._underflow_carry is None
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize("duration", [1e-4, -1.0, 0.0])
+def test_isothermal_call_leaves_unrelated_diagnostic_alone(mode, duration):
+    """A private runner cannot publish heat for an isothermal law."""
+
+    class ReadOnlyDiagnostic(MassCondensation):
+        @property
+        def last_latent_heat_energy(self):
+            return None
+
+    base, state, _ = _split_case(CondensationIsothermal, mode, 1)
+    state.particles.population.fill(4)
+    state.particles.masses[...] = [6e-15, 3.6e-15]
+    before = state.particles.masses.copy()
+    process = ReadOnlyDiagnostic(
+        base.condensation_strategy, algorithm_mode=mode
+    )
+    if duration < 0:
+        with pytest.raises(ValueError, match="time_step"):
+            process.execute(state, duration, sub_steps=2)
+    else:
+        assert process.execute(state, duration, sub_steps=2) is state
+    if duration <= 0:
+        np.testing.assert_array_equal(state.particles.masses, before)
+        np.testing.assert_array_equal(state.gas.concentration, 0)
+    else:
+        assert state.particles.masses[0, 0, 1] < before[0, 0, 1]
+        assert state.gas.concentration.item() > 0
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+def test_process_reconstruction_can_omit_runtime_law(mode):
+    """Each staged box gets the caller's law even if serialized state omits it."""
+
+    class CallerOnlyStrategy(MassCondensation):
+        def __getstate__(self):
+            state = vars(self).copy()
+            del state["condensation_strategy"]
+            return state
+
+    base, state, _ = _split_case(CondensationIsothermal, mode, 1)
+    process = CallerOnlyStrategy(
+        base.condensation_strategy, algorithm_mode=mode
+    )
+    with pytest.raises(ValueError, match="number density.*zero"):
+        process.execute(state, 7163523.7, sub_steps=2)
+    assert 1.79 < state.particles.masses[0, 0, 1] < 1.81
+    assert process.condensation_strategy is base.condensation_strategy
+    assert process._gas_roundoff is process._underflow_carry is None
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize("managed", [False, True])
+def test_singleton_law_cannot_retain_a_failed_calls_gas_carry(mode, managed):
+    """A reduction returning a shared owner must not contaminate a retry."""
+    from copy import copy
+
+    from particula.execution.adapters.condensation import (
+        CondensationExecutionConfig,
+        CPUCondensationExecutionAdapter,
+        CPUCondensationExecutionState,
+        CPUCondensationState,
+    )
+    from particula.execution.tests.condensation_adapter_test import (
+        _configuration,
+    )
+
+    class NamedLaw(CondensationIsothermal):
+        def __reduce_ex__(self, protocol):
+            return "SINGLETON"
+
+    process, state, _ = _split_case(NamedLaw, mode, 1)
+    law = process.condensation_strategy
+    assert copy(law) is law
+    duration = 7163523.7
+
+    def advance(steps):
+        if managed:
+            payload = CPUCondensationState(
+                CondensationExecutionConfig(_configuration()), state
+            )
+            request = CPUCondensationExecutionState(
+                payload, steps * duration / 2, steps, process
+            )
+            result = CPUCondensationExecutionAdapter().execute(request)
+            return result.backend_result.value
+        return process.execute(state, steps * duration / 2, sub_steps=steps)
+
+    with pytest.raises(ValueError, match="number density.*zero"):
+        advance(2)
+    assert process.condensation_strategy is law
+    assert law._gas_roundoff is law._underflow_carry is None
+    control, expected, _ = _split_case(NamedLaw, mode, 1)
+    control.execute(expected, duration / 2)
+    np.testing.assert_array_equal(
+        state.particles.masses, expected.particles.masses
+    )
+    assert advance(1) is state
+    control.execute(expected, duration / 2)
+    np.testing.assert_array_equal(
+        state.particles.masses, expected.particles.masses
+    )
+    np.testing.assert_array_equal(
+        state.gas.concentration, expected.gas.concentration
+    )
+    assert law._gas_roundoff is law._underflow_carry is None
+
+
+def test_reconstructed_process_cannot_rebind_caller_law_or_rng():
+    """A reconstructed process may be the live caller, not the private runner."""
+
+    class NamedProcess(MassCondensation):
+        __slots__ = ("algorithm_mode", "uninitialized")
+
+        def __reduce_ex__(self, protocol):
+            return get_process, ()
+
+    def get_process():
+        return process
+
+    class NamedLaw(CondensationIsothermalStaggered):
+        def __reduce_ex__(self, protocol):
+            return "SINGLETON"
+
+    base, state, _ = _split_case(NamedLaw, "reference", 1)
+    law = base.condensation_strategy
+    process = NamedProcess(law, algorithm_mode="reference")
+    control, expected, _ = _split_case(
+        CondensationIsothermalStaggered, "reference", 1
+    )
+    rng = np.random.default_rng(359)
+    law.random_state = rng
+    law.theta_mode = "random"
+    other = np.random.default_rng(359)
+    control.condensation_strategy.random_state = other
+    duration = 7163523.7
+    with pytest.raises(ValueError, match="number density.*zero"):
+        process.execute(state, duration, sub_steps=2)
+    for attempt in range(2):
+        if attempt:
+            process.execute(state, duration / 2)
+        control.execute(expected, duration / 2)
+        assert process.condensation_strategy is law
+        assert law.random_state is rng
+        assert rng.bit_generator.state == other.bit_generator.state
+        assert law._gas_roundoff is law._underflow_carry is None
+        np.testing.assert_array_equal(
+            state.particles.masses, expected.particles.masses
+        )
+
+
+@pytest.mark.parametrize("target", ["process", "strategy"])
+def test_instance_reduction_cannot_publish_carry(target):
+    """Even an exact native type may supply a singleton reduction."""
+    from copy import copy
+
+    process, state, _ = _split_case(CondensationIsothermal, "reference", 1)
+    law = process.condensation_strategy
+    owner = process if target == "process" else law
+    owner.__reduce_ex__ = lambda protocol: "SINGLETON"
+    assert copy(owner) is owner
+    with pytest.raises(ValueError, match="number density.*zero"):
+        process.execute(state, 7163523.7, sub_steps=2)
+    assert process.condensation_strategy is law
+    assert owner._gas_roundoff is owner._underflow_carry is None
+    process.execute(state, 7163523.7 / 2)
+    assert 0.34 < state.particles.masses[0, 0, 1] < 0.35

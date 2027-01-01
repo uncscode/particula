@@ -306,11 +306,11 @@ class _NativeBatchRunnable(RunnableABC):
             )
         return False
 
-    def _box_worker(self, box, boxes, transaction):
-        worker = copy(self)
+    def _box_worker(self, box, boxes, transaction, *, clone=copy):
+        worker = clone(self)
         if self._strategy_attribute is not None:
             original = getattr(self, self._strategy_attribute)
-            strategy = copy(original)
+            strategy = clone(original)
             for name in ("random_generator", "random_state"):
                 if hasattr(original, name):
                     value = getattr(original, name)
@@ -641,6 +641,31 @@ _FIXED_CONDENSATION_LAWS = (
 )
 
 
+def _condensation_snapshot(owner):
+    """Give a private runner independent attribute bindings, including slots.
+
+    An execution snapshot needs the live runtime law even when serialization
+    omits it. Keep referenced physics and random streams shared until the
+    normal box worker stages them.
+    """
+    snapshot = object.__new__(type(owner))
+    state = object.__getstate__(owner)
+    if isinstance(state, tuple):
+        state, slots = state
+        for name, value in slots.items():
+            object.__setattr__(snapshot, name, value)
+    if state:
+        vars(snapshot).update(state)
+    return snapshot
+
+
+def _condensation_worker_copy(owner):
+    """Honor box reconstruction, then isolate the result before any writes."""
+    # A reduction can return the original caller when owner is a private
+    # runner. Neither exact type nor identity with owner excludes aliasing.
+    return _condensation_snapshot(copy(owner))
+
+
 def _inherits_condensation_hooks(owner, base, *hooks):
     """Check inherited execution without invoking custom descriptors."""
     if type(owner) is base:
@@ -787,7 +812,15 @@ class MassCondensation(_NativeBatchRunnable):
             and _uses_condensation_carry(self)
             and self.condensation_strategy.update_gases
         ):
-            runner = copy(self)
+            runner = _condensation_snapshot(self)
+            latent = isinstance(
+                self.condensation_strategy, CondensationLatentHeat
+            )
+            previous = (
+                getattr(runner, "last_latent_heat_energy", None)
+                if latent
+                else None
+            )
             runner._gas_roundoff = np.zeros_like(aerosol.gas.concentration)
             runner._underflow_carry = [{} for _ in runner._gas_roundoff]
             try:
@@ -796,10 +829,10 @@ class MassCondensation(_NativeBatchRunnable):
                 )
             finally:
                 # Preserve the last accepted diagnostic even on a late error.
-                if hasattr(runner, "last_latent_heat_energy"):
-                    self.last_latent_heat_energy = (
-                        runner.last_latent_heat_energy
-                    )
+                if latent:
+                    energy = getattr(runner, "last_latent_heat_energy", None)
+                    if energy is not previous:
+                        self.last_latent_heat_energy = energy
         return self._execute_steps(aerosol, time_step, sub_steps, context, time)
 
     def _execute_steps(self, aerosol, time_step, sub_steps, context, time):
@@ -837,7 +870,14 @@ class MassCondensation(_NativeBatchRunnable):
 
     def _box_worker(self, box, boxes, transaction):
         """Share only this box's carry with its staged worker."""
-        worker = super()._box_worker(box, boxes, transaction)
+        # Isolate reconstructed owners before staging RNG or scratch, also
+        # when a single-step retry follows an earlier rejected substep.
+        clone = (
+            _condensation_worker_copy
+            if self._gas_roundoff is not None or _uses_condensation_carry(self)
+            else copy
+        )
+        worker = super()._box_worker(box, boxes, transaction, clone=clone)
         if self._gas_roundoff is not None:
             worker.condensation_strategy._gas_roundoff = self._gas_roundoff[box]
         if self._underflow_carry is not None:
