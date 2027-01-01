@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.6851874629501253,
+  "package_source_sha256": "0de110bb47b818f818dff37979f1176eb4fbada525b9ff12e908ac9d4c456ec1",
+  "scientific_source_sha256": "964c51d841df5365fb57441e61763cf9d0e82b38413a37deda171195d9ba28ed",
+  "input_sha256": {
+    "website/public/study-data/camp2ex-scavenging/figure-data.zip": "9d5853909e95fa39dec784267342c07240ee18e90024da1beac1b000bbf8d425"
+  },
+  "example": "camp2ex-scavenging-contrast",
+  "fingerprint": "e505a18f035ca83d949e17098cdbb8a15b6bbe12de193e9dfccd502871a2ff62",
+  "source": "docs/studies/literature/camp2ex-scavenging/analysis.py",
+  "revision": "7b5e131f2a73d2a2dca055cb5605e59f0c812dae",
+  "package_dirty": false,
+  "executed_at": "2027-01-01T21:22:26.891316+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.6.0",
+    "numpy": "2.3.4",
+    "polars": "2.2.0",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "0.4 m/s, 25% soluble by volume \u2192 5.9% small and 63.8% large lost, 57.9 points apart. Detected in 497 of 500 trials.\n1.5 m/s, 25% soluble by volume \u2192 40.6% small and 70.0% large lost, 29.4 points apart. Detected in 491 of 500 trials.\n0.4 m/s, 75% soluble by volume \u2192 12.8% small and 70.0% large lost, 57.2 points apart. Detected in 490 of 500 trials.\n1.5 m/s, 75% soluble by volume \u2192 57.9% small and 70.0% large lost, 12.1 points apart. Detected in 332 of 500 trials.\n"
+      }
+    ],
+    [
+      {
+        "text": "Above 50 nm, model 212.64, aircraft 212.64 per standard cm\u00b3\nAbove 100 nm, model 90.45, aircraft 74.38 per standard cm\u00b3\nAbove 125 nm, model 59.96, aircraft 32.12 per standard cm\u00b3\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "a63f54288848ba77944886bf6ed994594b78f858d117ef74cc2d0ca85d64fb7b"
+  }
+}

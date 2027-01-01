@@ -149,6 +149,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [How much growth can the initial SO₂ supply in each CLOUD8 run?](literature/cloud8-sulfur/budget.py)
 - [How much less energy does the modeled summer cloud reflect in a day?](literature/bai-limonene/reflected_energy.py)
 - [How much nitrate and ammonium did the residue recover?](literature/sellegri-recovery/budget.py)
+- [How much size selectivity survives a change in cloud conditions?](literature/camp2ex-scavenging/analysis.py)
 - [How much TFA would unenriched outlet spray need to carry?](literature/graciosa-tfa/budget.py)
 - [How often does the droplet interval contain the answer?](literature/partridge-inversion/intervals.py)
 - [How strongly does curvature raise equilibrium vapor pressure?](examples/thermodynamics/particle-properties/particle_surface_tutorial.py)

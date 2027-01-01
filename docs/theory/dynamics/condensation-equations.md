@@ -97,6 +97,8 @@ vapor and heat conductances see Seinfeld & Pandis (2016), §17.3, and
 The [strategy guide](../../guide/processes/condensation.md#condensationlatentheat-energy-diagnostics)
 explains how to specify the factors.
 
+In the [CAMP²Ex scavenging study](../../studies/literature/camp2ex-scavenging/index.md), vapor uptake by growing droplets changes the peak supersaturation and the number of smaller particles that activate.
+
 The [drizzle settling comparison](../../studies/literature/drizzle-settling/index.md) uses this rate to predict wet diameter before assigning a terminal speed from the measured size–speed curve.
 
 **Implementation status:**

@@ -11831,6 +11831,69 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/camp2ex-scavenging/index.md",
+      "title": "When strong cloud scavenging leaves a weak aerosol signature",
+      "topic": "condensation",
+      "also": [
+        "transport",
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "camp2ex-scavenging",
+        "runs": [
+          "camp2ex-scavenging-contrast"
+        ],
+        "companions": [
+          "docs/studies/literature/camp2ex-scavenging/field.md",
+          "docs/studies/literature/camp2ex-scavenging/reproduce.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/theory/dynamics/condensation-equations.md",
+            "fragment": "condensation-with-latent-heat",
+            "label": "Water uptake and latent heat during the simulated ascent"
+          }
+        ]
+      },
+      "tocFigure": "camp2ex-scavenging/toc.svg",
+      "tocSource": "docs/studies/literature/camp2ex-scavenging/toc.svg.in"
+    },
+    {
+      "source": "docs/studies/literature/camp2ex-scavenging/field.md",
+      "title": "Different sources can mimic a cloud’s preference for large particles",
+      "topic": "condensation",
+      "also": [
+        "transport",
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/camp2ex-scavenging/reproduce.md",
+      "title": "Reproduce the cloud scavenging comparison",
+      "topic": "condensation",
+      "also": [
+        "transport",
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/camp2ex-scavenging/analysis.py",
+      "title": "How much size selectivity survives a change in cloud conditions?",
+      "topic": "condensation",
+      "also": [
+        "transport",
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/oahu-salt/index.md",
       "title": "Assuming equilibrium until 29 m below cloud base advanced simulated drizzle onset by 33–56 seconds",
       "topic": "collisions",

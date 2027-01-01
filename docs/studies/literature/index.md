@@ -217,6 +217,9 @@ Two surfactants lower surface tension yet scarcely change droplet counts at a si
 
 <div class="study-figures">
 
+[![With 70% of activated droplets removed, the simulated loss gap fell from 58 percentage points at 0.4 m/s and 25% soluble volume to 12 at 1.5 m/s and 75%.](../../images/camp2ex-scavenging/toc.svg)\
+When strong cloud scavenging leaves a weak aerosol signature](camp2ex-scavenging/index.md)
+
 [![At 0.40 m/s below cloud, the model reached one drizzle drop per initial cubic metre in 106 seconds with uptake from release and 50 seconds with uptake over the last 29 m.](../../images/oahu-salt/toc.svg)\
 Assuming equilibrium until 29 m below cloud base advanced simulated drizzle onset by 33–56 seconds](oahu-salt/index.md)
 
@@ -386,6 +389,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 
 **Cloud droplets and precipitation**
 
+- [When strong cloud scavenging leaves a weak aerosol signature](camp2ex-scavenging/index.md)
 - [Assuming equilibrium until 29 m below cloud base advanced simulated drizzle onset by 33–56 seconds](oahu-salt/index.md)
 - [Particles with the pre-rain composition could supply at most 16% of the chlorine in Créteil’s first rain sample](creteil-rain/index.md)
 - [Dried residue held a third of the cloud-water nitrate in two Puy de Dôme events](sellegri-recovery/index.md)
