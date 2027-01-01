@@ -659,6 +659,102 @@ def test_narrow_tangent_release(dtype, east, north, coefficient):
                 schedule(1)
 
 
+def _single_narrow_frame(left, right, cd, stop, capacity, coefficient=1.0):
+    """Integrate one second of float32 wind over a square metre."""
+
+    class Wind(SpatialFlow):
+        def sample(self, xyz, time, *, device="cpu"):
+            u = left if time == 0 else right
+            row = np.array([*u, 0, 290, 1e5, 0.005], dtype=np.float32)
+            return np.tile(row, (len(xyz), 1))
+
+    wind = Wind()
+    return SurfaceEmission(
+        GridReplay.record(GRID, wind, [0.0, 1.0], provenance="range"),
+        wind,
+        [BedPatch("bed", 0, 1.0, (4.0,))],
+        [replace(CLASSES[0], threshold=stop, coefficient=coefficient)],
+        LAYOUT.materials,
+        reference_height=1.0,
+        ejection_height=0.25,
+        drag_coefficient=cd,
+        representation="resolved",
+        capacity=capacity,
+    )
+
+
+def test_narrow_contact_probes_preserve_caller_error_policy():
+    """Only the endpoint check needs the tiny final squared wind."""
+    high, low = (2.0**127, 0), (2.0**-149, 0)
+    drag, threshold = 1.1 * 2.0**-759, 2.0**-254
+
+    # Positive part of 8.8 (1-t)² - 1 to float64 accuracy.
+    kg = 8.8 / 3 - 1 + 2 / (3 * np.sqrt(8.8))
+    for policy in ("ignore", "raise", "warn"):
+        with np.errstate(under=policy):
+            surf = _single_narrow_frame(high, low, drag, threshold, 1)
+            np.testing.assert_allclose(surf.emitted, kg, rtol=1e-15, atol=0)
+            with pytest.raises(ValueError, match="capacity"):
+                _single_narrow_frame(high, low, drag, threshold, 0)
+            # With the tiny wind first, the other endpoint is at contact.
+            contact = _single_narrow_frame(
+                low, high, (1.1 * 2.0**-380) ** 2, 1.1 * 2.0**-253, 0
+            )
+            np.testing.assert_array_equal(contact.emitted, 0)
+            assert np.geterr()["under"] == policy
+
+    # Without contact the tiny starting shear enters the quadratic itself.
+    with (
+        np.errstate(under="raise"),
+        pytest.raises(FloatingPointError, match="underflow"),
+    ):
+        _single_narrow_frame(low, high, drag, threshold, 1)
+
+
+@pytest.mark.parametrize(
+    ("east", "north", "drag", "threshold", "coefficient", "kg"),
+    [
+        # Computed shear rounds one float64 step below threshold².
+        (
+            "0x1.018p-70",
+            "0x1.6a09e4p-97",
+            "0x1.fa0d6532457e6p+99",
+            2.0**-20,
+            float.fromhex("0x1.188dc09bb3d5ep+54"),
+            1,
+        ),
+        # Opposite error: the true excess is negative.
+        (
+            "0x1.1912cep-70",
+            "0x1.7ae606p-97",
+            "0x1.918004995ffbap+100",
+            1.375 * 2.0**-20,
+            2.0**52,
+            0,
+        ),
+    ],
+)
+def test_narrow_retry_checks_both_sides_of_contact(
+    east, north, drag, threshold, coefficient, kg
+):
+    """Check release against the exact binary inputs at constant wind."""
+    x, y, cd = map(float.fromhex, (east, north, drag))
+    with localcontext() as context:
+        context.prec = 100
+        shear = Decimal(cd) * (Decimal(x) ** 2 + Decimal(y) ** 2)
+        excess = shear / Decimal(threshold) ** 2 - 1
+        assert float(max(0, excess) * Decimal(coefficient)) == kg
+    wind = (x, y)
+    slots = int(kg > 0)
+    surf = _single_narrow_frame(wind, wind, cd, threshold, slots, coefficient)
+    np.testing.assert_array_equal(surf.emitted, kg)
+    np.testing.assert_array_equal(surf.remaining[:, 0, 0], [4, 4 - kg])
+    assert len(surf.records) == slots
+    if slots:
+        with pytest.raises(ValueError, match="capacity"):
+            _single_narrow_frame(wind, wind, cd, threshold, 0, coefficient)
+
+
 def test_narrow_retry_retains_excess_below_float64_resolution():
     """Drag times east² equals the threshold². North² gives 1 kg/s."""
 

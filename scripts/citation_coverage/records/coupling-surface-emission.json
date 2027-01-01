@@ -8,7 +8,7 @@
     "from fractions import Fraction",
     "from inspect import getattr_static",
     "from itertools import pairwise",
-    "from math import isfinite, sqrt",
+    "from math import isfinite, sqrt, ulp",
     "from numbers import Real",
     "from particula._citation_guard import seen_marks",
     "from particula.coupling._citations import selected, staged",
@@ -102,14 +102,16 @@
         "_integrate_shear": {"status": "reviewed", "reason": "Evaluate the existing linear-wind shear integral at the selected precision."},
         "_motion_step": {"status": "reviewed", "reason": "Use equal start and stop thresholds to integrate memoryless excess at a rounded contact."},
         "_shear_quadratic": {"status": "reviewed", "reason": "Form the polynomial at the same precision as the integration."},
+        "abs": {"status": "reviewed", "reason": "Check the distance to the squared threshold from either side."},
         "float": {"status": "reviewed", "reason": "Compare scalar factors with the wind dtype limits and recover the supplied binary drag and threshold."},
         "map": {"status": "reviewed", "reason": "Convert each wind component to its exact binary fraction."},
-        "np.errstate": {"status": "reviewed", "reason": "Detect range loss locally when evaluating narrow samples."},
+        "np.errstate": {"status": "reviewed", "reason": "Detect range loss in narrow arithmetic and isolate endpoint comparisons from the caller's error policy during the float64 retry."},
         "np.finfo": {"status": "reviewed", "reason": "Read the normal range for shear factors and integrated excess."},
         "sum": {"status": "reviewed", "reason": "Determine whether the starting wind exceeds the threshold."},
         "tuple": {"status": "reviewed", "reason": "Pair the two exact wind components for each endpoint."},
         "u0.astype": {"status": "reviewed", "reason": "Widen the starting wind before taking the difference."},
-        "u1.astype": {"status": "reviewed", "reason": "Widen the ending wind before taking the difference."}
+        "u1.astype": {"status": "reviewed", "reason": "Widen the ending wind before taking the difference."},
+        "ulp": {"status": "reviewed", "reason": "Bound the rounding uncertainty for selecting exact contact evaluation on narrow retries."}
       }
     },
     "_shear_quadratic": {

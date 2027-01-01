@@ -1089,7 +1089,8 @@ one resolved slot, even if only a trace of dust remains.
 If a custom wind provider returns float16 or float32 samples, the
 memoryless flux calculation can lose range while computing shear.
 It retries affected intervals in float64 and checks threshold contact
-using the original binary inputs if the retry lands on the threshold.
+using the original binary inputs if the endpoint shear is within four
+units in the last place of the squared threshold in float64.
 Small drag coefficients and gradual changes in float16 winds can trigger
 this often. The rounding can depend on wind direction and can change
 the release history even when the total mass changes very little.

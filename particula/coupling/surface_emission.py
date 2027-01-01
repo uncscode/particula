@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass
 from fractions import Fraction
 from inspect import getattr_static
 from itertools import pairwise
-from math import isfinite, sqrt
+from math import isfinite, sqrt, ulp
 from numbers import Real
 
 import numpy as np
@@ -150,10 +150,21 @@ def _excess_integral(u0, u1, threshold, cd):
         except FloatingPointError:
             # Retry from the original components, including normalization.
             u0, u1 = u0.astype(np.float64), u1.astype(np.float64)
-            # Even float64 can lose the smaller squared component at
-            # contact. Equal start and stop thresholds give the same
-            # memoryless law with exact binary contact decisions.
-            if cd * (u0 @ u0) == threshold**2 or cd * (u1 @ u1) == threshold**2:
+            # Each float32 component squares exactly in float64. Allow for
+            # rounding the sum, scaling by drag and squaring the threshold,
+            # including a change of spacing at a power of two.
+            threshold_sq = threshold**2
+            margin = 4 * ulp(threshold_sq)
+            # These comparisons can lose range at an endpoint unused by
+            # the integral. Keep the caller's policy for the flux itself.
+            with np.errstate(under="ignore", over="ignore"):
+                near_contact = (
+                    abs(cd * (u0 @ u0) - threshold_sq) <= margin
+                    or abs(cd * (u1 @ u1) - threshold_sq) <= margin
+                )
+            if near_contact:
+                # The margin only selects the exact calculation. Equal
+                # start and stop thresholds give the memoryless law.
                 left = tuple(map(_binary_fraction, u0))
                 right = tuple(map(_binary_fraction, u1))
                 level = Fraction(float(threshold)) ** 2
@@ -367,7 +378,7 @@ class SurfaceEmission:
 
     For custom float16 or float32 winds, the memoryless flux calculation
     retries in float64 when a shear factor or intermediate loses range.
-    If a retry places an endpoint at threshold, it checks contact using
+    If a retry places an endpoint near threshold, it checks contact using
     the original binary values. Small drag coefficients and changing
     float16 winds can trigger frequent retries. Changed releases can
     require more resolved slots and invalidate older checkpoints.
