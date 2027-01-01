@@ -2261,48 +2261,142 @@ def test_deferred_corner_preserves_axis_order(trace, device, sign, wall):
     ]
 
 
-def test_deferred_slot_on_another_axis(trace, device):
-    """Holding an x transfer blocks a late y entry but not a separate exit."""
+@pytest.mark.parametrize("axis", [0, 1])
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("capacity", [1, 2])
+def test_deferred_slot_on_another_axis(trace, device, axis, sign, capacity):
+    """The whole late c → a → b exchange waits in either axis order."""
     if np.finfo(np.longdouble).nmant < 63:
         pytest.skip("the stored gap needs a 64-bit significand")
-    cluster = _motion_cluster(
-        trace,
-        {
-            "a": ((0, 0, 0), (2, 2, 1)),
-            "b": ((2, 0, 0), (3, 2, 1)),
-            "c": ((0, -2, 0), (2, 0, 1)),
-            "d": ((0, 0, 2), (2, 2, 3)),
-        },
-    )
+
+    def orient(x, y, z):
+        if axis == 1:
+            x, y = y, x
+        return sign * x, sign * y, z
+
+    bounds = {
+        "a": ((0, 0, 0), (2, 2, 1)),
+        "b": ((2, 0, 0), (3, 2, 1)),
+        "c": ((0, -2, 0), (2, 0, 1)),
+        "d": ((0, 0, 2), (2, 2, 3)),
+    }
+    for key, (lo, hi) in bounds.items():
+        corners = [orient(*lo), orient(*hi)]
+        bounds[key] = (
+            tuple(np.min(corners, axis=0)),
+            tuple(np.max(corners, axis=0)),
+        )
+    cluster = _motion_cluster(trace, bounds)
     gap = 2.0**-62
     dt = 1 + 2.0**-51
-    p = tracer("p", "a", (2 - dt, 0.5, 0.5))
-    r = tracer("r", "b", (np.longdouble(3) - gap, 0.5, 0.5))
-    q = tracer("q", "c", (0.5, -dt, 0.5))
-    t = tracer("t", "d", (0.5, 2 - dt, 2.5))
+    p = tracer("p", "a", orient(2 - dt, 0.5, 0.5))
+    r = tracer("r", "b", orient(np.longdouble(3) - gap, 0.5, 0.5))
+    q = tracer("q", "c", orient(0.5, -dt, 0.5))
+    t = tracer("t", "d", orient(0.5, 2 - dt, 2.5))
     state = MotionState(0.0, (p, q, r, t))
     slip = get_particle_settling_velocity_via_system_state(
         p.radius, p.density, 288.15, 101325.0
     )
-    wind = {k: (0, 1, slip) for k in cluster.bounds}
-    wind["a"] = (1, 0, slip)
-    wind["b"] = (gap / (1 + math.ulp(1.0)), 0, slip)
+    wind = {k: orient(0, 1, slip) for k in cluster.bounds}
+    wind["a"] = orient(1, 0, slip)
+    wind["b"] = orient(gap / (1 + math.ulp(1.0)), 0, slip)
     opts = dict(
         duration=1.0,
-        capacity=1,
-        boundaries={("b", 0, 1): "open", ("d", 1, 1): "open"},
+        boundaries={("b", axis, sign): "open", ("d", 1 - axis, sign): "open"},
         device=device,
     )
+    # A real arrival at the endpoint still needs a slot in a.
+    on_time = {**wind, "c": orient(0, dt, slip)}
     with pytest.raises(ValueError, match="capacity"):
-        advance_motion(
-            cluster, state, air_velocity={**wind, "c": (0, dt, slip)}, **opts
-        )
+        advance_motion(cluster, state, air_velocity=on_time, capacity=1, **opts)
     assert not state.events
-    end = advance_motion(cluster, state, air_velocity=wind, **opts)
+    retry = advance_motion(
+        cluster, state, air_velocity=on_time, capacity=2, **opts
+    )
+    assert [(e.particle, e.destination) for e in retry.events] == [
+        ("q", "a"),
+        ("t", None),
+    ]
+    end = advance_motion(
+        cluster, state, air_velocity=wind, capacity=capacity, **opts
+    )
     assert [(e.particle, e.axis, e.kind) for e in end.events] == [
-        ("t", 1, "open")
+        ("t", 1 - axis, "open")
     ]
     assert [row.cell for row in end.particles] == ["a", "c", "b"]
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_deferred_checkpoint_finishes_flights(trace, device, sign):
+    """A deferred early estimate must not shorten the checkpoint interval."""
+    if np.finfo(np.longdouble).nmant < 63:
+        pytest.skip("the stored gap needs a 64-bit significand")
+    x = 2.0**52
+    bounds = {
+        "a": ((x - 4, 0, 0), (x + 1, 1, 2)),
+        "b": ((x + 1, 0, 0), (x + 4, 1, 0.9375)),
+        "c": ((x + 1, 0, 0.9375), (x + 4, 1, 2)),
+        "d": ((-2, 0, 2), (16, 1, 3)),
+        "east": ((0, 1, 2), (16, 2, 3)),
+        "west": ((-2, 1, 2), (0, 2, 3)),
+    }
+    if sign < 0:
+        bounds = {
+            k: ((-hi[0], *lo[1:]), (-lo[0], *hi[1:]))
+            for k, (lo, hi) in bounds.items()
+        }
+    cluster = _motion_cluster(trace, bounds)
+    gap = 2.0**-11
+    p = tracer("p", "a", (sign * x, 0.25, 0.5))
+    r = tracer("r", "b", (sign * (np.longdouble(x + 4) - gap), 0.5, 0.5))
+    q = tracer("q", "d", (-sign, 0.5, 2.5))
+    state = MotionState(2.0**50, (p, q, r))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    # At the 0.75 s retain, x rounds onto the shared face at z=0.875.
+    # That candidate points into b. Moving to the endpoint before
+    # routing it would select c instead. The true x flight lasts 1.25 s.
+    wind = {
+        "a": (sign * 0.8, 1, slip + 0.5),
+        "b": (sign * gap / 1.25, 0, slip),
+        "c": (0, 0, slip),
+        "d": (sign, 0, slip),
+        "east": (0, 0, slip),
+        "west": (0, 0, slip),
+    }
+    for duration in (1.0, np.longdouble(1)):
+        opts = dict(
+            duration=duration,
+            air_velocity=wind,
+            capacity=1,
+            boundaries={("b", 0, sign): "open"},
+            device=device,
+        )
+        solo = advance_motion(cluster, MotionState(state.time, (q,)), **opts)
+        end = advance_motion(cluster, state, **opts)
+        assert end.time == state.time + 1
+        assert [(e.particle, e.kind, e.time) for e in end.events] == [
+            ("p", "retain", state.time + 0.75)
+        ]
+        assert [row.cell for row in end.particles] == ["a", "d", "b"]
+        assert end.particles[1] == solo.particles[0]
+        assert end.particles[1].position == (0.0, 0.5, 2.5)
+        assert end.particles[0].position == (sign * (x + 1), 1.0, 1.0)
+        # A stop at 0.75 s would route q into west on restart. On the
+        # rim the lower parcel ID wins in either orientation.
+        restart = {k: (0, 0, slip) for k in bounds}
+        restart["d"] = (0, 1, slip)
+        continued = advance_motion(
+            cluster,
+            end,
+            duration=np.longdouble(0.5),
+            air_velocity=restart,
+            capacity=1,
+            boundaries=opts["boundaries"],
+            device=device,
+        )
+        assert continued.particles[1].cell == "east"
 
 
 def test_unreachable_periodic_corner_with_wide_peer(trace, device):
