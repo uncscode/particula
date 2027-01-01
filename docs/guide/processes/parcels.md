@@ -943,10 +943,19 @@ used by the host.
 
 Use a local time origin when possible. At large absolute times, rounding
 substep starts and event times to float64 can place an event past the
-accepted endpoint, causing checkpoint restore to fail. Replay archives and
-their identities also use float64 timestamps. Closely spaced endpoints
-from a wider clock can coincide on load or change a particle's fate on
-replay even when the forcing identity matches.
+accepted endpoint, causing checkpoint restore to fail.
+
+Grid forcing and checkpoint history now distinguish accepted endpoints
+that round to the same float64 second. Ordinary float64 recordings keep
+their existing format and identity. If you supply a wider NumPy
+`longdouble` clock, use a reader that supports schema 3 with the same
+mantissa width and exponent range. Loading on an incompatible host raises
+`ValueError`. Supply integer seconds only when they fit exactly in float64.
+
+Older archives saved only float64 times. If you recorded a wider clock
+with an older writer, compare the saved boundaries with the original host
+times before replay or restart. A matching identity cannot recover lost
+precision. Recreate affected forcing and checkpoints from the original run.
 
 `forcing.save(path)` writes versioned gridded forcing for
 `FlowFactory().get_strategy("grid_replay", {"path": path})`. It retains

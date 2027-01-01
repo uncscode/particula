@@ -35,6 +35,71 @@ _MASS_UNITS = {
     "dry_air_mass": "kg dry air per cell",
 }
 _FRAME_FIELDS = ("air", "transfer", "mixing", "speed", "diffusivity")
+_LONG = np.finfo(np.longdouble)
+_CLOCK_FORMAT = [_LONG.nmant, _LONG.minexp, _LONG.maxexp]
+
+
+def _clock_value(value):
+    """Keep wider seconds and reject integer clocks that would round."""
+    if isinstance(value, np.ndarray) and value.ndim == 0:
+        value = value[()]
+    if isinstance(value, (int, np.integer)) and not isinstance(value, bool):
+        seconds = int(value)
+        if abs(seconds) > int(np.finfo(float).max) or seconds != float(seconds):
+            raise ValueError("integer time loses precision in float64")
+    elif not isinstance(value, (float, np.floating)) or not np.isfinite(value):
+        raise ValueError("invalid accepted times")
+    if isinstance(value, np.longdouble) and _LONG.nmant > 52:
+        # Some hosts use two doubles with a variable gap between their
+        # significant bits. Reject values the fixed-width encoding loses.
+        if _decode_time(_encode_time(value)) != value:
+            raise ValueError("unsupported extended grid time")
+        return value
+    return np.float64(value)
+
+
+def _encode_time(value):
+    """Encode wide seconds as an integer times a power of two."""
+    if not isinstance(value, np.longdouble):
+        return repr(float(value))
+    fraction, exponent = np.frexp(value)
+    bits = _LONG.nmant + 1
+    return f"{int(np.ldexp(fraction, bits))}p{int(exponent) - bits}"
+
+
+def _decode_time(text):
+    """Restore each endpoint at its original arithmetic precision."""
+    if "p" in text:
+        mantissa, exponent = map(int, text.split("p"))
+        if abs(mantissa) >= 1 << (_LONG.nmant + 1):
+            raise ValueError("invalid extended grid time")
+        try:
+            with np.errstate(over="ignore", under="ignore"):
+                value = np.ldexp(np.longdouble(mantissa), exponent)
+        except OverflowError as exc:
+            raise ValueError("invalid extended grid time") from exc
+    else:
+        value = np.float64(float(text))
+    if not np.isfinite(value) or _encode_time(value) != text:
+        raise ValueError("invalid extended grid time")
+    return value
+
+
+def _archive_intervals(meta, times):
+    """Read ordinary boundary vectors or per-frame extended clocks."""
+    if meta["schema"] in (1, 2):
+        if times.ndim != 1 or times.dtype.type != np.float64:
+            raise ValueError("invalid grid time array")
+        return list(zip(times[:-1], times[1:], strict=True))
+    if (
+        _LONG.nmant <= 52
+        or meta.get("clock_format") != _CLOCK_FORMAT
+        or times.dtype.kind != "U"
+        or times.ndim != 2
+        or times.shape[1] != 2
+    ):
+        raise ValueError("incompatible extended grid clock")
+    return [(_decode_time(a), _decode_time(b)) for a, b in times]
 
 
 def same_carrier(first, second):
@@ -103,7 +168,8 @@ def validated_interval(grid, f):
     transfers may leave a net gain or loss within a cell.
     """
     n = len(grid.volume)
-    if not np.isfinite([f.start, f.end]).all() or f.end <= f.start:
+    start, end = _clock_value(f.start), _clock_value(f.end)
+    if end <= start:
         raise ValueError("invalid accepted times")
     air = frozen_array(f.air, (n, 6))
     speed = frozen_array(f.speed, (n, 3))
@@ -127,7 +193,7 @@ def validated_interval(grid, f):
             raise ValueError("invalid exterior transfers")
     mass = _dry_mass(f.dry_air_mass, transfer)
     return GridInterval(
-        f.start, f.end, air, transfer, mix, speed, diffusivity, mass
+        start, end, air, transfer, mix, speed, diffusivity, mass
     )
 
 
@@ -151,14 +217,30 @@ class GridReplay(FlowStrategy):
                 "carrier measure must remain fixed across intervals"
             )
         self.times = np.array(
-            [self.frames[0].start, *[f.end for f in self.frames]],
-            dtype=np.float64,
+            [self.frames[0].start, *[f.end for f in self.frames]]
         )
         self.times.setflags(write=False)
         digest = hashlib.sha256(
             json.dumps(asdict(grid), sort_keys=True).encode()
         )
-        digest.update(self.times.tobytes())
+        self._archive_times = self.times
+        if _LONG.nmant > 52 and any(
+            isinstance(t, np.longdouble)
+            for f in self.frames
+            for t in (f.start, f.end)
+        ):
+            # A shared boundary may be supplied at different precisions on
+            # either side. Promoting both frames can change the subtraction.
+            pairs = [
+                [_encode_time(f.start), _encode_time(f.end)]
+                for f in self.frames
+            ]
+            self._archive_times = np.array(pairs)
+            self._archive_times.setflags(write=False)
+            digest.update(b"extended-grid-clock-v3")
+            digest.update(json.dumps((_CLOCK_FORMAT, pairs)).encode())
+        else:
+            digest.update(self.times.tobytes())
         mass = self.frames[0].dry_air_mass
         if mass is not None:
             digest.update(b"dry-air-mass-v2")
@@ -174,13 +256,11 @@ class GridReplay(FlowStrategy):
         cls, grid, provider, times, mixing=None, *, provenance, device="cpu"
     ):
         """Record forcing through each endpoint, honoring short advances."""
-        times = np.asarray(times, dtype=float)
-        if (
-            times.ndim != 1
-            or len(times) < 2
-            or not np.isfinite(times).all()
-            or np.any(np.diff(times) <= 0)
-        ):
+        times = np.asarray(times, dtype=object)
+        if times.ndim != 1 or len(times) < 2:
+            raise ValueError("supply increasing finite coupling times")
+        times = [_clock_value(t) for t in times]
+        if any(a >= b for a, b in zip(times[:-1], times[1:], strict=True)):
             raise ValueError("supply increasing finite coupling times")
 
         def accepted():
@@ -201,10 +281,10 @@ class GridReplay(FlowStrategy):
 
     def interval(self, grid, start, end, mixing=None, *, device="cpu"):
         """Return the exact next recorded interval on matching geometry."""
+        start, end = _clock_value(start), _clock_value(end)
         k = np.searchsorted(self.times, start)
         if (
-            not np.isfinite([start, end]).all()
-            or mixing is not None
+            mixing is not None
             or grid != self.grid
             or k >= len(self.frames)
             or start != self.times[k]
@@ -236,7 +316,7 @@ class GridReplay(FlowStrategy):
         return gain
 
     def save(self, path):
-        """Write the forcing, geometry, conventions and provenance."""
+        """Write forcing with a versioned clock, geometry and provenance."""
         mass = self.frames[0].dry_air_mass
         meta = dict(
             schema=1 if mass is None else 2,
@@ -246,10 +326,12 @@ class GridReplay(FlowStrategy):
             cell_id="C-order xyz",
             ownership="provider owns air and face forcing",
         )
+        if self._archive_times.ndim == 2:
+            meta.update(schema=3, clock_format=_CLOCK_FORMAT)
         save_archive(
             path,
             meta,
-            time=self.times,
+            time=self._archive_times,
             **({} if mass is None else {"dry_air_mass": mass}),
             **{
                 k: np.stack([getattr(f, k) for f in self.frames])
@@ -259,29 +341,28 @@ class GridReplay(FlowStrategy):
 
     @classmethod
     def load(cls, path):
-        """Read versioned numerical data without pickle."""
+        """Read forcing, requiring matching precision for extended clocks."""
         with np.load(path, allow_pickle=False) as data:
             meta = json.loads(str(data["metadata"]))
+            has_mass = "dry_air_mass" in data
             if (
-                meta["schema"] not in (1, 2)
-                or meta["units"]
-                != (_UNITS if meta["schema"] == 1 else _MASS_UNITS)
-                or ("dry_air_mass" in data) != (meta["schema"] == 2)
+                meta["schema"] not in (2 if has_mass else 1, 3)
+                or meta["units"] != (_MASS_UNITS if has_mass else _UNITS)
                 or meta["ownership"] != "provider owns air and face forcing"
                 or meta["cell_id"] != "C-order xyz"
             ):
                 raise ValueError("unsupported grid forcing conventions")
             grid = FlowGrid(**meta["grid"])
-            t = data["time"]
-            mass = data["dry_air_mass"] if meta["schema"] == 2 else None
+            intervals = _archive_intervals(meta, data["time"])
+            mass = data["dry_air_mass"] if has_mass else None
             arrays = [data[k] for k in _FRAME_FIELDS]
-            if any(len(a) != len(t) - 1 for a in arrays):
+            if any(len(a) != len(intervals) for a in arrays):
                 raise ValueError("misaligned forcing archive")
             frames = [
                 GridInterval(
-                    t[i], t[i + 1], *(a[i] for a in arrays), dry_air_mass=mass
+                    start, end, *(a[i] for a in arrays), dry_air_mass=mass
                 )
-                for i in range(len(t) - 1)
+                for i, (start, end) in enumerate(intervals)
             ]
             return cls(grid, frames, meta["provenance"])
 
@@ -295,23 +376,22 @@ class LiveGrid:
 
     def __init__(self, grid, start, source_id, history=None):
         """Bind geometry and optionally restore its accepted history."""
-        if (
-            not np.isfinite(start)
-            or not isinstance(source_id, str)
-            or not source_id.strip()
-        ):
+        if not isinstance(source_id, str) or not source_id.strip():
             raise ValueError("supply finite initial time and a stable host ID")
         self.grid = grid
         self.provenance = source_id
-        self.start = float(start)
+        self.start = _clock_value(start)
         digest = hashlib.sha256(
             json.dumps(asdict(grid), sort_keys=True).encode()
         )
-        digest.update(json.dumps((self.start, source_id)).encode())
+        key = float(self.start)
+        if self.start != key:
+            key = _encode_time(self.start)
+        digest.update(json.dumps((key, source_id)).encode())
         self.identity = digest.hexdigest()
         if history is not None and (
             history.grid != grid
-            or history.times[0] != start
+            or history.times[0] != self.start
             or history.provenance != source_id
         ):
             raise ValueError("host restart history disagrees with binding")
