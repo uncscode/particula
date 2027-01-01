@@ -263,7 +263,76 @@ def _reunite_origins(row, charge, origins, edge_group, role, totals):
     )
 
 
-def _detach_counts(stored, group, totals, weights, rows, size):
+def _get_floor_row(stored, group, totals, source, mass):
+    """Choose a common count scale for a row at the normal float64 limit."""
+    from particula.particles._statistical.condensation_shape import (
+        _close_subgroup_counts,
+        _get_node_inventory,
+    )
+
+    tiny = packet_ops.MIN_POSITIVE_COUNT
+    original = stored * source[:, None]
+    active = stored > 0
+    # At the weight just below one, two stored tiny endpoints still
+    # round to tiny individually, while their sum scales to the preceding
+    # float. A peer's own weight may recover its endpoints more accurately.
+    seeds = np.unique(np.append(source, 1.0))
+    candidates = np.unique(
+        np.concatenate((seeds, np.nextafter(seeds, 1), np.nextafter(seeds, 0)))
+    )
+    candidates = candidates[(candidates >= tiny) & (candidates <= 1)][::-1]
+    if np.all(source == source[0]):
+        # Retain the original representation, including material caches,
+        # when the entire row already shares one scale.
+        candidates = np.insert(candidates, 0, source[0])
+    row = np.zeros(len(totals), dtype=int)
+    fallback = None
+    for value in candidates:
+        with np.errstate(over="ignore", under="ignore"):
+            target = totals / value
+            trial = original / value
+        if not np.isfinite(trial).all() or not np.array_equal(
+            target * value, totals
+        ):
+            continue
+        # Avoid a multiply/divide round trip for flanks at their own scale.
+        same = source == value
+        trial[same] = stored[same]
+        _close_subgroup_counts(group, trial, target)
+        recovered = trial * value
+        if (
+            np.any(trial[active] < tiny)
+            or np.any(recovered[active] < tiny)
+            or not np.array_equal(
+                np.bincount(group, weights=trial.sum(1)) * value, totals
+            )
+        ):
+            continue
+        # Dividing counts by a small scale can overflow the stored dry
+        # or water cache even if the physical inventories are finite.
+        with np.errstate(over="ignore"):
+            inventory = _get_node_inventory(
+                dict(
+                    edge_group=group, node_mass=mass, node_count=trial, row=row
+                )
+            )
+            dry = np.bincount(row, weights=inventory[:, :-1].sum(1))
+            water = np.bincount(row, weights=inventory[:, -1])
+            if not np.isfinite(dry[0]) or not np.isfinite(water[0]):
+                continue
+        if np.array_equal(recovered, original):
+            return trial, value
+        # As for ordinary detachment, the separately rounded endpoints
+        # may need a residual to close their parent. Prefer the largest
+        # valid scale to minimize growth of the stored inventories.
+        if fallback is None:
+            fallback = trial, value
+    if fallback is None:
+        raise ValueError("cannot preserve detached row endpoint counts")
+    return fallback
+
+
+def _detach_counts(stored, group, totals, weights, rows, size, mass):
     """Fold in ledger weights while retaining a valid scale at the floor.
 
     Each flank has its source weight. Totals and storage scales belong to
@@ -280,7 +349,7 @@ def _detach_counts(stored, group, totals, weights, rows, size):
     # weighted parent is one spacing below 2*tiny. A unit scale cannot
     # encode that total without making an active endpoint subnormal.
     tiny = packet_ops.MIN_POSITIVE_COUNT
-    unsafe = ((stored > 0) & (counts < tiny)).any(1)
+    unsafe = ((stored > 0) & (counts <= tiny)).any(1)
     if not unsafe.any():
         return counts, scale
 
@@ -289,45 +358,9 @@ def _detach_counts(stored, group, totals, weights, rows, size):
         source = weights[edges]
         parents, local = np.unique(group[edges], return_inverse=True)
         expected = totals[parents]
-        if np.all(source == source[0]) and np.array_equal(
-            np.bincount(local, weights=stored[edges].sum(1)) * source[0],
-            expected,
-        ):
-            scale[index] = source[0]
-            counts[edges] = stored[edges]
-            continue
-
-        # A regrouped row can mix scales. Test the affected source scales
-        # and their floating-point neighbors against every parent in the row.
-        original = stored[edges] * source[:, None]
-        flank_totals = stored[edges].sum(1) * source
-        candidates = np.unique(weights[unsafe & edges])
-        for value in np.concatenate(
-            (
-                candidates,
-                np.nextafter(candidates, 1),
-                np.nextafter(candidates, 0),
-            )
-        ):
-            if value < tiny:
-                continue
-            with np.errstate(over="ignore", under="ignore"):
-                target = expected / value
-                trial = original / value
-            if not np.array_equal(target * value, expected):
-                continue
-            _close_subgroup_counts(local, trial, target)
-            # Only a floor-constrained flank may need its split adjusted.
-            # Preserve its physical total and both active endpoints.
-            recovered = trial * value
-            intact = (recovered == original).all(1)
-            intact |= unsafe[edges] & (trial.sum(1) * value == flank_totals)
-            if intact.all() and np.all(recovered[original > 0] >= tiny):
-                scale[index] = value
-                counts[edges] = trial
-                break
-        else:
-            raise ValueError("cannot preserve detached row endpoint counts")
+        counts[edges], scale[index] = _get_floor_row(
+            stored[edges], local, expected, source, mass[edges]
+        )
     return counts, scale
 
 
@@ -747,6 +780,7 @@ class StatisticalParticleTransport:
             )
         # A second fragment adds to a nonzero prefix. Close the endpoints
         # in the same parent groups that the detached packet will sum.
+        node_mass = np.concatenate(masses)
         node_count, scale = _detach_counts(
             np.concatenate(counts),
             edge_group,
@@ -754,6 +788,7 @@ class StatisticalParticleTransport:
             edge_weights,
             row[edge_group],
             len(role),
+            node_mass,
         )
         packet = _get_shape_packet(
             registry,
@@ -761,7 +796,7 @@ class StatisticalParticleTransport:
             row,
             charge,
             edge_group,
-            np.concatenate(masses),
+            node_mass,
             node_count,
             # Even an empty uint64 selection promotes signed draws to float.
             np.concatenate(draws)

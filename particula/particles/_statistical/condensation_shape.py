@@ -87,6 +87,16 @@ def _close_subgroup_counts(group, counts, totals):
             before = prefix[i - 1] if i else 0.0
             if values[i] == largest[i]:
                 amount = required - before
+                # Share a downward residual across flanks if concentrating
+                # it here would leave too little for both live endpoints.
+                if i and amount < 2 * _MIN_POSITIVE_COUNT:
+                    minimum = _MIN_POSITIVE_COUNT * np.count_nonzero(
+                        counts[indices[i]]
+                    )
+                    if amount < minimum:
+                        corrected[indices[i]] = minimum
+                        required -= minimum
+                        continue
                 corrected[indices[i]] = amount
                 if before + amount == required:
                     break
@@ -101,13 +111,22 @@ def _close_subgroup_counts(group, counts, totals):
                     )
                 required = subtotal
 
-    # Keep each corrected flank's linear density. Computing the smaller
-    # endpoint as the complement makes the pair sum exact.
+    _split_corrected_flanks(counts, flank, corrected)
+
+
+def _split_corrected_flanks(counts, flank, corrected):
+    """Preserve the linear density and use a complement for the exact sum."""
     edge = np.flatnonzero(corrected != flank)
     pair = counts[edge]
     small = pair.argmin(1)
     share = pair.min(1) / flank[edge]
     large = corrected[edge] - corrected[edge] * share
+    # Keep a live smaller endpoint normal where the flank can support
+    # both ends. A genuinely insufficient total still fails validation.
+    limit = (pair.min(1) >= _MIN_POSITIVE_COUNT) & (
+        corrected[edge] - large < _MIN_POSITIVE_COUNT
+    )
+    large[limit] = corrected[edge[limit]] - _MIN_POSITIVE_COUNT
     counts[edge, 1 - small] = large
     counts[edge, small] = corrected[edge] - large
 

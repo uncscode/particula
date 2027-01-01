@@ -233,7 +233,7 @@ def test_reunited_subgroups_keep_their_original_counts(fraction, weight):
         )
 
 
-def _floor_box(weight, ratio=1):
+def _floor_box(weight, ratio=1, *, second_species=False):
     """Return a flank whose smaller physical endpoint weight equals tiny."""
     tiny = np.finfo(float).tiny
     endpoint = (
@@ -242,13 +242,16 @@ def _floor_box(weight, ratio=1):
         else tiny / weight
     )
     assert endpoint * weight == tiny
+    mass = np.array([[[1.0, 0.2], [4.0, 0.4]]])
+    if second_species:
+        mass = np.insert(mass, 1, 0.0, axis=2)
     packet = _get_shape_packet(
-        registry=np.array([7]),
-        density=np.array([1500.0]),
+        registry=np.array([7, 8] if second_species else [7]),
+        density=np.full(mass.shape[2] - 1, 1500.0),
         row=np.array([0]),
         charge=np.array([2]),
         group=np.array([0]),
-        mass=np.array([[[1.0, 0.2], [4.0, 0.4]]]),
+        mass=mass,
         count=np.array([[endpoint, ratio * endpoint]]),
         draws=np.array([12]),
         exchange_origin=np.array([93]),
@@ -288,28 +291,45 @@ def test_detachment_preserves_normal_endpoints_at_the_floor(weight, ratio):
         )
 
 
-@pytest.mark.parametrize("origin", [93, 94])
-@pytest.mark.parametrize("count", [1.0, np.nextafter(1.0, 0)])
-def test_detached_floor_shares_a_row_with_another_scale(origin, count):
-    """Retain both flanks whether the second fragment shares a parent or not."""
+def _detach_floor_with_peer(origin, counts, weight):
+    """Transfer a second flank into the only available receiver row."""
     peer = _get_shape_packet(
         registry=np.array([7]),
         density=np.array([1500.0]),
         row=np.array([0]),
         charge=np.array([2]),
         group=np.array([0]),
-        mass=np.array([[[0.0, 0.0], [3.0, 0.4]]]),
-        count=np.array([[0.0, count]]),
+        mass=np.array([[[2.0, 0.2] if counts[0] else [0.0, 0.0], [3.0, 0.4]]]),
+        count=np.array([counts]),
         draws=np.array([1]),
         exchange_origin=np.array([origin]),
     )
-    boxes = (_floor_box(0.559), StatisticalParticleBox.from_packet(peer))
+    boxes = (
+        _floor_box(0.559),
+        StatisticalParticleBox.from_packet(peer, weight=[weight]),
+    )
     data = StatisticalParticleData(boxes, ("organic",), np.ones(2), 1, 0)
     pair = StatisticalParticleTransport.from_populations(
         data, data, boxes=(0, 1)
     )
     pair.exchange(1, 1.0)
-    result = pair.to_statistical_particles(0)
+    return pair.to_statistical_particles(0)
+
+
+@pytest.mark.parametrize("origin", [93, 94])
+@pytest.mark.parametrize(
+    "count",
+    [
+        1.0,
+        np.nextafter(1.0, 0),
+        float.fromhex("0x1.425e26ebdc646p-2"),
+        155.0,
+        4e307,
+    ],
+)
+def test_detached_floor_shares_a_row_with_another_scale(origin, count):
+    """Retain both flanks whether the second fragment shares a parent or not."""
+    result = _detach_floor_with_peer(origin, [0.0, count], 1.0)
     box = result.boxes[0]
     tiny = np.finfo(float).tiny
     np.testing.assert_array_equal(
@@ -319,6 +339,106 @@ def test_detached_floor_shares_a_row_with_another_scale(origin, count):
         box.packet["exchange_origin"], [93] if origin == 93 else [93, 94]
     )
     assert result.population[0, 0] == count
+    result.validate_representation()
+    np.testing.assert_allclose(
+        result.species_mass_inventory, [[3 * count]], rtol=5e-16, atol=0
+    )
+    np.testing.assert_allclose(
+        result.water_mass_inventory, [0.4 * count], rtol=5e-16, atol=0
+    )
+    if origin != 93:
+        order = np.argsort(box.packet["exchange_origin"])
+        np.testing.assert_array_equal(
+            box.packet["count"][order] * box.weight[0],
+            [np.nextafter(2 * tiny, 0), count],
+        )
+
+
+def test_detached_floor_can_reuse_the_other_flanks_scale():
+    """A scale near one cannot recover both endpoints of this second flank."""
+    peer = np.array([29 / 16, 21 / 16])
+    result = _detach_floor_with_peer(94, peer, 0.625)
+    box = result.boxes[0]
+    tiny = np.finfo(float).tiny
+    np.testing.assert_array_equal(
+        box.packet["node_count"] * box.weight[0],
+        np.array([[tiny, tiny], peer * 0.625]),
+    )
+    order = np.argsort(box.packet["exchange_origin"])
+    np.testing.assert_array_equal(
+        box.packet["count"][order] * box.weight[0],
+        [np.nextafter(2 * tiny, 0), peer.sum() * 0.625],
+    )
+
+
+@pytest.mark.parametrize(
+    "counts,weight,floor",
+    [
+        ([[0, 5], [0, 1]], 1.01, 0.559),
+        ([[0, 1], [0, 5]], 1.1, 0.559),
+        ([[2 / 3, 4 / 3]], 1.0, 0.559),
+        ([[39 / 7, 78 / 7]], 1.0, 0.7),
+        ([[1, np.nextafter(1.0, 2.0)]] * 3, np.nextafter(1.0, 2.0), 1.0),
+    ],
+)
+def test_detached_floor_keeps_peer_inventory(counts, weight, floor):
+    """Peer endpoint rounding must retain both materials and the exact count."""
+    tiny = np.finfo(float).tiny
+    counts = np.array(counts, dtype=float)
+    if floor == 1:
+        counts *= tiny
+    mass = np.zeros((*counts.shape, 3))
+    mass[..., 0] = 2.0
+    mass[..., 2] = 0.2
+    mass[-1, :, :] = [2.0, 0.5, 0.4]
+    mass[counts == 0] = 0
+    packet = _get_shape_packet(
+        np.array([7, 8]),
+        np.full(2, 1500.0),
+        np.array([0]),
+        np.array([2]),
+        np.zeros(len(counts), dtype=int),
+        mass,
+        counts,
+        np.ones(len(counts), dtype=int),
+        exchange_origin=np.array([94]),
+    )
+    boxes = (
+        _floor_box(floor, 2 if floor == 0.7 else 1, second_species=True),
+        StatisticalParticleBox.from_packet(packet, weight=[weight]),
+    )
+    source = StatisticalParticleData(
+        boxes, ("organic", "salt"), np.ones(2), 1, 0
+    )
+    pair = StatisticalParticleTransport.from_populations(
+        source, source, boxes=(0, 1)
+    )
+    pair.exchange(1, 1.0)
+    result = pair.to_statistical_particles(0)
+    result.validate_representation()
+    box = result.boxes[0]
+    order = np.argsort(box.packet["exchange_origin"])
+    np.testing.assert_array_equal(
+        box.packet["exchange_origin"][order], [93, 94]
+    )
+    np.testing.assert_array_equal(box.packet["charge"][order], [2, 2])
+    np.testing.assert_array_equal(
+        box.packet["count"][order] * box.weight[0], source.population[:, 0]
+    )
+    physical = box.packet["node_count"] * box.weight[0]
+    assert np.all(physical[box.packet["node_count"] > 0] >= tiny)
+    np.testing.assert_array_max_ulp(physical[1:], counts * weight, maxulp=2)
+    for field in (
+        "species_mass_inventory",
+        "water_mass_inventory",
+        "charge_inventory",
+    ):
+        np.testing.assert_allclose(
+            getattr(result, field)[0],
+            getattr(source, field).sum(0),
+            rtol=1e-15,
+            atol=0,
+        )
 
 
 def test_different_floor_weights_in_one_receiver_row():
@@ -370,6 +490,32 @@ def test_detachment_closes_a_halfway_sum_in_either_order(slots):
         rtol=3e-16,
         atol=0,
     )
+
+
+@pytest.mark.parametrize("intervals,steps,ratio", [(6, 2, 2), (10, 7, 1)])
+def test_refinement_shares_residual_at_normal_floor(intervals, steps, ratio):
+    """Concentrating all the rounding error on one endpoint can underflow."""
+    tiny = np.finfo(float).tiny
+    count = intervals * tiny + steps * np.spacing(intervals * tiny)
+    packet = _get_shape_packet(
+        np.array([7]),
+        np.array([1500.0]),
+        np.array([0]),
+        np.array([2]),
+        np.array([0]),
+        np.array([[[1.0, 0.2], [4.0, 0.4]]]),
+        np.array([[count, ratio * count]]),
+        np.array([12]),
+    )
+    box = StatisticalParticleBox.from_packet(packet)
+    source = StatisticalParticleData((box,), ("organic",), np.ones(1), 1, 0)
+    layout, nodes = StatisticalCondensationLayout.from_particles(
+        source, quadrature="flank", flank_intervals=intervals
+    )
+    result = layout.restore(nodes, elapsed=1.0)
+    result.validate_representation()
+    assert np.all(result.boxes[0].packet["node_count"] >= tiny)
+    assert result.population[0, 0] == count + ratio * count
 
 
 def test_refinement_keeps_trace_water_on_a_small_point_flank():
