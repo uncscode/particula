@@ -256,14 +256,14 @@
         "x.as_integer_ratio": {"status": "reviewed", "reason": "Read the stored coordinate without narrowing it to float64."}
       }
     },
-    "_needs_position_tracking": {
+    "_wide_starts": {
       "decisions": [
         {"branch": "checkpoint precision", "status": "no-independent-claim", "reason": "Detect local coordinates that would change when narrowed to device precision."}
       ],
       "calls": {
-        "any": {"status": "reviewed", "reason": "Stop at the first coordinate requiring extra precision."},
+        "any": {"status": "reviewed", "reason": "Identify each particle with a coordinate requiring extra precision."},
         "float": {"status": "reviewed", "reason": "Compare the stored coordinate with its float64 representation."},
-        "positions.values": {"status": "reviewed", "reason": "Inspect the local restart positions after subtracting the mesh translation."}
+        "positions.items": {"status": "reviewed", "reason": "Match each local restart position to its particle ID."}
       }
     },
     "_face_time": {
@@ -434,12 +434,25 @@
         "times.min": {"status": "reviewed", "reason": "Identify the earliest candidate."}
       }
     },
+    "_wide_arrivals": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Use the precise flight origin for particles whose restart positions need extra precision."}
+      ],
+      "calls": {
+        "_face_time": {"status": "reviewed", "reason": "Time a face crossing from the original coordinate and velocity."},
+        "enumerate": {"status": "reviewed", "reason": "Match each axis to its velocity."},
+        "int": {"status": "reviewed", "reason": "Select the outward face by velocity sign."},
+        "rows.items": {"status": "reviewed", "reason": "Restrict corrections to the affected device rows."}
+      }
+    },
     "_ordinary_step": {
       "decisions": [
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Select a batch and its elapsed travel before rounding the event time."}
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Add the original device duration to its launch time before rounding."},
+        "arrivals.get": {"status": "reviewed", "reason": "Use the precise instant when a wider start required correction."},
+        "arrivals.items": {"status": "reviewed", "reason": "Correct remaining flight durations before applying the ordinary grouping window."},
         "_ordinary_batch": {"status": "reviewed", "reason": "Apply the ordinary grouping window to the remaining times."},
         "_remaining_flight_time": {"status": "reviewed", "reason": "Compute the time to the endpoint."},
         "_subtract_travel": {"status": "reviewed", "reason": "Remove time already flown before grouping hits."},
@@ -456,13 +469,15 @@
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Recover positions for mixed launches or an overflowing displacement."}
       ],
       "calls": {
-        "_recovered_coordinate": {"status": "reviewed", "reason": "Recover nonfinite device results before rounding the final position."},
+        "_recovered_coordinate": {"status": "reviewed", "reason": "Recover nonfinite device results and wider restart positions before final rounding."},
         "faces.get": {"status": "reviewed", "reason": "Restrict bounds to the axes in the accepted batch."},
-        "finite.all": {"status": "reviewed", "reason": "Skip recovery when all positions are finite."},
+        "list": {"status": "reviewed", "reason": "Select wider survivors by row for checkpoint recovery."},
+        "max": {"status": "reviewed", "reason": "Prevent negative travel after a grouped arrival."},
+        "recover.any": {"status": "reviewed", "reason": "Skip recovery when no displacement needs correction."},
         "np.argwhere": {"status": "reviewed", "reason": "Locate the coordinates to recover."},
         "np.errstate": {"status": "reviewed", "reason": "Allow an intermediate product to overflow before checking the resulting coordinate."},
         "np.isfinite": {"status": "reviewed", "reason": "Identify positions requiring recovery."},
-        "float": {"status": "reviewed", "reason": "Convert elapsed seconds and the starting coordinate to device precision."},
+        "float": {"status": "reviewed", "reason": "Convert elapsed seconds to device precision."},
         "len": {"status": "reviewed", "reason": "Count the active particles at the checkpoint."},
         "range": {"status": "reviewed", "reason": "Select all surviving rows."}
       }
@@ -476,6 +491,8 @@
         "_ordinary_positions": {"status": "reviewed", "reason": "Recover published coordinates across unrelated batches."},
         "_ordinary_starts": {"status": "reviewed", "reason": "Load current flight origins for device timing."},
         "_ordinary_step": {"status": "reviewed", "reason": "Time the ordinary batch from its original flight durations."},
+        "_wide_arrivals": {"status": "reviewed", "reason": "Correct face times only where device precision would lose a restart coordinate."},
+        "enumerate": {"status": "reviewed", "reason": "Map active particle IDs to current device rows."},
         "_restore_durations": {"status": "reviewed", "reason": "Recover finite arrivals hidden by overflowing distances."},
         "Fraction": {"status": "reviewed", "reason": "Preserve interval endpoints through timing and tracked displacement."},
         "_flight_batch": {"status": "reviewed", "reason": "Select the next batch by absolute arrival time."},
@@ -716,7 +733,8 @@
         "np.isfinite([state.time, duration, temperature, pressure]).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "_flight_origins": {"status": "reviewed", "reason": "Initialize each flight from its checkpoint position."},
-        "_needs_position_tracking": {"status": "reviewed", "reason": "Keep precise coordinates for timing and routing even when the clock fits in float64."},
+        "set": {"status": "reviewed", "reason": "Skip ordinary corrections when all origins already use precise timing."},
+        "_wide_starts": {"status": "reviewed", "reason": "Keep precise coordinates for timing and routing even when the clock fits in float64."},
         "abs": {"status": "reviewed", "reason": "Check both signs of the clock."},
         "max": {"status": "reviewed", "reason": "Check both endpoints of the interval."},
         "np.finfo": {"status": "reviewed", "reason": "Use the same largest-exponent test for timing and routing."},
