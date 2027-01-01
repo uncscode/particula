@@ -1720,6 +1720,93 @@ def test_clock_limit_wide_coordinate_restart(trace, device, negative, distance):
     assert end.particles[0].cell == ("b" if distance == 0.0625 else "a")
 
 
+@pytest.mark.parametrize("offset, destination", [(1, "b"), (2, "b"), (3, "c")])
+@pytest.mark.parametrize("slide", [False, True])
+@pytest.mark.parametrize("dtype", [float, np.longdouble])
+def test_wide_position_at_restart_rim(
+    trace, device, tmp_path, offset, destination, slide, dtype
+):
+    """A representable restart time can accompany a sub-float64 rim offset."""
+    if np.finfo(np.longdouble).nmant != 63:
+        pytest.skip("the translated fixture uses 64-bit significand rounding")
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((0, 0, 0), (1, 2, 1)),
+            "b": ((1, 0, 0), (2, 1, 1)),
+            "c": ((1, 1, 0), (2, 2, 1)),
+            "d": ((-1, 0, 2), (0, 1, 3)),
+            "e": ((0, 0.25, 2), (1, 1, 3)),
+        },
+    )
+    p = tracer("p", "a", (0.25, 1.0, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    t = 1 + 2.0**-32
+    m = 1 + offset * 2.0**-31
+    opts = dict(mesh_velocity=(0, m, 0), capacity=1, device=device)
+    mid = advance_motion(
+        cluster,
+        MotionState(0.0, (p,)),
+        duration=np.longdouble(t),
+        air_velocity=(0, m, slip),
+        **opts,
+    )
+    # Adding the translation to y = 1 rounds the world coordinate at
+    # twice the local spacing. Subtraction leaves -1, 0 or +1 local unit.
+    shift = m * mid.time
+    y = mid.particles[0].position[1] - shift
+    assert mid.time == t
+    assert y - 1 == (offset - 2) * 2.0**-63
+    assert float(y) == 1.0
+    if slide:
+        r = tracer("r", "d", (0, shift, 2.5))
+        mid = replace(
+            mid, particles=(*mid.particles, r), retained=(("r", 0, 1),)
+        )
+    wind = {k: (1, m, slip) for k in cluster.bounds}
+    wind.update(d=(1, m + 1, slip), e=(0, m, slip))
+    end = advance_motion(
+        cluster, mid, duration=dtype(0.75), air_velocity=wind, **opts
+    )
+    assert [(e.particle, e.destination, e.time) for e in end.events] == (
+        ([("r", "e", t + 0.25)] if slide else [])
+        + [("p", destination, t + 0.75)]
+    )
+    assert end.particles[0].cell == destination
+    assert end.events[-1].record.masses == p.masses
+    path = tmp_path / "restart.json"
+    if dtype is float:
+        end.save(path)
+        assert MotionState.load(path) == end
+    else:
+        assert isinstance(end.time, np.longdouble)
+        with pytest.raises(TypeError):
+            end.save(path)
+
+
+@pytest.mark.parametrize("duration", [0.5, 1.0])
+def test_wide_position_before_face(trace, device, duration):
+    """Time a sub-float64 distance to the face from the stored position."""
+    if np.finfo(np.longdouble).nmant <= 52:
+        pytest.skip("longdouble has no extra precision on this platform")
+    gap = 2.0**-54
+    x = np.longdouble(1) - gap
+    p = tracer("p", "0", (x, 0.5, 0.5))
+    end = advance_motion(
+        column(trace, (2, 1, 1)),
+        MotionState(0.0, (p,)),
+        duration=duration,
+        air_velocity=(gap, 0, 0),
+        capacity=1,
+        device=device,
+    )
+    assert [(e.destination, e.time) for e in end.events] == (
+        [] if duration < 1 else [("1", 1.0)]
+    )
+
+
 @pytest.mark.parametrize("occupied", [False, True])
 def test_exact_wide_start_json_restart(trace, device, tmp_path, occupied):
     """A float64 step from an exact start produces a savable checkpoint."""
