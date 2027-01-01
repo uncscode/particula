@@ -45,6 +45,16 @@ _OUTER = 'coagulation.discrete.loss.outer'
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L26-L26)
 
+## particula.dynamics.coagulation.coagulation_rate._PAIR_BATCH_SIZE
+
+*attribute* · *module attribute*
+
+```python
+_PAIR_BATCH_SIZE = 32
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L27-L27)
+
 ## particula.dynamics.coagulation.coagulation_rate._native_gain
 
 *attribute* · *module attribute*
@@ -53,7 +63,7 @@ _OUTER = 'coagulation.discrete.loss.outer'
 _native_gain = get_coagulation_gain_rate_discrete
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L266-L266)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L385-L385)
 
 ## particula.dynamics.coagulation.coagulation_rate._native_loss
 
@@ -63,7 +73,19 @@ _native_gain = get_coagulation_gain_rate_discrete
 _native_loss = get_coagulation_loss_rate_discrete
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L267-L267)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L386-L386)
+
+## particula.dynamics.coagulation.coagulation_rate._check_discrete_number_balance
+
+*function*
+
+```python
+def _check_discrete_number_balance(gain: NDArray[np.float64], concentration: NDArray[np.float64], kernel: NDArray[np.float64]) -> None
+```
+
+Reject births above the ordered pair sum in m⁻³ s⁻¹.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L275-L310)
 
 ## particula.dynamics.coagulation.coagulation_rate._gain_per_radius
 
@@ -75,7 +97,7 @@ def _gain_per_radius(radius: NDArray[np.float64], concentration: NDArray[np.floa
 
 Integrate over represented parent pairs once, returning m⁻⁴ s⁻¹.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L194-L261)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L313-L380)
 
 ## particula.dynamics.coagulation.coagulation_rate._record_rate
 
@@ -87,7 +109,31 @@ def _record_rate(scope, concentration, kernel, result)
 
 Admit only a nonempty finite result with one rate per bin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L29-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L30-L46)
+
+## particula.dynamics.coagulation.coagulation_rate._scaled_pair_rates
+
+*function*
+
+```python
+def _scaled_pair_rates(left, right, weight)
+```
+
+Round exceptional pair rates at the float64 range limits.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L157-L188)
+
+## particula.dynamics.coagulation.coagulation_rate._weighted_pairs
+
+*function*
+
+```python
+def _weighted_pairs(left, right, kernel)
+```
+
+Return ordered collision rates Kᵢⱼ Nᵢ Nⱼ [m⁻³ s⁻¹].
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L121-L154)
 
 ## particula.dynamics.coagulation.coagulation_rate.get_coagulation_gain_rate_continuous
 
@@ -137,7 +183,7 @@ print(gain_cont)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
 >   physics, Chapter 13, Equation 13.61.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L340-L383)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L459-L502)
 
 ## particula.dynamics.coagulation.coagulation_rate.get_coagulation_gain_rate_discrete
 
@@ -171,7 +217,9 @@ inside the cutoff. Its parents are not point masses at the nodes.
 
 **Raises**
 
-- `ValueError` — If fewer than four radius nodes are supplied.
+- `ValueError` — If fewer than four radius nodes are supplied, the
+number balance overflows, or integrated births exceed the
+total discrete parent loss.
 
 **Examples**
 
@@ -196,7 +244,7 @@ print(gain_val)
 > - Shima et al. (2009), Appendix B, collision term following
 >   Eq. (26). https://arxiv.org/pdf/physics/0701103
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L118-L191)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L191-L272)
 
 ## particula.dynamics.coagulation.coagulation_rate.get_coagulation_loss_rate_continuous
 
@@ -245,7 +293,7 @@ print(loss_cont)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
 >   physics, Chapter 13, Equation 13.61.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L270-L337)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L389-L456)
 
 ## particula.dynamics.coagulation.coagulation_rate.get_coagulation_loss_rate_discrete
 
@@ -259,6 +307,8 @@ Calculate the coagulation loss rate via a discrete summation approach.
 
 For bin j return Lⱼ = Nⱼ Σᵢ Kᵢⱼ Nᵢ. Each self-collision removes two
 parents, so the removal rate has no factor of one half.
+If the reference product Nᵢ Nⱼ underflows or overflows, combine the
+binary exponents of all three factors before restoring the scale.
 
 **Parameters**
 
@@ -288,4 +338,4 @@ print(loss)
 > - Norris (1999), Section 1, discrete loss term, manuscript p. 2.
 >   https://arxiv.org/pdf/math/9801145#page=2
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L48-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L49-L118)
