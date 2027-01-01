@@ -5,6 +5,23 @@ from dataclasses import dataclass
 import numpy as np
 
 
+def _host_field(values, error):
+    """Keep a negative host value from rounding to an admissible zero."""
+    field = np.asarray(values)
+    if field.dtype == np.float64:
+        return field
+    if field.dtype.type is np.longdouble and np.any(field < 0):
+        raise ValueError(error)
+    # Object arrays retain the precision of their individual scalars.
+    if field.dtype == object and any(
+        isinstance(value, np.longdouble) and value < 0 for value in field.flat
+    ):
+        raise ValueError(error)
+    # Positive trace amounts may round to a subnormal mass or to zero.
+    with np.errstate(under="ignore"):
+        return np.asarray(field, dtype=float)
+
+
 @dataclass(frozen=True)
 class InventoryLayout:
     """Ordered gases, dry size classes and particle materials.
@@ -69,7 +86,7 @@ class InventoryLayout:
 
     def _validate(self, inventory, n, mass_out=None, *, before_uptake=False):
         """Check extensive lanes and, at completed boundaries, native masses."""
-        a = np.asarray(inventory, dtype=float)
+        a = _host_field(inventory, "invalid grid inventories")
         if (
             a.shape != (n, self.width)
             or not np.isfinite(a).all()
@@ -115,17 +132,25 @@ class InventoryLayout:
             )
 
     def pack(self, grid, gas, particles):
-        """Convert native neutral discrete boxes to extensive quantities."""
+        """Convert native neutral discrete boxes to extensive quantities.
+
+        Gas mass (kg) can be subnormal. Raise ValueError if a nonzero gas
+        concentration (kg/m³) would give zero mass in the physical cell.
+        """
         self._check_native(grid, gas, particles)
         vol = grid.volume[:, None]
         counts = particles.population * (vol / particles.volume[:, None])
         mass = particles.masses * counts[:, :, None]
-        return self.validate(
-            np.column_stack(
-                (gas.concentration * vol, counts, mass.reshape(len(vol), -1))
-            ),
+        with np.errstate(under="ignore"):
+            gas_mass = gas.concentration * vol
+        inventory = self.validate(
+            np.column_stack((gas_mass, counts, mass.reshape(len(vol), -1))),
             len(vol),
         )
+        stored_gas = inventory[:, : len(self.gases)]
+        if np.any((gas.concentration != 0) & (stored_gas == 0)):
+            raise ValueError("unrepresentable gas inventory")
+        return inventory
 
     def unpack(self, grid, inventory, gas, particles):
         """Return detached native copies or raise ValueError on range loss."""
