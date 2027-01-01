@@ -80,6 +80,58 @@ def test_deep_dilution_broadcast():
     np.testing.assert_allclose(result, expected, rtol=1e-15, atol=0)
 
 
+@pytest.mark.parametrize(
+    "rate, duration, center",
+    [
+        (0.25, 2976.0, 0.32199505137990636),
+        (0.1, 7440.0, 0.32199505137991963),
+        (0.25, 5800.0, 1.3175084853168172e306),
+    ],
+)
+def test_deep_dilution_midpoint(rate, duration, center):
+    """Adjacent inputs straddle the last positive count and gas value."""
+    initial = np.array(
+        [np.nextafter(center, 0.0), center, np.nextafter(center, np.inf)]
+    )
+    with localcontext() as context:
+        context.prec = 120
+        factor = (-Decimal(rate) * Decimal(duration)).exp()
+        expected = np.array([float(Decimal(x) * factor) for x in initial])
+    assert (
+        expected[0] == 0 and expected[-1] == np.finfo(float).smallest_subnormal
+    )
+    assert module.get_dilution_step(rate, center, duration) == expected[1]
+
+    aerosol = tracer_state(volume=1.0)
+    aerosol.gas.concentration[:] = initial
+    particles = aerosol.particles
+    particles.population[:] = initial[1:]
+    masses = particles.masses.copy()
+    masses[0, expected[1:] == 0] = 0
+    Dilution(DilutionStrategy(rate)).execute(aerosol, duration)
+    np.testing.assert_array_equal(aerosol.gas.concentration[0], expected)
+    np.testing.assert_array_equal(particles.population[0], expected[1:])
+    np.testing.assert_array_equal(particles.masses, masses)
+
+
+def test_deep_dilution_mixed_midpoints():
+    """Preserve pair order when two different products round to depth 744."""
+    rate = np.array([0.25, 0.1, 0.25, 0.0])
+    duration = np.array([2976.0, 7440.0, 2976.0, 1.0])
+    initial = np.array(
+        [0.32199505137990636, 0.32199505137991963, 0.3219950513799063, 4.0]
+    )
+    with localcontext() as context:
+        context.prec = 120
+        expected = [
+            float(Decimal(x) * (-Decimal(a) * Decimal(t)).exp())
+            for a, x, t in zip(rate, initial, duration, strict=True)
+        ]
+    np.testing.assert_array_equal(
+        module.get_dilution_step(rate, initial, duration), expected
+    )
+
+
 @pytest.mark.parametrize("depth", [745, 746, 750, 800])
 @pytest.mark.parametrize("sub_steps", [1, 2, 4])
 def test_deep_dilution_resolved(depth, sub_steps):
