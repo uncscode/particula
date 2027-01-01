@@ -1,5 +1,7 @@
 """Trial budgets for interpolated native CPU coagulation rates."""
 
+from fractions import Fraction
+
 import numpy as np
 import particula as par
 import pytest
@@ -711,6 +713,9 @@ def test_near_maximum_pair_is_finite(mode, budgets):
         (1.0, np.complex128(0)),
         (True, 1.0),
         (1.0, False),
+        (1.0, Fraction(-1, 2**1075)),
+        (1.0, Fraction(3, 2**1076)),
+        (1.0, Fraction(float(np.finfo(float).max)) + 1),
     ],
 )
 def test_invalid_binned_controls_reject_before_draws(mode, volume, duration):
@@ -778,6 +783,78 @@ def test_binned_zero_and_smallest_step(mode, budgets):
     assert sample(unit).shape == (1, 2)
     assert budgets[0][:2] == (1, 1)
     np.testing.assert_array_equal(budgets[0][2], [1.0])
+
+
+@pytest.mark.parametrize(
+    "units, rate_factor, volume_factor",
+    [
+        (Fraction(3, 2), 1.0, 1.5),
+        (Fraction(5, 2), 1.0, 2.5),
+        (Fraction(4, 3), 0.75, 1.0),
+    ],
+)
+def test_fractional_subnormal_acceptance(
+    mode, budgets, units, rate_factor, volume_factor
+):
+    """Unit intensity survives rounding up, down and a non-dyadic duration."""
+    duration = units / 2**1074
+    volume = volume_factor * 2.0**-200
+    rate = rate_factor * 2.0**874
+    assert duration * Fraction(rate) == Fraction(volume)
+    states = []
+    for scale in (1, 2**54):
+        rng = np.random.default_rng(0)
+        pairs = method.get_particle_resolved_coagulation_step(
+            np.ones(2),
+            np.array([[rate]]),
+            np.ones(1),
+            volume * scale,
+            duration * scale,
+            rng,
+            algorithm_mode=mode,
+        )
+        assert budgets[-1][:2] == (1, 1)
+        np.testing.assert_array_equal(budgets[-1][2], [1.0])
+        assert pairs.shape == (1, 2)
+        states.append(rng.bit_generator.state)
+    assert states[0] == states[1]
+
+
+def test_fractional_subnormal_trial_cap(mode, budgets):
+    """An exact cap is legal and an excess below float64 precision is not."""
+    duration = Fraction(3, 2**1075)
+    rng = np.random.default_rng(0)
+    before = rng.bit_generator.state
+
+    def sample(dt):
+        return method.get_particle_resolved_coagulation_step(
+            np.ones(2),
+            np.array([[20 * 2.0**874]]),
+            np.ones(1),
+            1.5 * 2.0**-200,
+            dt,
+            rng,
+            algorithm_mode=mode,
+        )
+
+    with pytest.raises(ValueError, match="smaller timestep"):
+        sample(duration + Fraction(1, 2**1200))
+    assert rng.bit_generator.state == before
+    pairs = sample(duration)
+    assert budgets[0][:2] == (1, 20)
+    np.testing.assert_array_equal(budgets[0][2], np.ones(20))
+    control = np.random.default_rng(0)
+    expected = method.get_particle_resolved_coagulation_step(
+        np.ones(2),
+        np.array([[20.0]]),
+        np.ones(1),
+        1.0,
+        1.0,
+        control,
+        algorithm_mode=mode,
+    )
+    np.testing.assert_array_equal(pairs, expected)
+    assert rng.bit_generator.state == control.bit_generator.state
 
 
 def test_excess_smaller_than_half_ulp_at_cap(mode):

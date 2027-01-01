@@ -415,6 +415,20 @@ def _binned_pair_count(small: int, large: int, same_bin: bool) -> int:
     return small * (large - 1) // 2 if same_bin else small * large
 
 
+def _sampling_time(
+    duration: float | Fraction, *, binned: bool
+) -> tuple[float, int]:
+    """Return the sampling duration and the binary shift to undo."""
+    if not isinstance(duration, Fraction):
+        return duration, 0
+    if binned and 0 < duration < np.finfo(float).tiny:
+        # The smallest admitted duration is 2**-1074. Multiplying by
+        # 2**52 before conversion brings even that value into the normal
+        # range, retaining full precision without rescaling the volume.
+        return float(duration * (1 << 52)), 52
+    return float(duration), 0
+
+
 @dataclass(slots=True)
 class _BinnedBudget:
     """Initial pair bounds and occupied extrema retained during sampling."""
@@ -625,8 +639,9 @@ def _particle_resolved_step_optimized(  # noqa: C901
                 return fallback_interp((x, y))
 
     budget_time = time_step
-    if isinstance(time_step, Fraction):
-        time_step = float(time_step)
+    time_step, time_shift = _sampling_time(
+        budget_time, binned=interp_array is not None
+    )
     bounds = (
         _direct_bounds(
             bin_members, pair_indices, kernel_index_func, time_step, volume
@@ -778,6 +793,7 @@ def _particle_resolved_step_optimized(  # noqa: C901
             volume,
             direct=bool(bounds),
             binned=budget is not None,
+            time_shift=time_shift,
         )
 
         valid_indices = np.flatnonzero(  # type: ignore
@@ -850,8 +866,8 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
         kernel: Pair rates in m³/s aligned to both ``kernel_radius`` axes.
         kernel_radius: Radii that define kernel grid points.
         volume: System volume in cubic meters.
-        time_step: Duration in seconds. Native binned steps may supply the
-            exact product of the timestep and common slot weight.
+        time_step: Duration in seconds. Binned sampling accepts a Fraction
+            in float64 range and keeps it exact for trial counts.
         random_generator: NumPy random generator used for sampling.
         kernel_func: Optional callable for direct kernel evaluation. When
             provided, it is called with ``(r_small, r_large)`` inputs and
@@ -922,8 +938,9 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
             exact_pair_rates=exact_pair_rates,
         )
     budget_time = time_step
-    if isinstance(time_step, Fraction):
-        time_step = float(time_step)
+    time_step, time_shift = _sampling_time(
+        budget_time, binned=precompute_bounds and kernel_index_func is None
+    )
     # Step 1: Bin the particles based on their radii into corresponding kernel
     # bins
     _, bin_indices = _bin_particles(particle_radius, kernel_radius)
@@ -1120,6 +1137,7 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
             volume,
             direct=bool(bounds),
             binned=budget is not None,
+            time_shift=time_shift,
         )
 
         # Step 11: Determine which coagulation events occur based on
@@ -1202,6 +1220,7 @@ def _calculate_probabilities(
     *,
     direct: bool = False,
     binned: bool = False,
+    time_shift: int = 0,
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate coagulation probabilities for sampled particle pairs.
 
@@ -1213,6 +1232,7 @@ def _calculate_probabilities(
         volume: System volume in cubic meters.
         direct: Enforce the index callback's precomputed trial bound.
         binned: Enforce the interpolated trial bound.
+        time_shift: Power of two applied to the binned sampling duration.
 
     Returns:
         Probability (or array of probabilities) that collisions occur during
@@ -1223,6 +1243,7 @@ def _calculate_probabilities(
         # subnormal probability rounds only once.
         k, ke = np.frexp(kernel_values)
         t, te = math.frexp(time_step)
+        te -= time_shift
         v, ve = math.frexp(volume)
         probabilities = np.ldexp(k * t * events / v / tests, ke + te - ve)
         # Interpolation and vector products can round a few ulps above unity.
