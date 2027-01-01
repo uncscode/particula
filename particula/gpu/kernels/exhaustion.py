@@ -71,6 +71,8 @@ _CHARGE_RTOL = wp.constant(wp.float64(1e-12))
 _CHARGE_ATOL = wp.constant(wp.float64(1e-30))
 _CHARGE_ROUNDOFF = wp.constant(wp.float64(4 * np.finfo(float).eps))
 _HALF_MAX = wp.constant(wp.float64(np.finfo(float).max / 2))
+_MAX_MASS = wp.constant(wp.float64(np.finfo(float).max))
+_EXCESS_SCALE = wp.constant(wp.float64(2**54))
 _BELOW_ONE = wp.constant(wp.float64(np.nextafter(1.0, 0.0)))
 
 
@@ -726,6 +728,8 @@ def _plan_resampling(  # noqa: C901, PLR0915
         needed = equal
         last = target == kept - 1
         first = bool(True)
+        excess = -equal
+        excess_error = wp.float64(0.0)
         charge_sum = wp.float64(0.0)
         charge_error = wp.float64(0.0)
         charge_tail = wp.float64(0.0)
@@ -761,6 +765,10 @@ def _plan_resampling(  # noqa: C901, PLR0915
                 elif lane == 2:
                     part = residual
                 if part != wp.float64(0.0):
+                    if last and equal < wp.float64(1.0):
+                        excess, excess_error = _accumulate_inventory(
+                            excess, excess_error, part
+                        )
                     # A positive release leaves row kept unused. Borrow it
                     # for one correction per species until this target ends.
                     for species in range(n_species):
@@ -835,10 +843,23 @@ def _plan_resampling(  # noqa: C901, PLR0915
                 if source < active:
                     available = concentration[box, sorted_indices[box, source]]
         for species in range(n_species):
-            mean_mass = (
+            inventory = (
                 replacement_masses[box, target, species]
                 + replacement_masses[box, kept, species]
-            ) / equal
+            )
+            mean_mass = inventory / equal
+            # Only the last target can exceed its nominal count. Match
+            # the native half-spacing bound before repairing the division.
+            if (
+                mean_mass > _MAX_MASS
+                and wp.isfinite(inventory)
+                and equal > wp.float64(0.0)
+                and equal < wp.float64(1.0)
+                and (
+                    not last or (excess + excess_error) * _EXCESS_SCALE <= equal
+                )
+            ):
+                mean_mass = _MAX_MASS
             if mean_mass * equal >= mass_threshold:
                 near_ceiling = True
             replacement_masses[box, target, species] = mean_mass
