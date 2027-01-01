@@ -162,6 +162,7 @@
         {"branch": "terminal slip", "status": "mapped", "reason": "Use the Stokes speed with Cunningham slip in m/s and negligible buoyancy. Require creeping flow. Mask setup and release the method only after a successful nonempty migration.", "scope": "parcel.motion"}
       ],
       "calls": {
+        "np.errstate": {"status": "reviewed", "reason": "Allow only the outward comparison padding to exceed float64 at an outermost finite face."},
         "Counter": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
         "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
         "_local_positions": {"status": "reviewed", "reason": "Recover local coordinates before checking cell ownership."},
@@ -276,7 +277,7 @@
         {"branch": "event handling", "status": "unresolved", "reason": "Select the ordinary arrival batch in absolute time for slide tracking or a wider endpoint."}
       ],
       "calls": {
-        "_origin_batch": {"status": "reviewed", "reason": "Group admitted absolute arrivals before converting a potentially overflowing duration."},
+        "_origin_batch": {"status": "reviewed", "reason": "Group admitted unrounded arrivals by first arrival and endpoint spacing, including near-limit slides."},
         "_face_time": {"status": "reviewed", "reason": "Check arrivals affected by cancellation, rounded coordinates or proximity to the endpoint."},
         "abs": {"status": "reviewed", "reason": "Size the comparison window and check proximity to the endpoint."},
         "_float64_instant": {"status": "reviewed", "reason": "Check tracked hits against the last float64 instant."},
@@ -430,6 +431,10 @@
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Recover positions for mixed launches or an overflowing displacement."}
       ],
       "calls": {
+        "map": {"status": "reviewed", "reason": "Convert hit indices to particle and axis pairs."},
+        "max": {"status": "reviewed", "reason": "Limit overshoot at an accepted lower face before conversion."},
+        "min": {"status": "reviewed", "reason": "Limit overshoot at an accepted upper face before conversion."},
+        "set": {"status": "reviewed", "reason": "Restrict bounds to the axes in the accepted batch."},
         "Fraction": {"status": "reviewed", "reason": "Add an overflowing displacement to the starting coordinate before rounding."},
         "finite.all": {"status": "reviewed", "reason": "Skip recovery when all positions are finite."},
         "np.argwhere": {"status": "reviewed", "reason": "Locate the coordinates to recover."},
