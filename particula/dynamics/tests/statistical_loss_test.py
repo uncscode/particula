@@ -339,16 +339,21 @@ def test_shared_row_exchange_rejects_conflicting_trace_and_moment():
         np.testing.assert_array_equal(value, before[name])
 
 
-def _shared_flanks(counts, masses, weight, *, edges=None):
-    """Build a single weighted row with optional subgroup assignments."""
+def _shared_flanks(
+    counts, masses, weight, *, edges=None, rows=None, density=1500.0
+):
+    """Build weighted flanks with optional subgroup and row assignments."""
     species = masses.shape[2] - 1
     if edges is None:
         edges = np.arange(len(counts))
     groups = np.unique(edges)
+    if rows is None:
+        rows = np.zeros_like(groups)
+    capacity = int(rows[-1]) + 1
     packet = _get_shape_packet(
         np.arange(7, 7 + species),
-        np.full(species, 1500.0),
-        np.zeros_like(groups),
+        np.full(species, density),
+        rows,
         (groups == 0).astype(int),
         edges,
         masses,
@@ -357,13 +362,38 @@ def _shared_flanks(counts, masses, weight, *, edges=None):
         controller=True,
     )
     particles = StatisticalParticleData(
-        (StatisticalParticleBox.from_packet(packet, weight=[weight]),),
+        (
+            StatisticalParticleBox.from_packet(
+                packet, weight=[weight] * capacity
+            ),
+        ),
         tuple(f"dry{i}" for i in range(species)),
         np.ones(1),
-        1,
+        capacity,
         0,
     )
     return _build_test_aerosol(particles)
+
+
+def _two_row_limit(material):
+    """Build two individually finite rows near the box overflow midpoint."""
+    weight = float.fromhex("0x1.f246d46d6b38bp+0")
+    members = float.fromhex("0x1.fce76a6c81f51p+511")
+    mass = float.fromhex("0x1.018eb3fca40f2p+511")
+    counts = np.array([[0.0, members]] * 2)
+    masses = np.zeros((2, 2, 3 if material == "separate" else 2))
+    masses[:, 1, 0] = mass
+    if material == "separate":
+        masses[1, 1, :2] = [0, mass]
+    elif material == "water":
+        masses[:, 1] = [1e-12, mass]
+    return _shared_flanks(
+        counts,
+        masses,
+        weight,
+        rows=np.arange(2),
+        density=1500.0 if material == "water" else 1e160,
+    )
 
 
 def _large_moment_aerosol(trace, weight, water=0.0):
@@ -466,6 +496,33 @@ def _run_loss_step(aerosol, process, backend):
             sink = owner.process_diagnostics()
             aerosol = owner.snapshot()
     return aerosol, sink
+
+
+@loss_backends
+@pytest.mark.parametrize("material", ["water", "dry"])
+def test_shared_row_two_rows_at_float64_limit(material, backend, mode):
+    """A slightly larger loss leaves the largest finite box inventory."""
+    aerosol = _two_row_limit(material)
+    process = Dilution(DilutionStrategy(2e-16), algorithm_mode=mode)
+    aerosol, _ = _run_loss_step(aerosol, process, backend)
+    particles = aerosol.particles
+    amount = (
+        particles.water_mass_inventory[0]
+        if material == "water"
+        else particles.species_mass_inventory[0, 0]
+    )
+    assert amount == np.finfo(float).max
+
+
+@loss_backends
+def test_shared_row_distinct_dry_species_fit_box(backend, mode):
+    """The combined dry mass can overflow while both species fit."""
+    aerosol = _two_row_limit("separate")
+    process = Dilution(DilutionStrategy(1e-16), algorithm_mode=mode)
+    aerosol, _ = _run_loss_step(aerosol, process, backend)
+    np.testing.assert_array_equal(
+        aerosol.particles.species_mass_inventory, [[2.0**1023, 2.0**1023]]
+    )
 
 
 @loss_backends

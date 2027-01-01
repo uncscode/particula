@@ -314,12 +314,27 @@
         "_get_shape_packet": {"status": "reviewed", "reason": "Compute stored counts, material inventories and dry diameter targets."}
       }
     },
+    "_check_loss_inventory": {
+      "decisions": [
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Reject overflow in the represented box water or any dry species before publishing survivors."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject a nonfinite box inventory."},
+        "box.get_row_inventory": {"status": "reviewed", "reason": "Use the public dry inventory reduction for rows near overflow."},
+        "box.get_row_inventory().sum": {"status": "reviewed", "reason": "Check each represented dry species across rows separately."},
+        "np.errstate": {"status": "reviewed", "reason": "Inspect nonfinite totals before accepting the reconstructed box."},
+        "np.finfo": {"status": "reviewed", "reason": "Limit the extra dry species reduction to totals near the float64 limit."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check represented water and dry mass in physical kilograms."},
+        "np.isfinite(dry).all": {"status": "reviewed", "reason": "Require finite kilograms for every dry species."}
+      }
+    },
     "_restore_loss_box": {
       "decisions": [
         {"branch": "restore loss box", "status": "no-independent-claim", "reason": "Restore unchanged or extinct cohorts directly. Start at unit weight where a binary row scale would underflow an occupied survivor endpoint and check the resulting packet scale."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "_check_loss_inventory": {"status": "reviewed", "reason": "Check represented totals after row reconstruction and before publication."},
         "_get_initial_cloud_allocation": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."},
         "_get_loss_packet": {"status": "reviewed", "reason": "Validate the affected row scales against trace mass and moment constraints."},
         "_get_rebuilt_origins": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."},

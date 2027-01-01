@@ -1087,7 +1087,10 @@ check rules out a weight below one, reconstruction also checks the dry
 moment before accepting unit weight. A finite stored mass can overflow
 when multiplied by its row weight. If this conversion overflows, reconstruction
 checks the physical endpoint sum for each material and rejects an
-unrepresentable result.
+unrepresentable result. Even finite rows can overflow when added together.
+The reconstructed box must have a finite water inventory and a finite
+inventory for each dry species. Different dry species can each fit even
+when their combined mass exceeds the float64 range.
 If no tested binary weight satisfies the checks, the substep fails
 before publication. Standalone prepared loss checks affected boxes before
 committing the step, so the previous checkpoint remains resumable.
