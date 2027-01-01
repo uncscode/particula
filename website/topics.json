@@ -6520,12 +6520,8 @@
             "label": "Build the reaction network"
           },
           {
-            "target": "docs/theory/chemistry/actinic-flux.md",
-            "label": "From photons to frequency"
-          },
-          {
-            "target": "docs/theory/chemistry/ozone-chemistry.md",
-            "label": "Ozone chemistry"
+            "target": "docs/guide/optics/solar-flux.md",
+            "label": "Convert spectral actinic flux to photons"
           }
         ]
       }
