@@ -20,10 +20,13 @@
     "_super_droplet_update_step": {
       "decisions": [
         {"branch": "integer multiplicities", "status": "mapped", "reason": "Catalog only. Merge the smaller count of real pairs, add cubed radii in m³, retain surplus parents or split a tied product count by integer division and remainder. Empty accepted indices perform no collection.", "scope": "coagulation.super_droplet.collection"},
+        {"branch": "multiple collections", "status": "unresolved", "reason": "The catalog covers one collection. Batched donor volumes and splitting on full depletion extend this branch."},
         {"branch": "fractional weights", "status": "unresolved", "reason": "The equal fractional split extends the integer formulation."}
       ],
       "calls": {
-        "np.abs": {"status": "reviewed", "reason": "Retain the excess count."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unrepresentable count transfers."},
+        "np.nextafter": {"status": "reviewed", "reason": "Recognize fractional exhaustion within one floating-point step."},
+        "np.allclose": {"status": "reviewed", "reason": "Check realized donor debit against requested loss."},
         "np.any": {"status": "reviewed", "reason": "Detect invalid entries or nonempty update branches."},
         "np.cbrt": {"status": "reviewed", "reason": "Recover product radius from summed cubed radii."},
         "np.floor": {"status": "reviewed", "reason": "Identify integral counts and split the tied products."},
@@ -47,6 +50,7 @@
         "ValueError": {"status": "reviewed", "reason": "Reject invalid data or excessive probabilities."},
         "np.all": {"status": "reviewed", "reason": "Require all values to pass validation."},
         "np.any": {"status": "reviewed", "reason": "Detect invalid entries or nonempty update branches."},
+        "np.errstate": {"status": "reviewed", "reason": "Validate overflow as nonfinite intensity."},
         "np.isfinite": {"status": "reviewed", "reason": "Test numerical finiteness."}
       }
     },
@@ -91,6 +95,24 @@
         "len": {"status": "reviewed", "reason": "Read grid or trial size."}
       }
     },
+    "_collection_counts": {
+      "decisions": [
+        {"branch": "batch sampling", "status": "unresolved", "reason": "One uniform ticket rounds the expected count. Rejecting any possible donor overdraft differs from a capped draw."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject excessive demand."},
+        "generator.uniform": {"status": "reviewed", "reason": "Draw one ticket per candidate."},
+        "len": {"status": "reviewed", "reason": "Count trials."},
+        "np.any": {"status": "reviewed", "reason": "Detect infeasible pairs."},
+        "np.nextafter": {"status": "reviewed", "reason": "Allow a single rounding step on fractional exhaustion."},
+        "np.isfinite": {"status": "reviewed", "reason": "Never accept an overflow as fractional exhaustion."},
+        "np.ceil": {"status": "reviewed", "reason": "Test the largest possible debit."},
+        "np.errstate": {"status": "reviewed", "reason": "Treat overflow as excessive demand."},
+        "np.floor": {"status": "reviewed", "reason": "Separate whole collections."},
+        "np.maximum": {"status": "reviewed", "reason": "Find donor capacity."},
+        "np.minimum": {"status": "reviewed", "reason": "Find collector count."}
+      }
+    },
     "_bin_particles": {
       "decisions": [
         {"branch": "assignment", "status": "no-independent-claim", "reason": "Assign and count slots on the supplied radius grid."}
@@ -128,6 +150,18 @@
         "np.isfinite": {"status": "reviewed", "reason": "Test numerical finiteness."}
       }
     },
+    "_kernel_interpolator": {
+      "decisions": [
+        {"branch": "kernel lookup", "status": "no-independent-claim", "reason": "Validate and interpolate a caller-supplied table."}
+      ],
+      "calls": {
+        "RectBivariateSpline": {"status": "reviewed", "reason": "Build a bilinear interpolant."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid grids and kernels."},
+        "np.all": {"status": "reviewed", "reason": "Check all values."},
+        "np.any": {"status": "reviewed", "reason": "Detect negative entries."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numeric inputs."}
+      }
+    },
     "get_super_droplet_coagulation_step": {
       "decisions": [
         {"branch": "admission", "status": "no-independent-claim", "reason": "Return copies without sampling at zero duration or with fewer than two active slots."},
@@ -135,27 +169,29 @@
         {"branch": "accepted pairs", "status": "no-independent-claim", "reason": "Only the update helper maps integer collection. No runtime observation is emitted."}
       ],
       "calls": {
-        "RectBivariateSpline": {"status": "reviewed", "reason": "Construct a bilinear interpolant of supplied rates."},
         "ValueError": {"status": "reviewed", "reason": "Reject invalid data or excessive probabilities."},
         "_active_slots": {"status": "reviewed", "reason": "Select positive slots."},
         "_bin_particles": {"status": "reviewed", "reason": "Assign the sorted slots."},
         "_bin_to_particle_indices": {"status": "reviewed", "reason": "Restore the sorted positions."},
         "_coagulation_events": {"status": "reviewed", "reason": "Select successful trials."},
+        "_collection_counts": {"status": "reviewed", "reason": "Sample feasible collection batches."},
         "_event_pairs": {"status": "reviewed", "reason": "Count possible pairs."},
         "_filter_valid_indices": {"status": "reviewed", "reason": "Exclude slots used by earlier events."},
         "_get_bin_pairs": {"status": "reviewed", "reason": "Enumerate the schedule."},
+        "_kernel_interpolator": {"status": "reviewed", "reason": "Validate and interpolate supplied rates."},
         "_pair_probabilities": {"status": "reviewed", "reason": "Scale the weighted rates by inverse sampling fraction, time and volume."},
         "_select_random_indices": {"status": "reviewed", "reason": "Choose disjoint candidates in a bin pair."},
         "_super_droplet_update_step": {"status": "reviewed", "reason": "Update the selected slot pairs."},
         "int": {"status": "reviewed", "reason": "Convert a bin count to a Python integer."},
         "interp_kernel.ev": {"status": "reviewed", "reason": "Interpolate pair rates in m³/s."},
+        "isinstance": {"status": "reviewed", "reason": "Require explicit boolean selection."},
         "min": {"status": "reviewed", "reason": "Bound cross-bin draws by the smaller bin."},
-        "np.all": {"status": "reviewed", "reason": "Require all values to pass validation."},
         "np.any": {"status": "reviewed", "reason": "Detect invalid entries or nonempty update branches."},
         "np.argsort": {"status": "reviewed", "reason": "Sort active slots by radius."},
         "np.asarray": {"status": "reviewed", "reason": "Convert input arrays to float64."},
         "np.asarray(particle_concentration, dtype=np.float64).copy": {"status": "reviewed", "reason": "Detach represented counts."},
         "np.asarray(particle_radius, dtype=np.float64).copy": {"status": "reviewed", "reason": "Detach radii."},
+        "np.errstate": {"status": "reviewed", "reason": "Detect unrepresentable updates and reject overflow."},
         "np.isfinite": {"status": "reviewed", "reason": "Test numerical finiteness."},
         "np.maximum": {"status": "reviewed", "reason": "Weight the kernel by the larger multiplicity."},
         "np.zeros_like": {"status": "reviewed", "reason": "Initialize event counters."},

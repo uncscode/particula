@@ -50,7 +50,8 @@ in an observed report.
   efficiency raises an error.
 - **Super-droplets.** In `particle_resolved_step/super_droplet_method.py`,
   the integer update follows Eqs. (12)–(14) and (16)–(18). The fractional
-  split, bin-pair schedule and single-event cap remain separate gaps.
+  split, bin-pair schedule, single-event cap and opt-in multiple collection
+  with pre-draw capacity rejection remain separate gaps.
   The native `_super_droplet.py` pass also splits equal integer counts.
   Review its disjoint matching, probability bounds, charge transfers and
   conservation checks separately from the Brownian proposal in
