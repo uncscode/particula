@@ -257,8 +257,7 @@
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Distinguish a hit rounded to the largest finite float from an out-of-range arrival."}
       ],
       "calls": {
-        "float": {"status": "reviewed", "reason": "Round only arrivals beyond the float64 limit."},
-        "np.finfo": {"status": "reviewed", "reason": "Check the finite range of the clock."}
+        "float": {"status": "reviewed", "reason": "Check rounded admissibility while conserving the original flight time for comparisons."}
       }
     },
     "_flight_batch": {
@@ -346,20 +345,32 @@
         "np.finfo": {"status": "reviewed", "reason": "Limit the spacing scale to the float64 range."}
       }
     },
-    "_ordinary_hits": {
+    "_finite_flight_times": {
       "decisions": [
-        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Bound the ordinary grouping window by the float64 clock range."}
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Recover elapsed travel from each flight origin when a crossing could exceed the float64 clock."}
       ],
       "calls": {
-        "_face_time": {"status": "reviewed", "reason": "Recheck the candidate against its flight origin near the clock limit."},
+        "_face_time": {"status": "reviewed", "reason": "Check each flight from its origin near the clock limit."},
         "_float64_instant": {"status": "reviewed", "reason": "Accept arrivals that round onto a finite instant."},
-        "admitted.append": {"status": "reviewed", "reason": "Keep eligible face crossings in device order."},
-        "float": {"status": "reviewed", "reason": "Compare flight durations at device precision."},
+        "_remaining_flight_time": {"status": "reviewed", "reason": "Subtract elapsed time before grouping ordinary durations."},
+        "enumerate": {"status": "reviewed", "reason": "Match device rows to their particle and axis."},
         "int": {"status": "reviewed", "reason": "Select the destination face by velocity sign."},
-        "min": {"status": "reviewed", "reason": "Exclude infinite flight durations."},
+        "math.isfinite": {"status": "reviewed", "reason": "Exclude arrivals that overflow the clock."},
+        "max": {"status": "reviewed", "reason": "Prevent negative durations of already reached flights."}
+      }
+    },
+    "_ordinary_batch": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Apply the ordinary grouping window to screened flight durations."}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Compare flight durations at device precision."},
+        "min": {"status": "reviewed", "reason": "Cap the displacement and grouping window."},
         "np.argwhere": {"status": "reviewed", "reason": "Locate arrivals in the grouping window."},
-        "np.argwhere(times <= min(cutoff, limit)).tolist": {"status": "reviewed", "reason": "Collect candidate particle and axis pairs."},
-        "np.finfo": {"status": "reviewed", "reason": "Identify the last finite float64 time."}
+        "np.argwhere(times <= cutoff).tolist": {"status": "reviewed", "reason": "Collect candidate particle and axis pairs."},
+        "np.finfo": {"status": "reviewed", "reason": "Exclude infinite flight durations."},
+        "np.isfinite": {"status": "reviewed", "reason": "Stop when no finite flight remains."},
+        "times.min": {"status": "reviewed", "reason": "Identify the earliest candidate."}
       }
     },
     "_advance_to_face": {
@@ -369,12 +380,13 @@
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Accumulate ordinary flight durations and subtract endpoint-limited instants for tracked motion."},
         "_flight_batch": {"status": "reviewed", "reason": "Select the next batch by absolute arrival time."},
-        "_ordinary_hits": {"status": "reviewed", "reason": "Exclude unreached crossings outside the clock range."},
+        "_finite_flight_times": {"status": "reviewed", "reason": "Check original flight times in the upper float64 exponent range."},
+        "_ordinary_batch": {"status": "reviewed", "reason": "Group ordinary hits after excluding unrepresentable arrivals."},
+        "np.finfo": {"status": "reviewed", "reason": "Identify the largest float64 exponent range."},
         "_merge_arrivals": {"status": "reviewed", "reason": "Reconcile scheduled sliding and device outer face arrivals."},
         "_recover_positions": {"status": "reviewed", "reason": "Recover positions affected by cancellation before recording hits or a checkpoint."},
         "_remaining_flight_time": {"status": "reviewed", "reason": "Compute the remaining duration before selecting an ordinary batch."},
         "abs": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
-        "arrivals_host.min": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "isinstance": {"status": "reviewed", "reason": "Identify wider checkpoints."},
         "finish.as_integer_ratio": {"status": "reviewed", "reason": "Use the same exact endpoint for ordinary flights and slide tracking."},
         "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
@@ -455,7 +467,7 @@
         "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
         "_check_event_time": {"status": "reviewed", "reason": "Validate each crossing before reserving a slot or publishing its batch."},
         "_face_rule": {"status": "reviewed", "reason": "Delegate to _face_rule under the enclosing branch decision."},
-        "_float64_instant": {"status": "reviewed", "reason": "Preserve ordinary float64 rounding at the limit before validating each hit."},
+        "np.finfo": {"status": "reviewed", "reason": "Route upper-range hits at their actual point of impact."},
         "_impact_position": {"status": "reviewed", "reason": "Resolve the point used by face rules and the event record."},
         "_record_impact": {"status": "reviewed", "reason": "Update the tracked contact of each accepted flight."},
         "_relative_velocity": {"status": "reviewed", "reason": "Delegate to _relative_velocity under the enclosing branch decision."},
@@ -548,6 +560,8 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject unrepresentable event times before publication."},
+        "_float64_instant": {"status": "reviewed", "reason": "Check the ordinary timestamp separately from the private impact time."},
+        "math.isfinite": {"status": "reviewed", "reason": "Identify an overflowing float64 time."},
         "np.finfo": {"status": "reviewed", "reason": "Check the finite float64 range."}
       }
     },
@@ -557,6 +571,7 @@
       ],
       "calls": {
         "_check_event_time": {"status": "reviewed", "reason": "Validate the batch timestamp before rounding."},
+        "isinstance": {"status": "reviewed", "reason": "Require an in-range exact arrival on an extended step."},
         "float": {"status": "reviewed", "reason": "Round a private instant for the ledger."},
         "np.nextafter": {"status": "reviewed", "reason": "Round down if the nearest float exceeds the endpoint."}
       }

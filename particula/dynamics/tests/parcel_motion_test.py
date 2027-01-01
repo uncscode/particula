@@ -910,6 +910,144 @@ def test_float64_arrival_at_clock_limit(trace, device, distance):
         assert all(item.id != "p" for item in end.particles)
 
 
+@pytest.mark.parametrize("rim", [3.125, 3.25, 3.375])
+@pytest.mark.parametrize("capacity", [1, 2])
+def test_clock_limit_slide_order(trace, device, rim, capacity):
+    """Resolve entry before, at or after an exit with the same timestamp."""
+    limit = sys.float_info.max
+    tick = math.ulp(limit)
+    cluster = _motion_cluster(
+        trace,
+        {
+            "d": ((-1.0, 0.0, 0.0), (0.0, 5.0, 1.0)),
+            "b": ((0.0, rim, 0.0), (3.25, 5.0, 1.0)),
+        },
+    )
+    p = tracer("p", "d", (0.0, 0.0, 0.5))
+    q = tracer("q", "b", (0.0, 4.0, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        air_velocity={
+            "d": (1 / tick, 1 / tick, slip),
+            "b": (1 / tick, 0, slip),
+        },
+        capacity=capacity,
+        boundaries={("b", 0, 1): "open"},
+        device=device,
+    )
+    for finish in (limit - 32 * tick, limit):
+        state = MotionState(finish - 3 * tick, (p, q), retained=(("p", 0, 1),))
+        if capacity == 1 and rim < 3.25:
+            with pytest.raises(ValueError, match="destination capacity"):
+                advance_motion(cluster, state, duration=3 * tick, **opts)
+            assert state.particles == (p, q)
+            continue
+        result = advance_motion(cluster, state, duration=3 * tick, **opts)
+        order = ["q", "p"] if rim > 3.25 else ["p", "q"]
+        assert [(e.particle, e.time) for e in result.events] == [
+            (name, finish) for name in order
+        ]
+        assert result.particles == (
+            replace(p, cell="b", position=(0, rim, 0.5)),
+        )
+
+
+@pytest.mark.parametrize("with_slide", [False, True])
+@pytest.mark.parametrize("offset", [0, 32])
+def test_clock_limit_patch_after_slide(trace, device, with_slide, offset):
+    """Route by the transverse position at impact before clock rounding."""
+    limit = sys.float_info.max
+    tick = math.ulp(limit)
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((-3.25, 0.0, 0.0), (0.0, 5.0, 1.0)),
+            # Keep the far wall outside the ordinary grouping window.
+            "b": ((0.0, 3.125, 0.0), (32.0, 5.0, 1.0)),
+            "d": ((-1.0, 6.0, 0.0), (0.0, 8.0, 1.0)),
+            "e": ((0.0, 7.0, 0.0), (1.0, 8.0, 1.0)),
+        },
+    )
+    p = tracer("p", "a", (-3.25, 0.0, 0.5))
+    slider = tracer("r", "d", (0.0, 6.0, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {
+        k: (1 / tick, int(k in ("a", "d")) / tick, slip) for k in cluster.bounds
+    }
+    end = advance_motion(
+        cluster,
+        MotionState(
+            limit - (3 + offset) * tick,
+            (p, slider) if with_slide else (p,),
+            retained=(("r", 0, 1),) if with_slide else (),
+        ),
+        duration=3 * tick,
+        air_velocity=wind,
+        capacity=1,
+        device=device,
+        boundaries={("e", 0, 1): "open"},
+    )
+    impacts = [e for e in end.events if e.particle == "p"]
+    assert [(e.kind, e.destination, e.record.position) for e in impacts] == [
+        ("cross", "b", (0.0, 3.25, 0.5))
+    ]
+    assert end.particles == (replace(p, cell="b", position=(0, 3.25, 0.5)),)
+
+
+@pytest.mark.parametrize(
+    ("count", "span", "gap"), [(70, 1800, 1), (90, 1800, 1), (136, 3000, 40)]
+)
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_clock_limit_peer_displacements(trace, device, count, span, gap, sign):
+    """Independent exits cannot push a large coordinate past its face."""
+    limit = sys.float_info.max
+    tick = math.ulp(limit)
+    # Each 16.75-tick segment rounds up by a quarter tick at x.
+    # The true hit is one tick beyond the finite clock in every case.
+    duration = (span - gap) * tick
+    x = 0.75 * limit
+    lo, hi = sorted((sign * (x - tick), sign * (x + (span + 1) * tick)))
+    # Form the center without summing two coordinates near float64 max.
+    cluster = ParcelCluster.custom(
+        {k: replace(trace, parcel_id=k) for k in ("a", "d")},
+        centers={
+            "a": (sign * (x + span * tick / 2), 0.5, 0.5),
+            "d": (-span * tick / 2, 2.5, 0.5),
+        },
+        bounds={
+            "a": ((lo, 0.0, 0.0), (hi, 1.0, 1.0)),
+            "d": ((-span * tick, 2.0, 0.0), (0.0, 3.0, 1.0)),
+        },
+    )
+    p = tracer("p", "a", (sign * x, 0.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    peers = tuple(
+        tracer(str(i), "d", (-i * 16.75 * tick, 2.5, 0.5))
+        for i in range(1, count + 1)
+    )
+    for group in ((p,), (p, *peers)):
+        end = advance_motion(
+            cluster,
+            MotionState(limit - span * tick, group),
+            duration=duration,
+            air_velocity={"a": (sign, 0, slip), "d": (1, 0, slip)},
+            capacity=count,
+            device=device,
+            boundaries={("a", 0, sign): "open", ("d", 0, 1): "open"},
+        )
+        assert end.time == limit - gap * tick
+        assert end.particles == (
+            replace(p, position=(sign * (x + duration), 0.5, 0.5)),
+        )
+        assert [e.particle for e in end.events] == [q.id for q in group[1:]]
+
+
 def test_deferred_exit_at_clock_limit(trace, device):
     """Validate the occupant's departure when a slide splits the batch."""
     if np.finfo(np.longdouble).maxexp <= sys.float_info.max_exp:
