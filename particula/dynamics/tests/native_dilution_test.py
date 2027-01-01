@@ -135,13 +135,22 @@ def test_deep_dilution_mixed_midpoints():
 
 
 @pytest.mark.parametrize("direct", [True, False])
-def test_deep_dilution_rounds_once_before_next_step(direct):
-    """Rounding just above 2.5 units down to two would free a live slot."""
-    initial = 1.0151081975699195e-15
+@pytest.mark.parametrize(
+    "initial, first_dt, second_dt, units",
+    [
+        (1.0151081975699195e-15, 2836.0, 6.0, 3),
+        (6.090649185419516e-16, 2836.0, 4.0, 2),
+        (5.551115123126262e-16, 2833.5856741290568, 6.0, 3),
+    ],
+)
+def test_deep_dilution_rounds_once_before_next_step(
+    direct, initial, first_dt, second_dt, units
+):
+    """Losing one unit on the first step would free a live slot on the next."""
     unit = np.finfo(float).smallest_subnormal
-    first = _survivors(initial, 709)
-    second = _survivors(first, 1.5)
-    assert (first, second) == (3 * unit, unit)
+    first = _survivors(initial, 0.25 * first_dt)
+    second = _survivors(first, 0.25 * second_dt)
+    assert (first, second) == (units * unit, unit)
     aerosol = tracer_state(volume=1.0)
     particles = aerosol.particles
     particles.population[:] = initial
@@ -150,7 +159,7 @@ def test_deep_dilution_rounds_once_before_next_step(direct):
     strategy = DilutionStrategy(0.25)
     step = strategy.step if direct else Dilution(strategy).execute
 
-    for duration, expected in ((2836.0, first), (6.0, second)):
+    for duration, expected in ((first_dt, first), (second_dt, second)):
         step(aerosol, duration)
         np.testing.assert_array_equal(particles.population, expected)
         np.testing.assert_array_equal(aerosol.gas.concentration, expected)
@@ -160,14 +169,52 @@ def test_deep_dilution_rounds_once_before_next_step(direct):
             aerosol.fields["lab.scalar"], [[3.0, 4.0]]
         )
 
+    request = (
+        masses[:, :1],
+        np.array([[2.0]]),
+        np.zeros((1, 1)),
+        np.array([1]),
+    )
     with pytest.raises(ValueError, match="free slot capacity"):
-        activate_slots(
-            particles,
-            masses[:, :1],
-            np.array([[2.0]]),
-            np.zeros((1, 1)),
-            np.array([1]),
-        )
+        activate_slots(particles, *request)
+
+    step(aerosol, 4.0)
+    np.testing.assert_array_equal(particles.population, 0.0)
+    np.testing.assert_array_equal(aerosol.gas.concentration, 0.0)
+    np.testing.assert_array_equal(particles.masses, 0.0)
+    np.testing.assert_array_equal(particles.charge, 0.0)
+    np.testing.assert_array_equal(aerosol.fields["lab.scalar"], 0.0)
+    np.testing.assert_array_equal(activate_slots(particles, *request), [1])
+
+
+def test_deep_dilution_positive_midpoints():
+    """Check both sides of multiple subnormal boundaries with mixed rates."""
+    rates = np.array([0.25, 0.1, 0.7, 1.0])
+    times = np.array([2836.0, 7440.0, 900.0 / 0.7, 1400.0])
+    initial, expected = [], []
+    with localcontext() as context:
+        context.prec = 120
+        unit = Decimal(2) ** -1074
+        for rate, dt in zip(rates, times, strict=True):
+            factor = (-Decimal(rate) * Decimal(dt)).exp()
+            row = []
+            for count in (1, 2, 7, 99, 2**30, 2**51):
+                center = float(
+                    (Decimal(count) + Decimal("0.5")) * unit / factor
+                )
+                row.extend(
+                    [
+                        np.nextafter(center, 0.0),
+                        center,
+                        np.nextafter(center, np.inf),
+                    ]
+                )
+            initial.append(row)
+            expected.append([float(Decimal(x) * factor) for x in row])
+    actual = module.get_dilution_step(
+        rates[:, None], np.array(initial), times[:, None]
+    )
+    np.testing.assert_array_equal(actual, expected)
 
 
 @pytest.mark.parametrize(

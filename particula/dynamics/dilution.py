@@ -311,17 +311,16 @@ def _midpoint_survivors(
     initial: NDArray[np.float64],
     duration: NDArray[np.float64],
 ) -> NDArray[np.float64]:
-    """Resolve products near half the smallest subnormal."""
-    # A native step shares a single rate and duration across all slots.
+    """Round ambiguous subnormal products from the original float64 inputs."""
+    # Native slots share one decay factor and may repeat the same amount.
+    inverse = None
     if np.all(rate == rate[0]) and np.all(duration == duration[0]):
-        pairs = np.asarray([[rate[0], duration[0]]])
-        inverse = None
-    else:
-        pairs, inverse = np.unique(
-            np.column_stack((rate, duration)), axis=0, return_inverse=True
+        amounts, inverse = np.unique(initial, return_inverse=True)
+        rate, initial, duration = np.broadcast_arrays(
+            rate[0], amounts, duration[0]
         )
-    cutoffs = np.empty(len(pairs))
-    # Both 2**-1075 and exp(depth) must fit regardless of process defaults.
+    # The factor can be much smaller than the product. Keep both in range
+    # regardless of the caller's Decimal settings.
     context = Context(
         prec=80,
         rounding=ROUND_HALF_EVEN,
@@ -332,24 +331,16 @@ def _midpoint_survivors(
         flags=[],
         traps=[],
     )
+    result = np.empty_like(initial)
+    factors: dict[tuple[float, float], Decimal] = {}
     with localcontext(context):
-        midpoint = Decimal(2) ** -1075
-        for index, (alpha, dt) in enumerate(pairs):
-            depth = Decimal.from_float(alpha) * Decimal.from_float(dt)
-            limit = midpoint * depth.exp()
-            # Round the limiting initial amount down. Only a strictly larger
-            # float survives, since a tie rounds to even (zero).
-            cutoff = float(limit)
-            if Decimal.from_float(cutoff) > limit:
-                cutoff = np.nextafter(cutoff, 0.0)
-            cutoffs[index] = cutoff
-    if inverse is not None:
-        cutoffs = cutoffs[inverse.ravel()]
-    return np.where(
-        initial > cutoffs,
-        np.finfo(np.float64).smallest_subnormal,
-        0.0,
-    )
+        for i, (alpha, dt) in enumerate(zip(rate, duration, strict=True)):
+            key = (alpha, dt)
+            if key not in factors:
+                depth = Decimal.from_float(alpha) * Decimal.from_float(dt)
+                factors[key] = (-depth).exp()
+            result[i] = float(Decimal.from_float(initial[i]) * factors[key])
+    return result if inverse is None else result[inverse]
 
 
 @loss_query("dilution.decay")
@@ -416,18 +407,26 @@ def get_dilution_step(
             quarter = np.exp(-rate[deep] * duration[deep] * 0.25)
             before_last = initial[deep] * quarter * quarter * quarter
             survivors = before_last * quarter
-            # Scale only the midpoint test. Scaling the result back down
-            # would round twice and can change a subnormal by one unit.
-            # Multiplying by 2**53 maps 2**-1075 to the smallest normal float.
-            scaled = before_last * (quarter * 2.0**53)
-            # Rounding alpha * dt below 1455 can shift the exponent by up to
-            # 2**-43. Include a margin for exp and the four multiplications.
-            tiny = np.finfo(np.float64).tiny
-            near = np.abs(scaled - tiny) <= tiny * 1e-12
-            if np.any(near):
-                survivors[near] = _midpoint_survivors(
-                    rate[deep][near], initial[deep][near], duration[deep][near]
+            # Locate half-integers in units of 2**-1074 before rounding.
+            # Below 1455 e-folds, rounding alpha * dt shifts the exponent by
+            # at most 2**-43. Allow a margin for exp and the multiplications.
+            # Include products that could round across the normal boundary.
+            margin = 1e-12
+            candidates = np.flatnonzero(
+                survivors <= np.finfo(np.float64).tiny * (1 + margin)
+            )
+            if candidates.size:
+                units = before_last[candidates] * np.ldexp(
+                    quarter[candidates], 1074
                 )
+                distance = np.abs(np.modf(units)[0] - 0.5)
+                near = candidates[distance <= units * margin]
+                if near.size:
+                    survivors[near] = _midpoint_survivors(
+                        rate[deep][near],
+                        initial[deep][near],
+                        duration[deep][near],
+                    )
             result[deep] = survivors
     result = _require_finite_result(result, "dilution step")
     return _return_scalar_if_appropriate(
