@@ -159,7 +159,14 @@ def _split_corrected_flanks(
     # Keep a live smaller endpoint normal where the flank can support
     # both ends. A genuinely insufficient total still fails validation.
     limit = (pair.min(1) >= minimum) & (corrected[edge] - large < minimum)
-    large[limit] = corrected[edge[limit]] - minimum
+    if limit.any():
+        total = corrected[edge[limit]]
+        upper = total - minimum
+        # The larger endpoint can have coarser spacing. If subtraction
+        # rounded up, use the greatest float that leaves the minimum.
+        rounded_up = total - upper < minimum
+        upper[rounded_up] = np.nextafter(upper[rounded_up], minimum)
+        large[limit] = upper
     counts[edge, 1 - small] = large
     counts[edge, small] = corrected[edge] - large
 

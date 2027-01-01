@@ -1366,6 +1366,58 @@ def test_weighted_floor_transport(weighted_floor_source):
     assert np.cumsum(trial.sum(1))[-1] == packet["count"][0]
 
 
+@pytest.mark.parametrize("reverse", [False, True])
+def test_weighted_floor_triangle_refinement(reverse):
+    """A rounded complement must leave the smaller endpoint normal."""
+    weight = 0.5682780595011607
+    minimum = float.fromhex("0x1.c27bd36e9011dp-1022")
+    count = 5 * minimum
+    pair = [count, 2 * count] if reverse else [2 * count, count]
+    source = _refinement_source([pair], [[[1.0, 0.2], [4.0, 0.4]]], [0], weight)
+    layout, nodes = StatisticalCondensationLayout.from_particles(
+        source, flank_intervals=5
+    )
+    refined = layout.packets[0]
+    assert np.all(refined["node_count"] >= minimum)
+    np.testing.assert_array_equal(refined["count"], [sum(pair)])
+    nodes.masses *= 1.01
+    result = layout.restore(nodes, elapsed=1.0)
+    np.testing.assert_array_equal(result.population, source.population)
+    for field in ("species_mass_inventory", "water_mass_inventory"):
+        np.testing.assert_allclose(
+            getattr(result, field),
+            getattr(source, field) * 1.01,
+            rtol=3e-15,
+            atol=0,
+        )
+    state = _build_test_aerosol(source)
+    process = Coagulation(
+        BrownianCoagulationStrategy("particle_resolved"),
+        statistical_flank_intervals=5,
+    )
+    assert np.isfinite(process.rate(state)).all()
+    endpoints, _ = build_endpoints(state, None, process, None)
+    assert np.all(
+        endpoints.particles.population[0, :10] >= np.finfo(float).tiny
+    )
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_weighted_floor_triangle_transport(reverse):
+    """At a scale change the larger side has twice the smaller side's spacing."""
+    weight = 0.5682780595011607
+    minimum = float.fromhex("0x1.c27bd36e9011dp-1022")
+    pair = np.array([[minimum, 2 * minimum], [minimum, minimum]])
+    if reverse:
+        pair = pair[:, ::-1].copy()
+    target = np.nextafter(pair[0].sum() + pair[1].sum(), 0)
+    _close_floor_counts(np.array([0, 0]), pair, np.array([target]), weight)
+    assert np.all(pair >= minimum)
+    assert np.all(pair * weight >= np.finfo(float).tiny)
+    assert pair[0].sum() + pair[1].sum() == target
+    np.testing.assert_array_equal(pair[1], [minimum, minimum])
+
+
 @pytest.mark.parametrize("intervals,steps,ratio", [(6, 2, 2), (10, 7, 1)])
 def test_refinement_shares_residual_at_normal_floor(intervals, steps, ratio):
     """Concentrating all the rounding error on one endpoint can underflow."""
