@@ -860,14 +860,26 @@ class GridRun:
             fractions = np.array([d.fractions for d in self.surface.classes])
             with np.errstate(over="ignore"):
                 totals = remaining.sum(axis=0)
-            if np.isinf(totals).any():
-                # Class kg across patches can exceed float64 even when
-                # every material fits. Partition before rounding in this case.
+                total_kg = totals.sum() + result["bed_mass"].sum()
+            if total_kg >= 2.0**1023:
+                # Even finite class totals can round up before the material
+                # split. Sum the original balances and products exactly,
+                # rounding only after including the independent bed.
                 totals = np.array(
                     [sum(map(Fraction, col)) for col in remaining.T]
                 )
-                fractions = np.frompyfunc(Fraction, 1, 1)(fractions)
-            result["bed_mass"] += np.asarray(totals @ fractions, dtype=float)
+                exact = np.frompyfunc(surface_emission._binary_fraction, 1, 1)
+                bed = exact(result["bed_mass"]) + totals @ exact(fractions)
+                try:
+                    result["bed_mass"] = np.asarray(bed, dtype=float)
+                except OverflowError as exc:
+                    raise FloatingPointError(
+                        "bed material exceeds float64"
+                    ) from exc
+            else:
+                result["bed_mass"] += np.asarray(
+                    totals @ fractions, dtype=float
+                )
         return result
 
     def snapshot(self):
