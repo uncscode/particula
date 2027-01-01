@@ -388,8 +388,6 @@ class CondensationStrategy(ABC):
             pressure,
             self.skip_partitioning_indices,
         )
-        if particle.distribution_type != "particle_resolved":
-            validate_bin_mass(particle.masses, particle.population)
         validate_layout = getattr(
             self.activity_strategy, "validate_material_layout", None
         )
@@ -508,6 +506,9 @@ class CondensationStrategy(ABC):
         parameters = self._native_parameters(
             particle_data, gas, temperature, pressure
         )
+        # GPU planners also use _native_parameters and own their admission.
+        if particle.distribution_type != "particle_resolved":
+            validate_bin_mass(particle.masses, particle.population)
         if dynamic_viscosity is not None and (
             isinstance(dynamic_viscosity, (bool, np.bool_))
             or np.ndim(dynamic_viscosity) != 0

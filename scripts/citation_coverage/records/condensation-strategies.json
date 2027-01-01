@@ -178,7 +178,6 @@
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "parameters.append": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "tuple": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
-        "validate_bin_mass": {"status": "reviewed", "reason": "Reject occupied bins without material before rate evaluation."},
         "validate_condensation_state": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
         "validate_layout": {"status": "unindexed", "reason": "Provider-defined activity or validation callback. Dynamic implementations are outside the native method audit."}
       }
@@ -222,6 +221,7 @@
         "np.maximum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.ndim": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "self._native_parameters": {"status": "reviewed", "reason": "Delegate to self._native_parameters within the enclosing branch. No additional independent selection."},
+        "validate_bin_mass": {"status": "reviewed", "reason": "Reject occupied bins without material before rate evaluation."},
         "self._native_rate_from_parameters": {"status": "reviewed", "reason": "Delegate to self._native_rate_from_parameters within the enclosing branch. No additional independent selection."},
         "self._resolve_strategies": {"status": "reviewed", "reason": "Delegate to self._resolve_strategies within the enclosing branch. No additional independent selection."}
       }

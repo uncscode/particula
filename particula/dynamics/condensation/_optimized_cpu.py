@@ -274,7 +274,7 @@ def execute_staggered_box_cpu(  # noqa: C901
     validate_native_time_step(time_step)
     strategy._validate_native_staggered_controls()
     validate_native_step_storage(particles, gas, strategy.update_gases)
-    plan = build_fast_cpu_plan(strategy, aerosol)
+    plan = build_fast_cpu_plan(strategy, aerosol, fixed_step=True)
     bp = plan.boxes[0]
     n_particles = particles.n_particles
     if time_step == 0.0 or n_particles == 0 or bp.sources.size == 0:
@@ -405,9 +405,15 @@ def build_fast_cpu_plan(  # noqa: C901
     strategy: Any,
     aerosol: Aerosol,
     dynamic_viscosity: NDArray[np.float64] | None = None,
+    *,
+    fixed_step: bool = False,
 ) -> FastCPUPlan:
-    """Validate and precompute per-box constants once for fast CPU steps."""
+    """Prepare transport for fixed steps or the adaptive solver."""
     particles = aerosol.particles
+    # Shared transport can skip per-box admission. Adaptive trials have
+    # their own mass domain check in CondensationODE._admissible.
+    if fixed_step and particles.distribution_type != "particle_resolved":
+        validate_bin_mass(particles.masses, particles.population)
     n_boxes, n_particles, n_species = particles.masses.shape
     inv_density = 1.0 / np.asarray(particles.density, dtype=np.float64)
 
@@ -571,9 +577,6 @@ def build_fast_cpu_plan(  # noqa: C901
         ):
             raise ValueError("gas concentration must be finite and nonnegative")
         view0 = _cpu_batch.box_view(aerosol, 0)
-        # Only box zero goes through the full strategy admission below.
-        if particles.distribution_type == "discrete":
-            validate_bin_mass(particles.masses[1:], particles.population[1:])
         sources0, targets0, molar0, diff0, acc0 = strategy._native_parameters(
             view0.particles,
             view0.gas,
@@ -1307,7 +1310,9 @@ def rate_mass_condensation_cpu(
     """Evaluate vectorized per-box condensation mass-density rates [kg/m³/s]."""
     _cpu_batch.validate(aerosol)
     process._validate_batch(aerosol)
-    plan = build_fast_cpu_plan(process.condensation_strategy, aerosol)
+    plan = build_fast_cpu_plan(
+        process.condensation_strategy, aerosol, fixed_step=True
+    )
     mixed = process.algorithm_mode == "mixed_precision"
     out = np.zeros_like(aerosol.particles.masses)
     for box, bp in enumerate(plan.boxes):
@@ -1633,7 +1638,9 @@ def execute_mass_condensation_cpu(  # noqa: C901
         aerosol.gas,
         bool(process.condensation_strategy.update_gases),
     )
-    plan = build_fast_cpu_plan(process.condensation_strategy, aerosol)
+    plan = build_fast_cpu_plan(
+        process.condensation_strategy, aerosol, fixed_step=True
+    )
     if step == 0.0:
         return aerosol
 

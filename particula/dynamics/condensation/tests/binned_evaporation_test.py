@@ -179,3 +179,33 @@ def test_last_box_rejects_whole_substep(mode):
     with pytest.raises(ValueError, match="occupied bin"):
         process.execute(state, 1e-6)
     assert snapshot(p, state.gas) == before
+
+
+@pytest.mark.parametrize("adaptive", [False, True])
+def test_gpu_planning_does_not_apply_fixed_cpu_depletion_policy(adaptive):
+    """Re-preparing a GPU session must retain its own admission rules."""
+    from particula.execution._adaptive_condensation_plan import (
+        plan_adaptive_condensation,
+    )
+    from particula.execution.prepared_processes import _plan_process
+    from particula.recipes.tests.isothermal_test import (
+        _direct_runnable,
+        water_box,
+    )
+
+    state = water_box(ratio=0.98)
+    process = _direct_runnable()
+
+    def plan():
+        if adaptive:
+            return plan_adaptive_condensation(
+                process.condensation_strategy, state
+            )
+        return _plan_process(process, state)
+
+    initial = plan()
+    assert state.particles.population[0, 0] > 0
+    state.particles.masses[0, 0, 0] = 0
+    assert plan() == initial
+    with pytest.raises(ValueError, match="occupied bin"):
+        process.rate(state)
