@@ -69,6 +69,7 @@ def _super_droplet_update_step(
         exhausted_batch = (
             (collections > 1)
             & (products != np.floor(products))
+            & (np.abs(debit - available) < 1)
             & (np.nextafter(debit, available) == available)
         )
         debit = np.where(exhausted_batch, available, debit)
@@ -396,6 +397,7 @@ def _collection_counts(
     rounded_exhaustion = (
         (products != np.floor(products))
         & np.isfinite(required)
+        & (np.abs(required - available) < 1)
         & (np.nextafter(required, available) == available)
     )
     if np.any(intensity > 2**53) or np.any(

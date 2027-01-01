@@ -312,7 +312,8 @@ It also rejects nonfinite intensities and unrepresentable updates. Input
 arrays remain unchanged on failure, but earlier random draws are consumed.
 Restart with a shorter step across the ensemble. Retrying only rejected
 draws at the same step favors feasible matches. Fractional batch products
-within one floating-point step of exhaustion count as exhausted. The
+within one floating-point step of exhaustion count as exhausted only if
+the discrepancy is smaller than one donor. The
 realized donor loss must agree with the debit within one part in ten million.
 
 This variant of the [Shima et al. collection rule](https://doi.org/10.1002/qj.441)
