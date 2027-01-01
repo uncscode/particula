@@ -231,10 +231,16 @@ Each daughter carries the sum of the parents' dry species, water and signed
 charge. It can collide again in the same step. Surviving flanks retain their
 shape with reduced multiplicity. Daughters enter the buffer; when the row
 budget is full, the reconstruction retains each additional daughter's
-composition and charge as a subgroup in a nearby core row. Row capacity bounds
-the number of rows. Distinct daughter cohorts can still increase both storage
-and pair work. Inspect the number decrease alongside each species inventory,
-water and charge when choosing a timestep and work limits.
+composition and charge as a distinct subgroup. It chooses the core row
+closest in log wet mass. For a surviving row, the comparison uses the
+count-weighted mean wet mass per member (kg). A row with very few members
+can still be the closest match even when its total wet mass rounds to zero
+in binary64.
+
+Row capacity bounds the number of rows. Distinct daughter cohorts can still
+increase both storage and pair work. Inspect the number decrease alongside
+each species inventory, water and charge when choosing a timestep and work
+limits.
 
 If each cohort starts with a whole number of members and each transfer is
 integral, CPU coagulation preserves whole counts even when daughters share

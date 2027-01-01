@@ -14,6 +14,10 @@ from particula.dynamics import (
 )
 from particula.execution.checkpoint_io import load_checkpoint, save_checkpoint
 from particula.gpu.kernels.coagulation import CoagulationSubcyclingConfig
+from particula.particles import (
+    StatisticalParticleData,
+    create_resolved_particle_data,
+)
 from particula.particles.tests.statistical_particle_data_test import (
     _build_test_aerosol,
     _fit_test_population,
@@ -59,6 +63,58 @@ def _compare_ledgers(left, right):
     ):
         assert name == other_name
         np.testing.assert_array_equal(values, other, err_msg=name)
+
+
+@pytest.mark.parametrize("count", [1e3, 1e-280, 1e4 * np.finfo(float).tiny])
+def test_daughters_match_wet_mass_in_full_core(device, count):
+    """Two 10 nm parents make a daughter matching the second core exactly."""
+    diameter = 10e-9
+    density = 1500.0
+    mass = np.pi / 6 * density * diameter**3
+    source = create_resolved_particle_data(
+        masses=[mass, 2 * mass],
+        population=[1e5, count],
+        density=density,
+        charge=[1, -3],
+        volume=1e-6,
+    )
+    fit = StatisticalParticleData.from_resolved(
+        source, species=("org",), capacity=2, buffer_capacity=0
+    )
+    process = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+    with process.prepare(
+        _build_test_aerosol(fit), device=device, time_step=1.0, root_seed=83
+    ) as owner:
+        owner.step()
+        with np.errstate(divide="raise", invalid="raise"):
+            snapshot = owner.snapshot().particles
+        events = owner.coagulation_diagnostics()["events"][0]
+
+    box = snapshot.boxes[0]
+    packet = box.packet
+    match = np.isclose(
+        packet["target"], diameter * np.cbrt(2.0), rtol=1e-12, atol=0
+    )
+    # Charge distinguishes the original member from equal-mass daughters.
+    assert np.count_nonzero(match & (packet["charge"] == -3)) == 1
+    daughters = packet["charge"] == 2
+    assert daughters.any()
+    assert match[daughters].all()
+    np.testing.assert_array_equal(packet["row"][match], 1)
+    if count < 1:
+        physical = packet["count"] * box.weight[packet["row"]]
+        np.testing.assert_array_equal(physical[packet["charge"] == -3], count)
+        np.testing.assert_array_equal(physical[daughters], 1.0)
+    assert len(packet["row"]) == 2 + events
+    np.testing.assert_allclose(
+        snapshot.species_mass_inventory,
+        fit.species_mass_inventory,
+        rtol=3e-15,
+        atol=0,
+    )
+    np.testing.assert_array_equal(
+        snapshot.charge_inventory, fit.charge_inventory
+    )
 
 
 def test_combined_restart_with_buffered_daughters(device, tmp_path):
