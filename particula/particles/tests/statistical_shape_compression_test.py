@@ -371,6 +371,81 @@ def test_detached_floor_can_reuse_the_other_flanks_scale():
     )
 
 
+@pytest.mark.parametrize(
+    "weight,endpoint,left,right,expected",
+    [
+        (
+            0.3795461612217392,
+            "0x1.513eb08686af6p-1021",
+            20,
+            2,
+            "0x1.3fffffffffffep-1017",
+        ),
+        (
+            0.6530363217091771,
+            "0x1.8803d3a99c610p-1022",
+            39,
+            10,
+            "0x1.37ffffffffff9p-1016",
+        ),
+    ],
+)
+def test_detached_floor_closes_multiple_flanks_per_parent(
+    weight, endpoint, left, right, expected
+):
+    """The rounded parent can be several spacings below its endpoint sum."""
+    tiny = np.finfo(float).tiny
+
+    def make_box(origin, scale, counts):
+        n = len(counts)
+        packet = _get_shape_packet(
+            np.array([7]),
+            np.array([1.0]),
+            np.array([0]),
+            np.array([1]),
+            np.zeros(n, dtype=int),
+            np.array([[[1.0, 0.1], [2.0, 0.2]]] * n),
+            counts,
+            np.ones(n, dtype=int),
+            exchange_origin=np.array([origin]),
+        )
+        return StatisticalParticleBox.from_packet(packet, weight=[scale])
+
+    boxes = (
+        make_box(93, weight, np.full((left, 2), float.fromhex(endpoint))),
+        make_box(
+            94, 1.0, np.tile([tiny, np.nextafter(tiny, np.inf)], (right, 1))
+        ),
+    )
+    source = StatisticalParticleData(boxes, ("organic",), np.ones(2), 1, 0)
+    targets = [float.fromhex(expected), 2 * right * tiny]
+    np.testing.assert_array_equal(source.population[:, 0], targets)
+    pair = StatisticalParticleTransport.from_populations(
+        source, source, boxes=(0, 1)
+    )
+    pair.exchange(1, 1.0)
+    result = pair.to_statistical_particles(0)
+    result.validate_representation()
+    box = result.boxes[0]
+    order = np.argsort(box.packet["exchange_origin"])
+    np.testing.assert_array_equal(
+        box.packet["exchange_origin"][order], [93, 94]
+    )
+    np.testing.assert_array_equal(
+        box.packet["count"][order] * box.weight[0], targets
+    )
+    assert np.all(box.packet["node_count"] >= tiny)
+    assert np.all(box.packet["node_count"] * box.weight[0] >= tiny)
+    np.testing.assert_array_equal(result.charge_inventory, [sum(targets)])
+    for field in ("species_mass_inventory", "water_mass_inventory"):
+        np.testing.assert_allclose(
+            getattr(result, field)[0],
+            getattr(source, field).sum(0),
+            rtol=5e-16,
+            atol=0,
+        )
+
+
 def test_detached_floor_rejects_an_overflowing_diameter_moment():
     """Finite stored dry mass alone does not guarantee a finite diameter."""
     tiny = np.finfo(float).tiny

@@ -114,7 +114,9 @@ def _close_subgroup_counts(group, counts, totals):
     _split_corrected_flanks(counts, flank, corrected)
 
 
-def _split_corrected_flanks(counts, flank, corrected):
+def _split_corrected_flanks(
+    counts, flank, corrected, minimum=_MIN_POSITIVE_COUNT
+):
     """Preserve the linear density and use a complement for the exact sum."""
     edge = np.flatnonzero(corrected != flank)
     pair = counts[edge]
@@ -123,10 +125,8 @@ def _split_corrected_flanks(counts, flank, corrected):
     large = corrected[edge] - corrected[edge] * share
     # Keep a live smaller endpoint normal where the flank can support
     # both ends. A genuinely insufficient total still fails validation.
-    limit = (pair.min(1) >= _MIN_POSITIVE_COUNT) & (
-        corrected[edge] - large < _MIN_POSITIVE_COUNT
-    )
-    large[limit] = corrected[edge[limit]] - _MIN_POSITIVE_COUNT
+    limit = (pair.min(1) >= minimum) & (corrected[edge] - large < minimum)
+    large[limit] = corrected[edge[limit]] - minimum
     counts[edge, 1 - small] = large
     counts[edge, small] = corrected[edge] - large
 
