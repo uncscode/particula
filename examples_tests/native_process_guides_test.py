@@ -417,6 +417,23 @@ def test_forced_interval_guide(device, ceiling):
     )
 
 
+def test_host_interval_guide():
+    """Use the chamber setup and apply the split transfers once."""
+    page, blocks = snippets("parcels")
+    setup = next(b for b in blocks if "def chamber_state(" in b)
+    host = next(b for b in blocks if "advance_host_interval(" in b)
+    code = setup[: setup.index("temp = np.array")] + host
+    namespace: dict[str, Any] = {}
+    exec(compile(code, str(page), "exec"), namespace)  # noqa: S102
+    growth = namespace["growth"]
+    assert growth.particles.distribution_type == "particle_resolved"
+    gain = growth.particles.masses[0, 0, 1] - 4e-15
+    assert gain > 0
+    np.testing.assert_allclose(
+        growth.vapor_kg, [-(5e7 + 0.25) * gain], rtol=2e-15, atol=0
+    )
+
+
 def test_ccn_retrieval_equilibrium_examples(capsys):
     """The guide prints a dry cutoff and converts the peak ratio to percent."""
     page, blocks = snippets("ccn_retrieval")

@@ -52,6 +52,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "to_cuda_batch",
+    "HostIntervalTrial",
     "IntervalControls",
     "IntervalFailure",
     "IntervalForcing",
@@ -60,6 +61,7 @@ __all__ = [
     "StageCheck",
     "WaterParcel",
     "advance_forced_interval",
+    "advance_host_interval",
 ]
 
 
@@ -107,6 +109,23 @@ class AcceptedStep:
     release_kg: FloatArray
     background_change_kg: FloatArray
     residual_kg: FloatArray
+
+
+@dataclass(frozen=True)
+class HostIntervalTrial:
+    """Detached proposal for one independent CPU microphysics interval.
+
+    Times are in seconds. Particles retain their native representation and
+    slot order. Both transfers are whole-interval totals in cell_id order.
+    Positive vapor_kg adds vapor to the air. Positive heat_net_J warms it.
+    """
+
+    start_s: float
+    end_s: float
+    cell_id: NDArray[np.int64]
+    particles: ParticleData
+    vapor_kg: FloatArray
+    heat_net_J: FloatArray  # noqa: N815 - SI symbol for joules
 
 
 @dataclass(frozen=True)
@@ -570,13 +589,14 @@ def _integrate(
             steps[-1] = _accepted(
                 step, candidate, publication_kg=gross_heat / LATENT
             )
-        history, activation, crossings = _observe(
-            history, candidate, classes, forcing, process
-        )
-        _check_capacity(records + len(events) + len(crossings), controls)
-        events.extend(crossings)
-        observations.append(activation)
-        samples.append(candidate)
+        if history is not None:
+            history, activation, crossings = _observe(
+                history, candidate, classes, forcing, process
+            )
+            _check_capacity(records + len(events) + len(crossings), controls)
+            events.extend(crossings)
+            observations.append(activation)
+            samples.append(candidate)
         current = candidate
     if ledger is None:
         raise ValueError("did not reach the interval endpoint")
@@ -585,6 +605,19 @@ def _integrate(
         current.water_kg
     )
     vapor, pos, neg, net, gain, class_pos, class_neg = ledger
+    if history is None:
+        # A fractional count can underflow even when the per-member
+        # change is resolved. Never publish it as zero exchange.
+        if np.any((current.water_kg != classes.initial) & (gain == 0)):
+            raise ValueError("unrepresentable weighted water transfer")
+        return HostIntervalTrial(
+            start_s=batch.time_s,
+            end_s=current.time_s,
+            cell_id=batch.cell_id.copy(),
+            particles=particles,
+            vapor_kg=vapor,
+            heat_net_J=net,
+        )
     return IntervalTrial(
         epoch=batch.epoch,
         start_s=batch.time_s,
@@ -661,6 +694,43 @@ def to_cuda_batch(
     return _cuda_backend().upload(batch, max_device_bytes)
 
 
+def advance_host_interval(
+    batch: ParcelBatch,
+    forcing: IntervalForcing,
+    *,
+    process: WaterParcel,
+    controls: IntervalControls,
+) -> HostIntervalTrial:
+    """Propose warm water exchange after transport on the NumPy CPU.
+
+    Each call starts independently. No activation history is read or built.
+    The host owns transport and any change in dry density or volume between
+    calls. During growth each box retains its dry density and volume.
+
+    Args:
+        batch: Post-transport air and neutral discrete or particle_resolved
+            particles with event_state=None. Positive counts may be fractional.
+            Supply dry core and water masses in kg per particle.
+        forcing: Blank air history starting at the supplied air state. Repeat
+            that state for a pure split step. All supplied knots are honored.
+        process: Water binding and carrier constants. The warm law requires
+            273.15–308.15 K and wet radii at most 30 µm throughout.
+        controls: Fixed relaxed or adaptive RK23 stepping and resource limits.
+
+    Returns:
+        Detached particles and signed vapor (kg) and heat (J) per box.
+        Apply both once to the blank endpoint on acceptance. Caller data
+        remain unchanged on success and failure.
+
+    Raises:
+        ValueError: Invalid opening state, history, binding or controls.
+        IntervalFailure: Growth or the interval checks failed in any box.
+    """
+    return _advance_interval(
+        batch, forcing, process, controls, device="cpu", host=True
+    )
+
+
 @overload
 def advance_forced_interval(
     batch: ParcelBatch,
@@ -717,6 +787,40 @@ def advance_forced_interval(
         IntervalFailure: A failed trial, ambiguous event or exceeded limit
             prevents a complete proposal for every box.
     """
+    return _advance_interval(
+        batch, forcing, process, controls, device=device, host=False
+    )
+
+
+def _opening(batch, forcing, process, controls, *, host):
+    """Validate and pack the initial state before the first trial."""
+    validate(batch, forcing, process, controls, host=host)
+    if batch.event_state is not None and any(
+        not isinstance(row, EventState) or row.time_s != batch.time_s
+        for row in batch.event_state
+    ):
+        raise ValueError("stale event state")
+    try:
+        if np.any(forcing.dry_mass * process.cp <= 0):
+            raise ValueError("unrepresentable carrier heat capacity")
+        classes = _Classes.pack(batch, process)
+        start = _state(
+            classes, process, forcing, 0, batch.time_s, classes.initial
+        )
+        # Even a first event-tracked interval builds a history here.
+        # Only the independent host path passes None to the integrator.
+        history = activation = None
+        if not host:
+            history, activation, _ = _observe(
+                batch.event_state, start, classes, forcing, process
+            )
+    except ArithmeticError as exc:
+        raise ValueError("initial state outside numerical range") from exc
+    return classes, (start, history, activation)
+
+
+def _advance_interval(batch, forcing, process, controls, *, device, host):
+    """Share input checks, trial stepping and publication across both calls."""
     if not isinstance(process, WaterParcel):
         raise ValueError("require a WaterParcel")
     cuda = None
@@ -734,26 +838,11 @@ def advance_forced_interval(
         step_type = _backend(device)
     if not isinstance(batch, ParcelBatch):
         raise ValueError("expected a native batch for this device")
-    validate(batch, forcing, process, controls)
-    if batch.event_state is not None and any(
-        not isinstance(row, EventState) or row.time_s != batch.time_s
-        for row in batch.event_state
-    ):
-        raise ValueError("stale event state")
     attempts: list[Attempt] = []
     with np.errstate(divide="raise", invalid="raise", over="raise"):
-        try:
-            if np.any(forcing.dry_mass * process.cp <= 0):
-                raise ValueError("unrepresentable carrier heat capacity")
-            classes = _Classes.pack(batch, process)
-            start = _state(
-                classes, process, forcing, 0, batch.time_s, classes.initial
-            )
-            history, activation, _ = _observe(
-                batch.event_state, start, classes, forcing, process
-            )
-        except ArithmeticError as exc:
-            raise ValueError("initial state outside numerical range") from exc
+        classes, initial = _opening(
+            batch, forcing, process, controls, host=host
+        )
         if cuda is not None:
             return backend.dispatch(
                 cuda,
@@ -761,7 +850,7 @@ def advance_forced_interval(
                 process,
                 controls,
                 classes,
-                (start, history, activation),
+                initial,
             )
         try:
             return _integrate(
@@ -770,9 +859,13 @@ def advance_forced_interval(
                 process,
                 controls,
                 classes,
-                (start, history, activation),
+                initial,
                 attempts,
                 step_type,
             )
         except (ValueError, ArithmeticError, RuntimeError) as exc:
-            raise IntervalFailure(str(exc), batch.epoch, attempts) from exc
+            reason = str(exc)
+            if host and attempts and not attempts[-1].accepted:
+                if reason != attempts[-1].reason:
+                    reason += f" (last rejected trial: {attempts[-1].reason})"
+            raise IntervalFailure(reason, batch.epoch, attempts) from exc

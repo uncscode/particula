@@ -28,8 +28,9 @@ class ParcelBatch:
 
     Cell IDs index boxes. The Boolean occupied mask and integer class IDs
     follow the native (box, slot) axes. IDs need only be unique within each
-    cell's occupied slots. Padding has no class identity. Carry one event
-    history per cell with the accepted particles after the first interval.
+    cell's occupied slots. Padding has no class identity. For continuous
+    event tracking, carry one history per cell with the accepted particles
+    after the first interval. Independent host calls require event_state=None.
     """
 
     state: Aerosol
@@ -350,6 +351,8 @@ def validate(
     forcing: IntervalForcing,
     process: _WaterParcel,
     controls: IntervalControls,
+    *,
+    host: bool = False,
 ) -> None:
     """Reject invalid or stale inputs with ValueError before any trial."""
     if (
@@ -359,11 +362,13 @@ def validate(
         or not isinstance(controls, IntervalControls)
     ):
         raise ValueError("invalid parcel interval inputs")
+    if host and batch.event_state is not None:
+        raise ValueError("independent host intervals require event_state=None")
     try:
         with np.errstate(divide="raise", invalid="raise", over="raise"):
             _check_controls(controls)
             _check_clocks(controls, batch.time_s)
-            _check_binding(batch.state, process)
+            _check_binding(batch.state, process, host=host)
             _check_ids(batch, forcing)
             _check_history(batch, forcing, process, controls)
             _check_stages(forcing, process, controls)
