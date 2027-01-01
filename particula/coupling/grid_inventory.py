@@ -33,6 +33,15 @@ def _lost_nonzero(source, stored):
     # NumPy already accepted the text. Only the significand determines
     # zero, even if the exponent lies outside the range of longdouble.
     for value in source[stored == 0]:
+        # Object arrays can hold text in a single zero-dimensional array.
+        if (
+            isinstance(value, np.ndarray)
+            and value.ndim == 0
+            and value.dtype.kind in "OSUT"
+        ):
+            value = value.item()
+        if isinstance(value, memoryview):
+            value = value.tobytes()
         if isinstance(value, (bytes, bytearray)):
             value = value.decode("ascii")
         if isinstance(value, str):

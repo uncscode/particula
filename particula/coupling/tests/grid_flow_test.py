@@ -2043,6 +2043,36 @@ def test_text_trace_cannot_become_zero_in_grid_conversion(dtype, trace):
             GridRun(record(grid), layout, [[1, 1, 1, 0]], inlet=rows)
 
 
+@pytest.mark.parametrize(
+    "dtype", [str, bytes, np.dtypes.StringDType(), object, memoryview]
+)
+@pytest.mark.parametrize("text", ["-0.0E-8888", "1e-9000"])
+def test_wrapped_grid_text(dtype, text):
+    """A scalar wrapper must preserve the distinction between zero and loss."""
+    grid, layout, gas, particles = _trace_box(0.25)
+    rows = np.array([[1, 1, 1, 0]], dtype=object)
+    rows[0, 3] = (
+        memoryview(text.encode())
+        if dtype is memoryview
+        else np.array(text, dtype=dtype)
+    )
+    with np.errstate(all="raise"):
+        stored = layout.validate(rows, 1)
+        assert stored[0, 3] == 0
+        if text == "1e-9000":
+            with pytest.raises(ValueError, match="unrepresentable.*inventory"):
+                layout.unpack(grid, rows, gas, particles)
+            with pytest.raises(ValueError, match="unrepresentable inlet"):
+                GridRun(record(grid), layout, stored, inlet=rows)
+            return
+        _, native = layout.unpack(grid, rows, gas, particles)
+        run = GridRun(record(grid), layout, stored, inlet=rows)
+    np.testing.assert_array_equal(native.masses, [[[1.0, 0.0]]])
+    np.testing.assert_array_equal(run.inlet[:, 0], stored)
+    assert np.signbit(native.masses[0, 0, 1])
+    assert np.signbit(run.inlet[0, 0, 3])
+
+
 def test_unpack_gas_concentration_range():
     """A positive gas mass must give a finite, positive concentration."""
     grid, layout, gas, particles = _seed_column()
