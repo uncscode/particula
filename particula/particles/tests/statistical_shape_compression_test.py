@@ -41,6 +41,7 @@ from particula.particles import (
     StatisticalParticleTransport,
 )
 from particula.particles._statistical.condensation_shape import (
+    _close_subgroup_counts,
     _get_condensation_shape,
     _get_draw_repeats,
     _get_shape_packet,
@@ -534,6 +535,9 @@ def test_detached_floor_skips_overflowing_peer_prefix():
     np.testing.assert_array_equal(
         packet["count"][order] * box.weight[0], [*targets, peer.sum(1).sum()]
     )
+    # The accepted scale must also fit the peer before residual correction.
+    with np.errstate(over="raise"):
+        assert np.isfinite((peer / box.weight[0]).sum(1).sum())
     physical = packet["node_count"] * box.weight[0]
     large = packet["edge_group"] == order[2]
     np.testing.assert_array_equal(
@@ -725,6 +729,7 @@ def test_detached_ceiling_checks_unit_row_in_reader_order():
         )
 
 
+@pytest.mark.filterwarnings("error")
 @pytest.mark.parametrize(
     "weight,point",
     [(0.559, False), (0.559, True), (np.nextafter(1.0, 2.0), False)],
@@ -966,6 +971,64 @@ def test_detachment_closes_a_halfway_sum_in_either_order(slots):
         rtol=3e-16,
         atol=0,
     )
+
+
+@pytest.mark.filterwarnings("error")
+@pytest.mark.parametrize("mode", ["warn", "raise"])
+@pytest.mark.parametrize(
+    "intervals,point", [(3, False), (3, True), (17, False), (4, False)]
+)
+def test_refinement_at_count_ceiling(intervals, point, mode):
+    """Only the uncorrected sum of the rounded subdivisions overflows."""
+    total = np.finfo(float).max
+    if intervals == 17:
+        total = np.nextafter(total, 0)
+    counts = [[total / 2, total / 2]]
+    masses = [[[1e-18, 1e-19], [2e-18, 2e-19]]]
+    if point:
+        counts.append([0.0, 1.0])
+        masses.append([[0.0, 0.0], [0.0, 1e-19]])
+    packet = _get_shape_packet(
+        np.array([7]),
+        np.array([1.0]),
+        np.array([0]),
+        np.array([1]),
+        np.zeros(len(counts), dtype=int),
+        np.array(masses),
+        np.array(counts),
+        np.full(len(counts), 10),
+    )
+    box = StatisticalParticleBox.from_packet(packet)
+    source = StatisticalParticleData((box,), ("organic",), np.ones(1), 1, 0)
+    with np.errstate(over=mode, invalid="raise"):
+        settings = np.geterr()
+        layout, nodes = StatisticalCondensationLayout.from_particles(
+            source, water_index=1, flank_intervals=intervals
+        )
+        refined = layout.packets[0]
+        _validate_shape(refined, 1)
+        np.testing.assert_array_equal(refined["count"], [total])
+        assert len(refined["node_count"]) == intervals + int(point)
+        if point:
+            np.testing.assert_array_equal(refined["node_count"][-1], [0, 1])
+        for field in ("total", "water"):
+            np.testing.assert_allclose(
+                refined[field], packet[field], rtol=1e-15, atol=0
+            )
+        result = layout.restore(nodes, elapsed=0.0)
+        result.validate_representation()
+        np.testing.assert_array_equal(result.population, [[total]])
+        np.testing.assert_array_equal(box.packet["node_count"], counts)
+        assert np.geterr() == settings
+
+
+@pytest.mark.parametrize("invalid", [np.inf, np.nan])
+def test_refinement_rejects_nonfinite_flank(invalid):
+    """An invalid flank cannot be replaced by the known parent count."""
+    counts = np.array([[0.0, invalid]])
+    with pytest.raises(ValueError, match="invalid statistical subgroup"):
+        _close_subgroup_counts(np.array([0]), counts, np.array([1.0]))
+    np.testing.assert_array_equal(counts, [[0.0, invalid]])
 
 
 @pytest.mark.parametrize("intervals,steps,ratio", [(6, 2, 2), (10, 7, 1)])

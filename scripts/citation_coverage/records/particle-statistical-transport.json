@@ -219,7 +219,8 @@
       ],
       "calls": {
         "((original > 0) & (trial < minimum)).any": {"status": "reviewed", "reason": "Locate flanks with an active endpoint below the scale-dependent bound."},
-        "_close_subgroup_counts": {"status": "reviewed", "reason": "First apply the same count correction as ordinary detachment."},
+        "FloatingPointError": {"status": "reviewed", "reason": "Discard the trial weight when its uncorrected flank sums overflow, as with an overflowing individual flank."},
+        "_close_subgroup_counts": {"status": "reviewed", "reason": "Apply the same count correction and overflow detection as unit-weight detachment."},
         "_split_corrected_flanks": {"status": "reviewed", "reason": "Split each corrected flank total between its existing endpoints subject to the stored minimum."},
         "_stored_minimum": {"status": "reviewed", "reason": "Convert the physical count floor to a per-endpoint storage bound."},
         "flank.copy": {"status": "reviewed", "reason": "Retain unadjusted flank sums to identify which splits need correction."},
@@ -229,6 +230,7 @@
         "np.count_nonzero": {"status": "reviewed", "reason": "Count only live endpoints when reserving each flank's minimum."},
         "np.cumsum": {"status": "reviewed", "reason": "Build minimum subtotals in the order used by the detached packet."},
         "np.unique": {"status": "reviewed", "reason": "Process each affected parent once."},
+        "overflow.any": {"status": "reviewed", "reason": "Check whether any parent exceeds storage limits at this candidate weight."},
         "pair.sum": {"status": "reviewed", "reason": "Recover each original flank total before assigning the residual."},
         "range": {"status": "reviewed", "reason": "Walk from the last flank toward the first to preserve required subtotals."},
         "trial.copy": {"status": "reviewed", "reason": "Retain the starting endpoint proportions for a constrained retry."}
