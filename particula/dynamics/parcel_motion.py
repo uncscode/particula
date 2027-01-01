@@ -617,10 +617,10 @@ def _advance_to_face(
         device=device,
     )
     arrivals_host = times.numpy()
-    # In the largest float64 exponent range a flight can run off the
-    # clock. A fixed number of spacings from the limit is insufficient:
-    # position rounding grows with the number of independent exits.
-    near_limit = not wide and finish > np.finfo(float).max / 2
+    # At either end of the float64 clock, accumulated position error can
+    # move an arrival into the grouping window. A fixed number of spacings
+    # from the limit cannot bound the number of independent exits.
+    near_limit = not wide and abs(finish) > np.finfo(float).max / 2
     if tracked:
         next_time, hits = _flight_batch(
             arrivals_host, origins, keys, instant, finish, endpoint, bounds, v
@@ -851,7 +851,7 @@ def _cross_faces(
         tracked = (
             pending_impacts is not None
             or exact_impact
-            or now > np.finfo(float).max / 2
+            or abs(now) > np.finfo(float).max / 2
         )
         impact = _impact_position(
             x, a, v[i], origins[k], instant, boxes[p.cell], tracked

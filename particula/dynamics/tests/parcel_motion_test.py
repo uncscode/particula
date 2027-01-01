@@ -1003,23 +1003,35 @@ def test_clock_limit_patch_after_slide(trace, device, with_slide, offset, kind):
 
 
 @pytest.mark.parametrize(
-    ("count", "span", "gap"), [(70, 1800, 1), (90, 1800, 1), (136, 3000, 40)]
+    ("count", "span", "gap", "negative"),
+    [
+        (70, 1800, 1, False),
+        (90, 1800, 1, False),
+        (136, 3000, 40, False),
+        (70, 1800, 1, True),
+        (90, 1800, 1, True),
+    ],
 )
 @pytest.mark.parametrize("sign", [-1, 1])
-def test_clock_limit_peer_displacements(trace, device, count, span, gap, sign):
+def test_clock_limit_peer_displacements(
+    trace, device, count, span, gap, negative, sign
+):
     """Independent exits cannot push a large coordinate past its face."""
     limit = sys.float_info.max
     tick = math.ulp(limit)
     # Each 16.75-tick segment rounds up by a quarter tick at x.
-    # The true hit is one tick beyond the finite clock in every case.
+    # Near the upper limit the hit would overflow the clock. Starting
+    # at the lower limit, it is 20 ticks beyond the finite checkpoint.
+    epoch = -limit if negative else limit - span * tick
+    distance = (span + (19 if negative else 1)) * tick
     duration = (span - gap) * tick
     x = 0.75 * limit
-    lo, hi = sorted((sign * (x - tick), sign * (x + (span + 1) * tick)))
+    lo, hi = sorted((sign * (x - tick), sign * (x + distance)))
     # Form the center without summing two coordinates near float64 max.
     cluster = ParcelCluster.custom(
         {k: replace(trace, parcel_id=k) for k in ("a", "d")},
         centers={
-            "a": (sign * (x + span * tick / 2), 0.5, 0.5),
+            "a": (sign * (x + (distance - tick) / 2), 0.5, 0.5),
             "d": (-span * tick / 2, 2.5, 0.5),
         },
         bounds={
@@ -1038,14 +1050,14 @@ def test_clock_limit_peer_displacements(trace, device, count, span, gap, sign):
     for group in ((p,), (p, *peers)):
         end = advance_motion(
             cluster,
-            MotionState(limit - span * tick, group),
+            MotionState(epoch, group),
             duration=duration,
             air_velocity={"a": (sign, 0, slip), "d": (1, 0, slip)},
             capacity=count,
             device=device,
             boundaries={("a", 0, sign): "open", ("d", 0, 1): "open"},
         )
-        assert end.time == limit - gap * tick
+        assert end.time == epoch + duration
         assert end.particles == (
             replace(p, position=(sign * (x + duration), 0.5, 0.5)),
         )
