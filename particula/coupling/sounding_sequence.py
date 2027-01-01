@@ -97,6 +97,7 @@ def _reversal_candidates(sequence, i, field, levels, a, b, boundary):
     measured = np.ones(len(levels), dtype=bool)
     uncertain = np.zeros(len(levels), dtype=bool)
     eps = np.finfo(float).eps
+    tiny = np.finfo(float).tiny
     margin = 16 * eps
     subnormal = False
     for source in sequence._sources[i : i + 2]:
@@ -104,32 +105,37 @@ def _reversal_candidates(sequence, i, field, levels, a, b, boundary):
         upper = np.searchsorted(z, levels).clip(1, len(z) - 1)
         lower = upper - 1
         indices.append(upper)
-        measured &= (levels == z[upper]) | (levels == z[lower])
+        interior = (levels != z[upper]) & (levels != z[lower])
+        measured &= ~interior
         # Form the height fraction first. A tiny wind divided by the
         # source spacing can vanish even when the layer speed is nonzero.
         width = z[upper] - z[lower]
         low_weight = (z[upper] - levels) / width
         high_weight = (levels - z[lower]) / width
-        low = wind[lower] * low_weight
-        high = wind[upper] * high_weight
-        # An underflowing height fraction can multiply a very large wind.
-        # Include these layers even when the estimated wind vanishes.
-        uncertain |= (levels != z[upper]) & (low_weight < np.finfo(float).tiny)
-        uncertain |= (levels != z[lower]) & (high_weight < np.finfo(float).tiny)
+        bottom, top = wind[lower], wind[upper]
+        low = bottom * low_weight
+        high = top * high_weight
         values = low + high
+        residual = np.abs(values)
+        # A height weight or its product with a nonzero wind can vanish.
+        # Recheck these interior levels even when both products look calm.
+        uncertain |= (
+            interior
+            & ((bottom != 0) | (top != 0))
+            & ((low_weight < tiny) | (high_weight < tiny) | (residual < tiny))
+        )
         # Cancellation amplifies relative error in the sampled wind.
         # Widen the search proportionally. Bypass the screen entirely
         # for centers that may have lost half their significant bits.
         magnitude = np.maximum(np.abs(low), np.abs(high))
-        residual = np.abs(values)
         uncertain |= (magnitude > 0) & (residual <= np.sqrt(eps) * magnitude)
         reduced = (residual < magnitude) & ~uncertain
         if np.any(reduced):
             loss = np.max(magnitude[reduced] / residual[reduced])
             margin = max(margin, 16 * eps * loss)
         winds.append(values)
-        subnormal |= np.any((wind != 0) & (np.abs(wind) < np.finfo(float).tiny))
-        subnormal |= np.any((residual > 0) & (residual < np.finfo(float).tiny))
+        subnormal |= np.any((wind != 0) & (np.abs(wind) < tiny))
+        subnormal |= np.any((residual > 0) & (residual < tiny))
     left, right = winds
     flip = ((left < 0) & (right > 0)) | ((left > 0) & (right < 0))
     if subnormal:
