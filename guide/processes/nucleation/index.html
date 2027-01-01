@@ -198,9 +198,44 @@ particle mass per air volume (kg/m³). A large initial gas reservoir can
 hide a missed debit in the combined mass check. Within one resolved CPU
 <code dir="auto">Nucleation.execute()</code> call, each box carries the rounding error for each
 gas species into the next substep. Rates read the stored concentration.
-If it rounded up, admission uses the next lower float64 value as the
-available inventory. A new call starts from the stored gas alone, so a
-transfer below half a spacing can still leave that concentration unchanged.</p>
+When subtraction rounds up, admission normally uses the next lower
+float64 value as the available inventory.</p>
+<p>A small event density times the mass per event can round to zero.
+Near exhaustion, rounding the debit before subtraction can also hide
+remaining gas or leave gas that the new particles already consumed.
+This can happen even at ordinary concentrations. Near exhaustion or
+when float64 spacing becomes subnormal, the source calculates the debit
+from the stored counts of the new particles, their mass per particle and
+the final volume without rounding intermediate products or quotients.
+It rounds the debit and the remaining gas independently. A subdivided
+call uses the unrounded balance to limit subsequent births.</p>
+<p>Splitting admitted events among equal float64 counts can slightly
+overdraw the gas even when the requested event density is affordable.
+The source treats this rounding error as exhaustion only within the same
+relative tolerance of 1e-12 used at a rounded gas limit.</p>
+<p>The smallest event capacity across the reacting gases limits births
+when it is at or below the potential event count. For each gas sharing
+that exact minimum, a remainder that rounds to zero within tolerance
+counts as exhaustion. Other gases keep their positive balances for the
+next substep even if the stored concentration rounds to zero. A positive
+remainder that rounds above zero is always available for another
+substep.</p>
+<p>The same tolerance applies to the combined error from rounding the
+admitted event density and splitting it among slots. Even a normal event
+density can produce subnormal counts in a small volume. When the event
+density, slot weight or final volume is subnormal, the source uses the
+stored counts and final volume to calculate the debit for every reacting
+gas. If the admitted density or the stored counts cannot represent the
+transfer within tolerance, the substep fails before publishing particles
+or gas.</p>
+<p>The conservation check independently sums particle mass density before
+and after the transfer, including particles already in the box. In very
+small volumes it combines the binary exponents of count, mass and
+volume so that rounding the mass in the box to zero cannot hide a
+measurable mass density.</p>
+<p>Event densities, slot counts and published concentrations still use
+float64. A new call starts from the stored gas alone, so a transfer below
+half a spacing can still leave that concentration unchanged.</p>
 <p>For resolved particles, the CPU multiplies admitted event density by the
 current volume. <code dir="auto">maximum_slot_weight</code> limits the count per new slot. If a box
 needs more slots than it has free, the source selects resampling when enabled
@@ -218,8 +253,9 @@ enable representative-volume scaling in a box without registered particle
 fields. This changes the represented sample size. Scaling multiplies existing
 counts, source counts and volume by the same factor, preserving pre-existing
 particle density and gas concentration. The source adds the new particles to
-that scaled inventory. If the new slots still do not fit, the substep fails
-without truncating demand.</p>
+that scaled inventory. If scaling would change an existing slot’s number
+density beyond the relative conservation tolerance, or if the new slots
+still do not fit, the substep fails without truncating demand.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="scope-dependencies-and-example">Scope, dependencies, and example</h2><a class="sl-anchor-link" href="#scope-dependencies-and-example"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Scope, dependencies, and example”</span></a></div>
 <p>This contract does not claim universal empirical validity, implicit survival or
 growth correction, full Vehkamäki physics, GPU execution, dynamic slots,
