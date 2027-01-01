@@ -178,6 +178,7 @@ class ResolvedChemistry(BoxProcess):
     """
 
     _namespace = "resolved_chemistry"
+    _compensate_bulk = True
 
     def __init__(
         self,
@@ -248,12 +249,17 @@ class ResolvedChemistry(BoxProcess):
     def advance(self, aerosol, *, time, time_step, context):
         """Integrate one simultaneous closed material balance within a box."""
         kinetics = _BoxKinetics(self.bound, aerosol)
+        start = None
+        if UPTAKE in self.bound.kinds:
+            start = 0
+        elif self._compensate_bulk and BULK in self.bound.kinds:
+            start = kinetics.ng
         final, _ = _integrate_problem(
             ODEProblem(kinetics.rate, kinetics.admissible),
             kinetics.initial,
             time_step,
             self.solver,
             "resolved chemistry",
-            compensate=UPTAKE in self.bound.kinds,
+            compensate_from=start,
         )
         kinetics.publish(aerosol, final)

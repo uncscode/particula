@@ -22,6 +22,8 @@ from particula.execution.extension_registry import ProcessRegistry
 class _StatisticalAdapter(ResolvedChemistryAdapter):
     """Use the resolved ODE kernels with statistical material identities."""
 
+    _compensate_bulk = False
+
     def plan(self, process, aerosol):
         """Include dry species order and identifiers in the restart identity.
 
