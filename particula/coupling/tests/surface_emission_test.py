@@ -705,6 +705,80 @@ def test_budget_uses_current_bed_at_every_boundary(mode, tmp_path):
             run.advance()
 
 
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+@pytest.mark.parametrize("side", [31, 33, 64])
+def test_bed_material_rounds_once_across_patches(mode, side, tmp_path):
+    """Finite class totals can still overflow or lose a spacing when added."""
+    stock = float(np.finfo(float).max)
+    unit = ulp(stock)
+    still = UniformFlow((0.0, 0.0, 0.0), 290.0, 1e5, 0.005)
+    forcing = GridReplay.record(GRID, still, [0.0, 1.0], provenance="bed")
+    wind = UniformFlow((1.0, 1.0, 0.0), 290.0, 1e5, 0.005)
+    layout = InventoryLayout((), ("a", "b"), ("dry",))
+    classes = [
+        DustClass("a", 1.0, 33 * unit / 16, 1.0, 6 / np.pi, (1.0,)),
+        DustClass("b", 1.0, 4 * unit, 1.0, 6 / np.pi, (1.0,)),
+    ]
+    patches = [
+        BedPatch("main", 0, 1 / 8, (stock - 2 * unit, unit / 2)),
+        BedPatch("left", 0, 1 / 4, (side * unit / 64, 0.0)),
+        BedPatch("right", 0, 1 / 4, (side * unit / 64, 0.0)),
+    ]
+    for order in (patches, patches[::-1]):
+        surf = SurfaceEmission(
+            forcing,
+            wind,
+            order,
+            classes,
+            layout.materials,
+            reference_height=0.5,
+            ejection_height=0.25,
+            drag_coefficient=1.0,
+            representation=mode,
+        )
+        run = GridRun(
+            forcing, layout, np.zeros((1, layout.width)), surface=surf
+        )
+        path = tmp_path / "aggregate.npz"
+        run.checkpoint(path)
+        run.restore(path)
+        # The exact offset from the maximum is (side - 48) / 32 spacings.
+        if side == 64:
+            with np.errstate(over="raise"), pytest.raises(FloatingPointError):
+                run.budget()
+            continue
+        expected = stock if side == 33 else stock - unit
+        assert run.budget()["bed_mass"][0] == expected
+        run.advance()
+        assert run.budget()["bed_mass"][0] == stock - 2 * unit
+
+
+def test_near_limit_split_includes_the_manual_bed_before_rounding():
+    """Rounding the surface share first would overflow the first material."""
+    stock = float(np.finfo(float).max)
+    unit = ulp(stock)
+    forcing, layout, surf = _ceiling_schedule(
+        "resolved",
+        [0.0, 1.0],
+        calm=True,
+        fractions=(0.5, 0.5),
+        patches=[
+            BedPatch("main", 0, 1.0, (stock - unit,)),
+            BedPatch("side", 0, 1.0, (17 * unit / 32,)),
+        ],
+    )
+    # Each surface share is M/2 - 15U/64. Adding M/2 + U/2 to
+    # the first gives M + 17U/64, below the overflow midpoint.
+    run = GridRun(
+        forcing,
+        layout,
+        np.zeros((1, layout.width)),
+        surface=surf,
+        bed=[2.0**1023, 0.0],
+    )
+    np.testing.assert_array_equal(run.budget()["bed_mass"], [stock, stock / 2])
+
+
 def test_manual_bed_and_surface_reservations(tmp_path):
     """Only manual pending mass is independent of the current patch balance."""
     forcing, layout, surf = _ceiling_schedule(

@@ -102,6 +102,12 @@ surface records already draw on those balances. Adding their pending mass
 to the separately rounded final balance could overflow even at the initial
 boundary. Manual reservations remain separate.
 
+When the combined bed mass reaches $2^{1023}$ kg, rounding each class
+total before splitting it can make the result depend on patch order.
+The budget then sums patch balances and material products exactly, adds
+the manual bed subtotal, and rounds each material once. A material total
+that overflows float64 at that step raises `FloatingPointError`.
+
 At the lower float64 limit, splitting a release between materials can lose
 a positive share. For example, two patches can each supply one minimum mass
 unit of a 50/50 mixture in the same interval. A shared bin receives one unit
