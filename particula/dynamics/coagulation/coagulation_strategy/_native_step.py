@@ -687,17 +687,13 @@ def step_native(  # noqa: C901
             edges,
             binned.charge[0] if _has_charged_kernel(strategy) else None,
         )
-    elif np.any(np.diff(radii) <= 0):
-        # Direct rates use slot indices. If rounded means tie or reverse,
-        # preserve the original groups for the per-bin trial limits. The
-        # sampler includes the right edge, so use each bin's maximum radius.
-        _, membership = np.unique(
-            np.digitize(active_radii, edges), return_inverse=True
-        )
-        radii = np.full(radii.size + 1, active_radii.min() / 2)
-        np.maximum.at(radii[1:], membership, active_radii)
-    if np.any(np.diff(radii) <= 0):
-        raise ValueError("binned kernel radii must be strictly increasing")
+        if np.any(np.diff(radii) <= 0):
+            raise ValueError("binned kernel radii must be strictly increasing")
+    else:
+        # Direct rates use slot indices. Equal sorted nodes are valid for
+        # grouping trials because no interpolation uses their spacing.
+        order = np.argsort(radii)
+        radii, kernel = radii[order], kernel[np.ix_(order, order)]
     if time_step == 0:
         return particle
     selector_time: float | Fraction = scaled_time
