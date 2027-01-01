@@ -267,3 +267,74 @@ def test_statistical_custom_process_keeps_copy_and_execution_hooks():
     assert calls == [False, True, True]
     assert process.condensation_strategy is base.condensation_strategy
     assert process.last_latent_heat_energy.item() != 0
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize("duration", [0.0, -1.0])
+@pytest.mark.parametrize("readonly", [False, True])
+def test_no_diagnostic_access_without_publication(mode, duration, readonly):
+    """A fresh array on every read does not mean a substep published heat."""
+    accesses = []
+
+    def read_energy(self):
+        accesses.append("read")
+        return np.zeros(1)
+
+    def write_energy(self, value):
+        accesses.append("write")
+
+    class Defensive(MassCondensation):
+        last_latent_heat_energy = property(
+            read_energy, None if readonly else write_energy
+        )
+
+    base, state, _ = _split_case(CondensationLatentHeat, mode, 1)
+    process = Defensive(base.condensation_strategy, algorithm_mode=mode)
+    if duration < 0:
+        with pytest.raises(ValueError, match="time_step"):
+            process.execute(state, duration, sub_steps=2)
+    else:
+        assert process.execute(state, duration, sub_steps=2) is state
+    assert accesses == []
+
+
+@pytest.mark.parametrize("statistical", [False, True])
+@pytest.mark.parametrize("late_error", [False, True])
+def test_defensive_diagnostic_receives_only_last_accepted_heat(
+    statistical, late_error
+):
+    """A staged result reaches the caller once, including on late rejection."""
+    writes = []
+
+    class Defensive(MassCondensation):
+        @property
+        def last_latent_heat_energy(self):
+            pytest.fail("publication should not read the caller's property")
+
+        @last_latent_heat_energy.setter
+        def last_latent_heat_energy(self, value):
+            writes.append((self, value.copy()))
+
+    base, state, _ = _split_case(CondensationLatentHeat, "reference", 1)
+    if statistical:
+        state.particles.population.fill(2.0**-1022)
+        state.particles.volume.fill(2.0**54)
+        state.particles = StatisticalParticleData.from_resolved(
+            state.particles,
+            species=("organic",),
+            water_index=1,
+            capacity=1,
+            buffer_capacity=1,
+            attempts=0,
+        )
+    law = base.condensation_strategy
+    process = Defensive(law, algorithm_mode="reference")
+    if late_error:
+        with pytest.raises(ValueError, match="number density.*zero"):
+            process.execute(state, 21490571.1, sub_steps=2)
+    else:
+        process.execute(state, 7163523.7, sub_steps=2)
+    assert process.condensation_strategy is law
+    ((owner, energy),) = writes
+    assert owner is process
+    assert energy.item() == law.last_latent_heat_energy < 0

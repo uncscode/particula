@@ -323,7 +323,9 @@
       "decisions": [
         {"branch": "diagnostic publication", "reason": "Publish the native per-box and scalar diagnostics without recalculating heat.", "status": "no-independent-claim"}
       ],
-      "calls": {}
+      "calls": {
+        "process._record_latent_heat": {"status": "reviewed", "reason": "Forward the staged energy only after successful particle reconstruction."}
+      }
     },
     "_execute_statistical": {
       "decisions": [

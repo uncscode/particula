@@ -336,6 +336,13 @@ class _NativeBatchRunnable(RunnableABC):
             )
         return worker
 
+    def _record_latent_heat(self, energies):
+        """Stage heat on private runners and publish only on live owners."""
+        if "_staged_latent_heat" in vars(self):
+            self._staged_latent_heat = energies
+        else:
+            self.last_latent_heat_energy = energies
+
     def _prepare_commit(self, workers, uses_context):  # noqa: C901
         if self._strategy_attribute is None:
             return lambda: None
@@ -376,7 +383,7 @@ class _NativeBatchRunnable(RunnableABC):
                 else:
                     target.state = state
             if energies is not None:
-                self.last_latent_heat_energy = energies
+                self._record_latent_heat(energies)
                 original.last_latent_heat_energy = scalar_energy
 
         return commit
@@ -817,11 +824,9 @@ class MassCondensation(_NativeBatchRunnable):
             latent = isinstance(
                 self.condensation_strategy, CondensationLatentHeat
             )
-            previous = (
-                getattr(runner, "last_latent_heat_energy", None)
-                if latent
-                else None
-            )
+            # Only a committed substep fills this slot. A caller's public
+            # diagnostic may return a defensive copy on every read.
+            runner._staged_latent_heat = None
             runner._gas_roundoff = np.zeros_like(aerosol.gas.concentration)
             runner._underflow_carry = [{} for _ in runner._gas_roundoff]
             try:
@@ -830,10 +835,8 @@ class MassCondensation(_NativeBatchRunnable):
                 )
             finally:
                 # Preserve the last accepted diagnostic even on a late error.
-                if latent:
-                    energy = getattr(runner, "last_latent_heat_energy", None)
-                    if energy is not previous:
-                        self.last_latent_heat_energy = energy
+                if latent and runner._staged_latent_heat is not None:
+                    self.last_latent_heat_energy = runner._staged_latent_heat
         return self._execute_steps(aerosol, time_step, sub_steps, context, time)
 
     def _execute_steps(self, aerosol, time_step, sub_steps, context, time):
