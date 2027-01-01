@@ -63,6 +63,23 @@ def _particle_clocks(start, end, steps):
         left = right
 
 
+def _exact_totals(rows):
+    """Sum finite inventory columns before rounding any subtotal."""
+    if not np.isfinite(rows).all():
+        raise FloatingPointError("nonfinite particle inventory")
+    return np.array(
+        [sum(map(Fraction, col), Fraction()) for col in rows.T], dtype=object
+    )
+
+
+def _rounded(totals, name):
+    """Report a range error only at the final float64 conversion."""
+    try:
+        return np.asarray(totals, dtype=float)
+    except OverflowError as exc:
+        raise FloatingPointError(f"{name} exceeds float64") from exc
+
+
 def _face_amount(transfer, measure, inventory, steps):
     """Move a donor fraction of each lane, using m³ or kg of dry air."""
     with np.errstate(under="ignore"):
@@ -223,8 +240,11 @@ class GridRun:
         digest = hashlib.sha256(
             json.dumps(cfg, sort_keys=True, allow_nan=False).encode()
         )
-        for arr in (inlet, self.bed_residual):
-            digest.update(arr.tobytes())
+        digest.update(inlet.tobytes())
+        digest.update(self.bed_residual.tobytes())
+        if self._exact_free is not None and self.manual_records:
+            # Different manual beds can have the same rounded residual.
+            digest.update(str(self._exact_free.tolist()).encode())
         self.signature = digest.hexdigest()
         if self.gpu:
             for name in ("state", "imports", "exports", "inlet", "volume"):
@@ -272,6 +292,43 @@ class GridRun:
         return wp.array(
             np.ascontiguousarray(a), dtype=dtype, device=self.device
         )
+
+    def _reserve_bed(self, bed, manual):
+        """Reserve only scheduled manual kg, independently of the patches."""
+        self._exact_free = None
+        if bed is not None:
+            bed = np.array(bed, dtype=float)
+            if bed.shape != manual.shape[1:] or not np.isfinite(bed).all():
+                raise ValueError("bed cannot supply scheduled particles")
+        if self.surface is not None:
+            # Bound the initial total before reduction. All terms are
+            # nonnegative and neither bed can grow during the replay.
+            stock = self.surface.remaining[0]
+            limit = 2.0**1023 / (stock.size + manual.size + manual.shape[1])
+            if (
+                stock.max() >= limit
+                or manual.max(initial=0) >= limit
+                or (bed is not None and bed.max() >= limit)
+            ):
+                reserved = _exact_totals(manual)
+                required = _rounded(reserved, "reserved material")
+                if bed is not None and np.any(bed < required):
+                    raise ValueError("bed cannot supply scheduled particles")
+                # An implicit bed funds exactly the pending records. If
+                # the declared stock matches a rounded-up reservation,
+                # keep even the sub-spacing remainder after launch.
+                self._exact_free = (
+                    np.maximum(0, np.array(list(map(Fraction, bed))) - reserved)
+                    if bed is not None
+                    else reserved * 0
+                )
+                return _rounded(self._exact_free, "bed material")
+        reserved = manual.sum(axis=0)
+        if bed is None:
+            bed = reserved
+        if not np.isfinite(bed).all() or np.any(bed < reserved):
+            raise ValueError("bed cannot supply scheduled particles")
+        return bed - reserved
 
     def _init_particles(self, bed):
         grid = self.grid
@@ -335,17 +392,10 @@ class GridRun:
             [int(r.interval < 0) for r in releases], dtype=np.int32
         )
         # The patch inventory independently funds every generated source slot.
-        reserved = self.payload[: self.manual_records, 2:][
+        manual = self.payload[: self.manual_records, 2:][
             status[: self.manual_records] == 0
-        ].sum(axis=0)
-        bed = np.array(reserved if bed is None else bed, dtype=float)
-        if (
-            bed.shape != reserved.shape
-            or not np.isfinite(bed).all()
-            or np.any(bed < reserved)
-        ):
-            raise ValueError("bed cannot supply scheduled particles")
-        self.bed_residual = bed - reserved
+        ]
+        self.bed_residual = self._reserve_bed(bed, manual)
         self.max_slip = max((r.slip for r in releases), default=0.0)
         if releases:
             self.positions = self._device_array(np.array(positions))
@@ -832,48 +882,49 @@ class GridRun:
             ("pending", "airborne", "deposited", "escaped"), totals, strict=True
         ):
             result[key] = row
-        pending = totals[0, 2:]
-        if (
-            self.surface is not None
-            and self.surface.representation == "resolved"
-        ):
-            # The current surface bed already includes all future slots.
-            # Adding rounded free stock and pending mass can overflow even
-            # at boundary zero. Only manual reservations are independent.
+        if self.surface is None:
+            result["bed_mass"] = self.bed_residual + totals[0, 2:]
+            return result
+
+        remaining = self.surface.remaining[self.index]
+        result["surface_bed_kg"] = remaining.copy()
+        result["surface_emitted_kg"] = self.surface._cumulative[
+            self.index
+        ].copy()
+        fractions = np.array([d.fractions for d in self.surface.classes])
+        # Future surface slots are already in the patch balances. Only
+        # pending manual records belong to the independent bed.
+        if self._exact_free is None and self.surface.representation == "binned":
+            manual_kg = totals[0, 2:]
+        else:
             manual = self.releases[: self.manual_records]
             pending = self.payload[: self.manual_records, 2:][
                 [r.interval >= self.index for r in manual]
-            ].sum(axis=0)
-        result["bed_mass"] = self.bed_residual + pending
-        if self.surface is not None:
-            remaining = self.surface.remaining[self.index]
-            result["surface_bed_kg"] = remaining.copy()
-            result["surface_emitted_kg"] = self.surface._cumulative[
-                self.index
-            ].copy()
-            fractions = np.array([d.fractions for d in self.surface.classes])
-            with np.errstate(over="ignore"):
-                totals = remaining.sum(axis=0)
-                total_kg = totals.sum() + result["bed_mass"].sum()
-            if total_kg >= 2.0**1023:
-                # Even finite class totals can round up before the material
-                # split. Sum the original balances and products exactly,
-                # rounding only after including the independent bed.
-                totals = np.array(
-                    [sum(map(Fraction, col)) for col in remaining.T]
+            ]
+            manual_kg = (
+                _exact_totals(pending)
+                if self._exact_free is not None
+                else pending.sum(axis=0)
+            )
+        if self._exact_free is not None:
+            exact = np.frompyfunc(surface_emission._binary_fraction, 1, 1)
+            bed = self._exact_free + manual_kg
+            bed += _exact_totals(remaining) @ exact(fractions)
+            result["bed_mass"] = _rounded(bed, "bed material")
+            if self.manual_records:
+                # Device addition can overflow even for finite reservations.
+                # The pending diagnostic includes both sources of slots.
+                rows = self.payload[
+                    [r.interval >= self.index for r in self.releases]
+                ]
+                result["pending"] = _rounded(
+                    _exact_totals(rows), "pending inventory"
                 )
-                exact = np.frompyfunc(surface_emission._binary_fraction, 1, 1)
-                bed = exact(result["bed_mass"]) + totals @ exact(fractions)
-                try:
-                    result["bed_mass"] = np.asarray(bed, dtype=float)
-                except OverflowError as exc:
-                    raise FloatingPointError(
-                        "bed material exceeds float64"
-                    ) from exc
-            else:
-                result["bed_mass"] += np.asarray(
-                    totals @ fractions, dtype=float
-                )
+        else:
+            bed = self.bed_residual + manual_kg
+            result["bed_mass"] = bed + np.asarray(
+                remaining.sum(axis=0) @ fractions, dtype=float
+            )
         return result
 
     def snapshot(self):
@@ -899,7 +950,7 @@ class GridRun:
         data = self.snapshot()
         data["bed_mass"] = self.bed_residual.copy()
         if self.releases:
-            data["bed_mass"] += self._pending_mass(data["status"] == 0)
+            data["bed_mass"] = self._checkpoint_bed(data["status"] == 0)
         if self.surface is not None:
             data["surface_bed_kg"] = self.surface.remaining[self.index]
             if self.surface.moving is not None:
@@ -1000,21 +1051,20 @@ class GridRun:
                     "checkpoint sand motion disagrees with source phase"
                 )
 
-    def _pending_mass(self, pending):
+    def _checkpoint_bed(self, pending):
         """Sum reserved material identically for checkpoint and restore."""
         kg = self.payload[pending, 2:]
-        if self.surface is None or self.surface.representation != "resolved":
-            return kg.sum(axis=0)
-        # Keep finite sums bitwise compatible with existing checkpoints.
-        # Pairwise addition can overflow for a finite surface schedule.
-        with np.errstate(over="ignore"):
-            total = kg.sum(axis=0)
-        if np.isinf(total).any():
-            try:
-                return np.apply_along_axis(surface_emission._surface_sum, 0, kg)
-            except OverflowError as exc:
-                raise ValueError("pending material exceeds float64") from exc
-        return total
+        if self._exact_free is None:
+            return self.bed_residual + kg.sum(axis=0)
+        if not self.manual_records:
+            # Keep existing finite surface-only checkpoints bitwise stable.
+            with np.errstate(over="ignore"):
+                total = self.bed_residual + kg.sum(axis=0)
+            if np.isfinite(total).all():
+                return total
+        return _rounded(
+            self._exact_free + _exact_totals(kg), "reserved material"
+        )
 
     def _check_checkpoint_particles(self, values, bed_mass, index):
         expected = self.bed_residual.copy()
@@ -1030,7 +1080,7 @@ class GridRun:
             pending = np.array([r.interval >= index for r in self.releases])
             if not np.array_equal(pending, fates == 0):
                 raise ValueError("checkpoint disagrees with launch schedule")
-            expected += self._pending_mass(pending)
+            expected = self._checkpoint_bed(pending)
             events = values["event_time"]
             # A wide clock can round outward when stored as a float64
             # event. Accept that boundary without adding to the legacy

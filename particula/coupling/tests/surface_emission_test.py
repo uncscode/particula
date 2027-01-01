@@ -14,7 +14,7 @@ from particula.coupling.flow_replay import GridReplay
 from particula.coupling.flows import SpatialFlow, UniformFlow
 from particula.coupling.grid import FlowGrid
 from particula.coupling.grid_inventory import InventoryLayout
-from particula.coupling.grid_run import GridRun
+from particula.coupling.grid_run import GridRun, Release
 from particula.coupling.prescribed import Sounding
 from particula.coupling.sounding_sequence import (
     ChangingSoundingFlow,
@@ -25,6 +25,7 @@ from particula.coupling.surface_emission import (
     DustClass,
     SurfaceEmission,
 )
+from particula.dynamics.parcel_motion import Particle
 
 GRID = FlowGrid(
     (1, 1, 1),
@@ -738,16 +739,99 @@ def test_normal_release_with_coarse_trace(mode):
     np.testing.assert_array_equal(delivered[-3:], [0.8 * 0.3, 0.8 * 0.7, q])
 
 
+def _trace_fractions():
+    """Return a normalized mixture with four minimum-unit traces."""
+    q = ulp(0.0)
+    # Telescoping dyadic differences leave exactly four units for the traces.
+    edges = [2.0**-i for i in range(0, 1072, 52)] + [4 * q]
+    return (
+        tuple(a - b for a, b in zip(edges[:-1], edges[1:], strict=True))
+        + (q,) * 4
+    )
+
+
+@pytest.mark.parametrize("part", [0.625, 0.75, 0.875, 1.0, 1.125, 1.25, 1.375])
+def test_pooled_trace_uses_original_patch_masses(part):
+    """All cell totals round to 0.75, only some can fund two trace units."""
+    q = ulp(0.0)
+    spacing = ulp(0.75)
+    amounts = (0.75 - spacing, part * spacing)
+
+    def schedule(order, n):
+        return _ceiling_schedule(
+            "binned",
+            np.arange(n + 1.0),
+            rate=1.0,
+            density=6 / np.pi,
+            fractions=_trace_fractions(),
+            patches=[
+                BedPatch(str(i), 0, kg, (kg * n,)) for i, kg in enumerate(order)
+            ],
+        )
+
+    for order in (amounts, amounts[::-1]):
+        # The exact target for each trace in units of q is
+        # n * (0.75 + (part - 1) * spacing). Equality at 1.5 is allowed.
+        for n in (1, 2):
+            if n == 2 and part < 1:
+                with pytest.raises(ValueError, match="surface material"):
+                    schedule(order, n)
+                continue
+            forcing, layout, surf = schedule(order, n)
+            run = GridRun(
+                forcing, layout, np.zeros((1, layout.width)), surface=surf
+            )
+            for i in range(n):
+                np.testing.assert_array_equal(surf.emitted[i, :, 0], order)
+                run.advance()
+                np.testing.assert_array_equal(
+                    run.budget()["state"][-4:], (i + 1) * q
+                )
+
+
+def test_interleaved_pooled_and_direct_classes():
+    """Both outer classes must pool each frame, the middle must stay direct."""
+    q = ulp(0.0)
+    still = UniformFlow((0.0, 0.0, 0.0), 290.0, 1e5, 0.005)
+    wind = UniformFlow((1.0, 1.0, 0.0), 290.0, 1e5, 0.005)
+    forcing = GridReplay.record(GRID, still, range(5), provenance="pooled")
+    layout = InventoryLayout((), ("a", "b", "c"), ("x", "y"))
+    grain = 3 * 2.0**-50
+    classes = [
+        DustClass(name, 1.0, rate, 1.0, mass * 6 / np.pi, (0.5, 0.5))
+        for name, rate, mass in zip(
+            layout.bins, (q, 2 * q, q), (1.0, grain, 1.0), strict=True
+        )
+    ]
+    patches = [
+        BedPatch(name, 0, 1.0, (4 * q, 8 * q, 4 * q)) for name in ("p", "r")
+    ]
+    surf = SurfaceEmission(
+        forcing,
+        wind,
+        patches,
+        classes,
+        layout.materials,
+        drag_coefficient=1.0,
+        reference_height=0.5,
+        ejection_height=0.25,
+        representation="binned",
+    )
+    # Applying a neighbouring key to class b changes its count by one q.
+    count = 2 * (2 * q / grain)
+    assert count != 4 * q / grain
+    expected = [2 * q, count, 2 * q, q, q, 2 * q, 2 * q, q, q]
+    for i in range(4):
+        np.testing.assert_array_equal(
+            surf.field_increment(i, layout, 1)[0], expected
+        )
+
+
 @pytest.mark.parametrize("mode", ["binned", "resolved"])
 def test_normalized_trace_drift_is_bounded_across_frames(mode):
     """Each of four trace materials rounds 0.75 up to one minimum unit."""
     q = ulp(0.0)
-    # Telescoping dyadic differences leave exactly four units for the traces.
-    edges = [2.0**-i for i in range(0, 1072, 52)] + [4 * q]
-    fractions = (
-        tuple(a - b for a, b in zip(edges[:-1], edges[1:], strict=True))
-        + (q,) * 4
-    )
+    fractions = _trace_fractions()
 
     def schedule(n):
         return _ceiling_schedule(
@@ -875,7 +959,12 @@ def test_bed_material_rounds_once_across_patches(mode, side, tmp_path):
         run.restore(path)
         # The exact offset from the maximum is (side - 48) / 32 spacings.
         if side == 64:
-            with np.errstate(over="raise"), pytest.raises(FloatingPointError):
+            with (
+                np.errstate(over="raise"),
+                pytest.raises(
+                    FloatingPointError, match="bed material exceeds float64"
+                ),
+            ):
                 run.budget()
             continue
         expected = stock if side == 33 else stock - unit
@@ -908,6 +997,163 @@ def test_near_limit_split_includes_the_manual_bed_before_rounding():
         bed=[2.0**1023, 0.0],
     )
     np.testing.assert_array_equal(run.budget()["bed_mass"], [stock, stock / 2])
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+@pytest.mark.parametrize("case", ["eight", "tie", "seventeen", "implicit"])
+def test_manual_reservations_near_ceiling(mode, case, tmp_path):
+    """Round free stock and pending manual mass together, even on restore."""
+    maximum = float(np.finfo(float).max)
+    unit = ulp(maximum)
+    q = ulp(0.0)
+    forcing, layout, surf = _ceiling_schedule(
+        mode, [0.0, 1.0, 2.0], calm=True, stock=0.0
+    )
+    if case == "seventeen":
+        # Dropping row 1 changes which terms are added together first.
+        amounts = [q] * 17
+        amounts[0] = unit / 2 - 2.0**917
+        amounts[8] = amounts[16] = 2.0**915
+    elif case == "tie":
+        # Rounded free stock + 1.5 spacings would overflow at frame zero.
+        amounts = [1.5 * unit]
+    else:
+        amounts = [
+            maximum - 2 * unit,
+            1.0,
+            *([33 * unit / 64] * 3),
+            1.0,
+            1.0,
+            1.0,
+        ]
+        if case == "implicit":
+            amounts = sorted(amounts, reverse=True)
+    releases = [
+        Release(
+            Particle(
+                str(i),
+                "0",
+                (0.5, 0.5, 0.5),
+                0.5,
+                6 / np.pi,
+                1.0 if case == "seventeen" else kg,
+                (kg if case == "seventeen" else 1.0,),
+                0.0,
+            ),
+            0.0,
+            int(i != 1),
+        )
+        for i, kg in enumerate(amounts)
+    ]
+    # An initially airborne record never draws on the manual bed.
+    releases.append(
+        Release(
+            Particle(
+                "air", "0", (0.5, 0.5, 0.5), 0.5, 6 / np.pi, 1.0, (unit,), 0.0
+            ),
+            0.0,
+            -1,
+        )
+    )
+
+    def fresh():
+        return GridRun(
+            forcing,
+            layout,
+            np.zeros((1, layout.width)),
+            surface=surf,
+            releases=releases,
+            bed=None if case == "implicit" else [maximum],
+        )
+
+    path = tmp_path / "manual.npz"
+    with localcontext() as ctx, np.errstate(over="raise"):
+        ctx.prec = 1800
+        exact = Decimal.from_float
+        reserved = sum(map(exact, amounts))
+        free = 0 if case == "implicit" else exact(maximum) - reserved
+        run = fresh()
+        for i in range(3):
+            pending = sum(
+                exact(m)
+                for r, m in zip(releases[:-1], amounts, strict=True)
+                if r.interval >= i
+            )
+            run.checkpoint(path)
+            run = fresh()
+            run.restore(path)
+            result = run.budget()
+            assert result["bed_mass"][0] == float(free + pending)
+            assert result["pending"][-1] == float(pending)
+            assert result["pending"][0] == (
+                sum(r.interval >= i for r in releases)
+                if case == "seventeen"
+                else float(pending)
+            )
+            if i < 2:
+                run.advance()
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+def test_exact_bed_threshold_independent_of_order(mode):
+    """The main patch can absorb every smaller patch in an ordinary sum."""
+    half = 2.0**1023
+    gap = 2.0**970
+    for n, side in ((4, gap / 4), (3, 3 * gap / 8)):
+        patches = [BedPatch("main", 0, 0.25, (half - gap,))]
+        patches.extend(BedPatch(str(i), 0, 0.125, (side,)) for i in range(n))
+        for order in (patches, patches[::-1]):
+            forcing, layout, surf = _ceiling_schedule(
+                mode, [0.0, 1.0], calm=True, patches=order
+            )
+            run = GridRun(
+                forcing, layout, np.zeros((1, layout.width)), surface=surf
+            )
+            assert run.budget()["bed_mass"][0] == half
+
+
+def test_manual_bed_identity_and_overflow(tmp_path):
+    """Equal rounded free kg can hide different funding after restore."""
+    maximum = float(np.finfo(float).max)
+    unit = ulp(maximum)
+    forcing, layout, surf = _ceiling_schedule(
+        "resolved", [0.0, 1.0], calm=True, stock=unit / 2
+    )
+    particle = Particle(
+        "manual", "0", (0.5, 0.5, 0.5), 0.5, 6 / np.pi, 1.0, (unit / 2,), 0.0
+    )
+
+    def fresh(kg, records):
+        return GridRun(
+            forcing,
+            layout,
+            np.zeros((1, layout.width)),
+            surface=surf,
+            releases=records,
+            bed=[kg],
+        )
+
+    releases = [Release(particle, 0.0, 0)]
+    run = fresh(maximum, releases)
+    other = fresh(maximum - unit, releases)
+    np.testing.assert_array_equal(run.bed_residual, other.bed_residual)
+    run.advance()
+    path = tmp_path / "manual.npz"
+    run.checkpoint(path)
+    with pytest.raises(ValueError, match="configuration"):
+        other.restore(path)
+    with pytest.raises(
+        FloatingPointError, match="bed material exceeds float64"
+    ):
+        fresh(maximum, releases).budget()
+    too_much = [
+        Release(replace(particle, id=str(i), masses=(maximum,)), 0.0, 0)
+        for i in range(2)
+    ]
+    with pytest.raises(
+        FloatingPointError, match="reserved material exceeds float64"
+    ):
+        fresh(maximum, too_much)
 
 
 def test_manual_bed_and_surface_reservations(tmp_path):
