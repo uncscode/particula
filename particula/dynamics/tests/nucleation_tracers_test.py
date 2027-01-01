@@ -630,6 +630,41 @@ def test_charge_overflow_residual(device, units, position):
     _check_unit_charge_means(device, charges)
 
 
+@pytest.mark.parametrize("path", ["direct", "nucleation"])
+@pytest.mark.parametrize("sign", [1, -1])
+@pytest.mark.parametrize(
+    "exponent,small,cancel",
+    [(161, 1.0, True), (1021, 1e250, True), (1021, 2.0**861, False)],
+)
+def test_charge_cancelled_slots(device, path, sign, exponent, small, cancel):
+    """Two exact cancellations leave room for the next pair of scales."""
+    high = 2.0**exponent
+    low = 2.0 ** (exponent - 53)
+    next_high = 2.0 ** (exponent - 107)
+    last = -next_high if cancel else small
+    middle = [high, low, -high, -low, next_high, small, last, 0]
+    # Use a neutral box for the cancelling pair. For the rounding case,
+    # keep a large net so the independent product bound permits a commit.
+    first = -high if cancel else 0.0
+    source = np.array([first] + [0] * 7 + middle + [high, -small] + [0] * 6)
+    source *= sign
+    counts, means = _remap_unit_charges(source, 3, device, path)
+    expected = [
+        float(sum(map(Fraction, row)) / 8) for row in source.reshape(3, 8)
+    ]
+    np.testing.assert_array_equal(counts[:3], 8)
+    np.testing.assert_array_equal(means[:3], expected)
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+def test_charge_cancelled_slots_keep_residual(device, sign):
+    """Freeing opposite leading terms must preserve an occupied third slot."""
+    high, low = 2.0**161, 2.0**108
+    middle = [high, low, 1.0, -high, -low, 0, 0, 0]
+    charges = [-high] + [0] * 7 + middle + [high, -1.0] + [0] * 6
+    _check_unit_charge_means(device, np.array(charges) * sign)
+
+
 @pytest.mark.parametrize("sign", [1, -1])
 @pytest.mark.parametrize("position", [1, 15])
 @pytest.mark.parametrize("survivors", [1, 3])
@@ -647,15 +682,7 @@ def test_charge_unit_order(device, sign, position, survivors, path):
         # A neutral box can hide loss of the middle survivor's unit.
         charges = [0] * 16 + charges + [-1] + [0] * 15
     source = np.array(charges) * sign
-    size = len(source)
-    state, process = _boundary_pulse([1] * size, [0] * size, survivors)
-    state.particles.masses[0] *= np.arange(1, size + 1)[:, None]
-    state.particles.charge[0] = source
-    if path == "direct":
-        counts, means = _direct_charge_remap(state.particles, survivors, device)
-    else:
-        particles = _advance(state, process, device).particles
-        counts, means = particles.population[0], particles.charge[0]
+    counts, means = _remap_unit_charges(source, survivors, device, path)
 
     expected = [sum(map(Fraction, row)) for row in source.reshape(-1, 16)]
     np.testing.assert_array_equal(counts[:survivors], 16)
@@ -664,6 +691,18 @@ def test_charge_unit_order(device, sign, position, survivors, path):
     ]
     assert inventory[:survivors] == expected
     assert sum(inventory) == sum(expected)
+
+
+def _remap_unit_charges(source, survivors, device, path):
+    """Remap unit donors in increasing mass order on either entry point."""
+    size = len(source)
+    state, process = _boundary_pulse([1] * size, [0] * size, survivors)
+    state.particles.masses[0] *= np.arange(1, size + 1)[:, None]
+    state.particles.charge[0] = source
+    if path == "direct":
+        return _direct_charge_remap(state.particles, survivors, device)
+    particles = _advance(state, process, device).particles
+    return particles.population[0], particles.charge[0]
 
 
 def _direct_charge_remap(particles, survivors, device):

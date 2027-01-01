@@ -469,6 +469,10 @@ def _accumulate_local_charge(
 ):
     """Keep signed residuals for one survivor's mean."""
     total, low, tail, error, _ = _add_weighted(total, low, count, charge)
+    if low != wp.float64(0) and total == -low and wp.isfinite(total):
+        # Opposite leading terms occupy two slots but contribute nothing.
+        # Keep the three remaining terms without rounding any of them.
+        return residual, tail, error
     residual, lost_tail = _sum_with_error(residual, tail)
     residual, lost_sum = _sum_with_error(residual, error)
     if lost_tail != wp.float64(0) or lost_sum != wp.float64(0):
