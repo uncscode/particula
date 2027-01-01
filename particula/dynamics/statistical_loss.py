@@ -324,9 +324,21 @@ def _restore_trace_sink(layout, box, initial, removed, materials, sink):
     )
 
 
-def _fit_loss_row(
-    packet, edges, groups, weight, previous, prior_counts, prior_target
-):
+def _inventory_tolerance(expected, endpoints):
+    """Bound physical kg roundoff for a normal stored material sum."""
+    tolerance = endpoints * np.finfo(float).eps * expected
+    # Conversion to subnormal kg can round the sum a second time. Allow
+    # one unit only within the relative loss budget. Multiplying a tiny
+    # amount by that budget would itself round to zero or one unit.
+    unit = np.finfo(float).smallest_subnormal
+    small = expected < MIN_POSITIVE_COUNT
+    tolerance[small] = unit * (
+        unit / np.maximum(expected[small], unit) <= 2e-13
+    )
+    return tolerance
+
+
+def _fit_loss_row(packet, edges, groups, weight, previous, prior_target):
     """Fit one exceptional row to the count, material and diameter bounds.
 
     Only the row weight changes. Evaluate the same packet reduction used by
@@ -345,6 +357,7 @@ def _fit_loss_row(
     row = np.zeros_like(groups)
     # Round the exact physical sum once, independent of the storage scale.
     expected = _endpoint_totals(mass, physical)
+    tolerance = _inventory_tolerance(expected, physical.size)
     dry = np.bincount(group, weights=mass[:, :, :-1].any((1, 2))) > 0
     keep_diameter = dry & (prior_target[groups] > 0)
 
@@ -380,17 +393,10 @@ def _fit_loss_row(
         ):
             return "diameter"
         amounts = _sum_by_group(row, inventory, 1)[0]
-        # Several subnormal endpoint products can sum to a normal inventory.
-        # Allow ordinary reduction roundoff only when the stored and physical
-        # totals are both normal.
-        bulk = (amounts >= MIN_POSITIVE_COUNT) & (
-            expected >= MIN_POSITIVE_COUNT
-        )
-        tolerance = np.where(
-            bulk, physical.size * np.finfo(float).eps * expected, 0.0
-        )
+        # A subnormal stored sum must still recover the exact physical kg.
+        allowed = np.where(amounts >= MIN_POSITIVE_COUNT, tolerance, 0.0)
         recovered = np.ldexp(amounts, exponent)
-        if np.any(np.abs(recovered - expected) > tolerance):
+        if np.any(np.abs(recovered - expected) > allowed):
             return "inventory"
         return None
 
@@ -405,34 +411,42 @@ def _fit_loss_row(
     if failure is None:
         return weight
     if failure == "diameter":
-        resolved = _diameter_scale(
-            evaluate, preferred, previous, physical, prior_counts[edges]
-        )
+        resolved = _diameter_scale(evaluate, preferred, previous, physical)
         if resolved is not None:
             return resolved
 
     return _search_loss_scale(evaluate, expected, upper)
 
 
-def _diameter_scale(evaluate, preferred, previous, physical, prior_counts):
+def _diameter_scale(evaluate, preferred, previous, physical):
     """Prefer a normal moment while keeping every companion flank finite."""
     # Keep the original weight when it still resolves the moment.
     source = int(np.frexp(max(previous, MIN_POSITIVE_COUNT))[1]) - 1
     if source < preferred and evaluate(source, resolve_moment=True) is None:
         return np.ldexp(1.0, source)
 
-    # Restoring the original stored counts can overflow a companion.
-    # Search the interval up to the source scale for a finite packet
-    # with a normal diameter moment and compatible material totals.
-    ratio = (physical.sum(1) / prior_counts.sum(1)).min()
-    lower = int(np.frexp(max(ratio, MIN_POSITIVE_COUNT))[1]) - 1
-    upper = min(source, preferred) - 1
-    lower = _first_finite_shift(evaluate, lower, upper)
-    for shift in range(lower, upper + 1):
+    # Even the source moment can be subnormal. Find the largest weight
+    # that resolves every moment. Smaller weights increase stored moments
+    # until a count or moment overflows.
+    minimum = max(
+        np.finfo(float).minexp,
+        int(np.frexp(physical.max())[1]) - np.finfo(float).maxexp,
+    )
+    lower = minimum
+    upper = preferred - 1
+    while lower < upper:
+        middle = (lower + upper + 1) // 2
+        if evaluate(middle, resolve_moment=True) == "diameter":
+            upper = middle - 1
+        else:
+            lower = middle
+    # Material rounding need not be monotone. Check finer scales only
+    # if the coarsest resolved moment misses the inventory.
+    for shift in range(upper, minimum - 1, -1):
         failure = evaluate(shift, resolve_moment=True)
         if failure is None:
             return np.ldexp(1.0, shift)
-        if failure == "diameter":
+        if failure != "inventory":
             break
     if evaluate(preferred) is None:
         return np.ldexp(1.0, preferred)
@@ -480,7 +494,6 @@ def _get_loss_packet(
     weights,
     at_risk,
     previous,
-    prior_counts,
     prior_target,
     row,
     group,
@@ -524,7 +537,6 @@ def _get_loss_packet(
                 groups,
                 weights[index],
                 previous[index],
-                prior_counts,
                 prior_target,
             )
             if scale != weights[index]:
@@ -614,7 +626,6 @@ def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
         weights,
         at_risk,
         initial.weight[rows],
-        fraction,
         packet["target"][groups],
         row=group_rows,
         group=edges,
@@ -667,9 +678,15 @@ def _step(process, aerosol, dilution, duration):
                 )
         removed = count - survivors
         sink["number"][index] = removed.sum()
-        wet_loss = removed @ mass
         packet = layout.packets[index]
         materials = _trace_sink_materials(packet)
+        # Separately rounded flank products can overflow before the
+        # once-rounded endpoint sum replaces these columns.
+        sink_mass = mass
+        if materials.size:
+            sink_mass = mass.copy()
+            sink_mass[:, materials] = 0.0
+        wet_loss = removed @ sink_mass
         if materials.size:
             _restore_trace_sink(
                 layout, index, count, removed, materials, wet_loss

@@ -70,6 +70,7 @@ def test_shared_row_ordinary_step_keeps_counts_on_device(
         (-np.log(0.96), 1, "water"),
         (0.01, 0, "moment"),
         (1e-15, 0, "overflow"),
+        (1600.0, 0, "trace_overflow"),
     ],
 )
 def test_shared_row_inventory_rejection_precedes_publication(
@@ -77,7 +78,18 @@ def test_shared_row_inventory_rejection_precedes_publication(
 ):
     """Incompatible water and diameter scales leave the last step resumable."""
     unit = np.nextafter(0.0, 1.0)
-    if case == "overflow":
+    if case == "trace_overflow":
+        # Two quarter-ulp contributions round away in the input inventory.
+        # Together they reach the overflow midpoint in the retirement sink.
+        maximum = np.finfo(float).max
+        initial_water = [maximum]
+        n = 2.0**512
+        counts = np.array([[0.0, n]] * 3 + [[0.0, 1.0]])
+        masses = np.zeros((4, 2, 2))
+        masses[:, 1, 0] = 1e-12
+        masses[:, 1, 1] = [maximum / n, 2.0**969 / n, 2.0**969 / n, unit]
+        aerosol = _shared_flanks(counts, masses, 1.0)
+    elif case == "overflow":
         # The stored inventory and the tiny removed fraction fit fp64.
         # The physical survivor mass exceeds the float64 limit.
         initial_water = [0.0]
