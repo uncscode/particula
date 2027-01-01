@@ -10569,7 +10569,11 @@
       "source": "docs/theory/climate/numerical-error-uncertainty-design.md",
       "title": "9.8 Numerical error, uncertainty and experimental design",
       "topic": "atmosphere",
-      "also": [],
+      "also": [
+        "statistical-power",
+        "observation-uncertainty",
+        "numerics"
+      ],
       "role": "Theory",
       "start_here": false
     },

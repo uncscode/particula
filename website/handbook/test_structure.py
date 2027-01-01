@@ -58,7 +58,11 @@ class StructureTests(unittest.TestCase):
                     "source": source,
                     "title": f"9.8 {section.title}",
                     "topic": "atmosphere",
-                    "also": [],
+                    "also": [
+                        "statistical-power",
+                        "observation-uncertainty",
+                        "numerics",
+                    ],
                     "role": "Theory",
                     "start_here": False,
                 }

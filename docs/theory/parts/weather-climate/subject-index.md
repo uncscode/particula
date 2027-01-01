@@ -23,6 +23,7 @@ description: Look up terms, examples and applications in Part II.
 ## C
 
 - <a id="calibration-covariance"></a>**Calibration covariance** · main [II.4.8](../../climate/numerical-error-uncertainty-design.md#theory-9.8.3) · worked example [II.4.8](../../climate/numerical-error-uncertainty-design.md#theory-9.8.3-p2)
+- <a id="calibration-drift"></a>Calibration drift · see [Calibration covariance](#calibration-covariance)
 - <a id="chamber-losses"></a>**Chamber losses** · main [II.4.6](../../climate/chamber-budgets.md#theory-9.6.2) · worked example [II.4.6](../../climate/chamber-budgets.md#theory-9.6-p1)
 - <a id="climate-feedback"></a>**Climate feedback** · main [II.4.2](../../climate/forcing-sensitivity-feedback.md#theory-9.2.2)
 - <a id="climate-variability"></a>**Climate variability** · main [II.4.5](../../climate/climate-variability.md#theory-9.5.1) · worked example [II.4.5](../../climate/climate-variability.md#theory-9.5-p1)
