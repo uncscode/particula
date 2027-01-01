@@ -426,6 +426,15 @@ def test_mutated_box_sums_existing_flank_budgets(device, overflow):
                     np.testing.assert_array_equal(
                         restored.packet[field][:-1], packet[field]
                     )
+                # A changed count must prevent recovery from stale flanks.
+                counts = carrier.resident.subgroup_count
+                live = counts.numpy().copy()
+                live[0, 0] += 1
+                counts.assign(live)
+                with pytest.raises(OverflowError, match="draw budget"):
+                    from_warp_statistical_particles(carrier)
+                live[0, 0] -= 1
+                counts.assign(live)
         else:
             # The unsigned sum must not hide an invalid signed cast for
             # an activated slot with no existing budget.
