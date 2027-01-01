@@ -35,6 +35,7 @@ import inspect
 from typing import TYPE_CHECKING, Any, Mapping
 
 from particula._citation_guard import unqualified
+from particula._cpu_batch import require_layout
 from particula.aerosol import Aerosol
 from particula.equilibria.equilibria_strategies import (
     EquilibriaStrategy,
@@ -91,8 +92,9 @@ class Equilibria(RunnableABC):
         self.species_layout = species_layout
         self.species_options = dict(species_options or {})
 
-    def rate(self, aerosol: Aerosol) -> Any:  # noqa: ARG002
+    def rate(self, aerosol: Aerosol) -> Any:
         """Return the strategy identifier for non-rate processes."""
+        require_layout(aerosol)
         return self.strategy.get_name()
 
     def execute(
@@ -127,6 +129,7 @@ class Equilibria(RunnableABC):
             _reject_statistical_dynamics,
         )
 
+        require_layout(aerosol)
         _reject_statistical_dynamics(
             getattr(aerosol, "particles", None), "Equilibria"
         )

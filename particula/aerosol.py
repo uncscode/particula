@@ -8,6 +8,7 @@ from particula.aerosol_validation import validate_aerosol_structure
 from particula.extension_fields import ExtensionFields, field_dimensions
 from particula.gas.environment_data import EnvironmentData
 from particula.gas.gas_data import GasData
+from particula.particles.bulk_particle_data import BulkParticleData
 from particula.particles.particle_data import ParticleData
 from particula.particles.statistical_particle_data import (
     StatisticalParticleData,
@@ -15,7 +16,7 @@ from particula.particles.statistical_particle_data import (
 
 _ParticleT = TypeVar(
     "_ParticleT",
-    bound=ParticleData | StatisticalParticleData,
+    bound=ParticleData | StatisticalParticleData | BulkParticleData,
     default=ParticleData,
 )
 
@@ -28,6 +29,8 @@ class Aerosol(Generic[_ParticleT]):
     rebinds prepared execution state.
     """
 
+    _bulk_gas_names: tuple[str, ...] | None = None
+
     def __init__(
         self,
         *,
@@ -39,7 +42,7 @@ class Aerosol(Generic[_ParticleT]):
         """Validate the complete triple before retaining supplied identities.
 
         Args:
-            particles: Tagged ordinary or statistical CPU particle storage.
+            particles: Ordinary, statistical or bulk CPU storage.
             gas: Full ordered CPU gas storage, including inert species.
             environment: CPU environment with one ratio lane per gas species.
             fields: Optional registered extension fields for this layout.
@@ -64,7 +67,7 @@ class Aerosol(Generic[_ParticleT]):
 
     @property
     def particles(self) -> _ParticleT:
-        """Return the ordinary or statistical CPU population by identity."""
+        """Return the CPU population by identity."""
         return self._particles
 
     @particles.setter
@@ -72,7 +75,7 @@ class Aerosol(Generic[_ParticleT]):
         """Validate the new population against the current gas and environment.
 
         Args:
-            particles: Ordinary or statistical CPU population to retain.
+            particles: Ordinary, statistical or bulk CPU population to retain.
         """
         self._replace_data(
             particles=particles, gas=self.gas, environment=self.environment
@@ -112,7 +115,7 @@ class Aerosol(Generic[_ParticleT]):
         """Publish a complete candidate triple only after read-only admission.
 
         Args:
-            particles: Ordinary or statistical CPU population, held by identity.
+            particles: Native CPU population, held by identity.
             gas: Full ordered gas data, retained by identity.
             environment: Matching per-box environment, retained by identity.
 
@@ -140,8 +143,7 @@ class Aerosol(Generic[_ParticleT]):
         checks.
 
         Args:
-            particles: Tagged ordinary or statistical CPU population, retained
-                by identity.
+            particles: Tagged CPU population, retained by identity.
             gas: Ordered gas container to retain.
             environment: Environment matching the box and gas dimensions.
 
@@ -201,11 +203,26 @@ class Aerosol(Generic[_ParticleT]):
         fields = self._fields
         if fields is None or not fields.specs:
             fields = ExtensionFields(dimensions)
+        bulk = isinstance(particles, BulkParticleData)
+        if (
+            bulk
+            and any(
+                "gas_species" in spec.axes for spec in fields.specs.values()
+            )
+            and self._bulk_gas_names is not None
+            and tuple(gas.name) != self._bulk_gas_names
+        ):
+            raise ValueError(
+                "bulk gas-species fields require the same gas order"
+            )
         fields.validate_layout(
             dimensions,
             particles.distribution_type,
-            particles.population > 0,
+            None
+            if isinstance(particles, BulkParticleData)
+            else particles.population > 0,
         )
+        self._bulk_gas_names = tuple(gas.name) if bulk else None
         self._fields = fields
         self._particles, self._gas, self._environment = (
             particles,

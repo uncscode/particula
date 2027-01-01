@@ -10,6 +10,7 @@
     "from particula._array_validation import validate_writable_arrays",
     "from particula._citation_guard import unqualified",
     "from particula._cpu_batch import arrays as _aerosol_arrays",
+    "from particula._cpu_batch import require_layout",
     "from particula.aerosol import Aerosol",
     "from particula.aerosol_validation import validate_aerosol_structure",
     "from particula.dynamics._loss_citations import loss_query",
@@ -42,6 +43,7 @@
         "isinstance": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
         "np.shares_memory": {"status": "reviewed", "reason": "NumPy shares_memory for local array arithmetic or validation."},
         "particles.validate_representation": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "require_layout": {"status": "reviewed", "reason": "Reject bulk moments before accessing slot-based dilution fields."},
         "targets.items": {"status": "reviewed", "reason": "Inspect storage overlap for a read-only rate query."},
         "validate_aerosol_structure": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
         "validate_writable_arrays": {"status": "reviewed", "reason": "Require independent, writable gas and population destinations."}

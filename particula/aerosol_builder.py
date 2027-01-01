@@ -6,6 +6,7 @@ from typing import cast
 from particula.abc_builder import BuilderABC
 from particula.aerosol import Aerosol
 from particula.gas import EnvironmentData, GasData
+from particula.particles.bulk_particle_data import BulkParticleData
 from particula.particles.particle_data import ParticleData
 from particula.particles.statistical_particle_data import (
     StatisticalParticleData,
@@ -24,16 +25,18 @@ class AerosolBuilder(BuilderABC):
     def __init__(self) -> None:
         """Require particles, gas, and environment for every build."""
         super().__init__(["particles", "gas", "environment"])
-        self.particles: ParticleData | StatisticalParticleData | None = None
+        self.particles: (
+            ParticleData | StatisticalParticleData | BulkParticleData | None
+        ) = None
         self.gas: GasData | None = None
         self.environment: EnvironmentData | None = None
 
     def set_particles(
         self,
-        particles: ParticleData | StatisticalParticleData,
+        particles: ParticleData | StatisticalParticleData | BulkParticleData,
         particles_units: str | None = None,
     ) -> "AerosolBuilder":
-        """Retain an ordinary or statistical CPU population for construction.
+        """Retain an ordinary, statistical or bulk CPU population.
 
         Args:
             particles: Native particle container to retain by identity.
@@ -68,7 +71,9 @@ class AerosolBuilder(BuilderABC):
         self.environment = environment
         return self
 
-    def build(self) -> Aerosol[ParticleData | StatisticalParticleData]:
+    def build(
+        self,
+    ) -> Aerosol[ParticleData | StatisticalParticleData | BulkParticleData]:
         """Construct a fresh aggregate holding the exact supplied containers.
 
         Returns:
@@ -81,7 +86,8 @@ class AerosolBuilder(BuilderABC):
         self.pre_build_check()
         return Aerosol(
             particles=cast(
-                ParticleData | StatisticalParticleData, self.particles
+                ParticleData | StatisticalParticleData | BulkParticleData,
+                self.particles,
             ),
             gas=cast(GasData, self.gas),
             environment=cast(EnvironmentData, self.environment),
