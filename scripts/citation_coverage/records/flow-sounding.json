@@ -132,12 +132,22 @@
         "np.searchsorted": {"status": "reviewed", "reason": "Locate bracketing knots."}
       }
     },
+    "SoundingSequence._time_scale": {
+      "decisions": [
+        {"branch": "time scaling", "status": "no-independent-claim", "reason": "Avoid overflow when forming time fractions between finite knots."}
+      ],
+      "calls": {
+        "max": {"status": "reviewed", "reason": "Detect knot magnitudes that could overflow a time difference."},
+        "np.finfo": {"status": "reviewed", "reason": "Read the maximum finite float64 time."}
+      }
+    },
     "SoundingSequence.at": {
       "decisions": [
         {"branch": "time query", "status": "pending", "reason": "Return the aligned column at an exact knot or linearly blend the bracketing SI profiles. No time extrapolation.", "scope": "flow.sounding"}
       ],
       "calls": {
         "self._interpolate": {"status": "reviewed", "reason": "Blend the aligned columns for an interior time."},
+        "self._time_scale": {"status": "reviewed", "reason": "Use a finite time difference for the interpolation weight."},
         "self.bracket": {"status": "reviewed", "reason": "Find the enclosing interval."}
       }
     },
