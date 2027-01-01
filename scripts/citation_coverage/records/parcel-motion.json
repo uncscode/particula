@@ -679,7 +679,7 @@
     },
     "_record_impact": {
       "decisions": [
-        {"branch": "event handling", "status": "unresolved", "reason": "Retain the latest contact of the current flight across grouped axes and reset it at a transfer."}
+        {"branch": "event handling", "status": "unresolved", "reason": "Resolve a deferred route when its first face commits, preserve the latest flight contact across grouped axes and reset it at a transfer."}
       ],
       "calls": {
         "max": {"status": "reviewed", "reason": "Compare impact times independently of processing order."},
@@ -696,7 +696,7 @@
         "_check_event_time": {"status": "reviewed", "reason": "Validate each crossing before reserving a slot or publishing its batch."},
         "_face_rule": {"status": "reviewed", "reason": "Delegate to _face_rule under the enclosing branch decision."},
         "_impact_position": {"status": "reviewed", "reason": "Resolve the point used by face rules and the event record."},
-        "_record_impact": {"status": "reviewed", "reason": "Update the tracked contact of each accepted flight."},
+        "_record_impact": {"status": "reviewed", "reason": "Update deferred routes and tracked contacts only after the batch passes capacity checks."},
         "_relative_velocity": {"status": "reviewed", "reason": "Delegate to _relative_velocity under the enclosing branch decision."},
         "_face_time": {"status": "reviewed", "reason": "Preserve the individual time of a grouped transfer."},
         "_update_wall_contacts": {"status": "reviewed", "reason": "Delegate to _update_wall_contacts under the enclosing branch decision."},

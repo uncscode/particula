@@ -1309,16 +1309,21 @@ def _impact_position(x, axis, velocity, origin, instant, source, tracked):
     )
 
 
-def _record_impact(pending_impacts, key, kind, dst, instant):
-    """Preserve the latest tracked contact on the current flight."""
+def _record_impact(pending_impacts, routes, event, instant):
+    """Resolve the committed face and track the latest flight contact."""
+    key = event.particle
+    # A wrap can expose a wall where a transfer was pending. A contact
+    # on another axis leaves the route in place until this face commits.
+    if routes and key in routes and routes[key].first_axis == event.axis:
+        del routes[key]
     if pending_impacts is None:
         return
     previous = pending_impacts.pop(key, None)
-    if dst is None:
+    if event.destination is None:
         return
     # Axis order can process the later corner contact first. A transfer
     # (including a periodic wrap) starts a new flight at its own instant.
-    if kind == "retain" and previous is not None:
+    if event.kind == "retain" and previous is not None:
         instant = max(previous, instant)
     pending_impacts[key] = instant
 
@@ -1347,6 +1352,7 @@ def _cross_faces(
     extended=False,
     near_limit=False,
     wide_starts=(),
+    routes=None,
 ):
     # Process one axis at a time. Re-locate corner hits in the new cell.
     now = float(now)
@@ -1400,8 +1406,9 @@ def _cross_faces(
         raise ValueError("destination capacity exhausted before crossing")
     occupancy = next_occupancy
     for k, a, dst, face, kind, record, sign, i, instant in sorted(pending):
-        events.append(Crossing(now, k, record.cell, dst, a, kind, record))
-        _record_impact(pending_impacts, k, kind, dst, instant)
+        event = Crossing(now, k, record.cell, dst, a, kind, record)
+        events.append(event)
+        _record_impact(pending_impacts, routes, event, instant)
         if dst is None:
             del live[k]
         else:
@@ -1621,7 +1628,9 @@ def advance_motion(
     solver rechecks dependent entries against the remaining occupants.
     Retention and periodic wraps into the same cell keep the slot
     occupied even if rounding delays the next face estimate. The new
-    flight can still reach a different receiving patch.
+    flight can still reach a different receiving patch. If the deferred
+    face now retains the particle, that contact resolves the transfer
+    and the solver reconsiders the remaining faces.
     At a corner, later axes that miss the endpoint wait with the
     deferred transfer. The remaining flights set the batch time and
     displacement using the ordinary window.
@@ -1707,8 +1716,9 @@ def advance_motion(
     wide_starts = _wide_starts(positions) if not (wide or near_limit) else set()
     pending_impacts = None
     flights = {}
-    # Remember the waiting flight axes and their blocking residents.
-    held = {}, {}
+    # Remember the pending routes and their blocking residents.
+    routes: dict[str, _DeferredEntry] = {}
+    held = routes, {}
     # Accepted right-endpoint crossings update cell membership before restart.
     while live:
         keys = sorted(live)
@@ -1782,6 +1792,7 @@ def advance_motion(
             extended=wide,
             near_limit=near_limit,
             wide_starts=wide_starts,
+            routes=routes,
         )
     result = MotionState(
         finish,
