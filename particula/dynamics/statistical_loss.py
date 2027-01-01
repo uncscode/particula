@@ -553,6 +553,22 @@ def _get_loss_packet(
         return build() if changed else packet
 
 
+def _check_loss_inventory(box):
+    """Require finite represented kilograms across all survivor rows."""
+    with np.errstate(over="ignore", under="ignore", invalid="ignore"):
+        water = box.weight @ box.packet["water"]
+        # Total dry mass bounds each species. Only reconstruct the species
+        # columns near overflow, where the sum across species may itself
+        # overflow even though every individual column fits.
+        dry = box.weight @ box.packet["total"]
+        if dry >= np.finfo(float).max / 2:
+            dry = box.get_row_inventory().sum(0)
+    if not np.isfinite(water) or not np.isfinite(dry).all():
+        raise ValueError(
+            "statistical survivor box inventory exceeds fp64 range"
+        )
+
+
 def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
     """Restore surviving affine geometry with well-conditioned row scales.
 
@@ -652,6 +668,7 @@ def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
     restored.validate(
         template.n_species, template.capacity, template.buffer_capacity
     )
+    _check_loss_inventory(restored)
     return restored
 
 

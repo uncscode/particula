@@ -8,7 +8,10 @@ import warp as wp
 
 from particula.dynamics import Dilution, DilutionStrategy
 from particula.dynamics.tests.native_nucleation_test import fixture, runnable
-from particula.dynamics.tests.statistical_loss_test import _shared_flanks
+from particula.dynamics.tests.statistical_loss_test import (
+    _shared_flanks,
+    _two_row_limit,
+)
 from particula.execution.checkpoint_io import load_checkpoint, save_checkpoint
 from particula.particles import StatisticalParticleData
 from particula.particles.tests.statistical_particle_data_test import (
@@ -62,24 +65,20 @@ def test_shared_row_ordinary_step_keeps_counts_on_device(
         assert owner.completed_steps == 1
 
 
-@pytest.mark.parametrize("mode", ["optimized", "reference"])
-@pytest.mark.parametrize(
-    "depth,accepted,case",
-    [
-        (-np.log(0.625), 0, "water"),
-        (-np.log(0.96), 1, "water"),
-        (0.01, 0, "moment"),
-        (1e-15, 0, "overflow"),
-        (1600.0, 0, "trace_overflow"),
-        (1e-16, 0, "water_overflow"),
-    ],
-)
-def test_shared_row_inventory_rejection_precedes_publication(
-    device, mode, depth, accepted, case
-):
-    """Incompatible water and diameter scales leave the last step resumable."""
+def _inventory_rejection_fixture(case):
+    """Return the initial aerosol and its expected water inventory."""
     unit = np.nextafter(0.0, 1.0)
-    if case == "water_overflow":
+    if case in ("box_water", "box_dry"):
+        # The input reader returns the largest float. After loss each
+        # row represents 2**1023 kg, but the two rows together overflow.
+        aerosol = _two_row_limit(case.removeprefix("box_"))
+        initial_water = [np.finfo(float).max if case == "box_water" else 0.0]
+        if case == "box_dry":
+            assert (
+                aerosol.particles.species_mass_inventory[0, 0]
+                == np.finfo(float).max
+            )
+    elif case == "water_overflow":
         # Rounding the stored product before applying the source weight
         # gives a finite reader. The physical survivor kg still overflow.
         initial_water = [np.finfo(float).max]
@@ -128,6 +127,28 @@ def test_shared_row_inventory_rejection_precedes_publication(
         masses[0, 1] = [1e-12, 0.0, 4 * unit]
         masses[1, 1, 1] = 1e6
         aerosol = _shared_flanks(counts, masses, 8.0)
+    return aerosol, initial_water
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize(
+    "depth,accepted,case",
+    [
+        (-np.log(0.625), 0, "water"),
+        (-np.log(0.96), 1, "water"),
+        (0.01, 0, "moment"),
+        (1e-15, 0, "overflow"),
+        (1600.0, 0, "trace_overflow"),
+        (1e-16, 0, "water_overflow"),
+        (1e-16, 0, "box_water"),
+        (1e-16, 0, "box_dry"),
+    ],
+)
+def test_shared_row_inventory_rejection_precedes_publication(
+    device, mode, depth, accepted, case
+):
+    """Incompatible water and diameter scales leave the last step resumable."""
+    aerosol, initial_water = _inventory_rejection_fixture(case)
     np.testing.assert_array_equal(
         aerosol.particles.water_mass_inventory, initial_water
     )
@@ -135,8 +156,12 @@ def test_shared_row_inventory_rejection_precedes_publication(
     aerosol.gas.concentration[:] = 0.02
     process = Dilution(DilutionStrategy(depth), algorithm_mode=mode)
     if case != "water":
+        boxes = aerosol.particles.boxes
+        gas = aerosol.gas.concentration.copy()
         with pytest.raises(ValueError, match="inventory"):
             process.execute(aerosol, 1.0)
+        assert aerosol.particles.boxes is boxes
+        np.testing.assert_array_equal(aerosol.gas.concentration, gas)
         assert process.last_statistical_sink is None
     with process.prepare(aerosol, device=device, time_step=1.0) as owner:
         if accepted:
