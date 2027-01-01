@@ -103,6 +103,48 @@ def _range_parcels(masses, counts, *, water_index=None):
 
 
 @pytest.mark.parametrize(
+    "mass,count",
+    [(1.0, 1e-16), (10.0, 1e-16), (10.0, 1.0), (10.0, np.nextafter(1.0, 0.0))],
+)
+def test_shared_row_transition_range(mass, count):
+    """A trial weight can exceed float64 even for finite dry inventories."""
+    particles = _range_parcels([[1e-18, 0.0], [mass, 0.0]], [1e308, count])
+    with np.errstate(over="raise", invalid="raise"):
+        StatisticalExchange(((1, 0, 1.0),)).apply(particles, 1.0)
+    box = particles.boxes[0]
+    nodes = box.packet["node_count"]
+    assert_array_equal(nodes.sum(1) * box.weight[0], [1e308, count])
+    assert box.weight[0] <= count / np.finfo(float).tiny
+    # The receiver dominates the total, so check donor mass separately.
+    dry = (nodes * box.packet["node_mass"][:, :, 0]).sum(1)
+    assert dry[1] * box.weight[0] == count * mass
+    np.testing.assert_array_max_ulp(
+        particles.species_mass_inventory[0, 0], 1e308 * 1e-18, maxulp=1
+    )
+    assert_array_equal(particles.population[:, 0], [1e308, 0.0])
+    assert np.isfinite(box.packet["target"]).all()
+
+
+def test_shared_row_transition_moment_overflow_rolls_back():
+    """A finite trial cannot make a genuinely overflowing moment valid."""
+    counts = [1e308, 1e-16, 49.0, np.finfo(float).tiny]
+    particles = _range_parcels(
+        [[1e-18], [10.0], [6.630141492790389e231], [1.2]], counts
+    )
+    original = particles.boxes
+    inventory = particles.species_mass_inventory.copy()
+    # The last endpoint caps the weight at one, which overflows the
+    # diameter moment of the 49-member group.
+    exchange = StatisticalExchange(((1, 0, 1.0), (2, 0, 1.0), (3, 0, 1.0)))
+    with np.errstate(over="raise", invalid="raise"):
+        with pytest.raises(FloatingPointError, match="overflow"):
+            exchange.apply(particles, 1.0)
+    assert particles.boxes is original
+    assert_array_equal(particles.population[:, 0], counts)
+    assert_array_equal(particles.species_mass_inventory, inventory)
+
+
+@pytest.mark.parametrize(
     "local,multiple",
     [(49, None), (49, 20), (49, 49), (49, 49.9), (49, 50), (64, 20)],
 )

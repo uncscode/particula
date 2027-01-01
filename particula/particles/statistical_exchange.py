@@ -356,10 +356,18 @@ def _lost_trace(masses, counts, relative, scale, rows):
             # half unit. For a sum, try the first constituent to change.
             # Neither half a unit nor the exact product need fit a float.
             half = Fraction(np.finfo(float).smallest_subnormal) / 2
+            # A stored zero can put the transition above float64 range.
+            # Bound each constituent before conversion and row reduction.
+            bounds = scale[edge[: individual.size]]
             transition = np.asarray(
                 [
-                    Fraction(m) * Fraction(n) / (Fraction(value) + half)
-                    for m, n, value in zip(mass, count, individual, strict=True)
+                    min(
+                        Fraction(bound),
+                        Fraction(m) * Fraction(n) / (Fraction(value) + half),
+                    )
+                    for m, n, value, bound in zip(
+                        mass, count, individual, bounds, strict=True
+                    )
                 ],
                 dtype=float,
             )
@@ -367,9 +375,7 @@ def _lost_trace(masses, counts, relative, scale, rows):
                 first_change = np.zeros(size.size)
                 np.maximum.at(first_change, index, transition)
                 transition = np.concatenate((transition, first_change[shared]))
-            fallback = np.nextafter(
-                np.minimum(transition[lost], scale[affected]), 0.0
-            )
+            fallback = np.nextafter(transition[lost], 0.0)
             # No count adjustment can recover a positive mass while its
             # stored value is zero. Cap the trial at that first change.
             missing = recovered[lost] == 0
