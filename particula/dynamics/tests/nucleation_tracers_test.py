@@ -630,6 +630,77 @@ def test_charge_overflow_residual(device, units, position):
     _check_unit_charge_means(device, charges)
 
 
+@pytest.mark.parametrize("sign", [1, -1])
+@pytest.mark.parametrize("position", [1, 15])
+@pytest.mark.parametrize("survivors", [1, 3])
+@pytest.mark.parametrize("path", ["direct", "nucleation"])
+def test_charge_unit_order(device, sign, position, survivors, path):
+    """Keep the uncancelled unit in its survivor and the full box ledger."""
+    a = 1.5 * 2.0**105
+    b = 2.0**105
+    c = -1.5 * 2.0**158
+    d = 1.75 * 2.0**107
+    e = -1.5 * 2.0**53
+    charges = [a, b, c, d, e, -a, -b, -e, -c, -d] + [0] * 5
+    charges.insert(position, 1.0)
+    if survivors == 3:
+        # A neutral box can hide loss of the middle survivor's unit.
+        charges = [0] * 16 + charges + [-1] + [0] * 15
+    source = np.array(charges) * sign
+    size = len(source)
+    state, process = _boundary_pulse([1] * size, [0] * size, survivors)
+    state.particles.masses[0] *= np.arange(1, size + 1)[:, None]
+    state.particles.charge[0] = source
+    if path == "direct":
+        counts, means = _direct_charge_remap(state.particles, survivors, device)
+    else:
+        particles = _advance(state, process, device).particles
+        counts, means = particles.population[0], particles.charge[0]
+
+    expected = [sum(map(Fraction, row)) for row in source.reshape(-1, 16)]
+    np.testing.assert_array_equal(counts[:survivors], 16)
+    inventory = [
+        Fraction(n) * Fraction(q) for n, q in zip(counts, means, strict=True)
+    ]
+    assert inventory[:survivors] == expected
+    assert sum(inventory) == sum(expected)
+
+
+def _direct_charge_remap(particles, survivors, device):
+    """Return committed counts and mean charges before any births."""
+    size = particles.population.shape[1]
+    release = size - survivors
+    if device is None:
+        from particula.particles.exhaustion import (
+            ExhaustionControls,
+            apply_resampling,
+            plan_resampling,
+            resolve_exhaustion,
+        )
+        from particula.particles.tests.exhaustion_test import _inputs
+
+        policy = resolve_exhaustion(
+            _inputs([release], [0], [size - 1], [[-1] * size]),
+            ExhaustionControls(),
+        )
+        apply_resampling(particles, plan_resampling(particles, policy))
+        return particles.population[0], particles.charge[0]
+
+    from particula.gpu.kernels.exhaustion import resampling_step_gpu
+    from particula.gpu.kernels.tests.exhaustion_test import _custom_state
+
+    resident, requests, buffers = _custom_state(
+        particles.masses,
+        particles.population,
+        particles.charge,
+        particles.density,
+        np.array([release], dtype=np.int32),
+        device=device,
+    )
+    resampling_step_gpu(resident, requests, buffers)
+    return resident.population.numpy()[0], resident.charge.numpy()[0]
+
+
 def _check_unit_charge_means(device, charges):
     """Compare all three survivor means with exact sums of unit donors."""
     size = len(charges)
