@@ -893,8 +893,8 @@ def _advance_to_face(
         checkpoint = len(late) == len(hits)
     outer_hits = hits
     exact_hits: set[tuple[int, int]] = set()
-    if contacts:
-        when, hits = _merge_arrivals(
+    when, hits = (
+        _merge_arrivals(
             contacts,
             hits,
             next_time,
@@ -905,9 +905,12 @@ def _advance_to_face(
             v,
             deferred,
         )
-        if when is not None:
-            exact_hits = {(i, axis) for i, axis in hits}
-            next_time = max(instant, when)
+        if contacts
+        else (None, hits)
+    )
+    if when is not None:
+        exact_hits = {(i, axis) for i, axis in hits}
+        next_time = max(instant, when)
     align_all = not hits and (near_limit or wide)
     kernel = displace
     if tracked:
@@ -971,6 +974,31 @@ def _advance_to_face(
             late,
             excluded,
         )
+        if not hits and next_time < endpoint:
+            # A retained contact can round the next device start onto
+            # a face. Route at that estimate, but if every hit waits,
+            # finish each flight from its own start on the same device.
+            next_time = endpoint
+            pos, h = _mixed_steps(
+                keys, positions, (), flights, endpoint, 0.0, opts
+            )
+            wp.launch(
+                _displace_flights, v.shape, [pos, vel, h], [out], device=device
+            )
+            moved = out.numpy()
+            _ordinary_positions(
+                moved,
+                keys,
+                outer_hits,
+                flights,
+                v,
+                endpoint,
+                bounds,
+                wide_rows,
+                True,
+            )
+            positions.update(zip(keys, moved, strict=True))
+            _bound_hits(outer_hits, positions, keys, bounds, v, exact_hits)
     return next_time, hits
 
 
@@ -988,50 +1016,47 @@ def _endpoint_entries(
     excluded,
 ):
     """Defer late entries that share a slot with an excluded departure."""
-    # As in _cross_faces, process one axis and then re-locate corners.
-    # A deferred row cannot take another late face in its old cell.
-    # A true in-step hit still has to be processed and validated.
+    # A source slot may depend on another particle crossing on any
+    # axis. For each particle only its first face is known. Later faces
+    # of a corner must be located again after that crossing.
+    first = {}
+    for i, axis in hits:
+        first[i] = min(axis, first.get(i, axis))
+    entries = {}
+    for i, axis in first.items():
+        if (i, axis) not in late:
+            continue
+        key = keys[i]
+        cell = live[key].cell
+        sign = 1 if v[i, axis] > 0 else -1
+        dst, _, _ = _face_rule(
+            cluster, cell, axis, sign, positions[key], boxes, policies
+        )
+        if dst is not None and dst != cell:
+            entries.setdefault(dst, []).append(i)
+    waiting = _excluded_departures(
+        cluster,
+        keys,
+        live,
+        positions,
+        boxes,
+        policies,
+        origins,
+        v,
+        entries,
+        excluded,
+    )
+    # Follow the entire chain before _cross_faces selects the next axis.
+    # Removing each cell's entries once also bounds cyclic exchanges.
     held = set()
-    for axis in range(3):
-        rows = [i for i, a in hits if a == axis]
-        entries = {}
-        for i in rows:
-            if i in held or (i, axis) not in late:
-                continue
-            key = keys[i]
-            cell = live[key].cell
-            sign = 1 if v[i, axis] > 0 else -1
-            dst, _, _ = _face_rule(
-                cluster, cell, axis, sign, positions[key], boxes, policies
-            )
-            if dst is not None and dst != cell:
-                entries.setdefault(dst, []).append(i)
-        if entries:
-            waiting = _excluded_departures(
-                cluster,
-                keys,
-                live,
-                positions,
-                boxes,
-                policies,
-                origins,
-                v,
-                entries,
-                excluded,
-            )
-            # Held transfers still occupy their source slots, including
-            # those deferred on a lower axis.
-            waiting.update(live[keys[i]].cell for i in held)
-            while waiting:
-                for i in entries.pop(waiting.pop(), ()):
-                    held.add(i)
-                    waiting.add(live[keys[i]].cell)
-        ready = [
-            [i, axis] for i in rows if i not in held or (i, axis) not in late
-        ]
-        if ready:
-            return ready
-    return []
+    while waiting:
+        for i in entries.pop(waiting.pop(), ()):
+            held.add(i)
+            waiting.add(live[keys[i]].cell)
+    # A true in-step hit still has to be processed and validated.
+    return [
+        [i, axis] for i, axis in hits if i not in held or (i, axis) not in late
+    ]
 
 
 def _excluded_departures(
@@ -1456,7 +1481,9 @@ def advance_motion(
     a flight. Ordinary arrivals and reported positions use the total
     travel since the particle's own last batch. Ordinary displacement
     uses the selected device even when flights started at different
-    times. Fused multiply-add can round differently across devices at
+    times. If every candidate waits, the solver still advances each
+    survivor to the checkpoint from its own flight start.
+    Fused multiply-add can round differently across devices at
     a shared patch rim.
 
     A face distance or displacement can exceed float64 range even when
@@ -1475,7 +1502,8 @@ def advance_motion(
     when their rounded times are at or before the endpoint.
     If a departure misses this cutoff, entries into that cell in the
     same batch wait when their impact times from the flight origins
-    also round past the endpoint. At a corner, later axes that miss
+    also round past the endpoint. These entries keep their source
+    slots occupied across all axes. At a corner, later axes that miss
     the endpoint wait with the deferred transfer. Unrelated entries
     keep the ordinary window.
     A nonfinite endpoint raises ValueError before motion begins.

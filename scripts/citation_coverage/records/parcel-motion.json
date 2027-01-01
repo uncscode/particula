@@ -550,14 +550,15 @@
       "calls": {
         "_excluded_departures": {"status": "reviewed", "reason": "Identify source slots still occupied in the current batch."},
         "_face_rule": {"status": "reviewed", "reason": "Match the receiving patch used by the ordinary crossing."},
-        "entries.pop": {"status": "reviewed", "reason": "Visit each receiving cell at most once per axis."},
+        "entries.pop": {"status": "reviewed", "reason": "Visit each receiving cell at most once across all axes."},
         "entries.setdefault": {"status": "reviewed", "reason": "Group competing entries by receiving cell."},
         "entries.setdefault(dst, []).append": {"status": "reviewed", "reason": "Remember the incoming particle on this axis."},
+        "first.get": {"status": "reviewed", "reason": "Check which face has priority for this particle."},
+        "first.items": {"status": "reviewed", "reason": "Route one reachable face per particle before following slot dependencies."},
         "held.add": {"status": "reviewed", "reason": "Keep a deferred particle from taking another late face."},
-        "range": {"status": "reviewed", "reason": "Process the three axes in crossing order."},
+        "min": {"status": "reviewed", "reason": "Use the same axis order as the crossing loop."},
         "set": {"status": "reviewed", "reason": "Track cells and transfers without duplicates."},
         "waiting.add": {"status": "reviewed", "reason": "Keep a source slot occupied when a transfer waits."},
-        "waiting.update": {"status": "reviewed", "reason": "Keep earlier deferred source slots occupied across axes."},
         "waiting.pop": {"status": "reviewed", "reason": "Follow the chain of competing entries."}
       }
     },
