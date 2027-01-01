@@ -1,5 +1,7 @@
 """Mass closure and analytical controls for finite-bed dust emission."""
 
+import pickle
+from copy import deepcopy
 from dataclasses import replace
 from decimal import Decimal, localcontext
 from math import fsum, ulp
@@ -330,6 +332,36 @@ def _mixed_units(mode, fractions, patches, units, capacity=None):
         capacity=capacity,
     )
     return forcing, schedule
+
+
+@pytest.mark.parametrize("case", ["binned", "resolved", "pooled"])
+@pytest.mark.parametrize("method", ["deepcopy", "pickle"])
+def test_schedule_copy_preserves_delivery(case, method):
+    """Copied schedules must bind and deliver the same inventory by frame."""
+    if case == "pooled":
+        forcing, surf = _mixed_units("binned", (0.5, 0.5), 2, 1)
+    else:
+        forcing, wind = setup([2.0, 2.0, 2.0], [0.0, 0.25, 0.5])
+        surf = source(forcing, wind, case)
+    if method == "deepcopy":
+        clone = deepcopy(surf)
+    else:
+        # Only deserialize the schedule created in this test.
+        clone = pickle.loads(pickle.dumps(surf))  # noqa: S301
+    assert clone is not surf
+    assert clone.identity == surf.identity
+    original, copied = (
+        GridRun(forcing, LAYOUT, np.zeros((1, LAYOUT.width)), surface=schedule)
+        for schedule in (surf, clone)
+    )
+    for _ in forcing.frames:
+        original.advance()
+        copied.advance()
+        actual = copied.budget()
+        for key, expected in original.budget().items():
+            np.testing.assert_array_equal(actual[key], expected)
+    if case == "pooled":
+        np.testing.assert_array_equal(actual["state"][2:4], [ulp(0.0)] * 2)
 
 
 @pytest.mark.parametrize(

@@ -4,6 +4,7 @@
   "catalog": "particula/citations/catalog",
   "topic": "coupling/methods.json",
   "imports": [
+    "from bisect import bisect_left",
     "from dataclasses import asdict, dataclass",
     "from fractions import Fraction",
     "from inspect import getattr_static",
@@ -15,7 +16,6 @@
     "from particula.coupling.flow_replay import GridReplay, _encode_time",
     "from particula.coupling.grid_run import Release",
     "from particula.dynamics.parcel_motion import Particle",
-    "from types import MappingProxyType",
     "import hashlib",
     "import json",
     "import numpy as np"
@@ -519,7 +519,6 @@
       ],
       "calls": {
         "(self.emitted / grains).ravel": {"status": "reviewed", "reason": "Collect resolved counts across patches and classes in slot order."},
-        "MappingProxyType": {"status": "reviewed", "reason": "Keep grouping decisions immutable."},
         "ValueError": {"status": "reviewed", "reason": "Reject an overflow before publishing the schedule."},
         "_check_ceiling": {"status": "reviewed", "reason": "Check active near-ceiling stocks."},
         "_check_counts": {"status": "reviewed", "reason": "Guard the count range independently of total mass."},
@@ -528,7 +527,7 @@
         "counts.cumsum": {"status": "reviewed", "reason": "Check sequential accumulation of the reserved slots."},
         "enumerate": {"status": "reviewed", "reason": "Validate each class independently."},
         "float": {"status": "reviewed", "reason": "Use the float64 upper limit."},
-        "grouped.update": {"status": "reviewed", "reason": "Keep cell selections by frame and class."},
+        "grouped.extend": {"status": "reviewed", "reason": "Keep cell selections by frame and class."},
         "isfinite": {"status": "reviewed", "reason": "Check the converted count."},
         "kg.any": {"status": "reviewed", "reason": "Avoid conversion for an inactive class."},
         "kg.max": {"status": "reviewed", "reason": "Check the largest count conversion."},
@@ -542,8 +541,10 @@
         "np.ones": {"status": "reviewed", "reason": "Avoid converting unused grain masses."},
         "pooled.items": {"status": "reviewed", "reason": "Identify the intervals and cells requiring a shared partition."},
         "self._accurate_from.setflags": {"status": "reviewed", "reason": "Freeze reduction decisions after preflight."},
+        "sorted": {"status": "reviewed", "reason": "Order pooled entries by frame and class for binary search."},
         "tiny.any": {"status": "reviewed", "reason": "Identify patches with releases at the stock rounding scale."},
         "tiny[:, sensitive].argmax": {"status": "reviewed", "reason": "Find the first such release independently for each patch."},
+        "tuple": {"status": "reviewed", "reason": "Freeze the pooled entries in a copyable sequence."},
         "ulp": {"status": "reviewed", "reason": "Bound cumulative rounding near the largest stock."}
       }
     },
@@ -569,6 +570,7 @@
       ],
       "calls": {
         "_cell_totals": {"status": "reviewed", "reason": "Combine only the cells selected during preflight."},
+        "bisect_left": {"status": "reviewed", "reason": "Locate pooling decisions for this frame and class."},
         "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "kg.any": {"status": "reviewed", "reason": "Avoid converting an inactive class."},
         "layout.bins.index": {"status": "reviewed", "reason": "Map a named inventory lane to its index."},

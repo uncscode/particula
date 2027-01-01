@@ -2,13 +2,13 @@
 
 import hashlib
 import json
+from bisect import bisect_left
 from dataclasses import asdict, dataclass
 from fractions import Fraction
 from inspect import getattr_static
 from itertools import pairwise
 from math import fsum, isfinite, nextafter, prod, sqrt, ulp
 from numbers import Real
-from types import MappingProxyType
 
 import numpy as np
 
@@ -912,7 +912,7 @@ class SurfaceEmission:
         # at the stock's rounding scale. A later tiny release must not
         # change the summation method for an earlier prefix.
         self._accurate_from = np.full(initial.shape, len(self.emitted) + 1)
-        grouped = {}
+        grouped = []
         grains = np.ones(len(self.classes))
         # If even the largest count times the number of slots fits with
         # room for rounding, no count reduction can approach overflow.
@@ -955,7 +955,7 @@ class SurfaceEmission:
                     first = tiny[:, sensitive].argmax(axis=0)
                     self._accurate_from[sensitive, j] = first + 1
                     pooled = _partition_frames(kg, dust, self.cells, resolved)
-                    grouped.update({(i, j): ids for i, ids in pooled.items()})
+                    grouped.extend((i, j, ids) for i, ids in pooled.items())
                     grains[j] = grain
                     if kg.max() / grain >= safe_count:
                         if resolved:
@@ -977,7 +977,8 @@ class SurfaceEmission:
             ) from exc
         self._accurate_from[initial >= 2.0**1023] = 0
         self._accurate_from.setflags(write=False)
-        self._grouped = MappingProxyType(grouped)
+        # Freeze just the pooled entries in a copyable, searchable sequence.
+        self._grouped = tuple(sorted(grouped))
 
     def bind(self, forcing, layout):
         """Check compatibility and construct stable weighted resolved slots."""
@@ -1017,8 +1018,11 @@ class SurfaceEmission:
             if not kg.any():
                 continue
             cells = self.cells
-            if (index, j) in self._grouped:
-                cells, kg = _cell_totals(cells, kg, self._grouped[index, j])
+            if self._grouped:
+                key = (index, j)
+                k = bisect_left(self._grouped, key)
+                if k < len(self._grouped) and self._grouped[k][:2] == key:
+                    cells, kg = _cell_totals(cells, kg, self._grouped[k][2])
             np.add.at(a[:, ng + b], cells, kg / d.mass)
             start = ng + nb + b * nm
             np.add.at(
