@@ -400,7 +400,7 @@ def test_direct_adjacent_radii_on_automatic_grid(mode):
     )
     strategy = _strategy("dyachkov", "particle_resolved")
     strategy.use_direct_kernel = True
-    strategy.random_generator = np.random.default_rng(0)
+    strategy.random_generator = np.random.default_rng(17)
     before = _state(particle)
     rng = strategy.random_generator.bit_generator.state
     strategy.step(particle, 298.15, 101325.0, 0.0, algorithm_mode=mode)
@@ -410,6 +410,7 @@ def test_direct_adjacent_radii_on_automatic_grid(mode):
     species, signed = _inventory(particle)
     strategy.step(particle, 298.15, 101325.0, 1000.0, algorithm_mode=mode)
     assert strategy.random_generator.bit_generator.state != rng
+    assert np.count_nonzero(particle.population) == 2
     after, charge = _inventory(particle)
     npt.assert_allclose(after, species, rtol=2e-15, atol=0)
     assert charge == signed
@@ -417,10 +418,8 @@ def test_direct_adjacent_radii_on_automatic_grid(mode):
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
 @pytest.mark.parametrize("reverse", [False, True])
-def test_direct_rounded_means_preserve_cross_bin_bound(
-    monkeypatch, mode, reverse
-):
-    """Use the original slot groups for both trial limits and acceptance."""
+def test_direct_rounded_means_keep_trial_budget(monkeypatch, mode, reverse):
+    """Two sorted means define one trial group, even when they coincide."""
     particle = create_resolved_particle_data(
         masses=np.array([[1e-18], [1e-18 * (1 + 1e-14)]] * 2),
         density=[1500.0],
@@ -441,30 +440,76 @@ def test_direct_rounded_means_preserve_cross_bin_bound(
         binned.masses[0] = material.masses[0, [1, 0 if reverse else 1]]
         return binned
 
-    monkeypatch.setattr(_native_step, "binned_kernel_data", rounded)
     rates = _reference("dyachkov", particle)
-    # Cross-bin trials = 4 * 5.5 > 20. Pooling all four slots instead
-    # would admit 6 * 5.5 < 40, as would using the median charge of -4.
-    maximum = np.max(rates[np.ix_([0, 2], [1, 3])])
+    maximum = np.max(np.triu(rates, 1))
     scale = 0.25 / (1e10 * maximum)
+    # Replay the increasing-means case. Six distinct pairs at 6.5 times
+    # the unit scale need 39 trials, just inside the 40-trial cap.
+    expected = particle.copy()
+    control = deepcopy(strategy)
+    control.step(expected, 298.15, 101325.0, 6.5 * scale, algorithm_mode=mode)
+
+    monkeypatch.setattr(_native_step, "binned_kernel_data", rounded)
     before = _state(particle)
     rng = strategy.random_generator.bit_generator.state
+    # The true maximum needs 42 trials here. Median charges would pass.
     with pytest.raises(ValueError, match="direct resolved.*smaller timestep"):
         strategy.step(
-            particle, 298.15, 101325.0, 5.5 * scale, algorithm_mode=mode
+            particle, 298.15, 101325.0, 7 * scale, algorithm_mode=mode
         )
     _unchanged(particle, before)
     assert strategy.random_generator.bit_generator.state == rng
 
-    # One cross trial. Seed 9 selects (2, 1) and draws 0.778, below
-    # the actual acceptance probability (0.96) but above the median's.
-    strategy.step(particle, 298.15, 101325.0, 0.24 * scale, algorithm_mode=mode)
-    npt.assert_array_equal(particle.population, [[1e10, 1e10, 0, 1e10]])
-    npt.assert_array_equal(particle.charge, [[-2, -5, 0, 1]])
-    masses = before["masses"][1]
-    masses[0, 1] += masses[0, 2]
-    masses[0, 2] = 0
-    npt.assert_array_equal(particle.masses, masses)
+    strategy.step(particle, 298.15, 101325.0, 6.5 * scale, algorithm_mode=mode)
+    npt.assert_array_equal(particle.population, expected.population)
+    npt.assert_array_equal(particle.charge, expected.charge)
+    npt.assert_array_equal(particle.masses, expected.masses)
+    assert (
+        strategy.random_generator.bit_generator.state
+        == control.random_generator.bit_generator.state
+    )
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_direct_tied_interior_nodes_skip_empty_interval(monkeypatch, mode):
+    """Bound the occupied intervals on both sides of a repeated node."""
+    particle = create_resolved_particle_data(
+        masses=1e-18 * np.array([[1], [2], [2 + 1e-14], [4]]),
+        density=[1500.0],
+        charge=[-2, -6, 1, 1],
+        volume=0.25,
+    )
+    strategy = _strategy("dyachkov", "particle_resolved")
+    strategy.use_direct_kernel = True
+    strategy.particle_resolved_radius = np.r_[particle.radii[0], 1e-6]
+    original = _native_step.binned_kernel_data
+    scan = particle_resolved_method._direct_bounds
+    rates = _reference("dyachkov", particle)
+    observed = {}
+
+    def tied(material, edges):
+        binned = original(material, edges)
+        binned.masses[0, 2] = binned.masses[0, 1]
+        return binned
+
+    def record_bounds(*args):
+        bounds = scan(*args)
+        observed.update(bounds)
+        return bounds
+
+    monkeypatch.setattr(_native_step, "binned_kernel_data", tied)
+    monkeypatch.setattr(
+        particle_resolved_method, "_direct_bounds", record_bounds
+    )
+    strategy.step(particle, 298.15, 101325.0, 1.0, algorithm_mode=mode)
+    # The first interval includes the tied radius. The second is empty.
+    assert set(observed) == {(0, 0), (0, 2), (2, 2)}
+    npt.assert_allclose(
+        [observed[0, 0], observed[0, 2], observed[2, 2]],
+        [rates[0, 1], rates[:2, 2:].max(), rates[2, 3]],
+        rtol=2e-14,
+        atol=0,
+    )
 
 
 @pytest.mark.parametrize("reverse", [False, True])
