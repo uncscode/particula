@@ -199,7 +199,13 @@ def test_shared_row_expected_dilution(receiver, backend):
 
 @pytest.mark.parametrize(
     "amount,denominator,divisor,remaining,removed",
-    [(10, 5, 2, 3, 3), (4, 5, 4, 1, 2), (100, 50, 2, 3, 3)],
+    [
+        (10, 5, 2, 3, 3),
+        (4, 5, 4, 1, 2),
+        (100, 50, 2, 3, 3),
+        # The total fits at weight 32, but its smaller endpoint does not.
+        (32, None, 2, 0, 0),
+    ],
 )
 def test_shared_row_scale_uses_smaller_occupied_endpoint(
     amount, denominator, divisor, remaining, removed
@@ -213,7 +219,8 @@ def test_shared_row_scale_uses_smaller_occupied_endpoint(
     # endpoint products are 0.2 and 0.4 of the smallest float64 kg unit.
     masses = np.zeros((3, 2, 2))
     masses[:, :, 0] = 1e-12
-    masses[0, :, 1] = np.spacing(1.0) / denominator
+    if denominator is not None:
+        masses[0, :, 1] = np.spacing(1.0) / denominator
     packet = _get_shape_packet(
         np.array([7]),
         np.array([1500.0]),
@@ -327,31 +334,213 @@ def test_shared_row_exchange_rejects_conflicting_trace_and_moment():
         np.testing.assert_array_equal(value, before[name])
 
 
+def _shared_flanks(counts, masses, weight):
+    """Give each flank a separate subgroup on a single weighted row."""
+    species = masses.shape[2] - 1
+    groups = np.arange(len(counts))
+    packet = _get_shape_packet(
+        np.arange(7, 7 + species),
+        np.full(species, 1500.0),
+        np.zeros_like(groups),
+        (groups == 0).astype(int),
+        groups,
+        masses,
+        counts / weight,
+        np.ones_like(groups),
+        controller=True,
+    )
+    particles = StatisticalParticleData(
+        (StatisticalParticleBox.from_packet(packet, weight=[weight]),),
+        tuple(f"dry{i}" for i in range(species)),
+        np.ones(1),
+        1,
+        0,
+    )
+    return _build_test_aerosol(particles)
+
+
 def _large_moment_aerosol(trace, weight, water=0.0):
     """Use separate species so the bulk dry inventory cannot hide the trace."""
     counts = np.array([[0.0, 2 * trace], [0.0, 3 * 2.0**1007]])
     masses = np.zeros((2, 2, 3))
     masses[0, 1] = [0.0, 1024.0, water]
     masses[1, 1, 0] = 32768.0
-    packet = _get_shape_packet(
-        np.array([7, 8]),
-        np.array([1500.0, 1500.0]),
-        np.zeros(2, dtype=int),
-        np.array([1, 0]),
-        np.arange(2),
-        masses,
-        counts / weight,
-        np.ones(2, dtype=int),
-        controller=True,
+    return _shared_flanks(counts, masses, weight)
+
+
+@pytest.mark.parametrize("water", [(1.375, 0.25), (0.75, 1.25)])
+def test_shared_row_combined_water_with_large_moment(water):
+    """A weight of two preserves the row sum despite endpoint rounding."""
+    counts = np.array([[5 * 2.0**-18] * 2, [0.0, 1.875 * 2.0**1007]])
+    masses = np.zeros((2, 2, 3))
+    masses[0, :, 1] = 1024.0
+    masses[0, :, 2] = np.array(water) * 2.0**-1058
+    masses[1, 1, 0] = 32768.0
+    aerosol = _shared_flanks(counts, masses, 2.0)
+    process = Dilution(DilutionStrategy(np.log(1.25)))
+    process.execute(aerosol, 1.0)
+    particles = aerosol.particles
+    particles.validate_representation()
+    box = particles.boxes[0]
+    survival = np.exp(-np.log(1.25))
+    np.testing.assert_array_equal(
+        box.packet["node_count"] * box.weight[0], counts * survival
     )
-    particles = StatisticalParticleData(
-        (StatisticalParticleBox.from_packet(packet, weight=[weight]),),
-        ("bulk", "trace"),
-        np.ones(1),
-        1,
-        0,
+    np.testing.assert_array_equal(
+        particles.water_mass_inventory, [2 * np.nextafter(0.0, 1.0)]
     )
-    return _build_test_aerosol(particles)
+    np.testing.assert_array_equal(
+        particles.species_mass_inventory,
+        [[1.875 * 2.0**1022 * survival, 10 * 2.0**-8 * survival]],
+    )
+    np.testing.assert_allclose(
+        box.packet["target"],
+        np.cbrt(6 * np.array([1024.0, 32768.0]) / (np.pi * 1500.0)),
+        rtol=1e-14,
+        atol=0,
+    )
+
+
+def test_shared_row_subunit_trace_water():
+    """Three fractional contributions sum to one surviving unit of water."""
+    unit = np.nextafter(0.0, 1.0)
+    counts = np.array([[0.0, 0.22]] * 3 + [[0.0, 0.6]])
+    masses = np.zeros((4, 2, 2))
+    masses[:, 1, 0] = 1e-12
+    masses[:3, 1, 1] = unit
+    aerosol = _shared_flanks(counts, masses, 0.125)
+    process = Dilution(DilutionStrategy(0.01))
+    before = _inventories(aerosol)
+    process.execute(aerosol, 1.0)
+    np.testing.assert_array_equal(
+        aerosol.particles.water_mass_inventory, [unit]
+    )
+    np.testing.assert_array_equal(
+        process.last_statistical_sink["water_mass"], [0.0]
+    )
+    _assert_budget(before, _inventories(aerosol), process.last_statistical_sink)
+
+
+@pytest.mark.parametrize(
+    "pair,both", [([0.34 * 1.002, 0.66 * 1.002], False), ([0.6, 0.8], True)]
+)
+@pytest.mark.parametrize("water", [False, True])
+@pytest.mark.parametrize(
+    "backend,mode",
+    [
+        ("native", "optimized"),
+        ("cpu", "optimized"),
+        ("cpu", "reference"),
+        ("cuda:0", "optimized"),
+        ("cuda:0", "reference"),
+    ],
+)
+def test_shared_row_single_flank_trace_species(
+    pair, both, water, backend, mode
+):
+    """A single flank can have a normal inventory of a subnormal material."""
+    unit = np.nextafter(0.0, 1.0)
+    counts = np.array([pair]) * 2.0**100
+    masses = np.zeros((1, 2, 3))
+    masses[:, :, 0] = 1e-12
+    masses[0, :, 2 if water else 1] = [unit, unit if both else 0.0]
+    aerosol = _shared_flanks(counts, masses, 1.0)
+    before = _inventories(aerosol)
+    process = Dilution(DilutionStrategy(0.001), algorithm_mode=mode)
+    if backend == "native":
+        process.execute(aerosol, 1.0)
+        sink = process.last_statistical_sink
+    else:
+        wp = pytest.importorskip("warp")
+        if backend == "cuda:0" and not wp.is_cuda_available():
+            pytest.skip("physical CUDA unavailable")
+        with process.prepare(aerosol, device=backend, time_step=1.0) as owner:
+            owner.step()
+            sink = owner.process_diagnostics()
+            aerosol = owner.snapshot()
+    after = _inventories(aerosol)
+    for name in ("dry_species_mass", "water_mass"):
+        np.testing.assert_allclose(
+            after[name],
+            before[name] * np.exp(-0.001),
+            rtol=1e-14,
+            atol=0,
+        )
+        np.testing.assert_allclose(
+            sink[name],
+            before[name] * -np.expm1(-0.001),
+            rtol=2e-13,
+            atol=0,
+        )
+    _assert_budget(before, after, sink)
+
+
+def test_shared_row_bulk_and_trace_water_use_combined_inventory():
+    """The smaller water contribution cannot change the rounded row total."""
+    scale = 2.0**1007
+    counts = np.array([[0.0, 2.0], [0.0, 3 * scale]])
+    masses = np.zeros((2, 2, 2))
+    masses[0, 1] = [1e-12, np.nextafter(0.0, 1.0)]
+    masses[1, 1] = [32768.0, 1e-12]
+    aerosol = _shared_flanks(counts, masses, scale / 2)
+    Dilution(DilutionStrategy(np.log(2))).execute(aerosol, 1.0)
+    particles = aerosol.particles
+    np.testing.assert_array_equal(
+        particles.water_mass_inventory, [1.5 * scale * 1e-12]
+    )
+    np.testing.assert_array_equal(
+        particles.species_mass_inventory, [[1.5 * scale * 32768.0]]
+    )
+    np.testing.assert_array_equal(particles.boxes[0].weight, [scale])
+
+
+def test_shared_row_normal_sum_roundoff_keeps_preferred_weight():
+    """Ordinary bulk addition can differ by one ulp from the exact sum."""
+    counts = np.array(
+        [[0.0, 10 * np.finfo(float).tiny], [0.0, 1.0], [0.0, 3.0]]
+    )
+    masses = np.zeros((3, 2, 2))
+    masses[:, 1, 0] = [1e-12, 1e-12, 3e-12]
+    aerosol = _shared_flanks(counts, masses, 1.0)
+    before = _inventories(aerosol)
+    process = Dilution(DilutionStrategy(0.001))
+    process.execute(aerosol, 1.0)
+    np.testing.assert_array_equal(aerosol.particles.boxes[0].weight, [2.0])
+    _assert_budget(before, _inventories(aerosol), process.last_statistical_sink)
+
+
+def test_shared_row_water_just_above_rounding_midpoint():
+    """The surviving trace is (0.5 + 2**-53) minimum kg units."""
+    counts = np.array([[256 * np.finfo(float).tiny] * 2] * 2 + [[50.0, 50.0]])
+    masses = np.zeros((3, 2, 2))
+    masses[:, :, 0] = 1e-12
+    masses[0, 0, 1] = 2.0**-60
+    masses[1, :, 1] = 2.0**-113
+    aerosol = _shared_flanks(counts, masses, 1.0)
+    Dilution(DilutionStrategy(np.log(2))).execute(aerosol, 1.0)
+    np.testing.assert_array_equal(
+        aerosol.particles.water_mass_inventory, [np.nextafter(0.0, 1.0)]
+    )
+
+
+def test_shared_row_preserves_small_dry_diameter_moment():
+    """A positive trace diameter survives alongside a large point cohort."""
+    counts = np.array([[0.0, 10 * np.finfo(float).tiny], [0.0, 100.0]])
+    masses = np.zeros((2, 2, 2))
+    masses[:, 1, 0] = 1e-12
+    aerosol = _shared_flanks(counts, masses, 2.0**-60)
+    process = Dilution(DilutionStrategy(0.001))
+    process.execute(aerosol, 1.0)
+    box = aerosol.particles.boxes[0]
+    np.testing.assert_allclose(
+        box.packet["target"],
+        np.cbrt(6e-12 / (np.pi * 1500.0)),
+        rtol=1e-14,
+        atol=0,
+    )
+    np.testing.assert_array_equal(
+        box.packet["node_count"] * box.weight[0], counts * np.exp(-0.001)
+    )
 
 
 @pytest.mark.parametrize("fraction", [1.25, 1.0, np.nextafter(1.0, 0.0), 0.75])
