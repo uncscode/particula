@@ -247,19 +247,36 @@ def _validate_aerosol(aerosol, writes_gas):
             )
 
 
-def _loss_trace_shifts(affected, edge_rows, group, mass, count):
+def _loss_trace_shifts(weights, edge_rows, group, mass, count):
     """Preserve combined trace mass (kg) for each row and material."""
-    shift = np.zeros(len(affected), dtype=int)
+    shift = np.frexp(weights)[1] - 1
+    # A large row weight can erase a material even when all counts fit.
+    # Inspect traces only on shared rows, leaving ordinary scales intact.
+    shared = (np.bincount(edge_rows) > 1) & (weights >= 1)
+    if not np.any(shared):
+        return shift
     with np.errstate(under="ignore"):
-        edge, end, species = np.nonzero(
-            affected[edge_rows, None, None]
-            & (mass > 0)
-            & (mass * count[:, :, None] < np.finfo(float).tiny)
-        )
+        stored_mass = mass * count[:, :, None]
+    trace = (
+        shared[edge_rows, None, None]
+        & (mass > 0)
+        & (stored_mass < np.finfo(float).tiny)
+    )
+    if not np.any(trace):
+        return shift
+    # Keep nonzero contributions to an already normal material inventory.
+    # A vanished contribution still needs checking, even beside a bulk one.
+    normal = np.zeros((len(weights), mass.shape[2]), dtype=bool)
+    np.logical_or.at(
+        normal, edge_rows, (stored_mass >= np.finfo(float).tiny).any(axis=1)
+    )
+    edge, end, species = np.nonzero(
+        trace & (~normal[edge_rows, None, :] | (stored_mass == 0))
+    )
     if not edge.size:
         return shift
     rows = edge_rows[edge]
-    members = count[edge, end]
+    members = count[edge, end] * weights[rows]
     amounts = mass[edge, end, species]
     _, first, index = np.unique(
         rows * mass.shape[2] + species, return_index=True, return_inverse=True
@@ -272,14 +289,16 @@ def _loss_trace_shifts(affected, edge_rows, group, mass, count):
     target = np.asarray(totals, dtype=float)
     material_rows = rows[first]
     with np.errstate(under="ignore"):
-        # Try unit weight and up to one full significand of binary shifts.
-        for _ in range(np.finfo(float).nmant + 2):
+        # Keep a working scale. Otherwise try physical units, then up to
+        # one full significand of shifts to recover a combined trace.
+        for _ in range(np.finfo(float).nmant + 3):
             stored = np.ldexp(members, -shift[rows]) * amounts
             sums = _stored_trace_sums(stored, index, edge, group)
             lost = np.ldexp(sums, shift[material_rows]) != target
             if not np.any(lost):
                 return shift
-            shift[material_rows[lost]] -= 1
+            retry = material_rows[lost]
+            shift[retry] = np.minimum(0, shift[retry] - 1)
     raise ValueError("unrepresentable statistical survivor inventory")
 
 
@@ -300,12 +319,19 @@ def _get_loss_packet(weights, at_risk, row, group, mass, count, **metadata):
             row=row, group=group, mass=mass, count=stored, **metadata
         )
 
-    if not np.any(at_risk):
-        return build(count)
     edge_rows = row[group]
-    affected = np.zeros(len(weights), dtype=bool)
+    shift = _loss_trace_shifts(weights, edge_rows, group, mass, count)
+    affected = np.ldexp(1.0, shift) != weights
+    if not np.any(at_risk) and not np.any(affected):
+        return build(count)
+    # Put affected rows in physical units for the moment search. Unchanged
+    # rows keep their original counts and weight bit for bit.
+    if np.any(affected):
+        changed = affected[edge_rows]
+        count[changed] *= weights[edge_rows[changed], None]
+        weights[affected] = 1.0
+    shift[~affected] = 0
     affected[edge_rows[at_risk]] = True
-    shift = _loss_trace_shifts(affected, edge_rows, group, mass, count)
     # A trial can overflow the intermediate moment. Inspect its target
     # before publishing or validating the packet with the final weight.
     with np.errstate(over="ignore", invalid="ignore"):
