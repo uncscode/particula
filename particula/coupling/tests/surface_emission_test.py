@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 from decimal import Decimal, localcontext
-from math import fsum
+from math import fsum, ulp
 from types import SimpleNamespace
 
 import numpy as np
@@ -242,6 +242,192 @@ def test_sub_spacing_debits_within_frame():
     debit = 3 * 2.0**-50
     np.testing.assert_array_equal(surf.emitted[:, 0, 0], [3 + debit, 3 - debit])
     np.testing.assert_array_equal(surf.remaining[:, 0, 0], [6, 3 - debit, 0])
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+@pytest.mark.parametrize("clock", [float, np.longdouble])
+def test_subnormal_releases_conserve_grid_inventory(mode, clock, tmp_path):
+    """Six 3/4-unit requests must transfer only four float64 units of kg."""
+    unit = ulp(0.0)
+    times = [clock(k) * 2.0**-56 for k in range(7)]
+    still = UniformFlow((0.0, 0.0, 0.0), 290.0, 1e5, 0.005)
+    forcing = GridReplay.record(GRID, still, times, provenance="still")
+    wind = UniformFlow((2.0, 0.0, 0.0), 290.0, 1e5, 0.005)
+    layout = InventoryLayout(("tracer",), ("fine",), ("dry",))
+    dust = replace(CLASSES[0], coefficient=2.0**-1020, fractions=(1.0,))
+
+    def schedule(capacity):
+        return SurfaceEmission(
+            forcing,
+            wind,
+            [BedPatch("bed", 0, 1.0, (4 * unit,))],
+            [dust],
+            layout.materials,
+            reference_height=0.5,
+            ejection_height=0.25,
+            drag_coefficient=1.0,
+            representation=mode,
+            capacity=capacity,
+        )
+
+    surf = schedule(None)
+    # Round the balance to the nearest unit, keeping a half unit on the bed.
+    expected = np.array([4, 3, 3, 2, 1, 0, 0]) * unit
+    np.testing.assert_array_equal(surf.remaining[:, 0, 0], expected)
+    np.testing.assert_array_equal(surf.emitted[:, 0, 0], -np.diff(expected))
+    assert fsum(surf.emitted.ravel()) == 4 * unit
+    if mode == "resolved":
+        np.testing.assert_array_equal(surf.records[:, 0], [0, 2, 3, 4])
+        with pytest.raises(ValueError, match="capacity"):
+            schedule(3)
+
+    initial = np.array([[7.0, 0.0, 0.0]])
+    run = GridRun(forcing, layout, initial.copy(), surface=surf)
+    run.advance()
+    run.advance()
+    path = tmp_path / "half-unit.npz"
+    run.checkpoint(path)
+    clone = GridRun(forcing, layout, initial.copy(), surface=schedule(4))
+    clone.restore(path)
+    for i in range(3, len(times)):
+        run.advance()
+        clone.advance()
+        budget = clone.budget()
+        kg = budget["state" if mode == "binned" else "airborne"][-1]
+        assert budget["state"][0] == 7.0
+        assert kg == 4 * unit - expected[i]
+        assert budget["bed_mass"][0] == expected[i]
+    for key, value in run.snapshot().items():
+        np.testing.assert_array_equal(value, clone.snapshot()[key])
+
+
+def test_fractional_units_accumulate_across_frames_and_wind_knots():
+    """Keep independent quarter- and half-unit demands until representable."""
+    unit = ulp(0.0)
+    step = 2.0**-56
+    times = [np.longdouble(k) * step for k in (0, 1, 3, 5, 8)]
+    steady = UniformFlow((1.0, 1.0, 0.0), 290.0, 1e5, 0.005)
+    forcing = GridReplay.record(GRID, steady, times, provenance="fractions")
+    _, split = setup([1.0] * 9, [k * step for k in range(9)], north=1.0)
+    patches = [
+        BedPatch("a", 0, 2.0**-1020, (2 * unit, 0.0)),
+        BedPatch("b", 0, 2.0**-1019, (0.0, 4 * unit), start_threshold=1.0),
+    ]
+    for wind in (steady, split):
+        surf = source(forcing, wind, "resolved", patches=patches)
+        np.testing.assert_array_equal(
+            surf.emitted[:, 0, 0] / unit, [0, 1, 0, 1]
+        )
+        np.testing.assert_array_equal(
+            surf.emitted[:, 1, 1] / unit, [0, 1, 1, 2]
+        )
+        np.testing.assert_array_equal(surf.remaining[-1], 0)
+        assert len(surf.records) == 5
+
+
+@pytest.mark.parametrize("start", [None, 1.5])
+@pytest.mark.parametrize(("speed", "kg"), [(0.5, 0.0), (2.0, 1.0)])
+def test_overflowing_mass_scale_respects_zero_and_stock(start, speed, kg):
+    """Zero supply or excess stays zero, even when the mass scale overflows."""
+    forcing, wind = setup([speed, speed], [0.0, 10.0])
+    patches = [BedPatch("bed", 0, 1.0, (1.0, 1.0, 0.0), start_threshold=start)]
+    classes = [
+        replace(CLASSES[0], coefficient=1e308),
+        replace(CLASSES[1], coefficient=0.0),
+        replace(CLASSES[0], name="empty", coefficient=1e308),
+    ]
+    with np.errstate(over="raise", invalid="raise"):
+        surf = SurfaceEmission(
+            forcing,
+            wind,
+            patches,
+            classes,
+            LAYOUT.materials,
+            reference_height=0.5,
+            ejection_height=0.25,
+            drag_coefficient=1.0,
+            representation="resolved",
+            capacity=int(kg),
+        )
+    np.testing.assert_array_equal(surf.emitted[0, 0], [kg, 0, 0])
+    np.testing.assert_array_equal(surf.remaining[1, 0], [1 - kg, 1, 0])
+    if start is not None:
+        np.testing.assert_array_equal(surf.moving, speed > start)
+
+
+def test_overflowing_scale_with_short_duration():
+    """A large area times coefficient can still give a finite partial debit."""
+    flow = UniformFlow((2.0, 0.0, 0.0), 290.0, 1e5, 0.005)
+    forcing = GridReplay.record(
+        GRID, flow, [0.0, 2.0**-1022], provenance="short"
+    )
+    surf = SurfaceEmission(
+        forcing,
+        flow,
+        [BedPatch("bed", 0, 2.0, (20.0,))],
+        [replace(CLASSES[0], coefficient=2.0**1023)],
+        LAYOUT.materials,
+        reference_height=0.5,
+        ejection_height=0.25,
+        drag_coefficient=1.0,
+        representation="binned",
+    )
+    assert surf.emitted[0, 0, 0] == 12.0
+    assert surf.remaining[1, 0, 0] == 8.0
+
+
+def _largest_bed(mode, dt):
+    """Request 3 × 2¹⁰²³ kg/s in still transport with π kg grains."""
+    still = UniformFlow((0.0, 0.0, 0.0), 290.0, 1e5, 0.005)
+    forcing = GridReplay.record(
+        GRID, still, [i * dt for i in range(5)], provenance="ceiling"
+    )
+    stock = float(np.finfo(float).max)
+    layout = InventoryLayout((), ("dust",), ("dry",))
+    surf = SurfaceEmission(
+        forcing,
+        UniformFlow((2.0, 0.0, 0.0), 290.0, 1e5, 0.005),
+        [BedPatch("bed", 0, 1.0, (stock,))],
+        [DustClass("dust", 1.0, 2.0**1023, 1.0, 6.0, (1.0,))],
+        layout.materials,
+        reference_height=0.5,
+        ejection_height=0.25,
+        drag_coefficient=1.0,
+        representation=mode,
+    )
+    return forcing, layout, surf
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+@pytest.mark.parametrize("wide", [False, True])
+def test_largest_bed_closes_in_grid_and_budget(mode, wide):
+    """Both sequential and accurately summed releases must stay finite."""
+    if wide and np.finfo(np.longdouble).nmant <= 52:
+        pytest.skip("requires extended precision")
+    dt = (
+        np.longdouble(16012798675095087) / 2.0**56
+        if wide
+        else float.fromhex("0x1.c71c71c71c6ecp-3")
+    )
+    forcing, layout, surf = _largest_bed(mode, dt)
+    stock = float(np.finfo(float).max)
+    assert surf.remaining[-1, 0, 0] == 0
+    assert np.all(surf.emitted > 0)
+    assert fsum(surf.emitted.ravel()) == stock
+    run = GridRun(forcing, layout, np.zeros((1, layout.width)), surface=surf)
+    for _ in forcing.frames:
+        run.advance()
+    budget = run.budget()
+    assert budget["surface_emitted_kg"][0, 0] == stock
+    assert budget["state" if mode == "binned" else "airborne"][-1] == stock
+
+
+def test_largest_bed_rejects_overflow_after_grain_conversion():
+    """Rounding kg through grain count can overflow a finite release sum."""
+    _, _, surf = _largest_bed("binned", 1 / 3)
+    assert fsum(surf.emitted.ravel()) == np.finfo(float).max
+    with pytest.raises(ValueError, match="finite surface releases"):
+        _largest_bed("resolved", 1 / 3)
 
 
 def test_shear_tangent_at_midpoint():

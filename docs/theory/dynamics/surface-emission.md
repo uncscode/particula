@@ -51,6 +51,26 @@ Use the physical area covered by erodible material, including the represented cr
 
 The calculation integrates the flux before advancing the interval. Both airborne representations inject its integral at the left endpoint, an operator-splitting approximation for the positions and fates of newly emitted material. Refine accepted intervals to resolve the emission timing relative to deposition and boundary crossings. The offline source precomputes the schedule on the recorded grid. Resolved mode reserves one weighted slot for each nonzero patch–class–interval combination before any mass moves. The checkpoint records the accepted interval, stable record IDs, remaining patch masses and, when enabled, patch motion. Restore checks the saved motion against the precomputed schedule at that boundary before advancing.
 
+Several short withdrawals can leave the displayed bed mass unchanged even
+when their sum would change it. `SurfaceEmission` keeps the computed debits
+for each patch and class without rounding the balance after each subtraction.
+Zero stock, coefficient or excess gives zero release. If the mass product
+overflows or underflows, the calculation retries with the exact binary
+factors before applying the stock limit.
+
+At each interval boundary it rounds the balance to a multiple of the smallest
+positive float64 mass ($2^{-1074}$ kg), keeping a tie on the bed. The difference
+between successive balances funds the release. For example, two half-unit
+requests together fund one unit in the second interval. The stored release
+and remaining mass each have float64 precision.
+
+Near the largest finite float64 mass, adding a release can overflow even
+when the exact total fits. The schedule limits that release to the unissued
+stock and the amount that can still be added. It rejects a schedule if this
+would erase a positive release, fail to close the budget, or leave a detected
+overflow in the budget or material conversion. A changed release history
+can change the slot count and require a fresh run from the original forcing.
+
 <a id="theory-dust-bed-budget"></a>
 ## Closing the dry-material budget
 
