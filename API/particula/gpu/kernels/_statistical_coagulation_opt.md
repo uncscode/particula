@@ -225,7 +225,7 @@ def _add_tile_weight(box: wp.int32, bin_id: wp.int32, slot_idx: wp.int32, delta:
 
 Apply an O(n_tiles) weight delta to one bin's tile prefix and total.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2344-L2362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2382-L2400)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._apply_collision_tid0
 
@@ -237,7 +237,7 @@ def _apply_collision_tid0(box: wp.int32, first: wp.int32, second: wp.int32, sg1:
 
 Thread-0 debit, compaction, daughter insertion, and transport.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1073-L1202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1096-L1237)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._brownian_pair_fast
 
@@ -261,7 +261,7 @@ def _brownian_propensity_fast(box: wp.int32, first: wp.int32, second: wp.int32, 
 
 Compact Brownian-only pair propensity using precomputed transport.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L255-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L256-L286)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._daughter_bin_ok
 
@@ -273,7 +273,7 @@ def _daughter_bin_ok(box: wp.int32, d_slot: wp.int32, extent: wp.int32, fn: wp.i
 
 Update bin maxima in-place if daughter fits within current bounds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2365-L2413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2403-L2451)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._fill_box_gas
 
@@ -309,7 +309,7 @@ def _general_propensity_fast(box: wp.int32, first: wp.int32, second: wp.int32, s
 
 General pair propensity using precomputed transport.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L423-L446)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L424-L447)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._general_rate_from_transport
 
@@ -321,7 +321,19 @@ def _general_rate_from_transport(box: wp.int32, first: wp.int32, second: wp.int3
 
 Evaluate additive pair kernel (m³/s) from precomputed transport.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L288-L420)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L289-L421)
+
+## particula.gpu.kernels._statistical_coagulation_opt._ordered_counts
+
+*function*
+
+```python
+def _ordered_counts(box: wp.int32, extent: wp.int32, state: sck.Cohorts, race: sck.Race)
+```
+
+Rebuild grouped counts in reference slot order on the writer thread.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L478-L493)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._parallel_compact_and_insert
 
@@ -333,7 +345,7 @@ def _parallel_compact_and_insert(box: wp.int32, tid: wp.int32, bdim: wp.int32, f
 
 Block-cooperative debit, parallel compaction, and daughter insert.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L827-L1070)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L850-L1093)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._scale_pair_propensity
 
@@ -345,7 +357,7 @@ def _scale_pair_propensity(box: wp.int32, first: wp.int32, second: wp.int32, rat
 
 Apply finite-population weights and parcel volume to a pair kernel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L205-L252)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L205-L253)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._select_first_2level
 
@@ -357,7 +369,7 @@ def _select_first_2level(box: wp.int32, tid: wp.int32, bdim: wp.int32, extent: w
 
 2-level block-parallel row CDF inversion.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1205-L1255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1240-L1290)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._select_second_from_slices
 
@@ -369,19 +381,19 @@ def _select_second_from_slices(box: wp.int32, tid: wp.int32, bdim: wp.int32, fir
 
 Finish 2-level column CDF inversion after col_scratch/slice_sums fill.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1258-L1296)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1293-L1331)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.admit_pairs_tiled
 
 *function*
 
 ```python
-def admit_pairs_tiled(state: sck.Cohorts, race: sck.Race, pair_budget: wp.int64, density_override: wp.float64, sg_last: wp.array2d(dtype=wp.int32))
+def admit_pairs_tiled(max_batch_size: wp.float64, state: sck.Cohorts, race: sck.Race, pair_budget: wp.int64, density_override: wp.float64, sg_last: wp.array2d(dtype=wp.int32))
 ```
 
 Block-cooperative admit_pairs that also records per-subgroup max slot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L477-L536)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L496-L559)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.finish_pipeline_status
 
@@ -393,7 +405,7 @@ def finish_pipeline_status(race: sck.Race)
 
 Convert completed status 1 back to 0 for StatisticalWorkspace.scatter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2106-L2112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2144-L2150)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.general_post_update_tiled
 
@@ -405,7 +417,7 @@ def general_post_update_tiled(state: sck.Cohorts, race: sck.Race, forcing: sck.F
 
 Low-register post-debit O(S) row update for general mechanisms.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1870-L1993)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1905-L2028)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.general_select_and_collide_tiled
 
@@ -420,7 +432,7 @@ Low-register select + pre-debit + collide for general mechanisms.
 ``event_meta[box, :]`` stores
 ``[first_new, second_new, daughter, sg1, sg2, active_flag]``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1692-L1867)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1727-L1902)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.multi_event_brownian_tiled
 
@@ -432,7 +444,7 @@ def multi_event_brownian_tiled(state: sck.Cohorts, density: wp.array(dtype=wp.fl
 
 Block-cooperative O(S) incremental multi-event Brownian sampler.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1299-L1689)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1334-L1724)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.pipeline_compact_and_prepare_tiled
 
@@ -446,7 +458,7 @@ Compact pipeline holes, compute properties, admit pairs and transport.
 
 Used by StatisticalWorkspace.collide (CUDA graph capture compatible!).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1996-L2103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2031-L2141)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.pipeline_general_races_tiled
 
@@ -456,13 +468,13 @@ Used by StatisticalWorkspace.collide (CUDA graph capture compatible!).
 def pipeline_general_races_tiled(state: sck.Cohorts, density: wp.array(dtype=wp.float64), race: sck.Race, forcing: sck.Forcing, mask: wp.int32, capture: CaptureData, transport: Transport, key: wp.array(dtype=wp.uint64), counter: wp.array(dtype=wp.uint64), duration: wp.float64, max_events: wp.int32, pair_budget: wp.int64, density_override: wp.float64, col_scratch: wp.array2d(dtype=wp.float64), row_recompute: wp.array2d(dtype=wp.int32), slice_sums: wp.array2d(dtype=wp.float64))
 ```
 
-Capture-safe block-cooperative general multi-event loop for pipeline.
+Capture-safe block-cooperative general multi-event loop.
 
 Uses only 2 call sites to ``_general_propensity_fast`` to keep register
 pressure low and compilation fast, while parallelizing across all threads
 in the block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2115-L2341)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2153-L2379)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.prepare_gas_transport
 
@@ -474,7 +486,7 @@ def prepare_gas_transport(forcing: sck.Forcing, race: sck.Race, mask: wp.int32, 
 
 Evaluate per-box gas transport once per step.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L449-L458)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L450-L459)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.prepare_member_transport
 
@@ -486,7 +498,7 @@ def prepare_member_transport(state: sck.Cohorts, race: sck.Race, forcing: sck.Fo
 
 Evaluate per-cohort transport in parallel for occupied slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L461-L474)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L462-L475)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.row_hazards_brownian_tiled
 
@@ -498,7 +510,7 @@ def row_hazards_brownian_tiled(state: sck.Cohorts, race: sck.Race, forcing: sck.
 
 Block-per-row Brownian upper-triangle hazards with hoisted registers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L539-L632)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L562-L655)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.row_hazards_charged_tiled
 
@@ -510,7 +522,7 @@ def row_hazards_charged_tiled(state: sck.Cohorts, race: sck.Race, forcing: sck.F
 
 Specialized register-hoisted block-per-row charged Brownian hazards.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L635-L756)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L658-L779)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.row_hazards_general_tiled
 
@@ -522,7 +534,7 @@ def row_hazards_general_tiled(state: sck.Cohorts, race: sck.Race, forcing: sck.F
 
 Block-per-row general upper-triangle hazards using cached transport.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L759-L802)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L782-L825)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.size_first_device_loop_tiled
 
@@ -538,7 +550,7 @@ Retains exact RNG consumption and event law of the reference 9-kernel loop
 while eliminating host synchronization between accepted events and
 applying O(1) incremental tile updates when radius bounds are unchanged.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2416-L2869)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2454-L2907)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.size_first_proposal_rate_tiled
 
@@ -550,7 +562,7 @@ def size_first_proposal_rate_tiled(state: sck.Cohorts, density: wp.array(dtype=w
 
 Evaluate Brownian size-first proposal rate in ONE tiled kernel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2872-L3000)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2910-L3038)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.sum_hazards_tiled
 
@@ -562,4 +574,4 @@ def sum_hazards_tiled(race: sck.Race)
 
 Parallel per-box row-hazard reduction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L805-L824)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L828-L847)

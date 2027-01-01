@@ -67023,7 +67023,7 @@ class _FullPairProposal
 
 Upper-triangle event table for one fixed physical population.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1155-L1176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1169-L1190)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.amount
 
@@ -67033,7 +67033,7 @@ Upper-triangle event table for one fixed physical population.
 amount: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1161-L1161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1175-L1175)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.first
 
@@ -67043,7 +67043,7 @@ amount: np.ndarray
 first: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1159-L1159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1173-L1173)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.pair_prefix
 
@@ -67053,7 +67053,7 @@ first: np.ndarray
 pair_prefix: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1162-L1162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1176-L1176)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.second
 
@@ -67063,7 +67063,7 @@ pair_prefix: np.ndarray
 second: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1160-L1160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1174-L1174)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.__init__
 
@@ -67093,7 +67093,7 @@ Select an unordered physical pair by its cumulative event rate.
 
 - Both cohort indices and physical daughter multiplicity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1164-L1176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1178-L1190)
 
 ## particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache
 
@@ -67308,7 +67308,7 @@ Advance a detached physical box with ordered exponential waiting times.
 - Updated statistical box and RNG continuation after a complete substep.
 - A budget failure leaves the source population untouched.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1240-L1365)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1260-L1385)
 
 ## particula.dynamics.coagulation.statistical_coagulation._build_proposal
 
@@ -67335,7 +67335,7 @@ Choose the exact full table or the Brownian size envelope for a race.
 
 - A fixed-state proposal carrying cumulative rates in inverse seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1179-L1237)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1193-L1257)
 
 ## particula.dynamics.coagulation.statistical_coagulation._check_shape_arithmetic
 
@@ -67388,7 +67388,7 @@ Replace selected parent measures with a conservative point daughter.
 - Updated wet masses, counts, charges, subgroup labels and origins in
 - stable order, with the new daughter appended after surviving parents.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1122-L1152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1136-L1166)
 
 ## particula.dynamics.coagulation.statistical_coagulation._collide_cohorts_with_delta
 
@@ -67400,7 +67400,7 @@ def _collide_cohorts_with_delta(mass, count, charge, subgroup, origin, left, rig
 
 Replace selected parent measures with a conservative point daughter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1066-L1119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1080-L1133)
 
 ## particula.dynamics.coagulation.statistical_coagulation._daughter_rows
 
@@ -67439,7 +67439,7 @@ def _debit_parents(count, subgroup, origin, left, right, transferred, next_group
 
 Carry inexact cohort balances across events in one detached box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1015-L1063)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1028-L1077)
 
 ## particula.dynamics.coagulation.statistical_coagulation._get_full_pair_kernel
 
@@ -67473,29 +67473,29 @@ Evaluate the unordered kernel with finite-subgroup and diagonal factors.
 *function*
 
 ```python
-def _get_pair_race(strategy, state, density, temperature, pressure, volume, pair_budget, *, algorithm_mode='optimized')
+def _get_pair_race(strategy, state, density, temperature, pressure, volume, pair_budget, *, algorithm_mode='optimized', max_batch_size=1)
 ```
 
 Return unordered pair indices, packet sizes and event frequencies (s⁻¹).
 
 The material kernel includes the finite-member and diagonal corrections.
-Each event consumes at most one member from either parent. The event
+Each jump groups up to max_batch_size binary collisions. The event
 intensity includes the inverse of the packet size to preserve the
 physical number loss when a parent carries fractional multiplicity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L983-L1012)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L990-L1025)
 
 ## particula.dynamics.coagulation.statistical_coagulation._get_pair_race_from_kernel
 
 *function*
 
 ```python
-def _get_pair_race_from_kernel(first, second, pair_kernel, count, volume)
+def _get_pair_race_from_kernel(first, second, pair_kernel, count, volume, *, max_batch_size=1)
 ```
 
 Compute packet sizes and event frequencies from pair kernels.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L966-L980)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L966-L987)
 
 ## particula.dynamics.coagulation.statistical_coagulation._get_size_first_cohort_limit
 
@@ -67516,7 +67516,7 @@ Bound refinement by linear scratch storage before creating new flanks.
 - Cohort limit based on a 256 MiB per-box allowance for geometry and
 - transient arrays (12 wet component vectors and 32 scalars per cohort).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1430-L1440)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1450-L1460)
 
 ## particula.dynamics.coagulation.statistical_coagulation._pair_kernel_from_matrix
 
@@ -67585,7 +67585,7 @@ Check the statistical kernel, physical forcing and numerical work limits.
 - `process` — Configured native coagulation runnable.
 - `aerosol` — Statistical aerosol supplying all box volumes and environments.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1368-L1427)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1388-L1447)
 
 ## particula.dynamics.coagulation.statistical_coagulation.execute_statistical_coagulation
 
@@ -67610,7 +67610,7 @@ Advance all statistical boxes atomically per completed CPU substep.
 
 - The original aerosol with updated statistical box state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1443-L1498)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1463-L1518)
 
 ## particula.dynamics.coagulation.statistical_coagulation.get_max_statistical_cohorts
 
@@ -67651,7 +67651,7 @@ Return expected net physical number change (m⁻³ s⁻¹), one value per box.
 
 - Negative physical collision frequency per unit air volume for each box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1501-L1559)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1521-L1579)
 
 ## particula.dynamics.coagulation.statistical_coagulation.get_statistical_ticket
 
@@ -100450,7 +100450,7 @@ _MAX_NUCLEATION_SUB_STEPS = 10000
 _NATIVE_COAGULATION_RATE_HOOKS = {name: getattr(Coagulation, name) for name in ('rate', '_rate_box', '_box_worker', '_validate_batch', '_validate_gas_schema')}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1213-L1222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1246-L1255)
 
 ## particula.dynamics.particle_process.Coagulation
 
@@ -100493,7 +100493,7 @@ updated_aerosol = coagulation.execute(aerosol, time_step=0.5)
 > - Seinfeld, J. H. and Pandis, S. N., "Atmospheric Chemistry and
 >   Physics: From Air Pollution to Climate Change," Wiley, 2016.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L966-L1201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L966-L1234)
 
 ### particula.dynamics.particle_process.Coagulation._namespace
 
@@ -100523,7 +100523,7 @@ _strategy_attribute = 'coagulation_strategy'
 algorithm_mode = algorithm_mode
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1040-L1040)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1049-L1049)
 
 ### particula.dynamics.particle_process.Coagulation.coagulation_strategy
 
@@ -100533,7 +100533,7 @@ algorithm_mode = algorithm_mode
 coagulation_strategy = coagulation_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1039-L1039)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1048-L1048)
 
 ### particula.dynamics.particle_process.Coagulation.statistical_flank_intervals
 
@@ -100543,7 +100543,17 @@ coagulation_strategy = coagulation_strategy
 statistical_flank_intervals = statistical_flank_intervals
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1041-L1041)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1050-L1050)
+
+### particula.dynamics.particle_process.Coagulation.statistical_max_batch_size
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+statistical_max_batch_size = statistical_max_batch_size
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1052-L1052)
 
 ### particula.dynamics.particle_process.Coagulation.statistical_max_events
 
@@ -100553,7 +100563,7 @@ statistical_flank_intervals = statistical_flank_intervals
 statistical_max_events = statistical_max_events
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1043-L1043)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1053-L1053)
 
 ### particula.dynamics.particle_process.Coagulation.statistical_max_pair_evaluations
 
@@ -100563,7 +100573,7 @@ statistical_max_events = statistical_max_events
 statistical_max_pair_evaluations = statistical_max_pair_evaluations
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1044-L1044)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1054-L1054)
 
 ### particula.dynamics.particle_process.Coagulation.statistical_sampler
 
@@ -100573,14 +100583,14 @@ statistical_max_pair_evaluations = statistical_max_pair_evaluations
 statistical_sampler = statistical_sampler
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1042-L1042)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1051-L1051)
 
 ### particula.dynamics.particle_process.Coagulation.__init__
 
 *method*
 
 ```python
-def __init__(coagulation_strategy: CoagulationStrategyABC, *, algorithm_mode: str = 'optimized', statistical_flank_intervals=1, statistical_sampler='full_pairs', statistical_max_events=DEFAULT_MAX_EVENTS, statistical_max_pair_evaluations=DEFAULT_MAX_PAIR_EVALUATIONS)
+def __init__(coagulation_strategy: CoagulationStrategyABC, *, algorithm_mode: str = 'optimized', statistical_flank_intervals=1, statistical_sampler='full_pairs', statistical_max_batch_size: int = 1, statistical_max_events=DEFAULT_MAX_EVENTS, statistical_max_pair_evaluations=DEFAULT_MAX_PAIR_EVALUATIONS)
 ```
 
 Bind the physical kernel, algorithm mode, and statistical limits.
@@ -100591,10 +100601,11 @@ Bind the physical kernel, algorithm mode, and statistical limits.
 - `algorithm_mode` (`str`) (default: `'optimized'`) — Implementation mode for native NumPy CPU and device-resident GPU evaluation: ``"optimized"`` (default, algebraically equivalent fast path with per-particle transport reuse, exact zero-charge-product limits, and symmetric tiled evaluation) or ``"reference"`` (textbook implementation for readability, auditing, and exact pre-optimization comparison).
 - `statistical_flank_intervals` (default: `1`) — Minimum equal-number subdivisions of each original statistical mass flank.
 - `statistical_sampler` (default: `'full_pairs'`) — "full_pairs" evaluates all active pairs. "size_first" thins proposals using Brownian size bounds; it supports the native Brownian strategy only.
+- `statistical_max_batch_size` (`int`) (default: `1`) — Maximum physical pairs per event (1 to 2**53). Values above one opt into approximate grouped full_pairs jumps on NumPy and Warp. They preserve instantaneous mean loss but change fluctuations and can shift later means. Check convergence as the cap decreases to one.
 - `statistical_max_events` (default: `DEFAULT_MAX_EVENTS`) — Maximum accepted collision events per box and substep, including daughter collisions.
 - `statistical_max_pair_evaluations` (default: `DEFAULT_MAX_PAIR_EVALUATIONS`) — Maximum number of unordered active cohort pairs in any full-pair calculation or exact rate diagnostic. For size_first execution, it bounds proposed collisions per box per substep, including rejections.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1000-L1044)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1002-L1054)
 
 ### particula.dynamics.particle_process.Coagulation._execute_box
 
@@ -100625,7 +100636,7 @@ updated_aerosol = coagulation.execute(
 # The aerosol now reflects changes from particle collisions
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1093-L1157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1126-L1190)
 
 ### particula.dynamics.particle_process.Coagulation._rate_box
 
@@ -100652,7 +100663,19 @@ rates = coagulation.rate(aerosol)
 # rates might look like array([0.1, 0.05, ...])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1159-L1201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1192-L1234)
+
+### particula.dynamics.particle_process.Coagulation._validate_statistical_batch_size
+
+*method*
+
+```python
+def _validate_statistical_batch_size(statistical=False)
+```
+
+Reject unsupported grouping before dispatch or prepared planning.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1056-L1073)
 
 ### particula.dynamics.particle_process.Coagulation.execute
 
@@ -100676,7 +100699,7 @@ Advance coagulation on native or weighted statistical particles.
 
 - The input aerosol with completed substeps committed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1046-L1072)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1075-L1103)
 
 ### particula.dynamics.particle_process.Coagulation.rate
 
@@ -100698,7 +100721,7 @@ Evaluate the native net rate or the statistical population loss rate.
 - (m⁻³ s⁻¹), without consuming random tickets. Other representations
 - use their existing per-particle or sectional rate conventions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1074-L1091)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1105-L1124)
 
 ### particula.dynamics.particle_process.Coagulation._advance_box
 
@@ -100935,7 +100958,7 @@ validation and atomicity.
 
 - `dilution_strategy` (`DilutionStrategyProtocol`) — Public ``DilutionStrategy`` or a compatible custom strategy that reports particle-number rates and applies aerosol dilution steps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1372-L1545)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1405-L1578)
 
 ### particula.dynamics.particle_process.Dilution._namespace
 
@@ -100945,7 +100968,7 @@ validation and atomicity.
 _namespace = 'dilution'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1390-L1390)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1423-L1423)
 
 ### particula.dynamics.particle_process.Dilution._strategy_attribute
 
@@ -100955,7 +100978,7 @@ _namespace = 'dilution'
 _strategy_attribute = 'dilution_strategy'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1389-L1389)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1422-L1422)
 
 ### particula.dynamics.particle_process.Dilution.algorithm_mode
 
@@ -100965,7 +100988,7 @@ _strategy_attribute = 'dilution_strategy'
 algorithm_mode = _validate_algorithm_mode(algorithm_mode)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1483-L1483)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1516-L1516)
 
 ### particula.dynamics.particle_process.Dilution.dilution_strategy
 
@@ -100975,7 +100998,7 @@ algorithm_mode = _validate_algorithm_mode(algorithm_mode)
 dilution_strategy = dilution_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1482-L1482)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1515-L1515)
 
 ### particula.dynamics.particle_process.Dilution.last_statistical_sink
 
@@ -100985,7 +101008,7 @@ dilution_strategy = dilution_strategy
 last_statistical_sink = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1485-L1485)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1518-L1518)
 
 ### particula.dynamics.particle_process.Dilution.statistical_survival
 
@@ -100995,7 +101018,7 @@ last_statistical_sink = None
 statistical_survival = validate_survival(statistical_survival)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1484-L1484)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1517-L1517)
 
 ### particula.dynamics.particle_process.Dilution.__init__
 
@@ -101013,7 +101036,7 @@ Initialize the dilution runnable.
 - `algorithm_mode` (`str`) (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default, fused expected survival and block-cooperative sink reduction) or ``"reference"`` (textbook implementation).
 - `statistical_survival` (default: `'expected'`) — "expected" for fractional survival or "binomial" for independent physical-member survival.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1462-L1485)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1495-L1518)
 
 ### particula.dynamics.particle_process.Dilution._advance_box
 
@@ -101025,7 +101048,7 @@ def _advance_box(aerosol, time_step)
 
 Account once for net loss, including overridden strategy steps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1401-L1409)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1434-L1442)
 
 ### particula.dynamics.particle_process.Dilution._execute_box
 
@@ -101062,7 +101085,7 @@ supported concrete aerosol state is invalid.
 - `TypeError` — If ``time_step`` is not numeric or a required supported
 concrete aerosol value is not numeric.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1499-L1545)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1532-L1578)
 
 ### particula.dynamics.particle_process.Dilution._publish_batch
 
@@ -101074,7 +101097,7 @@ def _publish_batch(aerosol, candidate, writers)
 
 Derive retired slots from net loss across the staged boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1392-L1399)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1425-L1432)
 
 ### particula.dynamics.particle_process.Dilution._rate_box
 
@@ -101095,7 +101118,7 @@ Delegate particle-number dilution-rate evaluation to the strategy.
 - (`float | NDArray[np.float64]`) — Particle-number concentration rate [1/(m³ s)] with the scalar or
 - (`float | NDArray[np.float64]`) — array shape returned by the strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1487-L1497)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1520-L1530)
 
 ### particula.dynamics.particle_process.Dilution.execute
 
@@ -101110,7 +101133,7 @@ Batch native dilution or delegate to a custom strategy.
 A nested native runnable cannot take over an active box's additive
 removal ledger. Delegate to a strategy step inside an override.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1411-L1443)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1444-L1476)
 
 ### particula.dynamics.particle_process.Dilution.rate
 
@@ -101122,7 +101145,7 @@ def rate(aerosol)
 
 Return native batched rates or the custom strategy's own result.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1445-L1460)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1478-L1493)
 
 ### particula.dynamics.particle_process.Dilution._box_worker
 
@@ -102474,7 +102497,7 @@ the runnable clamps concentrations after successful strategy delegation.
 > ... )
 > >>> _ = wall_loss.execute(aerosol, time_step=1.0, sub_steps=2)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1225-L1369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1258-L1402)
 
 ### particula.dynamics.particle_process.WallLoss._namespace
 
@@ -102484,7 +102507,7 @@ the runnable clamps concentrations after successful strategy delegation.
 _namespace = 'wall_loss'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1247-L1247)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1280-L1280)
 
 ### particula.dynamics.particle_process.WallLoss._strategy_attribute
 
@@ -102494,7 +102517,7 @@ _namespace = 'wall_loss'
 _strategy_attribute = 'wall_loss_strategy'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1246-L1246)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1279-L1279)
 
 ### particula.dynamics.particle_process.WallLoss.algorithm_mode
 
@@ -102504,7 +102527,7 @@ _strategy_attribute = 'wall_loss_strategy'
 algorithm_mode = _validate_algorithm_mode(algorithm_mode)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1270-L1270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1303-L1303)
 
 ### particula.dynamics.particle_process.WallLoss.last_statistical_sink
 
@@ -102514,7 +102537,7 @@ algorithm_mode = _validate_algorithm_mode(algorithm_mode)
 last_statistical_sink = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1272-L1272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1305-L1305)
 
 ### particula.dynamics.particle_process.WallLoss.statistical_survival
 
@@ -102524,7 +102547,7 @@ last_statistical_sink = None
 statistical_survival = validate_survival(statistical_survival)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1271-L1271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1304-L1304)
 
 ### particula.dynamics.particle_process.WallLoss.wall_loss_strategy
 
@@ -102534,7 +102557,7 @@ statistical_survival = validate_survival(statistical_survival)
 wall_loss_strategy = wall_loss_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1269-L1269)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1302-L1302)
 
 ### particula.dynamics.particle_process.WallLoss.__init__
 
@@ -102552,7 +102575,7 @@ Bind the chamber strategy, algorithm mode, and survival law.
 - `algorithm_mode` (`str`) (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default, per-box gas transport reuse, fused expected survival, and block-cooperative sink reduction) or ``"reference"`` (textbook per-slot implementation for auditing and A/B benchmarking).
 - `statistical_survival` (default: `'expected'`) — "expected" for continuous physical weights or "binomial" for independent survival of integral flank counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1249-L1272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1282-L1305)
 
 ### particula.dynamics.particle_process.WallLoss._clamp_non_negative
 
@@ -102568,7 +102591,7 @@ Clamp particle concentrations to non-negative values.
 
 - `particle` (`ParticleData`) — Particle object whose concentration is clipped in place.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1310-L1316)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1343-L1349)
 
 ### particula.dynamics.particle_process.WallLoss._execute_box
 
@@ -102593,7 +102616,7 @@ sub-step.
 
 - (`Aerosol`) — Aerosol with updated particle concentrations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1318-L1351)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1351-L1384)
 
 ### particula.dynamics.particle_process.WallLoss._rate_box
 
@@ -102613,7 +102636,7 @@ Return the wall loss rate for the aerosol particles.
 
 - (`Any`) — Array of wall loss rates matching the particle representation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1353-L1369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1386-L1402)
 
 ### particula.dynamics.particle_process.WallLoss.execute
 
@@ -102625,7 +102648,7 @@ def execute(aerosol, time_step, sub_steps=1, *, context=None, time=0.0)
 
 Advance chamber survival and publish statistical sink totals.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1274-L1293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1307-L1326)
 
 ### particula.dynamics.particle_process.WallLoss.rate
 
@@ -102637,7 +102660,7 @@ def rate(aerosol)
 
 Return native slot rates or statistical number loss per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1295-L1308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1328-L1341)
 
 ### particula.dynamics.particle_process.WallLoss._advance_box
 
@@ -103151,7 +103174,7 @@ def _is_statistical_coagulation(aerosol)
 
 Mask particle-property access during population-type dispatch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1204-L1209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1237-L1242)
 
 ## particula.dynamics.particle_process._native_duration
 
@@ -137301,7 +137324,7 @@ def _freeze(value, *, particles=None, viscosity_override=False)
 
 Represent configuration as data, without retaining live objects.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L181-L238)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L181-L240)
 
 ## particula.execution.cpu_configuration._spherical_settling
 
@@ -137325,7 +137348,7 @@ def condensation_identity(strategy, *, dynamic_viscosity=None)
 
 Retain all declared CPU transport, mapping and thermodynamic inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L241-L243)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L243-L245)
 
 ## particula.execution.cpu_configuration.cpu_process_identity
 
@@ -137337,7 +137360,7 @@ def cpu_process_identity(process, *, particles=None)
 
 Retain native configuration without imposing GPU capability limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L246-L269)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L248-L271)
 
 ---
 
@@ -159674,7 +159697,7 @@ def _compile_coagulation(plan, context: BuiltinPreparationContext)
 
 Retain the common collision sampler with optional ion rate work.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L626-L731)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L627-L732)
 
 ## particula.execution.prepared_processes._compile_dilution
 
@@ -159686,7 +159709,7 @@ def _compile_dilution(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Bind the native exponential dilution operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L544-L565)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L545-L566)
 
 ## particula.execution.prepared_processes._compile_process
 
@@ -159698,7 +159721,7 @@ def _compile_process(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Prepare a built-in through its explicit adapter contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L536-L541)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L537-L542)
 
 ## particula.execution.prepared_processes._compile_wall_loss
 
@@ -159710,7 +159733,7 @@ def _compile_wall_loss(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Bind the admitted neutral or charged wall-loss operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L568-L606)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L569-L607)
 
 ## particula.execution.prepared_processes._coupled_wall_plan
 
@@ -159722,7 +159745,7 @@ def _coupled_wall_plan(strategy, geometry)
 
 Preserve the physical chamber, axis and signed field for restart.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L404-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L405-L422)
 
 ## particula.execution.prepared_processes._get_coagulation_mechanism
 
@@ -159734,7 +159757,7 @@ def _get_coagulation_mechanism(plan)
 
 Build the native device mechanism from a validated, immutable plan.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L609-L623)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L610-L624)
 
 ## particula.execution.prepared_processes._plan_coagulation
 
@@ -159746,7 +159769,7 @@ def _plan_coagulation(process: Any, aerosol: Aerosol) -> _ProcessPlan
 
 Require the ordinary GPU sampler's equal positive resolved weights.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L276-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L276-L290)
 
 ## particula.execution.prepared_processes._plan_coagulation_mechanisms
 
@@ -159758,7 +159781,7 @@ def _plan_coagulation_mechanisms(strategy: Any, *, algorithm_mode: str = 'optimi
 
 Freeze native GPU collision laws independently of the sampling method.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L292-L394)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L293-L395)
 
 ## particula.execution.prepared_processes._plan_dilution
 
@@ -159794,7 +159817,7 @@ def _plan_wall_loss(process: Any, aerosol: Aerosol) -> _ProcessPlan
 
 Freeze neutral/charged chamber geometry and explicit electric fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L397-L401)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L398-L402)
 
 ## particula.execution.prepared_processes._require_spherical_settling
 
@@ -159806,7 +159829,7 @@ def _require_spherical_settling(strategy)
 
 Warp requires volume-equivalent spheres for drag and diffusion.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L424-L430)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L425-L431)
 
 ## particula.execution.prepared_processes._wall_loss_plan
 
@@ -159821,7 +159844,7 @@ Freeze physical geometry and charge inputs for a native wall strategy.
 Coupled films preserve the signed scalar and axis on both paths.
 Only the original charged rectangular kernel requires a vector.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L433-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L434-L534)
 
 ## particula.execution.prepared_processes.configure_coagulation_work
 
@@ -159866,7 +159889,7 @@ Return explicit fixed-step support independently of resolved adapters.
 - Device, graph and restart support. Standalone samplers can expose
 - different capabilities from this fixed-address composition.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L767-L813)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L768-L814)
 
 ## particula.execution.prepared_processes.statistical_node_processes
 
@@ -159888,7 +159911,7 @@ Select the single shared node layout before uploading any arrays.
 - Growth, particle chemistry and gas kinetics in canonical binding
 - order. Execution still follows the caller's original sequence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L734-L764)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L735-L765)
 
 ---
 
@@ -160113,7 +160136,7 @@ use the selected Warp device. Control scalars synchronize each outer step.
 snapshot() downloads a fitted population, while checkpoint() also saves the
 exact slot order and random counters needed to continue a collision race.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L85-L344)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L90-L350)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation._device_pressure
 
@@ -160123,7 +160146,7 @@ exact slot order and random counters needed to continue a collision race.
 _device_pressure = wp.array(self._environment.pressure, dtype=wp.float64, device=self.device.native)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L125-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L130-L134)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation._device_temperature
 
@@ -160133,7 +160156,7 @@ _device_pressure = wp.array(self._environment.pressure, dtype=wp.float64, device
 _device_temperature = wp.array(self._environment.temperature, dtype=wp.float64, device=self.device.native)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L120-L124)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L125-L129)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation._diagnostics
 
@@ -160143,7 +160166,7 @@ _device_temperature = wp.array(self._environment.temperature, dtype=wp.float64, 
 _diagnostics = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L119-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L124-L124)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation._physics
 
@@ -160153,7 +160176,7 @@ _diagnostics = None
 _physics = dict(mechanism_config=_get_coagulation_mechanism(plan), turbulent_dissipation=plan.values.get('turbulent_dissipation', 0.0), fluid_density=plan.values.get('fluid_density', 1.2), settling_density='mean' if plan.values.get('mean_sedimentation_density') else 0.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L110-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L115-L122)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation._plan
 
@@ -160163,7 +160186,7 @@ _physics = dict(mechanism_config=_get_coagulation_mechanism(plan), turbulent_dis
 _plan = plan
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L109-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L114-L114)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation._policy
 
@@ -160173,7 +160196,7 @@ _plan = plan
 _policy = policy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L118-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L123-L123)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation._carrier
 
@@ -160331,7 +160354,7 @@ def __init__(carrier, plan, gas, environment, time_step, initial_time, completed
 
 Bind the sampler to detached forcing and a physical clock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L94-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L99-L142)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.checkpoint
 
@@ -160343,7 +160366,7 @@ def checkpoint()
 
 Download exact ledger arrays at a committed step for restart.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L321-L344)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L327-L350)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.close
 
@@ -160355,7 +160378,7 @@ def close()
 
 Release resident carrier and forcing arrays without downloads.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L301-L306)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L307-L312)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.coagulation_diagnostics
 
@@ -160370,7 +160393,7 @@ Return per-box events and accepted durations [s] for the last step.
 A newly prepared or resumed owner has no local step history.
 Values cover the full outer step, including all accepted subcycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L308-L319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L314-L325)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.prepare
 
@@ -160399,7 +160422,7 @@ Validate and upload a fresh, detached collision population.
 
 - An owner with detached forcing and resident collision cohorts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L139-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L144-L226)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.step
 
@@ -160415,7 +160438,7 @@ Subdivision uses the largest proposal rate across boxes and targets
 half the applicable work limits in expectation. A realized overflow or
 exhausted policy discards the outer candidate, including its RNG draws.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L222-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L228-L290)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.update_environment
 
@@ -160427,7 +160450,7 @@ def update_environment(temperature=None, pressure=None, saturation_ratio=None)
 
 Set temperature [K], pressure [Pa] or saturation ratio [1].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L286-L299)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L292-L305)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.__enter__
 
@@ -160551,7 +160574,7 @@ def _get_plan(process)
 
 Freeze the native pair law and the weighted sampler's work limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L28-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L28-L60)
 
 ## particula.execution.prepared_statistical_coagulation._get_policy
 
@@ -160563,7 +160586,7 @@ def _get_policy(policy)
 
 Require a bounded native subcycling policy or the fixed-step default.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L78-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L83-L87)
 
 ## particula.execution.prepared_statistical_coagulation._seed_population
 
@@ -160587,7 +160610,19 @@ Initialize fresh per-box streams on a detached statistical population.
 - Detached population and unsigned stream keys in physical box order.
 - Logical keys survive lane reordering and do not alter physical IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L58-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L63-L80)
+
+## particula.execution.prepared_statistical_coagulation._validate_sampler_options
+
+*function*
+
+```python
+def _validate_sampler_options(options, process, policy)
+```
+
+Match legacy and grouped device ledgers to the frozen process.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L416-L437)
 
 ## particula.execution.prepared_statistical_coagulation.resume_statistical_coagulation
 
@@ -160599,7 +160634,7 @@ def resume_statistical_coagulation(processes, saved, backend, device, registry, 
 
 Restore the exact ledger, random counters, pair law and clock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L429-L481)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L440-L492)
 
 ## particula.execution.prepared_statistical_coagulation.validate_checkpoint
 
@@ -160620,7 +160655,7 @@ Validate statistical restart metadata and arrays on the host.
 - Validated cohort arrays and optional subcycling policy. Exact device
 - identity and current runnable compatibility are tested at resume.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L347-L426)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L353-L413)
 
 ---
 
@@ -197824,7 +197859,7 @@ class Forcing
 
 Per-box temperature, pressure, dissipation, fluid density and m³.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L54-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L54-L63)
 
 ### particula.gpu.kernels._statistical_coagulation.Forcing.dissipation
 
@@ -197845,6 +197880,16 @@ fluid_density: wp.array(dtype=wp.float64)
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L61-L61)
+
+### particula.gpu.kernels._statistical_coagulation.Forcing.max_batch_size
+
+*attribute* · *instance attribute*
+
+```python
+max_batch_size: wp.float64
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L63-L63)
 
 ### particula.gpu.kernels._statistical_coagulation.Forcing.pressure
 
@@ -197998,7 +198043,7 @@ def _admit_pairs(box: wp.int32, state: Cohorts, race: Race, pair_budget: wp.int6
 
 Bound the live upper triangle and obtain its settling density.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L105-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L106-L144)
 
 ## particula.gpu.kernels._statistical_coagulation._charge_fits
 
@@ -198010,7 +198055,7 @@ def _charge_fits(first_charge: wp.int64, second_charge: wp.int64)
 
 Check integer addition bounds before calculating the daughter charge.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L455-L465)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L490-L500)
 
 ## particula.gpu.kernels._statistical_coagulation._compact_masses
 
@@ -198022,7 +198067,7 @@ def _compact_masses(box: wp.int32, first: wp.int32, second: wp.int32, daughter: 
 
 Pack surviving masses in order and append the species-wise sum (kg).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L425-L452)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L460-L487)
 
 ## particula.gpu.kernels._statistical_coagulation._debit
 
@@ -198036,7 +198081,19 @@ Debit the selected parents and return the physical collision count.
 
 A negative result marks a parent decrement below fp64 resolution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L400-L422)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L447-L457)
+
+## particula.gpu.kernels._statistical_coagulation._debit_packet
+
+*function*
+
+```python
+def _debit_packet(box: wp.int32, first: wp.int32, second: wp.int32, state: Cohorts, transfer: wp.float64)
+```
+
+Debit both parent legs, returning a negative value on precision loss.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L422-L444)
 
 ## particula.gpu.kernels._statistical_coagulation._event_weight
 
@@ -198048,7 +198105,7 @@ def _event_weight(first_count: wp.float64, second_count: wp.float64, same: wp.bo
 
 Physical collision multiplicity consumed by one selected packet event.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L159-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L160-L167)
 
 ## particula.gpu.kernels._statistical_coagulation._insert_daughter
 
@@ -198063,7 +198120,7 @@ Keep survivor order stable and append one immediately eligible product.
 Returns a zero status on success, or a negative code for a capacity,
 charge or species-mass failure within the staged update.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L468-L513)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L503-L548)
 
 ## particula.gpu.kernels._statistical_coagulation._member_properties
 
@@ -198075,7 +198132,19 @@ def _member_properties(box: wp.int32, slot: wp.int32, state: Cohorts, density: w
 
 Calculate wet member mass (kg) and volume-equivalent radius (m).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L65-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L66-L93)
+
+## particula.gpu.kernels._statistical_coagulation._packet_weight
+
+*function*
+
+```python
+def _packet_weight(first_count: wp.float64, second_count: wp.float64, same: wp.bool, cap: wp.float64)
+```
+
+Use the same bounded transfer for both selection and parent debit.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L170-L186)
 
 ## particula.gpu.kernels._statistical_coagulation._propensity
 
@@ -198087,7 +198156,7 @@ def _propensity(box: wp.int32, first: wp.int32, second: wp.int32, state: Cohorts
 
 Return this unordered cohort pair's event intensity (s⁻¹).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L210-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L230-L286)
 
 ## particula.gpu.kernels._statistical_coagulation._row_hazards
 
@@ -198099,7 +198168,7 @@ def _row_hazards(box: wp.int32, first: wp.int32, state: Cohorts, race: Race, for
 
 Sum exact upper-triangle intensities using one worker per live row.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L267-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L289-L322)
 
 ## particula.gpu.kernels._statistical_coagulation._scaled_pair_rate
 
@@ -198126,7 +198195,7 @@ representable product across the extended fp64 input range.
 
 - Scaled pair rate (s⁻¹).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L169-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L189-L227)
 
 ## particula.gpu.kernels._statistical_coagulation._select_and_collide
 
@@ -198141,7 +198210,7 @@ Advance one Gillespie race per box, conserving wet material and charge.
 Only staged arrays are writable. A positive status finishes this parcel;
 negative codes reject the enclosing transaction without publishing a draw.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L555-L605)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L590-L646)
 
 ## particula.gpu.kernels._statistical_coagulation._select_pair
 
@@ -198153,7 +198222,7 @@ def _select_pair(box: wp.int32, target: wp.float64, state: Cohorts, race: Race, 
 
 Invert the ordered row and pair CDFs at one event-rate threshold.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L353-L397)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L375-L419)
 
 ## particula.gpu.kernels._statistical_coagulation._sum_hazards
 
@@ -198165,7 +198234,7 @@ def _sum_hazards(box: wp.int32, race: Race)
 
 Sum rows in physical slot order, retaining one intensity per parcel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L318-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L340-L352)
 
 ## particula.gpu.kernels._statistical_coagulation._ticket
 
@@ -198177,7 +198246,7 @@ def _ticket(key: wp.uint64, counter: wp.uint64)
 
 Return one open-interval uniform from a box-local SplitMix64 counter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L341-L350)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L363-L372)
 
 ## particula.gpu.kernels._statistical_coagulation._wait_for_event
 
@@ -198189,7 +198258,7 @@ def _wait_for_event(box: wp.int32, race: Race, key: wp.uint64, counter: wp.array
 
 Consume the waiting ticket; reject work or mark a completed time span.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L516-L552)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L551-L587)
 
 ## particula.gpu.kernels._statistical_coagulation.admit_pairs
 
@@ -198201,7 +198270,7 @@ def admit_pairs(state: Cohorts, race: Race, pair_budget: wp.int64, density_overr
 
 Bound the live upper triangle and obtain its settling density.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L146-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L147-L157)
 
 ## particula.gpu.kernels._statistical_coagulation.member_properties
 
@@ -198213,7 +198282,7 @@ def member_properties(state: Cohorts, density: wp.array(dtype=wp.float64), race:
 
 Calculate wet member mass (kg) and volume-equivalent radius (m).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L95-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L96-L103)
 
 ## particula.gpu.kernels._statistical_coagulation.row_hazards
 
@@ -198225,7 +198294,7 @@ def row_hazards(state: Cohorts, race: Race, forcing: Forcing, mask: wp.int32, ca
 
 Sum exact upper-triangle intensities using one worker per live row.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L303-L315)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L325-L337)
 
 ## particula.gpu.kernels._statistical_coagulation.run_statistical_races
 
@@ -198240,7 +198309,7 @@ Run bounded full-pair races without polling the host between events.
 One worker owns a parcel for the interval. The same ordered propensities
 and ticket draws as the parallel single-process sampler are used.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L656-L718)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L697-L759)
 
 ## particula.gpu.kernels._statistical_coagulation.select_and_collide
 
@@ -198252,7 +198321,7 @@ def select_and_collide(state: Cohorts, race: Race, forcing: Forcing, mask: wp.in
 
 Advance one Gillespie event per box with charge and mass closure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L608-L636)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L649-L677)
 
 ## particula.gpu.kernels._statistical_coagulation.sum_hazards
 
@@ -198264,7 +198333,7 @@ def sum_hazards(race: Race)
 
 Sum rows in physical slot order, retaining one intensity per parcel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L333-L338)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L355-L360)
 
 ## particula.gpu.kernels._statistical_coagulation.validate_forcing
 
@@ -198276,7 +198345,7 @@ def validate_forcing(forcing: Forcing, status: wp.array(dtype=wp.int32))
 
 Reject nonphysical or nonfinite parcel forcing before sampling.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L639-L653)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L680-L694)
 
 ---
 
@@ -198507,7 +198576,7 @@ def _add_tile_weight(box: wp.int32, bin_id: wp.int32, slot_idx: wp.int32, delta:
 
 Apply an O(n_tiles) weight delta to one bin's tile prefix and total.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2344-L2362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2382-L2400)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._apply_collision_tid0
 
@@ -198519,7 +198588,7 @@ def _apply_collision_tid0(box: wp.int32, first: wp.int32, second: wp.int32, sg1:
 
 Thread-0 debit, compaction, daughter insertion, and transport.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1073-L1202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1096-L1237)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._brownian_pair_fast
 
@@ -198543,7 +198612,7 @@ def _brownian_propensity_fast(box: wp.int32, first: wp.int32, second: wp.int32, 
 
 Compact Brownian-only pair propensity using precomputed transport.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L255-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L256-L286)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._daughter_bin_ok
 
@@ -198555,7 +198624,7 @@ def _daughter_bin_ok(box: wp.int32, d_slot: wp.int32, extent: wp.int32, fn: wp.i
 
 Update bin maxima in-place if daughter fits within current bounds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2365-L2413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2403-L2451)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._fill_box_gas
 
@@ -198591,7 +198660,7 @@ def _general_propensity_fast(box: wp.int32, first: wp.int32, second: wp.int32, s
 
 General pair propensity using precomputed transport.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L423-L446)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L424-L447)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._general_rate_from_transport
 
@@ -198603,7 +198672,19 @@ def _general_rate_from_transport(box: wp.int32, first: wp.int32, second: wp.int3
 
 Evaluate additive pair kernel (m³/s) from precomputed transport.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L288-L420)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L289-L421)
+
+## particula.gpu.kernels._statistical_coagulation_opt._ordered_counts
+
+*function*
+
+```python
+def _ordered_counts(box: wp.int32, extent: wp.int32, state: sck.Cohorts, race: sck.Race)
+```
+
+Rebuild grouped counts in reference slot order on the writer thread.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L478-L493)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._parallel_compact_and_insert
 
@@ -198615,7 +198696,7 @@ def _parallel_compact_and_insert(box: wp.int32, tid: wp.int32, bdim: wp.int32, f
 
 Block-cooperative debit, parallel compaction, and daughter insert.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L827-L1070)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L850-L1093)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._scale_pair_propensity
 
@@ -198627,7 +198708,7 @@ def _scale_pair_propensity(box: wp.int32, first: wp.int32, second: wp.int32, rat
 
 Apply finite-population weights and parcel volume to a pair kernel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L205-L252)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L205-L253)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._select_first_2level
 
@@ -198639,7 +198720,7 @@ def _select_first_2level(box: wp.int32, tid: wp.int32, bdim: wp.int32, extent: w
 
 2-level block-parallel row CDF inversion.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1205-L1255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1240-L1290)
 
 ## particula.gpu.kernels._statistical_coagulation_opt._select_second_from_slices
 
@@ -198651,19 +198732,19 @@ def _select_second_from_slices(box: wp.int32, tid: wp.int32, bdim: wp.int32, fir
 
 Finish 2-level column CDF inversion after col_scratch/slice_sums fill.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1258-L1296)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1293-L1331)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.admit_pairs_tiled
 
 *function*
 
 ```python
-def admit_pairs_tiled(state: sck.Cohorts, race: sck.Race, pair_budget: wp.int64, density_override: wp.float64, sg_last: wp.array2d(dtype=wp.int32))
+def admit_pairs_tiled(max_batch_size: wp.float64, state: sck.Cohorts, race: sck.Race, pair_budget: wp.int64, density_override: wp.float64, sg_last: wp.array2d(dtype=wp.int32))
 ```
 
 Block-cooperative admit_pairs that also records per-subgroup max slot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L477-L536)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L496-L559)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.finish_pipeline_status
 
@@ -198675,7 +198756,7 @@ def finish_pipeline_status(race: sck.Race)
 
 Convert completed status 1 back to 0 for StatisticalWorkspace.scatter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2106-L2112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2144-L2150)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.general_post_update_tiled
 
@@ -198687,7 +198768,7 @@ def general_post_update_tiled(state: sck.Cohorts, race: sck.Race, forcing: sck.F
 
 Low-register post-debit O(S) row update for general mechanisms.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1870-L1993)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1905-L2028)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.general_select_and_collide_tiled
 
@@ -198702,7 +198783,7 @@ Low-register select + pre-debit + collide for general mechanisms.
 ``event_meta[box, :]`` stores
 ``[first_new, second_new, daughter, sg1, sg2, active_flag]``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1692-L1867)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1727-L1902)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.multi_event_brownian_tiled
 
@@ -198714,7 +198795,7 @@ def multi_event_brownian_tiled(state: sck.Cohorts, density: wp.array(dtype=wp.fl
 
 Block-cooperative O(S) incremental multi-event Brownian sampler.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1299-L1689)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1334-L1724)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.pipeline_compact_and_prepare_tiled
 
@@ -198728,7 +198809,7 @@ Compact pipeline holes, compute properties, admit pairs and transport.
 
 Used by StatisticalWorkspace.collide (CUDA graph capture compatible!).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L1996-L2103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2031-L2141)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.pipeline_general_races_tiled
 
@@ -198738,13 +198819,13 @@ Used by StatisticalWorkspace.collide (CUDA graph capture compatible!).
 def pipeline_general_races_tiled(state: sck.Cohorts, density: wp.array(dtype=wp.float64), race: sck.Race, forcing: sck.Forcing, mask: wp.int32, capture: CaptureData, transport: Transport, key: wp.array(dtype=wp.uint64), counter: wp.array(dtype=wp.uint64), duration: wp.float64, max_events: wp.int32, pair_budget: wp.int64, density_override: wp.float64, col_scratch: wp.array2d(dtype=wp.float64), row_recompute: wp.array2d(dtype=wp.int32), slice_sums: wp.array2d(dtype=wp.float64))
 ```
 
-Capture-safe block-cooperative general multi-event loop for pipeline.
+Capture-safe block-cooperative general multi-event loop.
 
 Uses only 2 call sites to ``_general_propensity_fast`` to keep register
 pressure low and compilation fast, while parallelizing across all threads
 in the block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2115-L2341)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2153-L2379)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.prepare_gas_transport
 
@@ -198756,7 +198837,7 @@ def prepare_gas_transport(forcing: sck.Forcing, race: sck.Race, mask: wp.int32, 
 
 Evaluate per-box gas transport once per step.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L449-L458)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L450-L459)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.prepare_member_transport
 
@@ -198768,7 +198849,7 @@ def prepare_member_transport(state: sck.Cohorts, race: sck.Race, forcing: sck.Fo
 
 Evaluate per-cohort transport in parallel for occupied slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L461-L474)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L462-L475)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.row_hazards_brownian_tiled
 
@@ -198780,7 +198861,7 @@ def row_hazards_brownian_tiled(state: sck.Cohorts, race: sck.Race, forcing: sck.
 
 Block-per-row Brownian upper-triangle hazards with hoisted registers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L539-L632)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L562-L655)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.row_hazards_charged_tiled
 
@@ -198792,7 +198873,7 @@ def row_hazards_charged_tiled(state: sck.Cohorts, race: sck.Race, forcing: sck.F
 
 Specialized register-hoisted block-per-row charged Brownian hazards.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L635-L756)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L658-L779)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.row_hazards_general_tiled
 
@@ -198804,7 +198885,7 @@ def row_hazards_general_tiled(state: sck.Cohorts, race: sck.Race, forcing: sck.F
 
 Block-per-row general upper-triangle hazards using cached transport.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L759-L802)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L782-L825)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.size_first_device_loop_tiled
 
@@ -198820,7 +198901,7 @@ Retains exact RNG consumption and event law of the reference 9-kernel loop
 while eliminating host synchronization between accepted events and
 applying O(1) incremental tile updates when radius bounds are unchanged.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2416-L2869)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2454-L2907)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.size_first_proposal_rate_tiled
 
@@ -198832,7 +198913,7 @@ def size_first_proposal_rate_tiled(state: sck.Cohorts, density: wp.array(dtype=w
 
 Evaluate Brownian size-first proposal rate in ONE tiled kernel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2872-L3000)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L2910-L3038)
 
 ## particula.gpu.kernels._statistical_coagulation_opt.sum_hazards_tiled
 
@@ -198844,7 +198925,7 @@ def sum_hazards_tiled(race: sck.Race)
 
 Parallel per-box row-hazard reduction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L805-L824)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_opt.py#L828-L847)
 
 ---
 
@@ -220816,7 +220897,7 @@ Rates use wet member radii, integer charges, physical multiplicities and
 parcel volume. Races evaluate the occupied unordered pairs exactly without
 allocating a square kernel matrix. The operation commits all boxes together.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L257-L1903)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L260-L1961)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._counter
 
@@ -220826,7 +220907,7 @@ allocating a square kernel matrix. The operation commits all boxes together.
 _counter = wp.array(np.asarray([box.rng[1] for box in particles.boxes], dtype=np.uint64), device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L380-L385)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L393-L398)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._density
 
@@ -220836,7 +220917,7 @@ _counter = wp.array(np.asarray([box.rng[1] for box in particles.boxes], dtype=np
 _density = wp.array(np.r_[particles.density, 1000.0], device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L352-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L365-L367)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._elapsed
 
@@ -220846,7 +220927,7 @@ _density = wp.array(np.r_[particles.density, 1000.0], device=self.device)
 _elapsed = 0.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L386-L386)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L399-L399)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._key
 
@@ -220856,7 +220937,7 @@ _elapsed = 0.0
 _key = wp.array(np.asarray(stream_keys, dtype=np.uint64), device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L377-L379)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L390-L392)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._layout
 
@@ -220866,7 +220947,7 @@ _key = wp.array(np.asarray(stream_keys, dtype=np.uint64), device=self.device)
 _layout = StatisticalCoagulationLayout.from_particles(particles, flank_intervals=self.flank_intervals, **self._layout_options())
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L327-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L340-L344)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._live_slots
 
@@ -220876,7 +220957,7 @@ _layout = StatisticalCoagulationLayout.from_particles(particles, flank_intervals
 _live_slots = int(host['count'] > 0.sum(axis=1).max())
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L388-L388)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L401-L401)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._opt_cache
 
@@ -220886,7 +220967,7 @@ _live_slots = int(host['count'] > 0.sum(axis=1).max())
 _opt_cache = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L389-L389)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L402-L402)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._shape
 
@@ -220896,7 +220977,7 @@ _opt_cache = None
 _shape = _dimensions(particles, self.flank_intervals, self.max_pair_evaluations, self.sampler)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L316-L321)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L329-L334)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._state
 
@@ -220906,7 +220987,7 @@ _shape = _dimensions(particles, self.flank_intervals, self.max_pair_evaluations,
 _state = self._upload(host)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L350-L350)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L363-L363)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._volume
 
@@ -220916,7 +220997,7 @@ _state = self._upload(host)
 _volume = wp.array(particles.volume, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L351-L351)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L364-L364)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation.algorithm_mode
 
@@ -220926,7 +221007,7 @@ _volume = wp.array(particles.volume, device=self.device)
 algorithm_mode = algorithm_mode
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L308-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L321-L321)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation.device
 
@@ -220936,7 +221017,7 @@ algorithm_mode = algorithm_mode
 device = str(wp.get_device(device))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L326-L326)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L339-L339)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation.last_events
 
@@ -220946,7 +221027,17 @@ device = str(wp.get_device(device))
 last_events = np.zeros(boxes, np.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L387-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L400-L400)
+
+### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation.max_batch_size
+
+*attribute* · *instance attribute*
+
+```python
+max_batch_size = _positive_integer('max_batch_size', max_batch_size, 2 ** 53)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L315-L317)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation.sampler
 
@@ -220956,7 +221047,7 @@ last_events = np.zeros(boxes, np.int32)
 sampler = sampler
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L307-L307)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L320-L320)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation.n_boxes
 
@@ -220968,7 +221059,7 @@ n_boxes
 
 Number of independently sampled physical boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L417-L419)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L430-L432)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation.workspace_bytes
 
@@ -220980,14 +221071,14 @@ workspace_bytes
 
 Peak planned device array bytes for ordinary thermal mechanisms.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L422-L439)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L435-L452)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation.__init__
 
 *method*
 
 ```python
-def __init__(particles, *, device, stream_keys=None, sampler='full_pairs', algorithm_mode='optimized', flank_intervals=1, max_events=DEFAULT_MAX_EVENTS, max_pair_evaluations=DEFAULT_MAX_PAIR_EVALUATIONS, max_workspace_bytes=DEFAULT_MAX_WORKSPACE_BYTES)
+def __init__(particles, *, device, stream_keys=None, sampler='full_pairs', max_batch_size=1, algorithm_mode='optimized', flank_intervals=1, max_events=DEFAULT_MAX_EVENTS, max_pair_evaluations=DEFAULT_MAX_PAIR_EVALUATIONS, max_workspace_bytes=DEFAULT_MAX_WORKSPACE_BYTES)
 ```
 
 Bind CPU shape cohorts and keyed streams to one device.
@@ -220996,7 +221087,8 @@ Bind CPU shape cohorts and keyed streams to one device.
 
 - `particles` — Statistical particles, with independent physical box IDs.
 - `device` — Warp device, such as "cuda:0".
-- `sampler` (default: `'full_pairs'`) — "full_pairs" for an exact pair CDF or "size_first" for Brownian size-bin thinning. Both sample the same event law.
+- `sampler` (default: `'full_pairs'`) — "full_pairs" for an exact pair CDF or "size_first" for Brownian size-bin thinning.
+- `max_batch_size` (default: `1`) — Physical pair cap per full-pair jump. Above one, group whole collisions with inverse-frequency weighting. This changes fluctuations and can shift later means. The optimized mode uses tiled full-pair rebuilds for batches.
 - `algorithm_mode` (default: `'optimized'`) — Kernel evaluation mode: ``"optimized"`` (default, reusing parcel gas properties and exact zero-charge-product limits) or ``"reference"`` (textbook per-pair evaluation).
 - `stream_keys` (default: `None`) — Optional distinct unsigned 64-bit keys by logical box. Default keys combine the saved root seed and physical box ID.
 - `flank_intervals` (default: `1`) — Minimum equal-number segments per fitted flank.
@@ -221004,7 +221096,7 @@ Bind CPU shape cohorts and keyed streams to one device.
 - `max_pair_evaluations` (default: `DEFAULT_MAX_PAIR_EVALUATIONS`) — Maximum unordered pairs per full-pair race or in-interval proposals per size-first parcel and step.
 - `max_workspace_bytes` (default: `DEFAULT_MAX_WORKSPACE_BYTES`) — Limit on planned device workspace bytes, including staging for an outer candidate and its atomic event step.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L265-L389)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L268-L402)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._copy_state_into
 
@@ -221016,7 +221108,7 @@ def _copy_state_into(target, shape)
 
 Copy live cohorts into preallocated staging storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1005-L1024)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1022-L1041)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._envelope
 
@@ -221028,7 +221120,7 @@ def _envelope()
 
 Allocate cohort labels and fixed size bins for one transaction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1109-L1132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1126-L1149)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._envelope_for
 
@@ -221040,7 +221132,7 @@ def _envelope_for(shape)
 
 Allocate size-first envelope buffers for the requested shape.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L780-L803)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L794-L817)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._field
 
@@ -221052,7 +221144,7 @@ def _field(value, name)
 
 Bind one fp64 scalar or per-box field on the bound device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L504-L525)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L517-L538)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._field_into
 
@@ -221064,7 +221156,7 @@ def _field_into(value, name, target)
 
 Bind fp64 forcing reusing preallocated target for host inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L527-L550)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L540-L563)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._get_charge_buckets
 
@@ -221076,7 +221168,7 @@ def _get_charge_buckets(cache)
 
 Lazily allocate packed charge-sign buckets for charged kernels.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L747-L778)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L761-L792)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._get_opt_scratch
 
@@ -221088,7 +221180,7 @@ def _get_opt_scratch(shape)
 
 Allocate or reuse device scratch for algorithm_mode='optimized'.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L661-L745)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L675-L759)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._layout_options
 
@@ -221100,7 +221192,7 @@ def _layout_options()
 
 Bind size-first shapes against linear cohort storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L391-L395)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L404-L408)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._prepare
 
@@ -221112,7 +221204,7 @@ def _prepare(temperature, pressure, mechanism_config, turbulent_dissipation, flu
 
 Bind forcing, scratch and a native kernel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L552-L659)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L565-L673)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._proposal_rates
 
@@ -221124,7 +221216,7 @@ def _proposal_rates(state, context, envelope)
 
 Build a Brownian envelope from occupied cohorts in linear space.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1134-L1164)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1151-L1181)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._rates
 
@@ -221136,7 +221228,7 @@ def _rates(state, race, forcing, mask, capture, density_override, use_optimized)
 
 Evaluate the occupied pair hazards with linear workspace.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1026-L1055)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1043-L1072)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._rates_optimized
 
@@ -221148,7 +221240,7 @@ def _rates_optimized(state, race, forcing, mask, capture, density_override, cach
 
 Evaluate occupied upper-triangle pair hazards via tiled kernels.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L805-L1003)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L819-L1020)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._read_checkpoint
 
@@ -221160,7 +221252,7 @@ def _read_checkpoint(state, max_workspace_bytes)
 
 Validate the complete host ledger before device allocation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1770-L1850)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1818-L1907)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._resolve_mechanism
 
@@ -221172,7 +221264,7 @@ def _resolve_mechanism(mechanism_config)
 
 Validate mechanism_config and enforce carrier algorithm_mode.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L441-L455)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L454-L468)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._set_options
 
@@ -221184,7 +221276,7 @@ def _set_options(flank_intervals, max_events, max_pair_evaluations, max_workspac
 
 Bind work limits to device index ranges.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L397-L414)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L410-L427)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._stage_cohorts
 
@@ -221196,7 +221288,7 @@ def _stage_cohorts(shape)
 
 Copy the current ledger to device staging with optional new slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1084-L1107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1101-L1124)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._stage_owner
 
@@ -221212,7 +221304,7 @@ One accepted event adds at most one live cohort. Retrying is unnecessary
 because the staged ledger reserves as many of these potential slots as
 the configured byte ceiling admits before drawing any ticket.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1057-L1082)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1074-L1099)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._step_optimized
 
@@ -221224,7 +221316,7 @@ def _step_optimized(staged, temperature, pressure, time_step, elapsed, mechanism
 
 Advance all boxes atomically via transport-reusing tiled kernels.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1443-L1699)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1460-L1738)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation._upload
 
@@ -221236,7 +221328,7 @@ def _upload(fields)
 
 Copy cohort arrays from a validated host ledger.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L483-L488)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L496-L501)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation.checkpoint_state
 
@@ -221254,7 +221346,7 @@ Export detached numeric arrays for bit-exact simulation continuation.
 - counters, exact cohort order, duration, options and diagnostic
 - counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1727-L1768)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1766-L1816)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation.copy
 
@@ -221271,7 +221363,7 @@ Create an independent device-to-device fork for outer transactions.
 - Carrier with independent mutable cohorts, RNG counters and
 - diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L490-L502)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L503-L515)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation.from_checkpoint_state
 
@@ -221293,7 +221385,7 @@ Restore exact cohort positions, charges, RNG and shape provenance.
 
 - Device carrier that resumes at the next unused box-local RNG ticket.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1869-L1903)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1926-L1961)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation.get_workspace_bytes
 
@@ -221314,7 +221406,7 @@ Return peak bytes including the dispersion capture table.
 - Conservative device array byte bound (excluding Warp runtime and
 - JIT).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L457-L481)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L470-L494)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation.proposal_rate
 
@@ -221339,7 +221431,7 @@ Evaluate the current candidate rate for adaptive work estimation.
 
 - Per-parcel rates (s⁻¹). Size-first includes rejected candidates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1166-L1244)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1183-L1261)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation.step
 
@@ -221372,7 +221464,7 @@ Advance all supplied boxes atomically through a physical interval.
 - `FloatingPointError` — A physical decrement or time increment
 underflows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1311-L1441)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1328-L1458)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation.to_cpu
 
@@ -221389,7 +221481,7 @@ Download the surviving shapes and daughters.
 - Independent CPU statistical population with current inventories, box
 - clocks and RNG counters.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1701-L1725)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1740-L1764)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation.total_propensity
 
@@ -221414,7 +221506,7 @@ Evaluate event intensities without advancing RNG.
 
 - Per-parcel event rates (s⁻¹) on the host.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1246-L1309)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1263-L1326)
 
 ### particula.gpu.statistical_coagulation.WarpStatisticalCoagulation.validate_checkpoint_state
 
@@ -221435,7 +221527,7 @@ Validate a host checkpoint without allocating on a Warp device.
 
 - Number of independent physical boxes in the validated checkpoint.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1852-L1867)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L1909-L1924)
 
 ## particula.gpu.statistical_coagulation._check_status
 
@@ -221501,14 +221593,14 @@ Check ledger array dimensions, units and finiteness before device upload.
 - `template` — Original CPU shape used to identify surviving parents.
 - `owner` — Validated controls and planned device dimensions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L138-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L138-L185)
 
 ## particula.gpu.statistical_coagulation._validate_checkpoint_box
 
 *function*
 
 ```python
-def _validate_checkpoint_box(state, layout, box, elapsed)
+def _validate_checkpoint_box(state, layout, box, elapsed, max_batch_size)
 ```
 
 Verify one parcel's physical inventory and shape-cohort provenance.
@@ -221519,8 +221611,9 @@ Verify one parcel's physical inventory and shape-cohort provenance.
 - `layout` — Original statistical shape and physical parent cohorts.
 - `box` — Positional parcel index.
 - `elapsed` — Accumulated duration since binding (s).
+- `max_batch_size` — Maximum initial multiplicity of any daughter cohort.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L186-L254)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_coagulation.py#L188-L257)
 
 ## particula.gpu.statistical_coagulation._workspace_bytes
 
@@ -223425,7 +223518,7 @@ class StatisticalWorkspace
 
 Fixed event scratch shared by one owner’s split operators.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L45-L1047)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L45-L1050)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.counters
 
@@ -223589,7 +223682,7 @@ def bind(processes, state, coupling)
 
 Construct one launch sequence per native event or transport stage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L1008-L1047)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L1011-L1050)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.collide
 
@@ -223599,9 +223692,9 @@ Construct one launch sequence per native event or transport stage.
 def collide(process)
 ```
 
-Bind the exact weighted full-pair law and per-parcel work bounds.
+Bind the weighted full-pair law and per-parcel work bounds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L518-L929)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L518-L932)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.ion_events
 
@@ -223613,7 +223706,7 @@ def ion_events(coupling)
 
 Advance explicit LF2013 events on the same weighted cohorts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L931-L1006)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L934-L1009)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.operation
 

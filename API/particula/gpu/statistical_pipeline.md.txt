@@ -16,7 +16,7 @@ class StatisticalWorkspace
 
 Fixed event scratch shared by one owner’s split operators.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L45-L1047)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L45-L1050)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.counters
 
@@ -180,7 +180,7 @@ def bind(processes, state, coupling)
 
 Construct one launch sequence per native event or transport stage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L1008-L1047)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L1011-L1050)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.collide
 
@@ -190,9 +190,9 @@ Construct one launch sequence per native event or transport stage.
 def collide(process)
 ```
 
-Bind the exact weighted full-pair law and per-parcel work bounds.
+Bind the weighted full-pair law and per-parcel work bounds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L518-L929)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L518-L932)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.ion_events
 
@@ -204,7 +204,7 @@ def ion_events(coupling)
 
 Advance explicit LF2013 events on the same weighted cohorts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L931-L1006)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L934-L1009)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.operation
 
