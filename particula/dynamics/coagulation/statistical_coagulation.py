@@ -382,11 +382,14 @@ class StatisticalCoagulationLayout:
             dry = member_mass[parent, :-1].sum(axis=1)
             inventory = parent_count * dry
             moment = inventory * packet["target"][original_group]
-        # A point has one diameter. For split flanks the group target
-        # only estimates the flank moment. Preserve their endpoint scale
-        # rules below unless the inventory or moment vanishes.
-        point = (packet["node_count"][source] == 0).any(axis=1)
-        at_risk = (moment == 0) | (point & (moment < MIN_POSITIVE_COUNT))
+        # Preserve the endpoint rules for splits at the count floor
+        # unless the dry inventory is subnormal or the moment vanishes.
+        # Elsewhere a nonzero subnormal moment can also distort diameter.
+        floor_split = (parent_count <= 4 * MIN_POSITIVE_COUNT) & (
+            packet["node_count"][source].all(axis=1)
+        )
+        at_risk = (inventory < MIN_POSITIVE_COUNT) | (moment == 0)
+        at_risk |= (moment < MIN_POSITIVE_COUNT) & ~floor_split
         trace_rows = parent_row[(dry > 0) & at_risk]
         _scale_receiving_rows(
             weights, rows, daughter_rows, count, wet_mass, trace_rows
