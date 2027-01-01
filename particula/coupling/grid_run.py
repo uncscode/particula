@@ -873,10 +873,14 @@ class GridRun:
     def budget(self):
         """Reduce fields and resolved count, charge and kg by fate.
 
+        With manual records, exact bed accounting also sums pending count,
+        charge and material mass across manual and surface records.
+
         Raises:
             RuntimeError: A grid step is incomplete.
-            FloatingPointError: A surface bed material or pending inventory
-                exceeds float64 range in the exact accounting path.
+            FloatingPointError: Exact accounting detects a nonfinite pending
+                value or a total outside float64 range. Pending count or
+                charge can overflow even when the bed mass fits.
         """
         self._require_consistent()
         result = {}
