@@ -1,6 +1,7 @@
 """Time-dependent profile forcing for moving air and fixed finite volumes."""
 
 from dataclasses import dataclass
+from fractions import Fraction
 
 import numpy as np
 from scipy.optimize import brentq
@@ -17,6 +18,19 @@ from particula.flow.sounding import (
 from particula.flow.sounding import (
     SoundingSequence as SoundingSequence,
 )
+
+
+def _knot_or_neighbor(knot, other, wind, opposite):
+    """Decide exactly whether a near-knot reversal rounds onto the knot."""
+    neighbor = np.nextafter(knot, other)
+    a, b, u, v, adjacent = (
+        Fraction(*value.as_integer_ratio())
+        for value in (knot, other, wind, opposite, neighbor)
+    )
+    tick = adjacent - a
+    root = a + (b - a) * u / (u - v)
+    # Round the absolute tick index, since the knot itself may be odd.
+    return knot if round(root / tick) == a / tick else neighbor
 
 
 @dataclass(frozen=True)
@@ -186,6 +200,13 @@ class ChangingSoundingFlow(SpatialFlow):
             near_left = np.abs(left) <= np.abs(right)
             offset = np.where(near_left, left, right) / (left - right)
             roots = np.where(near_left, a, b) + (b - a) * offset
+            # Rounding the offset before adding it to the knot can move a
+            # crossing across the half-tick boundary in either direction.
+            # The two inward tick sizes can differ at a power of two.
+            for j in np.flatnonzero(roots <= np.nextafter(a, b)):
+                roots[j] = _knot_or_neighbor(a, b, left[j], right[j])
+            for j in np.flatnonzero(roots >= np.nextafter(b, a)):
+                roots[j] = _knot_or_neighbor(b, a, right[j], left[j])
             if start == a and np.any(roots <= a):
                 raise ValueError("clock cannot resolve wind reversal")
             unresolved_end |= np.any(roots >= b)
