@@ -34,6 +34,28 @@
         "value.as_integer_ratio": {"status": "reviewed", "reason": "Read the full precision of the clock or wind."}
       }
     },
+    "_short_frame_profile": {
+      "decisions": [
+        {"branch": "short frame mean", "status": "no-independent-claim", "reason": "Evaluate the same linear time average at the layer centers used to find reversals, retaining the small residual before rounding."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Preserve cancellation in the mean wind."},
+        "Sounding": {"status": "reviewed", "reason": "Store the layer winds in a validated column."},
+        "float": {"status": "reviewed", "reason": "Round the mean to the profile precision."},
+        "getattr": {"status": "reviewed", "reason": "Read a horizontal wind component."},
+        "left[j].as_integer_ratio": {"status": "reviewed", "reason": "Read the exact initial wind."},
+        "means.items": {"status": "reviewed", "reason": "Apply the resolved means."},
+        "np.abs": {"status": "reviewed", "reason": "Measure time to each crossing."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Select layers near a reversal."},
+        "np.interp": {"status": "reviewed", "reason": "Retain the other wind components on the combined height grid."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate a layer center on the combined height grid."},
+        "np.union1d": {"status": "reviewed", "reason": "Insert affected layer centers without removing profile knots."},
+        "profile.thermodynamics": {"status": "reviewed", "reason": "Retain temperature, pressure and vapor on the combined height grid."},
+        "reversals.items": {"status": "reviewed", "reason": "Visit the reversing horizontal components."},
+        "right[j].as_integer_ratio": {"status": "reviewed", "reason": "Read the exact final wind."},
+        "t.as_integer_ratio": {"status": "reviewed", "reason": "Read each clock value without rounding."}
+      }
+    },
     "ChangingSoundingFlow": {
       "decisions": [
         {"branch": "ChangingSoundingFlow", "status": "no-independent-claim", "reason": "Combine a sounding sequence and optional dune geometry."}
@@ -134,7 +156,9 @@
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "_knot_or_neighbor": {"status": "reviewed", "reason": "Resolve a possible collapse onto a sounding knot."},
+        "_short_frame_profile": {"status": "reviewed", "reason": "Retain the mean wind near a reversal on short frames."},
         "all": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
+        "clock": {"status": "reviewed", "reason": "Use the precision of the requested interval."},
         "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
         "left[flip].astype": {"status": "reviewed", "reason": "Use the clock precision for the initial reversing winds."},
@@ -142,11 +166,13 @@
         "min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
         "np.abs": {"status": "reviewed", "reason": "Compare wind magnitudes to find the nearer knot."},
         "np.any": {"status": "reviewed", "reason": "Detect sign changes and reversals that round to a knot."},
+        "np.finfo": {"status": "reviewed", "reason": "Use the floating point resolution of the profile."},
         "np.flatnonzero": {"status": "reviewed", "reason": "Restrict exact comparisons to near-knot crossings."},
         "np.interp": {"status": "reviewed", "reason": "Interpolate linearly between samples."},
         "np.min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
         "np.nextafter": {"status": "reviewed", "reason": "Find the inward neighbor of each knot."},
         "np.result_type": {"status": "reviewed", "reason": "Retain the wider endpoint precision with a float64 minimum."},
+        "np.sqrt": {"status": "reviewed", "reason": "Detect time scales where cancellation can cost half the significant bits."},
         "np.where": {"status": "reviewed", "reason": "Measure each reversal from its nearer knot."},
         "provider.interval": {"status": "unindexed", "reason": "Dynamic provider owns wind sampling, time partition and face quadrature."},
         "right[flip].astype": {"status": "reviewed", "reason": "Use the clock precision for the final reversing winds."},

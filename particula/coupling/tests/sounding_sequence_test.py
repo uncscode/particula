@@ -205,6 +205,18 @@ def test_one_tick_reversal(clock, near_end, sign):
         out = sum(np.maximum(f.transfer[0, :2], 0) for f in record.frames)
         np.testing.assert_allclose(out, expected, rtol=1e-14, atol=0)
 
+    # Doubling the weak wind moves the reversal outside the last (or
+    # first) tick. Integrate the resulting trapezoid on just that tick.
+    winds = (-sign, 2 * sign * tick)
+    if not near_end:
+        winds = winds[::-1]
+    flow = changing((start, end), tuple(profile(u=u) for u in winds))
+    first, last = (turn, end) if near_end else (start, turn)
+    frame = flow.interval(grid, first, last)
+    np.testing.assert_allclose(
+        frame.transfer[0, 1], sign * tick**2 * (1.5 - tick), rtol=1e-14, atol=0
+    )
+
 
 @pytest.mark.parametrize("sign", [1, -1])
 @pytest.mark.parametrize("mirror", [True, False])
@@ -276,6 +288,60 @@ def test_reversal_at_clock_spacing_change():
     assert flow.interval(grid, a, b).end == 1
 
 
+@pytest.mark.parametrize("clock", [np.float64, np.longdouble])
+@pytest.mark.parametrize("ticks", [1, 3])
+@pytest.mark.parametrize("sign", [1, -1])
+def test_short_frames_either_side_of_reversal(clock, ticks, sign):
+    """A linear ramp transfers half its slope times the squared duration."""
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1),) * 3,
+        ("open", "open", *("closed",) * 4),
+    )
+    turn = clock(0.25)
+    # At the layer center the wind goes from -1 to 3 (or the reverse).
+    flow = changing(
+        (0, 1),
+        (profile(u=(-2 * sign, 0)), profile(u=(2 * sign, 4 * sign))),
+    )
+    for side in (-1, 1):
+        step = np.nextafter(turn, clock(side)) - turn
+        start, end = sorted((turn, turn + ticks * step))
+        frame = flow.interval(grid, start, end)
+        volume = side * sign * 2 * (end - start) ** 2
+        np.testing.assert_allclose(
+            frame.transfer[0, :2], [-volume, volume], rtol=1e-14, atol=0
+        )
+
+
+def test_adjacent_layer_reversals(device):
+    """Two exact successive turns leave a one-tick frame with both donors."""
+    grid = FlowGrid(
+        (1, 1, 2),
+        ((0, 1), (0, 1), (0, 2)),
+        ("open", "open", *("closed",) * 4),
+    )
+    heights = (0, 0.5, 1.5, 2)
+    tick = np.spacing(0.5)
+    flow = changing(
+        (0, 1),
+        (
+            profile(heights, u=(-1, -1, -1 - 2 * tick, -1 - 2 * tick)),
+            profile(heights, u=(1, 1, 1 - 2 * tick, 1 - 2 * tick)),
+        ),
+    )
+    record = GridReplay.record(
+        grid, flow, [0, 1], provenance="adjacent turns", device=device
+    )
+    np.testing.assert_array_equal(record.times, [0, 0.5, 0.5 + tick, 1])
+    np.testing.assert_allclose(
+        record.frames[1].transfer[:, :2],
+        np.array([[-1, 1], [1, -1]]) * tick**2,
+        rtol=1e-14,
+        atol=0,
+    )
+
+
 @pytest.mark.parametrize("winds", [(-1, 3), (3, -1)])
 def test_unresolved_reversal(winds):
     """Reject a reversal rounded onto either sounding knot."""
@@ -289,6 +355,13 @@ def test_unresolved_reversal(winds):
     )
     with pytest.raises(ValueError, match="reversal"):
         flow.interval(grid, start, end)
+
+    # A partial request that excludes the unresolved crossing still works.
+    near_start = winds[0] == -1
+    speeds = (-1e-20, 1) if near_start else (1, -1e-20)
+    flow = changing((1, 2), tuple(profile(u=u) for u in speeds))
+    first, last = (1.5, 2) if near_start else (1, 1.5)
+    assert flow.interval(grid, first, last).end == last
 
 
 def test_parcel_replay_and_steady_dune(tmp_path, device):
