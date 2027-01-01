@@ -641,10 +641,15 @@ class CondensationODE:
                     else float(self._viscosity[box]),
                 )
             except _PartialPressureError as failure:
-                # Preserve provider exceptions, including an explicit
-                # TrialDomainError requesting a shorter step.
+                # Raising here temporarily makes the activity guard the
+                # context. Restore the provider's chain without changing
+                # whether the provider chose to suppress it.
                 original = failure.__cause__
-                raise original from original.__cause__
+                context = original.__context__
+                try:
+                    raise original  # noqa: B904
+                finally:
+                    original.__context__ = context
             except retry_types as error:
                 raise TrialDomainError(
                     f"condensation activity at box {box}, "
