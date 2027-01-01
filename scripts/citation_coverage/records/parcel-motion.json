@@ -400,7 +400,7 @@
         "axes.tolist": {"status": "reviewed", "reason": "Use integer axis indices for scalar timing."},
         "math.fsum": {"status": "reviewed", "reason": "Combine the clock and residual of each batch without accumulating coordinate roundoff."},
         "np.isfinite": {"status": "reviewed", "reason": "Leave inactive axes and infinite durations unchanged."},
-        "np.nonzero": {"status": "reviewed", "reason": "Select finite durations before iterating over mixed launch times."},
+        "np.nonzero": {"status": "reviewed", "reason": "Select finite durations when launch times differ or a shared interval needs a rounding correction."},
         "rows.tolist": {"status": "reviewed", "reason": "Use integer row indices for scalar timing."},
         "zip": {"status": "reviewed", "reason": "Match each particle with the corresponding active axis."},
         "max": {"status": "reviewed", "reason": "Prevent a negative remaining duration."},
@@ -453,6 +453,8 @@
         "Fraction": {"status": "reviewed", "reason": "Add the original device duration to its launch time before rounding."},
         "arrivals.get": {"status": "reviewed", "reason": "Use the precise instant when a wider start required correction."},
         "arrivals.items": {"status": "reviewed", "reason": "Correct remaining flight durations before applying the ordinary grouping window."},
+        "late.append": {"status": "reviewed", "reason": "Identify ordinary entries that round past the endpoint before checking their destination."},
+        "left.min": {"status": "reviewed", "reason": "Use the same first arrival for the ordinary grouping cutoff."},
         "_float64_instant": {"status": "reviewed", "reason": "Check a corrected arrival against the float64 endpoint before grouping it with an earlier crossing."},
         "_ordinary_batch": {"status": "reviewed", "reason": "Apply the ordinary grouping window to the remaining times."},
         "_remaining_flight_time": {"status": "reviewed", "reason": "Compute the time to the endpoint."},
@@ -498,6 +500,9 @@
       ],
       "calls": {
         "_bound_hits": {"status": "reviewed", "reason": "Limit overshoot at accepted faces."},
+        "_endpoint_entries": {"status": "reviewed", "reason": "Defer competing late transfers before publishing a batch."},
+        "bool": {"status": "reviewed", "reason": "Check for excluded contacts in the ordinary batch."},
+        "len": {"status": "reviewed", "reason": "Prepare a full checkpoint if every selected entry could be deferred."},
         "_mixed_steps": {"status": "reviewed", "reason": "Prepare full durations for flights with distinct start times before device displacement."},
         "_ordinary_positions": {"status": "reviewed", "reason": "Recover published coordinates across unrelated batches."},
         "_ordinary_starts": {"status": "reviewed", "reason": "Load current flight origins for device timing."},
@@ -526,6 +531,25 @@
         "wp.empty": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
         "wp.launch": {"status": "reviewed", "reason": "Dispatch the local Warp kernels reviewed in this branch. No kernel implementation paper is assigned."},
         "zip": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_endpoint_entries": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Endpoint admission for transfers sharing capacity with corrected departures needs separate event algorithm evidence."}
+      ],
+      "calls": {
+        "_destination": {"status": "reviewed", "reason": "Distinguish a transfer from a wall contact at the corrected impact point."},
+        "_face_rule": {"status": "reviewed", "reason": "Match the receiving patch used by the ordinary crossing."},
+        "_impact_position": {"status": "reviewed", "reason": "Recover the corrected contact from its flight origin."},
+        "entries.pop": {"status": "reviewed", "reason": "Visit each receiving cell at most once."},
+        "entries.setdefault": {"status": "reviewed", "reason": "Group competing entries by receiving cell."},
+        "entries.setdefault(dst, []).append": {"status": "reviewed", "reason": "Remember the incoming particle and axis."},
+        "excluded.items": {"status": "reviewed", "reason": "Check corrected departures in the ordinary timing window."},
+        "held.add": {"status": "reviewed", "reason": "Mark a crossing for the next step."},
+        "policies.get": {"status": "reviewed", "reason": "A retained contact leaves its source slot occupied."},
+        "set": {"status": "reviewed", "reason": "Track cells and transfers without duplicates."},
+        "waiting.add": {"status": "reviewed", "reason": "Keep a source slot occupied when a transfer waits."},
+        "waiting.pop": {"status": "reviewed", "reason": "Follow the chain of competing entries."}
       }
     },
     "_bound_hits": {

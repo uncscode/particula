@@ -641,16 +641,18 @@ def _ordinary_starts(keys, live, positions, flights, instant):
 
 def _subtract_travel(times, keys, flights, epoch, common):
     """Subtract elapsed travel once from each Warp flight duration."""
-    # When peers simply leave, all survivors share one launch. Subtract
-    # the whole interval and its rounding remainder across the array.
+    # A shared, exactly representable interval needs just one subtraction.
+    # Adding a nonzero remainder separately would round twice and could
+    # move a crossing outside the 16-spacing window when a peer leaves.
     if common is not None:
-        if common is not epoch:
-            parts = (common[0], -epoch[0], common[1], -epoch[1])
-            delta = math.fsum(parts)
+        if common is epoch:
+            return
+        parts = (common[0], -epoch[0], common[1], -epoch[1])
+        delta = math.fsum(parts)
+        if math.fsum((*parts, -delta)) == 0.0:
             times += delta
-            times += math.fsum((*parts, -delta))
             np.maximum(times, 0.0, out=times)
-        return
+            return
     # Only finite durations compete for a crossing. Skip inactive axes
     # in bulk and retain the same compensated sum for each candidate.
     rows, axes = np.nonzero(np.isfinite(times))
@@ -721,15 +723,29 @@ def _ordinary_step(
     remaining = _remaining_flight_time(instant, endpoint)
     hits = _ordinary_batch(left, remaining, tol)
     next_time = endpoint
+    late = []
     for i, axis in hits:
         arrival = arrivals.get((i, axis))
         if arrival is None:
             launch = flights[keys[i]][1]
             arrival = launch[2] + Fraction(times[i, axis])
+            if arrivals and _float64_instant(arrival) > endpoint:
+                late.append((i, axis))
         next_time = min(next_time, arrival)
+    # Only a corrected contact within this batch can compete with a
+    # late ordinary entry. Routing needs the device displacement below.
+    excluded = {}
+    if late:
+        cutoff = float(left.min()) + tol
+        excluded = {
+            index: arrival
+            for index, arrival in arrivals.items()
+            if _float64_instant(arrival) > endpoint
+            and _remaining_flight_time(instant, arrival) <= cutoff
+        }
     next_time = max(instant, next_time)
     h = float(next_time - (common[2] if common is not None else instant))
-    return next_time, hits, h
+    return next_time, hits, h, late, excluded
 
 
 def _mixed_steps(keys, positions, hits, flights, when, h, opts):
@@ -747,13 +763,13 @@ def _mixed_steps(keys, positions, hits, flights, when, h, opts):
 
 
 def _ordinary_positions(
-    moved, keys, hits, flights, velocity, when, bounds, wide_rows
+    moved, keys, hits, flights, velocity, when, bounds, wide_rows, checkpoint
 ):
     """Recover wider coordinates and overflowing displacements."""
     # Recover overflowing displacements and round wider survivors only
     # at the checkpoint. _impact_position handles their earlier contacts.
     recover = ~np.isfinite(moved)
-    if wide_rows and not hits:
+    if wide_rows and checkpoint:
         recover[list(wide_rows)] = True
     if recover.any():
         faces = {(i, a): bounds[i, :, a] for i, a in hits}
@@ -786,6 +802,8 @@ def _advance_to_face(
     near_limit=False,
     flights=None,
     wide_starts=(),
+    cluster=None,
+    policies=None,
 ):
     # Keep both clocks exact across ordinary flights and slide tracking.
     # Use the original finish precision for spacing and device comparisons.
@@ -846,7 +864,7 @@ def _advance_to_face(
             if wide_starts
             else {}
         )
-        next_time, hits, h = _ordinary_step(
+        next_time, hits, h, late, excluded = _ordinary_step(
             arrivals_host,
             keys,
             flights,
@@ -856,6 +874,8 @@ def _advance_to_face(
             endpoint,
             _wide_arrivals(wide_rows, bounds, v) if wide_rows else {},
         )
+        # If every entry may be deferred, prepare the full checkpoint.
+        checkpoint = not hits or (bool(excluded) and len(late) == len(hits))
     outer_hits = hits
     exact_hits: set[tuple[int, int]] = set()
     if contacts:
@@ -888,15 +908,24 @@ def _advance_to_face(
         # Host multiplication and addition can round differently from
         # a fused device operation and select another patch at a rim.
         kernel = _displace_flights
+        replay = [] if checkpoint else hits
         pos, h = _mixed_steps(
-            keys, positions, hits, flights, next_time, h, opts
+            keys, positions, replay, flights, next_time, h, opts
         )
     out = wp.empty(v.shape, **opts)
     wp.launch(kernel, v.shape, [pos, vel, h], [out], device=device)
     moved = out.numpy()
     if not tracked:
         _ordinary_positions(
-            moved, keys, hits, flights, v, next_time, bounds, wide_rows
+            moved,
+            keys,
+            hits,
+            flights,
+            v,
+            next_time,
+            bounds,
+            wide_rows,
+            checkpoint,
         )
     # Round tracked survivors once from the origins used for timing.
     if pending_impacts is not None or align_all:
@@ -913,7 +942,74 @@ def _advance_to_face(
         )
     positions.update(zip(keys, moved, strict=True))
     _bound_hits(outer_hits, positions, keys, bounds, v, exact_hits)
+    if not tracked and excluded:
+        hits = _endpoint_entries(
+            cluster,
+            keys,
+            live,
+            positions,
+            boxes,
+            policies,
+            origins,
+            v,
+            hits,
+            late,
+            excluded,
+        )
     return next_time, hits
+
+
+def _endpoint_entries(
+    cluster,
+    keys,
+    live,
+    positions,
+    boxes,
+    policies,
+    origins,
+    v,
+    hits,
+    late,
+    excluded,
+):
+    """Defer late entries that share a slot with an excluded departure."""
+    # Use the same patch as the actual crossing, including periodic
+    # destinations. An unrelated hit still gets the ordinary window.
+    entries = {}
+    for i, axis in late:
+        key = keys[i]
+        cell = live[key].cell
+        sign = 1 if v[i, axis] > 0 else -1
+        dst, _, _ = _face_rule(
+            cluster, cell, axis, sign, positions[key], boxes, policies
+        )
+        if dst is not None and dst != cell:
+            entries.setdefault(dst, []).append((i, axis))
+    waiting = set()
+    for (i, axis), arrival in excluded.items():
+        key = keys[i]
+        cell = live[key].cell
+        if cell not in entries:
+            continue
+        sign = 1 if v[i, axis] > 0 else -1
+        point = _impact_position(
+            positions[key], axis, v[i], origins[key], arrival, boxes[cell], True
+        )
+        # A retained wall cannot release a slot. Leave validation of
+        # any future periodic wrap to the step that reaches it.
+        dst, _ = _destination(cluster, cell, axis, sign, point, boxes)
+        if (
+            dst is not None
+            or policies.get((cell, axis, sign), "retain") != "retain"
+        ):
+            waiting.add(cell)
+    # Deferring a transfer also keeps its source slot occupied.
+    held = set()
+    while waiting:
+        for i, axis in entries.pop(waiting.pop(), ()):
+            held.add((i, axis))
+            waiting.add(live[keys[i]].cell)
+    return [[i, axis] for i, axis in hits if (i, axis) not in held]
 
 
 def _bound_hits(outer_hits, positions, keys, bounds, v, exact_hits):
@@ -1321,7 +1417,9 @@ def advance_motion(
     its full value for that particle's arrival times and patch selection.
     On a float64 clock these corrected arrivals can join a batch only
     when their rounded times are at or before the endpoint.
-    Other particles keep their ordinary timing and routing rules.
+    If a departure misses this cutoff, ordinary entries into that
+    cell in the same batch that also round past the endpoint wait
+    until the next step. Unrelated entries keep the ordinary window.
     A nonfinite endpoint raises ValueError before motion begins.
     Recorded event times and individual displacements remain subject to
     float64 rounding.
@@ -1447,6 +1545,8 @@ def advance_motion(
             near_limit=near_limit,
             flights=flights,
             wide_starts=wide_starts,
+            cluster=cluster,
+            policies=policies,
         )
         if not hits:
             break
