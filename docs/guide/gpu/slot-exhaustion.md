@@ -207,11 +207,15 @@ largest finite mass, including a quotient that rounded to infinity.
 
 Native CPU checks the mean with exact products. Warp makes one more pass
 over that survivor's donors, including signed overlap corrections. It
-scales the products by $2^{-64}$ to compare their sum with the binary64
-overflow midpoint times the assigned count. A tie, an excess or an
-unresolved comparison fails before commit. A finite quotient that passes
-this check keeps its value. For a spurious division overflow, native CPU
-uses the recomputed mean and Warp uses the largest finite mass.
+scales the products by $2^{-64}$ and subtracts the scaled binary64
+overflow midpoint times the assigned count. Warp keeps each product and
+its signed rounding error in a sum of up to 64 nonoverlapping parts. The
+largest remaining part gives the sign even when larger terms cancel.
+Any product bits lost to underflow count against the available margin.
+A tie, an excess or an unresolved comparison fails before commit.
+A finite quotient that passes this check keeps its value. For a spurious
+division overflow, native CPU uses the recomputed mean and Warp uses the
+largest finite mass.
 
 Near the largest finite inventory, rounding can overflow either a survivor's
 weighted mass or the sum across survivors. For that species the planner

@@ -243,6 +243,39 @@ def test_finite_division_near_overflow(device, weights, steps, side):
         np.testing.assert_array_equal(result, [rounded, 0])
 
 
+@pytest.mark.parametrize("overflow", [False, True])
+def test_last_mass_after_deep_cancellation(device, overflow):
+    """One step in the smallest count flips a gap below three-part precision."""
+    weights = list(
+        map(
+            float.fromhex,
+            [
+                "0x1.ffffffffffffep-19",
+                "0x1.0000000000002p-2",
+                "0x1.fffdffffffffdp-3",
+                "0x1.8000000003fffp-123",
+                "0x1.8000000003fffp-70",
+            ],
+        )
+    )
+    if overflow:
+        weights[3] = nextafter(weights[3], 1.0)
+    maximum = float(np.finfo(float).max)
+    masses = np.full(5, maximum)
+    masses[0] = nextafter(maximum, 0.0)
+    count = float(sum(map(Fraction, weights)))
+    assert count == 0.5
+    mean = sum(
+        Fraction(w) * Fraction(m) for w, m in zip(weights, masses, strict=True)
+    ) / Fraction(count)
+    assert (mean > 2**1024 - 2**970) == overflow
+    result, population = _remap(device, weights, masses, 4, overflow)
+    if not overflow:
+        assert float(mean) == maximum
+        np.testing.assert_array_equal(result, [maximum, 0, 0, 0, 0])
+        np.testing.assert_array_equal(population, [count, 0, 0, 0, 0])
+
+
 def test_last_survivor_mean_overflow(device):
     """Rounding one third down leaves too much mass for the last target."""
     maximum = np.finfo(float).max
