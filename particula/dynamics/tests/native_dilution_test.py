@@ -95,10 +95,12 @@ _UNIT = np.finfo(float).smallest_subnormal
         (0.25, 5800.0, 1.3175084853168172e306, [0, 0, 1]),
         (0.25, 188.0, float.fromhex("0x1.bfc951eb8bb76p-1008"), [0, 1, 1]),
         (1.0, 61.0, 7.668634822431087e-298, [0, 0, 1]),
+        (0.25, 144.0, float.fromhex("0x1.6f990395d8a19p-1022"), [1, 2, 2]),
+        (0.7, 56.0, float.fromhex("0x1.19d0d0c842307p-1017"), [1, 1, 2]),
     ],
 )
 def test_deep_dilution_midpoint(direct, rate, duration, center, expected):
-    """A rounded factor can either erase or invent the last unit."""
+    """A rounded factor can lose or add a unit near a subnormal midpoint."""
     initial = np.array(
         [np.nextafter(center, 0.0), center, np.nextafter(center, np.inf)]
     )
@@ -192,43 +194,55 @@ def test_deep_dilution_adjacent_counts(rate, duration, lower):
 
 @pytest.mark.parametrize("direct", [True, False])
 @pytest.mark.parametrize(
-    "rate, initial, first_dt, second_dt, expected_first",
+    "rate, initial, first_dt, later_steps, expected_first",
     [
-        (0.25, 1.0151081975699195e-15, 2836.0, 6.0, 3 * _UNIT),
-        (0.25, 6.090649185419516e-16, 2836.0, 4.0, 2 * _UNIT),
-        (0.25, 5.551115123126262e-16, 2833.5856741290568, 6.0, 3 * _UNIT),
-        (0.25, 17.580334125170118, 2836.0, 156.0, 2.1391412153035075e-307),
+        (0.25, 1.0151081975699195e-15, 2836.0, (6.0,), 3 * _UNIT),
+        (0.25, 6.090649185419516e-16, 2836.0, (4.0,), 2 * _UNIT),
+        (0.25, 5.551115123126262e-16, 2833.5856741290568, (6.0,), 3 * _UNIT),
+        (0.25, 17.580334125170118, 2836.0, (156.0,), 2.1391412153035075e-307),
+        (
+            0.25,
+            19.40233048072446,
+            2844.0,
+            (144.0, 4.0),
+            float.fromhex("0x1.6f990395d8a19p-1022"),
+        ),
         (
             0.25,
             387232.6282693328,
             2844.0,
-            188.0,
+            (188.0,),
             float.fromhex("0x1.bfc951eb8bb76p-1008"),
         ),
         (
             0.1,
             13.512044430652589,
             7109.999999999997,
-            367.36800569678104,
+            (367.36800569678104,),
             2.2250738585094405e-308,
         ),
-        (0.25, 1.5223409124884577e18, 2984.0, 164.0, 1.5806234443412305e-306),
+        (
+            0.25,
+            1.5223409124884577e18,
+            2984.0,
+            (164.0,),
+            1.5806234443412305e-306,
+        ),
         (
             0.7,
             2.007687148637218e27,
             1100.0,
-            54.28571428571429,
+            (54.28571428571429,),
             7.869460748726557e-308,
         ),
     ],
 )
 def test_deep_dilution_rounds_once_before_next_step(
-    direct, rate, initial, first_dt, second_dt, expected_first
+    direct, rate, initial, first_dt, later_steps, expected_first
 ):
     """One spacing of error in a normal or subnormal can free a live slot."""
     first = _survivors(initial, first_dt, rate)
-    second = _survivors(first, second_dt, rate)
-    assert (first, second) == (expected_first, _UNIT)
+    assert first == expected_first
     assert module.get_dilution_step(rate, initial, first_dt) == first
     aerosol = tracer_state(volume=1.0)
     particles = aerosol.particles
@@ -238,7 +252,9 @@ def test_deep_dilution_rounds_once_before_next_step(
     strategy = DilutionStrategy(rate)
     step = strategy.step if direct else Dilution(strategy).execute
 
-    for duration, expected in ((first_dt, first), (second_dt, second)):
+    expected = initial
+    for duration in (first_dt, *later_steps):
+        expected = _survivors(expected, duration, rate)
         step(aerosol, duration)
         np.testing.assert_array_equal(particles.population, expected)
         np.testing.assert_array_equal(aerosol.gas.concentration, expected)
@@ -247,6 +263,7 @@ def test_deep_dilution_rounds_once_before_next_step(
         np.testing.assert_array_equal(
             aerosol.fields["lab.scalar"], [[3.0, 4.0]]
         )
+    assert expected == _UNIT
 
     request = (
         masses[:, :1],
@@ -266,10 +283,16 @@ def test_deep_dilution_rounds_once_before_next_step(
     np.testing.assert_array_equal(activate_slots(particles, *request), [1])
 
 
-def test_deep_dilution_positive_midpoints():
+@pytest.mark.parametrize(
+    "times, highest",
+    [
+        ([2836.0, 7440.0, 900.0 / 0.7, 1400.0], 2**51),
+        ([144.0, 438.0, 56.0, 61.0], 2**41),
+    ],
+)
+def test_deep_dilution_positive_midpoints(times, highest):
     """Check both sides of multiple subnormal boundaries with mixed rates."""
     rates = np.array([0.25, 0.1, 0.7, 1.0])
-    times = np.array([2836.0, 7440.0, 900.0 / 0.7, 1400.0])
     initial, expected = [], []
     with localcontext() as context:
         context.prec = 120
@@ -277,7 +300,7 @@ def test_deep_dilution_positive_midpoints():
         for rate, dt in zip(rates, times, strict=True):
             factor = (-Decimal(rate) * Decimal(dt)).exp()
             row = []
-            for count in (1, 2, 7, 99, 2**30, 2**51):
+            for count in (1, 2, 7, 99, 2**30, highest):
                 center = float(
                     (Decimal(count) + Decimal("0.5")) * unit / factor
                 )
@@ -291,7 +314,7 @@ def test_deep_dilution_positive_midpoints():
             initial.append(row)
             expected.append([float(Decimal(x) * factor) for x in row])
     actual = module.get_dilution_step(
-        rates[:, None], np.array(initial), times[:, None]
+        rates[:, None], np.array(initial), np.array(times)[:, None]
     )
     np.testing.assert_array_equal(actual, expected)
 
