@@ -147,7 +147,11 @@ def _scale_receiving_rows(weights, rows, daughter_rows, count, wet_mass):
         trace &= np.bincount(rows, weights=count) < 1 / midpoint
         with np.errstate(over="ignore", under="ignore"):
             inventory = np.bincount(rows, weights=count * wet_mass)
-        trace &= inventory < 1 / midpoint
+        # The shape cache also sums dry mass times dry diameter. Its
+        # diameter is a cube root of a finite float64 volume factor,
+        # and wet inventory bounds the dry inventory from above.
+        max_diameter = np.cbrt(np.finfo(float).max)
+        trace &= inventory < 1 / midpoint / max_diameter
     weights[receiving] = np.maximum(1.0, weights[receiving])
     weights[trace] = midpoint
 
