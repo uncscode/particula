@@ -413,6 +413,29 @@ def _cycle_options(process, owner, start, stop):
     return {"time": start}
 
 
+def _validate_clock_storage(state, process, provider):
+    """Check original clock storage before substituting an earlier value."""
+    from particula.dynamics.chemistry.statistical import StatisticalChemistry
+    from particula.dynamics.condensation.statistical_condensation import (
+        _validate_statistical_writer,
+    )
+    from particula.dynamics.particle_process import MassCondensation
+    from particula.execution._nucleation_saturation import _gated_source
+
+    state.particles.validate_representation()
+    # These writers inspect all arrays on the box, including 0-D clocks.
+    if (
+        isinstance(process, MassCondensation)
+        and process.condensation_strategy.update_gases
+    ) or (
+        isinstance(process, StatisticalChemistry)
+        and "gas.concentration" in process._process.writes
+    ):
+        _validate_statistical_writer(state, "gas.concentration")
+    if provider is not None and _gated_source(process):
+        _validate_statistical_writer(state, "environment.saturation_ratio")
+
+
 def _statistical_cycle_executor(execute_leaf):
     """Share one interval per physical box across native particle steps."""
     from particula.dynamics.chemistry.statistical import StatisticalChemistry
@@ -448,17 +471,26 @@ def _statistical_cycle_executor(execute_leaf):
         original = particles.boxes
         inputs = original
         if clocks:
+            # Equality with the accepted time does not establish that a
+            # replacement has valid scalar storage or independent memory.
+            if any(
+                type(box.clock) not in (float, int, np.float64)
+                for box in original
+            ):
+                _validate_clock_storage(state, process, provider)
             inputs = tuple(
                 stage_box(key, box)
                 for key, box in zip(particles.box_ids, original, strict=True)
             )
+        # Valid 0-D clocks can still be edited through detached input boxes.
+        starts = tuple(copy(box.clock) for box in inputs)
         try:
             particles.boxes = inputs
             result = execute_leaf(state, provider, process, interval, **options)
-            for key, before, after in zip(
-                particles.box_ids, inputs, particles.boxes, strict=True
+            for key, start, after in zip(
+                particles.box_ids, starts, particles.boxes, strict=True
             ):
-                clocks[key] = before.clock, after.clock
+                clocks[key] = start, copy(after.clock)
             return result
         finally:
             # Native steps publish a new tuple on success. A rejection or
@@ -613,6 +645,7 @@ class RunnableSequence:
             for process in processes:
                 if (
                     execute_leaf is execute_sequence_leaf
+                    and interval
                     and len(processes) > 1
                     and isinstance(
                         getattr(aerosol, "particles", None),

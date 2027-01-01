@@ -241,3 +241,70 @@ def test_replacement_clocks_belong_to_physical_ids(shared, reject):
     assert state.particles is duplicate.particles
     assert (duplicate.boxes[0] is duplicate.boxes[1]) is shared
     assert [box.clock for box in duplicate.boxes] == [21, 21]
+
+
+@pytest.mark.parametrize(
+    "kind", ["vector", "complex", "gas", "saturation", "scalar"]
+)
+def test_clock_validation_before_staging(kind):
+    """Reusing a clock must preserve validation of the actual input storage."""
+    state, growth, source = _two_boxes()
+
+    class SetClock(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            self.boxes = aerosol.particles.boxes
+            box = self.boxes[0]
+            if kind in ("gas", "saturation"):
+                field = (
+                    aerosol.gas.concentration
+                    if kind == "gas"
+                    else aerosol.environment.saturation_ratio
+                )
+                field[0, 0] = box.clock
+                box.clock = field[:1, :1].reshape(())
+            elif kind == "complex":
+                box.clock = complex(box.clock)
+            else:
+                box.clock = np.array(
+                    [box.clock] if kind == "vector" else box.clock
+                )
+            self.clock = box.clock
+            self.gas = aerosol.gas.concentration.copy()
+            self.ratios = aerosol.environment.saturation_ratio.copy()
+            return aerosol
+
+    edit = SetClock()
+    sequence = growth | edit | (source if kind == "saturation" else growth)
+    if kind == "scalar":
+        sequence.execute(state, 1)
+        assert [box.clock for box in state.particles.boxes] == [21, 8]
+    else:
+        with pytest.raises(
+            TypeError if kind == "complex" else ValueError,
+            match="alias" if kind in ("gas", "saturation") else None,
+        ):
+            sequence.execute(state, 1)
+        assert state.particles.boxes is edit.boxes
+        np.testing.assert_array_equal(state.gas.concentration, edit.gas)
+        np.testing.assert_array_equal(
+            state.environment.saturation_ratio, edit.ratios
+        )
+    assert edit.boxes[0].clock is edit.clock
+    np.testing.assert_array_equal(edit.clock, 21)
+
+
+def test_detached_array_clock_cannot_change_shared_start():
+    """Editing the prior input after growth must not retime nucleation."""
+    state, growth, source = _two_boxes()
+    original = np.array(20.0)
+    state.particles.boxes[0].clock = original
+
+    class EditDetached(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            original[...] = 40.0
+            assert aerosol.particles.boxes[0].clock == 21
+            return aerosol
+
+    (growth | EditDetached() | source).execute(state, 1)
+    assert original == 40
+    assert [box.clock for box in state.particles.boxes] == [21, 8]
