@@ -66,11 +66,22 @@ def _swept_volume(wind, area, dt, active, out):
         w, wd = _factor_ratio(wind[row])
         a, ad = _factor_ratio(area[row])
         t, td = _factor_ratio(dt)
+        numerator = w * a * t
+        denominator = wd * ad * td
         try:
-            out[row] = (w * a * t) / (wd * ad * td)
+            volume = numerator / denominator
         except OverflowError:
             # Honor NumPy's overflow policy for a truly unrepresentable result.
             out[row] = np.ldexp(np.copysign(1.0, fraction[row]), 1024)
+            continue
+        # A tiny result is exact only for whole multiples of 2**-1074.
+        # Signal inexact underflow through NumPy without rounding again.
+        if (
+            abs(volume) < np.finfo(float).tiny
+            and (numerator << 1074) % denominator
+        ):
+            np.ldexp(np.copysign(1.0, volume), -1075)
+        out[row] = volume
 
 
 @dataclass(frozen=True)

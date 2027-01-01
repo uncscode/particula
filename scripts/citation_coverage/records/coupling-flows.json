@@ -52,13 +52,15 @@
       ],
       "calls": {
         "_factor_ratio": {"status": "reviewed", "reason": "Recover normal wind, signed face area and duration exactly."},
+        "abs": {"status": "reviewed", "reason": "Check tiny volumes independently of their direction."},
         "exponent.max": {"status": "reviewed", "reason": "Skip overflow checks for ordinary exponents."},
         "exponent.min": {"status": "reviewed", "reason": "Skip subnormal checks for ordinary exponents."},
-        "np.copysign": {"status": "reviewed", "reason": "Preserve flow direction on true overflow."},
+        "np.copysign": {"status": "reviewed", "reason": "Retain the sign when signaling overflow or underflow."},
+        "np.finfo": {"status": "reviewed", "reason": "Identify float64 results below the normal range."},
         "np.flatnonzero": {"status": "reviewed", "reason": "Restrict exact arithmetic to active rows near the range limits."},
         "np.frexp": {"status": "reviewed", "reason": "Separate normal wind, signed face area and elapsed seconds into binary fractions and exponents."},
         "np.isfinite": {"status": "reviewed", "reason": "Only finite products admit exact integer ratios."},
-        "np.ldexp": {"status": "reviewed", "reason": "Restore swept volume exponents and retain NumPy overflow handling."}
+        "np.ldexp": {"status": "reviewed", "reason": "Restore swept volume exponents and retain NumPy overflow and inexact underflow handling."}
       }
     },
     "GridInterval": {
