@@ -1,5 +1,6 @@
 """Conservative grid inventories and native discrete boxes."""
 
+import fractions
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -172,8 +173,7 @@ class InventoryLayout:
         """
         self._check_native(grid, gas, particles)
         vol = grid.volume[:, None]
-        counts = particles.population * (vol / particles.volume[:, None])
-        mass = particles.masses * counts[:, :, None]
+        counts, mass = _pack_particles(particles, grid.volume)
         with np.errstate(under="ignore"):
             gas_mass = gas.concentration * vol
         inventory = self.validate(
@@ -260,3 +260,50 @@ class Uptake:
             g + b,
             g + len(layout.bins) + b * len(layout.materials) + m,
         )
+
+
+def _pack_particles(particles, cell_volume):
+    """Scale native bin counts and material masses to physical cells."""
+    population = particles.population
+    masses = particles.masses
+    info = np.finfo(float)
+    with np.errstate(over="ignore", under="ignore"):
+        ratio = cell_volume / particles.volume
+        extreme = (ratio < info.tiny) | ~np.isfinite(ratio)
+        counts = population * np.where(extreme, 1.0, ratio)[:, None]
+        # Skip provisional overflows even for zero-mass material lanes.
+        mass = masses * np.where(np.isfinite(counts), counts, 0.0)[:, :, None]
+
+    # Near the range limits, rounding the ratio or count first can change
+    # which lanes survive. Round each final amount from the original inputs.
+    # Include the top binade: successive roundings can hide overflow
+    # even when the provisional result lies below the largest float.
+    high = info.max / 2
+    at_limit = (masses != 0) & ((mass < info.tiny) | (mass >= high))
+    retry = (population != 0) & (
+        extreme[:, None]
+        | (counts < info.tiny)
+        | (counts >= high)
+        | np.any(at_limit, axis=2)
+    )
+    for row, slot in zip(*np.nonzero(retry), strict=True):
+        try:
+            count = (
+                fractions.Fraction(float(population[row, slot]))
+                * fractions.Fraction(float(cell_volume[row]))
+                / fractions.Fraction(float(particles.volume[row]))
+            )
+            counts[row, slot] = float(count)
+            mass[row, slot] = [
+                float(count * fractions.Fraction(float(value)))
+                for value in masses[row, slot]
+            ]
+        except OverflowError as exc:
+            raise ValueError(
+                "unrepresentable cell count or material mass"
+            ) from exc
+    if np.any((population != 0) & (counts == 0)):
+        raise ValueError("unrepresentable cell count")
+    if np.any((counts[:, :, None] > 0) & (masses != 0) & (mass == 0)):
+        raise ValueError("unrepresentable cell material mass")
+    return counts, mass
