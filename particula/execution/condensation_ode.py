@@ -41,10 +41,14 @@ class _AdaptivePressureLaw:
         return self._law.pure_vapor_pressure(temperature)
 
     def partial_pressure(self, **kwargs):
-        # The solver retries floating-point errors. Allow a custom law to
-        # cap an intermediate overflow before checking its returned value.
-        with np.errstate(over="ignore"):
-            return self._law.partial_pressure(**kwargs)
+        # NumPy evaluates both branches of a guard such as np.where.
+        # Let the law finish before native validation checks its result.
+        try:
+            with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+                return self._law.partial_pressure(**kwargs)
+        except (FloatingPointError, ZeroDivisionError, OverflowError) as error:
+            # A pressure law that fails outright cannot supply a trial rate.
+            raise ValueError("undefined partial gas pressure") from error
 
 
 def _adaptive_vapor(vapor):

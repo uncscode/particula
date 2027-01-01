@@ -10,7 +10,7 @@
       "calls": {}
     },
     "_AdaptivePressureLaw": {
-      "decisions": [{"branch": "native trials", "status": "no-independent-claim", "reason": "Preserve pressure provider dispatch while scoping adaptive overflow handling."}],
+      "decisions": [{"branch": "native trials", "status": "no-independent-claim", "reason": "Preserve pressure provider dispatch while scoping adaptive arithmetic error handling."}],
       "calls": {}
     },
     "_AdaptivePressureLaw.__init__": {
@@ -26,7 +26,8 @@
     "_AdaptivePressureLaw.partial_pressure": {
       "decisions": [{"branch": "all", "status": "outside-scope", "reason": "The configured provider supplies the ambient pressure for native validation."}],
       "calls": {
-        "np.errstate": {"status": "reviewed", "reason": "Let the provider cap intermediate overflow before checking the final value."},
+        "ValueError": {"status": "reviewed", "reason": "Reject a failed partial pressure calculation before the solver retries."},
+        "np.errstate": {"status": "reviewed", "reason": "Let the provider guard intermediate nonfinite values before checking the final pressure."},
         "self._law.partial_pressure": {"status": "unindexed", "reason": "Custom pressure laws are outside numerical integration attribution."}
       }
     },

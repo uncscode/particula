@@ -98,9 +98,11 @@ calculate the pressure (Pa). Forcing supplies that temperature from the
 first evaluation onward. Without forcing, each box uses its stored temperature.
 Both CPU modes also check ambient pressures at the forced ROS3 endpoint,
 using the trial concentrations and the active forcing segment. Custom
-pressure laws can cap an intermediate overflow. The solver checks the
-returned partial pressure and raises `ValueError` for infinity or NaN
-before the trial can change the accepted state or time.
+partial pressure laws can guard intermediate NumPy overflows, invalid
+operations and divisions by zero. The solver checks the returned value.
+An infinite or NaN result, or a law that raises `FloatingPointError`,
+`ZeroDivisionError` or `OverflowError`, causes a `ValueError` before the
+trial can change the accepted state or time.
 
 With temperature forcing, CPU `CondensationODE` checks pure vapor pressures
 at the rate stages and the trial endpoint, including for ROS3. At a step
