@@ -224,7 +224,7 @@ def _group_products(keys, wet_mass, counts):
     return first[order], products, centers
 
 
-def _limit_exchange_weights(counts, totals, rows, weights, masses):
+def _limit_exchange_weights(counts, totals, rows, weights, masses, edge_group):
     """Protect small endpoints and trace mass while limiting moment growth."""
     tiny = np.finfo(float).tiny
     with np.errstate(under="ignore"):
@@ -247,7 +247,18 @@ def _limit_exchange_weights(counts, totals, rows, weights, masses):
     shared = rows[constrained]
     physical = counts[constrained]
     expected = totals[constrained]
-    population = np.bincount(shared, weights=expected)
+    # Match _get_shape_packet and get_row_population. Flanks are local
+    # first, but the packet sums each subgroup before visiting the groups
+    # in (row, origin) order. Keep that order when selecting active rows.
+    if edge_group is None:
+        edge_group = np.arange(rows.size)
+    _, first, group = np.unique(
+        edge_group[constrained], return_index=True, return_inverse=True
+    )
+    group_rows = shared[first]
+    population = np.bincount(
+        group_rows, weights=np.bincount(group, weights=expected)
+    )
     # Check the starting weight and every refinement, including the last.
     for remaining in range(np.finfo(float).nmant + 1, -1, -1):
         trial = weights[shared]
@@ -256,7 +267,9 @@ def _limit_exchange_weights(counts, totals, rows, weights, masses):
             failed = (relative * trial[:, None] != physical).any(axis=1)
             flanks = relative.sum(1)
             failed |= flanks * trial != expected
-            row_count = np.bincount(shared, weights=flanks)
+            row_count = np.bincount(
+                group_rows, weights=np.bincount(group, weights=flanks)
+            )
             failed |= row_count[shared] * trial != population[shared]
         trace, limit, fallback = _lost_trace(
             masses[constrained], physical, relative, trial, shared
@@ -383,7 +396,9 @@ def _lost_trace(masses, counts, relative, scale, rows):
         return affected, limit, fallback
 
 
-def _pack_exchange_counts(counts, totals, rows, weights, masses, originals=()):
+def _pack_exchange_counts(
+    counts, totals, rows, weights, masses, originals=(), *, edge_group=None
+):
     """Pack physical flanks at their source totals, adjusting weights in place.
 
     Each total comes from summing the source endpoints *before* scaling.
@@ -416,7 +431,7 @@ def _pack_exchange_counts(counts, totals, rows, weights, masses, originals=()):
     weights[rows[trace]] = np.ldexp(
         1.0, np.minimum(above, np.finfo(float).maxexp - 1)
     )
-    _limit_exchange_weights(counts, totals, rows, weights, masses)
+    _limit_exchange_weights(counts, totals, rows, weights, masses, edge_group)
     repack = scale != weights[rows]
     relative[repack] = counts[repack] / weights[rows[repack], None]
     # A binary scale can still round away a trace species or water in the
@@ -473,7 +488,13 @@ def _retain_donor(box, packet, fraction):
         packet["edge_group"],
         packet["node_mass"],
         _pack_exchange_counts(
-            counts, totals, rows, box.weight, packet["node_mass"], nodes
+            counts,
+            totals,
+            rows,
+            box.weight,
+            packet["node_mass"],
+            nodes,
+            edge_group=packet["edge_group"],
         ),
         packet["draws"],
         resolution=packet["resolution"],
@@ -617,7 +638,13 @@ def _receiver(particles, packets, index, weights):
         edge_group,
         masses,
         _pack_exchange_counts(
-            counts, totals, rows, box.weight, masses, originals
+            counts,
+            totals,
+            rows,
+            box.weight,
+            masses,
+            originals,
+            edge_group=edge_group,
         ),
         draws,
         resolution=resolution,
