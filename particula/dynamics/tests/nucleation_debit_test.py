@@ -478,6 +478,29 @@ def test_normal_cutoff_rollback_keeps_billed_prefix(exponent, left):
     )
 
 
+def _commit_slots(state, process, duration, slots):
+    """Run a single native transaction and return its diagnostics."""
+    volume = state.particles.volume[0]
+    rate = process.rate(state)
+    records = source.finalize_particle_source(
+        source.PotentialEventData(rate, duration),
+        process.source_config.strategy.injection_composition,
+        state.gas,
+    )
+    config = source.ParticleSourceCommitConfig(
+        float(rate[0] * duration * volume / (slots - 0.1)),
+        0.0,
+        ExhaustionControls(False, False),
+        np.ones(1),
+        np.ones(1),
+        np.array([0.01]),
+        species_map=process.source_config.species_map,
+    )
+    return source.commit_particle_source(
+        *records, state.particles, state.gas, config
+    )
+
+
 @pytest.mark.parametrize(
     ("volume", "duration", "coefficient", "slots"),
     [
@@ -498,24 +521,7 @@ def test_commit_reports_realized_debit(volume, duration, coefficient, slots):
     # these debits. The transaction must still report the transfer.
     initial = 1e-16
     state.gas.concentration[0, [0, 2]] = [initial, 1e-16]
-    rate = process.rate(state)
-    records = source.finalize_particle_source(
-        source.PotentialEventData(rate, duration),
-        process.source_config.strategy.injection_composition,
-        state.gas,
-    )
-    config = source.ParticleSourceCommitConfig(
-        float(rate[0] * duration * volume / (slots - 0.1)),
-        0.0,
-        ExhaustionControls(False, False),
-        np.ones(1),
-        np.ones(1),
-        np.array([0.01]),
-        species_map=process.source_config.species_map,
-    )
-    result = source.commit_particle_source(
-        *records, state.particles, state.gas, config
-    )
+    result = _commit_slots(state, process, duration, slots)
     assert result.activated_slot_count[0] == slots
     assert not result.gas_mass_removed.flags.writeable
     assert result.gas_mass_removed[0, 1] == 0
@@ -600,3 +606,33 @@ def test_unrepresentable_carried_limit_rejects_before_second_birth():
     np.testing.assert_array_equal(
         state.gas.concentration[0], [0.0, 0.15, 1e-16]
     )
+
+
+@pytest.mark.parametrize("exponent", [-1, 0, 1, 900])
+@pytest.mark.parametrize(("capacity", "steps"), [(3, 1), (3, 2), (4, 2)])
+def test_exact_exhaustion_leaves_no_gas_for_a_fourth_slot(
+    exponent, capacity, steps
+):
+    """Three equal counts at 3 m³ consume B exactly across scales."""
+    state, process = _case(np.ldexp(1e-275, exponent), capacity, (3.0,))
+    inventory = np.ldexp(1.5031262700067303e-292, exponent)
+    state.gas.concentration[0] = [inventory, 0.15, 1e-16]
+    state.gas.molar_mass[0] = np.nextafter(
+        np.ldexp(1.0, -84) * AVOGADRO_NUMBER, np.inf
+    )
+    duration = 0.4827965948646254
+    if steps == 1:
+        result = _commit_slots(state, process, duration, 3)
+        assert result.gas_mass_removed[0, 0] == inventory
+    else:
+        process.commit_config = replace(
+            process.commit_config,
+            maximum_slot_weight=np.ldexp(3.007726606265655e-267, exponent),
+            exhaustion_controls=ExhaustionControls(False, False),
+        )
+        process.execute(state, steps * duration, sub_steps=steps)
+    assert np.count_nonzero(state.particles.population) == 3
+    with localcontext() as context:
+        context.prec = 1100
+        assert _birth_mass(state) == Decimal(inventory)
+    np.testing.assert_array_equal(state.gas.concentration[0, :2], [0.0, 0.15])

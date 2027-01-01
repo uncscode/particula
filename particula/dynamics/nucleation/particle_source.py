@@ -1043,12 +1043,12 @@ def _stage_small_debits(
         debit = density * event_mass
         remaining = available - debit
         # Resolve near-cancellation and ambiguous boundaries from the slots.
-        # Ordinary depletions retain their original compensated subtraction.
+        # An exact zero must replace any residue from the rounded density.
         if (
             lane not in balances
             and admitted >= np.finfo(float).tiny
             and debit >= _NORMAL_SPACING
-            and (not remaining or abs(remaining) >= _NORMAL_SPACING)
+            and abs(remaining) >= _NORMAL_SPACING
         ):
             continue
         limit = available / event_mass
