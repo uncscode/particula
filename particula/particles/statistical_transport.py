@@ -263,28 +263,92 @@ def _reunite_origins(row, charge, origins, edge_group, role, totals):
     )
 
 
-def _get_floor_row(stored, group, totals, source, mass, density):
-    """Choose a common count scale for a row at the normal float64 limit."""
-    from particula.particles._statistical.condensation_shape import (
-        _close_subgroup_counts,
-        _populate_shape_caches,
-    )
-
+def _floor_scales(source, group, active):
+    """Try existing scales first, then a bounded range of rounding errors."""
     tiny = packet_ops.MIN_POSITIVE_COUNT
-    original = stored * source[:, None]
-    active = stored > 0
     # At the weight just below one, two stored tiny endpoints still
     # round to tiny individually, while their sum scales to the preceding
     # float. A peer's own weight may recover its endpoints more accurately.
-    seeds = np.unique(np.append(source, 1.0))
+    seeds = np.unique(np.append(source[source < 1], 1.0))
     candidates = np.unique(
-        np.concatenate((seeds, np.nextafter(seeds, 1), np.nextafter(seeds, 0)))
+        np.concatenate(
+            (seeds, np.nextafter(seeds, 1), np.nextafter(seeds, tiny))
+        )
     )
     candidates = candidates[(candidates >= tiny) & (candidates <= 1)][::-1]
     if np.all(source == source[0]):
         # Retain the original representation, including material caches,
         # when the entire row already shares one scale.
         candidates = np.insert(candidates, 0, source[0])
+    for value in candidates:
+        yield value, False
+
+    # A parent sums its live endpoints both before and after rescaling.
+    # Budget one spacing per endpoint per reduction around each scale.
+    # Only rows without a usable initial candidate need this wider search.
+    live = np.bincount(group, weights=active.sum(1))
+    lower = np.nextafter(seeds, tiny)
+    upper = np.nextafter(seeds[seeds < 1], 1)
+    for _ in range(1, 2 * int(live.max())):
+        lower = np.nextafter(lower[lower > tiny], tiny)
+        upper = np.nextafter(upper, 1)
+        for value in lower[::-1]:
+            yield value, True
+        for value in upper[upper < 1]:
+            yield value, True
+
+
+def _close_floor_counts(group, trial, target, scale):
+    """Reserve enough of the stored count for every live physical endpoint."""
+    from particula.particles._statistical.condensation_shape import (
+        _close_subgroup_counts,
+        _split_corrected_flanks,
+    )
+
+    tiny = packet_ops.MIN_POSITIVE_COUNT
+    minimum = max(tiny, tiny / scale)
+    # Division and multiplication round separately. Check the neighbor
+    # in case it also maps back to a normal physical count.
+    previous = np.nextafter(minimum, tiny)
+    if previous * scale >= tiny:
+        minimum = previous
+    elif minimum * scale < tiny:
+        minimum = np.nextafter(minimum, np.inf)
+    original = trial.copy()
+    _close_subgroup_counts(group, trial, target)
+    unsafe = ((original > 0) & (trial < minimum)).any(1)
+    for parent in np.unique(group[unsafe]):
+        edges = group == parent
+        pair = original[edges]
+        pair[(pair > 0) & (pair < minimum)] = minimum
+        floor = minimum * np.count_nonzero(pair, axis=1)
+        # Sum in packet order. Subtracting rounded flanks backwards alone
+        # can leave the leading flanks below their minimum feasible sum.
+        prefix = np.cumsum(floor)
+        required = target[parent]
+        if prefix[-1] > required:
+            continue
+        flank = pair.sum(1)
+        corrected = flank.copy()
+        for i in range(len(pair) - 1, 0, -1):
+            before = max(required - flank[i], prefix[i - 1])
+            if before + flank[i] != required:
+                corrected[i] = max(floor[i], required - before)
+            required = before
+        corrected[0] = required
+        _split_corrected_flanks(pair, flank, corrected, minimum)
+        trial[edges] = pair
+
+
+def _get_floor_row(stored, group, totals, source, mass, density):
+    """Choose a common count scale for a row at the normal float64 limit."""
+    from particula.particles._statistical.condensation_shape import (
+        _populate_shape_caches,
+    )
+
+    tiny = packet_ops.MIN_POSITIVE_COUNT
+    original = stored * source[:, None]
+    active = stored > 0
     packet = dict(
         row=np.zeros(len(totals), dtype=int),
         edge_group=group,
@@ -292,7 +356,9 @@ def _get_floor_row(stored, group, totals, source, mass, density):
         rho=density,
     )
     fallback = None
-    for value in candidates:
+    for value, extended in _floor_scales(source, group, active):
+        if extended and fallback is not None:
+            break
         with np.errstate(over="ignore", under="ignore"):
             target = totals / value
             trial = original / value
@@ -303,7 +369,7 @@ def _get_floor_row(stored, group, totals, source, mass, density):
         # Avoid a multiply/divide round trip for flanks at their own scale.
         same = source == value
         trial[same] = stored[same]
-        _close_subgroup_counts(group, trial, target)
+        _close_floor_counts(group, trial, target, value)
         recovered = trial * value
         if np.any(trial[active] < tiny) or np.any(recovered[active] < tiny):
             continue
