@@ -53,7 +53,8 @@ the scalar coefficient is `alpha = Q / V` [s⁻¹]. The represented particle
 sample can occupy a different air volume. Every supported concentration follows
 the exact exponential update
 
-`c_new = c * exp(-alpha * time_step)`.
+`c_new = c * exp(-alpha * time_step)`
+([Persily, 1988, §3.1, Eq. 5](https://www.govinfo.gov/content/pkg/GOVPUB-C13-57559f5109827545165a12a9e8d13414/pdf/GOVPUB-C13-57559f5109827545165a12a9e8d13414.pdf)).
 
 After 600 s, about 36.8% of each initial population and
 each gas concentration remains. The two 300-second updates each retain
@@ -268,6 +269,13 @@ reuse it, including after checkpoint restart. Even the smallest positive
 float64 count retains its individual properties. Dilution leaves previously
 empty slots and fixed-grid pivots alone. Checkpoints saved with stale mass
 or charge in an empty slot still require a rerun from an earlier valid state.
+
+For very long flushes on native CPU, check the **remaining count**.
+For example, at 0.25 s⁻¹ for 2,984 s, the fraction `exp(-746)` rounds
+to zero in float64. Starting with 10¹⁸ represented particles still leaves
+about 1.0383 × 10⁻³⁰⁶. The CPU calculation applies the decay in factors
+to retain that count and the slot's individual properties. At 3,200 s
+the count itself rounds to zero and the slot becomes free.
 
 Dilution preserves density, represented volume, gas names, molar masses,
 partitioning metadata, temperature, pressure and saturation ratios.

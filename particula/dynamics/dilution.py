@@ -320,9 +320,11 @@ def get_dilution_step(
 ) -> float | NDArray[np.float64]:
     """Calculate the exact finite-step concentration, rather than a delta.
 
-    This evaluates ``c_new = c * exp(-alpha * time_step)``, not an Euler
-    approximation, so zero coefficient, concentration, or elapsed time is an
-    exact no-op. Finite inputs are validated and broadcast with NumPy without
+    This evaluates ``c_new = c * exp(-alpha * time_step)`` for constant
+    exchange with clean air (Persily, 1988, NBSIR 88-3708, Eq. 5).
+    A subnormal or zero decay factor is applied in stages to preserve
+    representable products. Zero coefficient, concentration, or elapsed time
+    is an exact no-op. Inputs are validated and broadcast with NumPy without
     mutating them. All-scalar inputs return a scalar, and any array input
     returns an array with the broadcast shape. This helper is deliberately
     module-only and is not exported from ``particula.dynamics``.
@@ -350,19 +352,22 @@ def get_dilution_step(
     if time_step is None:
         raise TypeError("Argument 'time_step' must not be None.")
 
-    (
-        coefficient_array,
-        concentration_array,
-        time_step_array,
-    ) = np.broadcast_arrays(
-        np.asarray(coefficient, dtype=np.float64),
-        np.asarray(concentration, dtype=np.float64),
-        np.asarray(time_step, dtype=np.float64),
-    )
+    coefficient_array = np.asarray(coefficient, dtype=np.float64)
+    concentration_array = np.asarray(concentration, dtype=np.float64)
+    time_step_array = np.asarray(time_step, dtype=np.float64)
     with np.errstate(over="ignore", under="ignore"):
-        result = np.asarray(
-            concentration_array * np.exp(-coefficient_array * time_step_array)
-        )
+        factor = np.exp(-coefficient_array * time_step_array)
+        result = np.asarray(concentration_array * factor)
+        deep = factor < np.finfo(np.float64).tiny
+        if np.any(deep):
+            # Even for the largest float64 input, a nonzero product needs
+            # fewer than 1455 e-folds. Quarter factors stay normal throughout
+            # that range. Multiply into the inventory before combining them.
+            rate, initial, duration, deep = np.broadcast_arrays(
+                coefficient_array, concentration_array, time_step_array, deep
+            )
+            quarter = np.exp(-rate[deep] * duration[deep] * 0.25)
+            result[deep] = initial[deep] * quarter * quarter * quarter * quarter
     result = _require_finite_result(result, "dilution step")
     return _return_scalar_if_appropriate(
         result,

@@ -1,6 +1,7 @@
 """Native all-gas dilution, raw storage and transaction regressions."""
 
 from copy import deepcopy
+from decimal import Decimal, localcontext
 
 import numpy as np
 import pytest
@@ -45,6 +46,74 @@ def tracer_state(volume=0.25):
             np.array(values),
         )
     return aerosol
+
+
+def _survivors(initial, depth):
+    """Round only after scaling the analytic decay at high precision."""
+    with localcontext() as context:
+        context.prec = 90
+        return float(Decimal(initial) * Decimal(-depth).exp())
+
+
+@pytest.mark.parametrize("depth", [700, 745, 746, 750, 786, 787, 800])
+def test_deep_dilution_scalar(depth):
+    """Distinguish factor underflow from final count underflow."""
+    result = module.get_dilution_step(0.25, 1e18, 4.0 * depth)
+    assert isinstance(result, float)
+    np.testing.assert_allclose(
+        result, _survivors(1e18, depth), rtol=1e-15, atol=0
+    )
+
+
+def test_deep_dilution_broadcast():
+    """Mix ordinary and deep losses up to the largest finite input."""
+    initial = np.array([0.0, 1e18, np.finfo(float).max])
+    depths = [1, 745, 746, 1454, 1455]
+    expected = [
+        [_survivors(value, depth) for value in initial] for depth in depths
+    ]
+    result = module.get_dilution_step(
+        0.25, initial, 4.0 * np.array(depths)[:, None]
+    )
+    assert result.dtype == np.float64
+    np.testing.assert_array_equal(result[0], initial * np.exp(-1.0))
+    np.testing.assert_allclose(result, expected, rtol=1e-15, atol=0)
+
+
+@pytest.mark.parametrize("depth", [745, 746, 750, 800])
+@pytest.mark.parametrize("sub_steps", [1, 2, 4])
+def test_deep_dilution_resolved(depth, sub_steps):
+    """Retire only true zeros and account for lost tracer once."""
+    aerosol = tracer_state(volume=1.0)
+    particles = aerosol.particles
+    particles.population[:] = [[1e18, 8.0]]
+    aerosol.fields["lab.scalar"][:] = [[3e-18, 4.0]]
+    aerosol.gas.concentration[:] = [[1e18, 1e-6, 0.0]]
+    counts = np.array([[_survivors(n, depth) for n in (1e18, 8.0)]])
+    gas = [[_survivors(1e18, depth), 0.0, 0.0]]
+    properties = (
+        particles.masses,
+        particles.charge,
+        aerosol.fields["lab.scalar"],
+    )
+    expected = [values.copy() for values in properties]
+    for values in expected:
+        values[counts == 0] = 0
+
+    Dilution(DilutionStrategy(0.25)).execute(
+        aerosol, 4.0 * depth, sub_steps=sub_steps
+    )
+
+    np.testing.assert_allclose(particles.population, counts, rtol=1e-15, atol=0)
+    np.testing.assert_allclose(
+        aerosol.gas.concentration, gas, rtol=1e-15, atol=0
+    )
+    for actual, wanted in zip(properties, expected, strict=True):
+        np.testing.assert_array_equal(actual, wanted)
+    np.testing.assert_array_equal(
+        aerosol.fields.inventory_changes("lab.scalar")["removal"],
+        [3.0 + 4.0 * 8.0],
+    )
 
 
 @pytest.mark.parametrize("volume", [0.25, 4.0])

@@ -137,17 +137,19 @@
     },
     "get_dilution_step": {
       "decisions": [
-        {"branch": "finite interval", "status": "mapped", "reason": "Return c exp(−αΔt) for constant α. Zero duration or frequency leaves c unchanged. Underflow can give complete removal.", "scope": "dilution.decay"}
+        {"branch": "finite interval", "status": "mapped", "reason": "Return c exp(−αΔt) for constant α. Quarter factors preserve the same decay law when the full factor loses precision. The final product can underflow to zero.", "scope": "dilution.decay"}
       ],
       "calls": {
         "TypeError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
         "_require_finite_result": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
         "_return_scalar_if_appropriate": {"status": "reviewed", "reason": "Preserve scalar versus array return shape."},
         "loss_query": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."},
+        "np.any": {"status": "reviewed", "reason": "Check whether any decay factor needs scaling before it rounds away."},
         "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
         "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy broadcast_arrays for local array arithmetic or validation."},
         "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
         "np.exp": {"status": "reviewed", "reason": "NumPy exp for local array arithmetic or validation."},
+        "np.finfo": {"status": "reviewed", "reason": "Identify the smallest normal float64 decay factor."},
         "validate_inputs": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
       }
     },
