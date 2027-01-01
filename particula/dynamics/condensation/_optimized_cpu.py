@@ -1721,11 +1721,14 @@ def execute_mass_condensation_cpu(  # noqa: C901
             if plan.update_gases:
                 np.copyto(next_gas, aerosol.gas.concentration)
                 # Evaporation can leave finite gas with overflowing pressure.
-                # Check all boxes before evaluating any new transfer.
+                # Match the plan's plain float64 inputs so masks or extended
+                # precision cannot hide overflow before the next transfer.
                 _validate_ambient_pressures(
                     next_gas,
-                    aerosol.gas.molar_mass,
-                    aerosol.environment.temperature,
+                    np.asarray(aerosol.gas.molar_mass, dtype=np.float64),
+                    np.asarray(
+                        aerosol.environment.temperature, dtype=np.float64
+                    ),
                 )
             if plan.is_resolved:
                 np.copyto(next_pop, aerosol.particles.population)

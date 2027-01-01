@@ -1029,6 +1029,37 @@ def test_partial_pressure_after_evaporation(mode, boxes):
     assert np.all(retry.gas.concentration[:, 1] < 1e-14 * 7e302)
 
 
+@pytest.mark.parametrize("mode", ["optimized", "mixed_precision"])
+@pytest.mark.parametrize("buffer", ["longdouble", "masked_temp", "masked_mass"])
+def test_partial_pressure_after_evaporation_uses_solver_inputs(mode, buffer):
+    """Raw buffer replacements cannot hide overflow in the hot box."""
+    state, process = _evaporation_pressure_boundary(4, mode)
+    split = detached(state)
+    for sample in (state, split):
+        temp = sample.environment.temperature
+        if buffer == "longdouble":
+            sample.environment.temperature = temp.astype(np.longdouble)
+        elif buffer == "masked_temp":
+            sample.environment.temperature = np.ma.array(temp, mask=temp == 300)
+        else:
+            sample.gas.molar_mass = np.ma.array(
+                sample.gas.molar_mass, mask=[False, True]
+            )
+
+    dt = 1e-297
+    process.execute(split, dt)
+    accepted = arrays(detached(split))
+    with np.errstate(over="ignore"):
+        with pytest.raises(ValueError, match="partial gas pressure"):
+            process.execute(split, dt)
+        with pytest.raises(ValueError, match="partial gas pressure"):
+            process.execute(state, 2 * dt, sub_steps=2)
+    for name, value in arrays(state).items():
+        np.testing.assert_array_equal(
+            np.asarray(value), accepted[name], err_msg=name
+        )
+
+
 @pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
 def test_partial_pressure_after_evaporation_rejects_cycle(mode):
     """Two evaluations in one managed cycle publish neither on failure."""
