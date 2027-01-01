@@ -279,14 +279,39 @@ def _surface_sum(values):
         return float(sum(map(Fraction, values)))
 
 
+def _emitted_prefixes(emitted):
+    """Round each cumulative release once, independently of later frames."""
+    prefixes = np.zeros((len(emitted) + 1, *emitted.shape[1:]))
+    # Every stored release is an integer multiple of 2**-1074 kg. Shift
+    # its binary numerator to this common scale without rounding the sum.
+    scale = _MASS_UNIT.denominator
+    bits = scale.bit_length()
+    for p, j in np.ndindex(emitted.shape[1:]):
+        units = 0
+        rounded = 0.0
+        for i, kg in enumerate(emitted[:, p, j], 1):
+            if kg:
+                numerator, denominator = kg.as_integer_ratio()
+                units += numerator << (bits - denominator.bit_length())
+                rounded = units / scale
+            prefixes[i, p, j] = rounded
+    prefixes.setflags(write=False)
+    return prefixes
+
+
 def _cell_totals(cells, kg, pooled):
     """Combine only cells where direct material delivery would fail."""
-    mask = np.isin(cells, pooled)
-    occupied, indices = np.unique(cells[mask], return_inverse=True)
-    totals = np.bincount(indices, weights=kg[mask])
-    return np.concatenate((cells[~mask], occupied)), np.concatenate(
-        (kg[~mask], totals)
+    keep = ~np.isin(cells, pooled)
+    totals = [_surface_sum(kg[cells == cell]) for cell in pooled]
+    return np.concatenate((cells[keep], pooled)), np.concatenate(
+        (kg[keep], totals)
     )
+
+
+def _check_drift(errors):
+    """Bound each material after all contributions at a boundary."""
+    if any(abs(error) > _MASS_UNIT / 2 for error in errors.values()):
+        raise ValueError("cannot represent surface material partition")
 
 
 def _check_partition(kg, dust, resolved, drift):
@@ -318,14 +343,18 @@ def _check_partition(kg, dust, resolved, drift):
     drift = drift.copy()
     for i in np.flatnonzero(coarse.any(axis=1)):
         amount = kg[i, 0]
-        if _surface_sum(material[i]) != amount:
+        # Keep exact closure for subnormal releases. An ordinary row can
+        # differ by normal product rounding even with a valid trace.
+        tolerance = 0 if amount < np.finfo(float).tiny else 1e-14 * amount
+        if abs(_surface_sum(material[i]) - amount) > tolerance:
             raise ValueError("cannot represent surface material partition")
         for j in np.flatnonzero(coarse[i]):
             target = _binary_fraction(amount) * _binary_fraction(fractions[j])
             actual = material[i, j]
             drift[j] = drift.get(j, 0) + _binary_fraction(actual) - target
-            if actual != float(target) or abs(drift[j]) > _MASS_UNIT / 2:
+            if actual != float(target):
                 raise ValueError("cannot represent surface material partition")
+    _check_drift(drift)
     return drift
 
 
@@ -345,22 +374,34 @@ def _partition_frames(kg, dust, cells, resolved):
     grouped = {}
     if not small.any():
         return grouped
-    if resolved:
-        _check_partition(kg[small], dust, True, {})
-        return grouped
-    drift = {}
+    # Resolved records retain patch identity. A bin combines only the
+    # patches in one cell. Neither may borrow another lane's allowance.
+    lanes = np.arange(len(cells)) if resolved else cells
+    local = {}
+    overall = {}
     for i in np.flatnonzero(small.any(axis=1)):
         pooled = []
-        for cell in np.unique(cells[small[i]]):
-            here = cells == cell
+        for lane in np.unique(lanes[small[i]]):
+            here = lanes == lane
+            previous = local.get(lane, {})
             try:
-                drift = _check_partition(
-                    kg[i, here & small[i]], dust, False, drift
+                current = _check_partition(
+                    kg[i, here & small[i]], dust, resolved, previous
                 )
             except ValueError:
-                _, total = _cell_totals(cells[here], kg[i, here], [cell])
-                drift = _check_partition(total, dust, False, drift)
-                pooled.append(cell)
+                if resolved:
+                    raise
+                total = _surface_sum(kg[i, here])
+                current = _check_partition(
+                    np.array([total]), dust, False, previous
+                )
+                pooled.append(lane)
+            local[lane] = current
+            for j, error in current.items():
+                overall[j] = overall.get(j, 0) + error - previous.get(j, 0)
+        # Check the class after the complete frame, never an arbitrary
+        # ordering of simultaneous contributions from different lanes.
+        _check_drift(overall)
         if pooled:
             grouped[i] = tuple(pooled)
     return grouped
@@ -711,8 +752,8 @@ class SurfaceEmission:
             json.dumps(config, sort_keys=True, allow_nan=False).encode()
         )
         if self._grouped:
-            # Earlier checkpoints partitioned each patch separately.
-            digest.update(b"fallback per-cell partition")
+            # Pooling changes delivery even for identical patch releases.
+            digest.update(json.dumps(self._grouped, default=int).encode())
         if self.moving is not None:
             digest.update(self.moving.tobytes())
             self.moving.setflags(write=False)
@@ -899,6 +940,7 @@ class SurfaceEmission:
                     self.moving[i + 1] = motion
 
         self._check_delivery(initial, forcing)
+        self._cumulative = _emitted_prefixes(self.emitted)
 
         # Capacity and identity checks can still reject this schedule.
         selected("coupling.emission.excess")
@@ -908,10 +950,6 @@ class SurfaceEmission:
         largest = float(np.finfo(float).max)
         # A release and its addition can each round up by half a spacing.
         margin = len(self.emitted) * ulp(largest)
-        # Budget reductions need accurate sums from the first withdrawal
-        # at the stock's rounding scale. A later tiny release must not
-        # change the summation method for an earlier prefix.
-        self._accurate_from = np.full(initial.shape, len(self.emitted) + 1)
         grouped = []
         grains = np.ones(len(self.classes))
         # If even the largest count times the number of slots fits with
@@ -948,12 +986,6 @@ class SurfaceEmission:
                                 resolved,
                             )
 
-                    tiny = (kg > 0) & (
-                        kg <= initial[:, j] * np.finfo(float).eps
-                    )
-                    sensitive = tiny.any(axis=0)
-                    first = tiny[:, sensitive].argmax(axis=0)
-                    self._accurate_from[sensitive, j] = first + 1
                     pooled = _partition_frames(kg, dust, self.cells, resolved)
                     grouped.extend((i, j, ids) for i, ids in pooled.items())
                     grains[j] = grain
@@ -975,8 +1007,6 @@ class SurfaceEmission:
             raise ValueError(
                 "cannot represent finite surface releases"
             ) from exc
-        self._accurate_from[initial >= 2.0**1023] = 0
-        self._accurate_from.setflags(write=False)
         # Freeze just the pooled entries in a copyable, searchable sequence.
         self._grouped = tuple(sorted(grouped))
 
