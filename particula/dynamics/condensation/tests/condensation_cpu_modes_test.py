@@ -3,11 +3,13 @@
 import numpy as np
 import particula as par
 import pytest
-from particula._cpu_batch import detached
+from particula import citations
+from particula._cpu_batch import arrays, detached
 from particula.dynamics.condensation.species_mapping import (
     CondensationSpeciesMap,
 )
 from particula.execution.condensation_ode import CondensationODE
+from particula.execution.cpu_simulation import CPUSimulation
 from particula.util.constants import GAS_CONSTANT
 
 
@@ -906,6 +908,113 @@ def test_multibox_gas_preflight_precedes_all_writes(mode, invalid):
         process.execute(state, 1e-4)
     np.testing.assert_array_equal(state.particles.masses, masses)
     np.testing.assert_array_equal(state.gas.concentration, gas)
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize(
+    "boxes,box", [(n, i) for n in (3, 4, 5) for i in range(n)]
+)
+def test_partial_pressure_overflow_rejects_whole_cycle(mode, boxes, box):
+    """A finite concentration can give cRT/M above the float64 limit."""
+    state, strategy = _multivapor_fixture(
+        boxes=boxes, slots=1, n_mat=2, n_vol=2, activity_kind="ideal_mass"
+    )
+    strategy.vapor_pressure_strategy = par.gas.ConstantVaporPressureStrategy(
+        0.01
+    )
+    state.environment.temperature[:] = 298.15
+    state.gas.concentration[:] = [5e-6, 2e-6]
+    state.gas.concentration[box, 0] = 1e305
+    process = par.dynamics.MassCondensation(strategy, algorithm_mode=mode)
+    dt = 1e-3
+    owner = CPUSimulation(state, process, time_step=dt, root_seed=1)
+    initial = arrays(owner.snapshot())
+    rng = owner.checkpoint().rng
+    with (
+        np.errstate(over="ignore"),
+        pytest.raises(ValueError, match="partial gas pressure must be finite"),
+    ):
+        owner.step(dt)
+    assert owner.time == owner.completed_steps == 0
+    assert owner.checkpoint().rng == rng
+    rejected = owner.snapshot()
+    for name, value in arrays(rejected).items():
+        np.testing.assert_array_equal(value, initial[name], err_msg=name)
+
+    # The owner isolates its state. Restart from a corrected detached copy.
+    rejected.gas.concentration[box, 0] = 5e-6
+    retry = CPUSimulation(rejected, process, time_step=dt, root_seed=1)
+    retry.step(dt)
+    assert retry.time == dt and retry.completed_steps == 1
+    result = retry.snapshot()
+    assert np.all(result.particles.masses > state.particles.masses)
+    assert np.all(result.gas.concentration < rejected.gas.concentration)
+    reference = par.dynamics.MassCondensation(
+        strategy, algorithm_mode="reference"
+    )
+    reference.execute(rejected, dt)
+    np.testing.assert_allclose(
+        result.particles.masses, rejected.particles.masses, rtol=1e-13, atol=0
+    )
+    np.testing.assert_allclose(
+        result.gas.concentration, rejected.gas.concentration, rtol=1e-13, atol=0
+    )
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+def test_partial_pressure_uses_own_temperature_before_mapping(mode):
+    """The unmapped gas is validated at its own temperature but never moves."""
+    state, strategy = _multivapor_fixture(boxes=4, slots=1, n_mat=2, n_vol=2)
+    strategy.species_map = CondensationSpeciesMap(("G0", "G1"), ((1, 0),))
+    state.environment.temperature[:] = [250, 300, 300, 350]
+    # 1.2e303 kg/m³ with M=0.018 kg/mol overflows at 350 K only.
+    state.gas.concentration[-1, 0] = 1.2e303
+    before = detached(state)
+    process = par.dynamics.MassCondensation(strategy, algorithm_mode=mode)
+    with np.errstate(over="ignore" if mode == "reference" else "raise"):
+        with pytest.raises(ValueError, match="partial gas pressure"):
+            process.rate(state)
+        with (
+            citations.collect() as run,
+            pytest.raises(ValueError, match="partial gas pressure"),
+        ):
+            process.execute(state, 1e-3)
+        assert not run.cite().snapshots()
+    initial = arrays(before)
+    for name, value in arrays(state).items():
+        np.testing.assert_array_equal(value, initial[name], err_msg=name)
+
+    # Pair that concentration with the cold box and retry the same process.
+    state.gas.concentration[:, 0] = before.gas.concentration[::-1, 0]
+    process.execute(state, 1e-3)
+    np.testing.assert_array_equal(
+        state.gas.concentration[:, 0], before.gas.concentration[::-1, 0]
+    )
+    np.testing.assert_array_equal(
+        state.particles.masses[..., 1], before.particles.masses[..., 1]
+    )
+    assert np.all(
+        state.particles.masses[..., 0] < before.particles.masses[..., 0]
+    )
+    assert np.all(
+        state.gas.concentration[:, 1] > before.gas.concentration[:, 1]
+    )
+
+
+def test_batched_nonfinite_delta_preserves_other_transfers():
+    """Finite input pressures can still overflow after Kelvin correction."""
+    state, strategy = _multivapor_fixture(boxes=4, slots=1, n_mat=2, n_vol=2)
+    state.particles.masses[..., 1] = 0.0
+    strategy.vapor_pressure_strategy = par.gas.ConstantVaporPressureStrategy(
+        np.array([np.finfo(float).max, 0.01])
+    )
+    before = state.particles.masses.copy()
+    with np.errstate(over="ignore"):
+        par.dynamics.MassCondensation(strategy).execute(state, 1e-3)
+    np.testing.assert_array_equal(
+        state.particles.masses[..., 0], before[..., 0]
+    )
+    assert np.all(state.particles.masses[..., 1] > 0)
 
 
 @pytest.mark.parametrize("law", ["custom", "sequence", "row_tension"])

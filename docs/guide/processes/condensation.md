@@ -526,9 +526,16 @@ particles/bins:
 
 - dm/dt = 4π × r × D × M × f(Kn, α) × Δp / (R × T)
 
-Radii are filled when zero, clipped to the minimum physical size (`1e-10 m`),
-pressure deltas (Δp) are sanitized (NaN/inf → 0) before computing rates, and gas
-mass is optionally depleted (`update_gases=True`).
+Before transfer, CPU `MassCondensation` checks the ambient partial pressure
+of every gas species in each box, including unmapped species. For the ideal
+gas law, each box uses its own concentration and temperature in cRT/M (Pa).
+If any partial pressure is nonfinite, `CPUSimulation.step` rejects the cycle
+without changing the state, time or completed step count.
+
+The calculation fills zero radii and enforces a minimum radius of `1e-10 m`.
+If a pressure difference (Δp) becomes nonfinite after the input pressures
+pass validation, the affected transfer rate is zero. Gas mass is optionally
+depleted (`update_gases=True`).
 
 ```python
 aerosol, physics = make_example(0.18)
