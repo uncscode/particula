@@ -34,7 +34,7 @@ from numpy.typing import NDArray
 from particula._citation_guard import unqualified
 from particula.dynamics.condensation import _citations
 from particula.dynamics.condensation._native_step import (
-    check_underflow_transfer,
+    UnderflowTransfer,
     finalize_native_transfer,
     move_empty_pdf_pivots,
     retire_evaporated_slots,
@@ -745,7 +745,20 @@ class CondensationStrategy(ABC):
             )
         heat = self._native_latent_heat_values(gas, temperature)
         energy = 0.0
-        if heat is not None:
+        if np.any((particle.population[0] > 0) & (weights == 0)):
+            transfer = UnderflowTransfer(
+                particle,
+                0,
+                weights,
+                targets,
+                gas.concentration[0, sources] if self.update_gases else None,
+            )
+            energy = transfer.check(
+                new_masses,
+                new_gas[sources],
+                None if heat is None else heat[sources],
+            )
+        elif heat is not None:
             energy = fsum(
                 fsum(
                     (new_masses[:, target] - particle.masses[0, :, target])
@@ -755,15 +768,6 @@ class CondensationStrategy(ABC):
                 * float(heat[source])
                 for source, target in zip(sources, targets, strict=True)
             )
-        energy = check_underflow_transfer(
-            particle,
-            0,
-            weights,
-            new_masses,
-            targets,
-            None if heat is None else heat[sources],
-            energy=energy,
-        )
         if not np.isfinite(energy):
             raise ValueError("native latent heat energy must remain finite")
         move_empty_pdf_pivots(particle, new_masses)
@@ -1616,8 +1620,17 @@ class CondensationIsothermalStaggered(CondensationStrategy):
             if self.update_gases and self._gas_roundoff is None
             else self._gas_roundoff
         )
-        missing = np.flatnonzero(occupied & (weights == 0))
-        midpoint = None
+        transfer = (
+            UnderflowTransfer(
+                particle,
+                0,
+                weights,
+                targets,
+                gas.concentration[0, sources] if self.update_gases else None,
+            )
+            if np.any(occupied & (weights == 0))
+            else None
+        )
         for duration in (theta * time_step, (1 - theta) * time_step):
             for batch in batches:
                 indices = batch[(duration[batch] > 0) & occupied[batch]]
@@ -1664,15 +1677,10 @@ class CondensationIsothermalStaggered(CondensationStrategy):
                     validate_bin_mass(updated, particle.population[0, indices])
                 if self.update_gases:
                     working_gas.concentration[0] = remaining
-            midpoint = (
-                working_masses[missing]
-                if missing.size and midpoint is None
-                else midpoint
-            )
-        if missing.size:
-            check_underflow_transfer(
-                particle, 0, weights, working_masses, targets, midpoint=midpoint
-            )
+                if transfer is not None:
+                    transfer.check(
+                        working_masses, remaining[sources], batch=indices
+                    )
         move_empty_pdf_pivots(particle, working_masses)
         np.copyto(particle.masses[0], working_masses)
         if self.update_gases:
@@ -2109,7 +2117,7 @@ _RATE_BINDINGS = {
     for name in (
         "_vapor_path",
         "finalize_native_transfer",
-        "check_underflow_transfer",
+        "UnderflowTransfer",
         "move_empty_pdf_pivots",
         "_viscosity_path",
         "get_vapor_transition_correction",

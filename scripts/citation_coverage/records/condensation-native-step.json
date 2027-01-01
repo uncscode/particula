@@ -111,20 +111,46 @@
         "np.isfinite": {"status": "reviewed", "reason": "Check corrected concentrations."}
       }
     },
-    "check_underflow_transfer": {
+    "UnderflowTransfer": {
       "decisions": [
-        {"branch": "zero density", "reason": "Recover the full count-weighted heat of affected boxes. Reject resolvable gas demand or release omitted by zero density weights.", "status": "no-independent-claim"}
+        {"branch": "storage", "reason": "Private exact accounting for one staged substep. No additional model selection.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "UnderflowTransfer.__init__": {
+      "decisions": [
+        {"branch": "zero density", "reason": "Capture counts and staging state only in boxes with occupied zero-density nodes.", "status": "no-independent-claim"}
       ],
       "calls": {
-        "Fraction": {"status": "reviewed", "reason": "Preserve exact stored operands through the comparison with the half-quantum threshold."},
-        "ValueError": {"status": "reviewed", "reason": "Reject an unaccounted bulk transfer before publication."},
-        "enumerate": {"status": "reviewed", "reason": "Pair PDF weights with the selected nodes and materials with mapped heat values."},
-        "float": {"status": "reviewed", "reason": "Read float64 operands and round the resulting energy to float64."},
-        "np.any": {"status": "reviewed", "reason": "Check for positive counts with zero density."},
-        "np.flatnonzero": {"status": "reviewed", "reason": "Restrict exact accounting to occupied nodes with zero density."},
+        "Fraction": {"status": "reviewed", "reason": "Preserve represented counts, volume and the threshold exactly."},
+        "float": {"status": "reviewed", "reason": "Read stored operands as float64."},
+        "len": {"status": "reviewed", "reason": "Allocate cumulative totals per mapped material."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Select the occupied nodes."},
         "np.spacing": {"status": "reviewed", "reason": "Identify the smallest positive float64 increment."},
-        "radius_node_widths": {"status": "reviewed", "reason": "Integrate PDF ordinates with the original radius grid."},
-        "max": {"status": "reviewed", "reason": "Separate gains and losses on either side of a staggered reversal."}
+        "particle.masses[box].copy": {"status": "reviewed", "reason": "Preserve starting masses through staged batches."},
+        "radius_node_widths": {"status": "reviewed", "reason": "Integrate PDF ordinates with the original radius grid."}
+      }
+    },
+    "UnderflowTransfer._check_gas": {
+      "decisions": [
+        {"branch": "zero density", "reason": "Check representability of each direction and the absolute staged gas after aggregate transfers.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Represent the initial gas store exactly."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an unaccounted gas transfer or nonfinite store before publication."},
+        "float": {"status": "reviewed", "reason": "Compare the rounded gas with and without the omitted transfer."}
+      }
+    },
+    "UnderflowTransfer.check": {
+      "decisions": [
+        {"branch": "zero density", "reason": "Accumulate realized changes across batches and round the signed heat once.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Keep counts, realized changes and latent heat exact through cancellation."},
+        "ValueError": {"status": "reviewed", "reason": "Reject heat outside float64 range before publication."},
+        "enumerate": {"status": "reviewed", "reason": "Pair target materials with the corresponding heat and gas values."},
+        "float": {"status": "reviewed", "reason": "Read stored operands and round the resulting energy to float64."},
+        "self._check_gas": {"status": "reviewed", "reason": "Check each mapped material against its staged reservoir."}
       }
     },
     "_finalize_species": {

@@ -1245,12 +1245,18 @@ evaporate in kg per particle. Its contribution to the bulk rate (kg/m³/s)
 and gas change (kg/m³) can be zero. Check `water_mass_inventory` (kg per
 box) for changes too small to resolve in the gas concentration.
 
-If the combined gain or loss of those nodes for one material would register
-in kg/m³, zero weights cannot account for that transfer. The CPU solver
-raises `ValueError` before publishing the substep. Staggered sweeps count
-gains and losses separately even when a member reverses direction. Earlier
-successful substeps remain visible. In a box with such a density underflow,
-the latent heat diagnostic uses the represented counts of all members.
+The CPU solver raises `ValueError` before publishing a substep if the
+omitted gain or loss for one material is representable in kg/m³. Even a
+smaller transfer can change how the gas concentration rounds when combined
+with the initial vapor and other members. The solver also rejects a missed
+change to that stored concentration. Staggered sweeps check each batch and
+track gains and losses separately across reversals. Earlier successful
+substeps remain visible.
+
+In an affected box, the latent heat diagnostic sums signed changes for all
+represented members before rounding the total to float64 joules. Opposing
+contributions can cancel even when each exceeds the float64 range. An
+out-of-range total raises `ValueError` before the substep is published.
 
 The solver's default material order is the fitted dry species followed by
 water. Set `statistical_water_index` to insert water at a different position.

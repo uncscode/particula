@@ -25,7 +25,7 @@ from particula._citation_guard import unqualified
 from particula.aerosol import Aerosol
 from particula.dynamics.condensation._citations import record_fast
 from particula.dynamics.condensation._native_step import (
-    check_underflow_transfer,
+    UnderflowTransfer,
     debit_gas,
     gas_limit,
     move_empty_pdf_pivots,
@@ -303,8 +303,17 @@ def execute_staggered_box_cpu(  # noqa: C901
     rt_over_m = (GAS_CONSTANT * bp.temperature) / bp.vol_molar
     is_resolved = particles.distribution_type == "particle_resolved"
 
-    missing = np.flatnonzero(occupied & (bp.weights == 0))
-    midpoint = None
+    transfer = (
+        UnderflowTransfer(
+            particles,
+            0,
+            bp.weights,
+            bp.targets,
+            gas.concentration[0, bp.sources] if strategy.update_gases else None,
+        )
+        if np.any(occupied & (bp.weights == 0))
+        else None
+    )
     for duration in (theta * time_step, (1.0 - theta) * time_step):
         for batch in batches:
             indices = batch[(duration[batch] > 0.0) & occupied[batch]]
@@ -352,18 +361,10 @@ def execute_staggered_box_cpu(  # noqa: C901
                 empty = np.all(m_batch == 0.0, axis=1)
                 if np.any(empty):
                     occupied[indices[empty]] = False
-        if missing.size and midpoint is None:
-            midpoint = working_masses[missing]
-
-    if missing.size:
-        check_underflow_transfer(
-            particles,
-            0,
-            bp.weights,
-            working_masses,
-            bp.targets,
-            midpoint=midpoint,
-        )
+            if transfer is not None:
+                transfer.check(
+                    working_masses, working_gas[bp.sources], batch=indices
+                )
     move_empty_pdf_pivots(particles, working_masses)
     np.copyto(particles.masses[0], working_masses)
     if strategy.update_gases:
@@ -1821,6 +1822,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
                 box_evap = False
                 energy_box = 0.0
                 all_pos = all_pos_by_box[box]
+                underflow = not all_pos and np.any((p_box > 0) & (weights == 0))
                 for lane in range(bp0.targets.size):
                     s_idx = int(bp0.sources[lane])
                     t_idx = int(bp0.targets[lane])
@@ -1834,7 +1836,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
                     )
                     if lane_evap:
                         box_evap = True
-                    if b_heat is not None:
+                    if b_heat is not None and not underflow:
                         energy_box += (
                             transferred
                             * float(b_vols[box])
@@ -1848,15 +1850,20 @@ def execute_mass_condensation_cpu(  # noqa: C901
                             residual,
                             (box, s_idx),
                         )
-                if not all_pos:
-                    energy_box = check_underflow_transfer(
+                if underflow:
+                    transfer = UnderflowTransfer(
                         aerosol.particles,
                         box,
                         weights,
-                        m_box,
                         bp0.targets,
+                        aerosol.gas.concentration[box, bp0.sources]
+                        if plan.update_gases
+                        else None,
+                    )
+                    energy_box = transfer.check(
+                        m_box,
+                        g_box[bp0.sources],
                         None if b_heat is None else b_heat[box],
-                        energy=energy_box,
                     )
                 if b_heat is not None and not math.isfinite(energy_box):
                     raise ValueError(
@@ -1953,6 +1960,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
                             energies[box] = energy_box
                             continue
 
+                underflow = not all_pos and np.any((p_box > 0) & (weights == 0))
                 for lane in range(bp.targets.size):
                     s_idx = int(bp.sources[lane])
                     t_idx = int(bp.targets[lane])
@@ -1966,7 +1974,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
                     )
                     if lane_evap:
                         box_evap = True
-                    if bp.latent_heat is not None:
+                    if bp.latent_heat is not None and not underflow:
                         energy_box += (
                             transferred
                             * bp.volume
@@ -1980,15 +1988,20 @@ def execute_mass_condensation_cpu(  # noqa: C901
                             residual,
                             (box, s_idx),
                         )
-                if not all_pos:
-                    energy_box = check_underflow_transfer(
+                if underflow:
+                    transfer = UnderflowTransfer(
                         aerosol.particles,
                         box,
                         weights,
-                        m_box,
                         bp.targets,
+                        aerosol.gas.concentration[box, bp.sources]
+                        if plan.update_gases
+                        else None,
+                    )
+                    energy_box = transfer.check(
+                        m_box,
+                        g_box[bp.sources],
                         bp.latent_heat,
-                        energy=energy_box,
                     )
                 if bp.latent_heat is not None and not math.isfinite(energy_box):
                     raise ValueError(
@@ -2030,7 +2043,7 @@ _RATE_BINDINGS = {
         "rate_mass_condensation_cpu",
         "execute_mass_condensation_cpu",
         "execute_staggered_box_cpu",
-        "check_underflow_transfer",
+        "UnderflowTransfer",
         "move_empty_pdf_pivots",
         "_finalize_species_fast",
         "debit_gas",
