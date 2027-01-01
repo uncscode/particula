@@ -441,6 +441,53 @@ def test_narrow_wind_diagnostic_preserves_speed(dtype, east, north, kg):
         (np.float16, 128.0, -128.0, 2.0**-12, 1.0, 1 / 8, 1 / 12, 3 / 8),
         (np.float16, 2.0**-20, 2.0**-20, 1.0, 2.0**-21, 1 / 8, 3 / 8, 3 / 8),
         (np.float32, 0.0, 2.0**-80, 1.0, 2.0**-81, 1 / 8, 1 / 12, 3 / 8),
+        # A subnormal squared speed loses the north component before
+        # drag scales it. Only that component contributes to the release.
+        (
+            np.float16,
+            (2.0**-12, 2.0**-24),
+            (2.0**-12, 2.0**-24),
+            2.0**12,
+            2.0**-6,
+            2.0**24,
+            1.0,
+            1.0,
+        ),
+        # Only the squared change is subnormal. Mean excess over the ramp
+        # is the eastward change plus one third of the squared change.
+        (
+            np.float16,
+            1.0,
+            (1 + 2.0**-10, 2.0**-24),
+            1.0,
+            1.0,
+            1.0,
+            2.0**-10 + (2.0**-20 + 2.0**-48) / 3,
+            2.0**-9 + 2.0**-20 + 2.0**-48,
+        ),
+        # Only the mixed dot product is subnormal. Integrate the square
+        # of the north wind, (2^-12 + t/8)^2, over one second.
+        (
+            np.float16,
+            (1.0, 2.0**-12),
+            (1.0, 2.0**-12 + 1 / 8),
+            4.0,
+            2.0,
+            1.0,
+            2.0**-24 + 2.0**-15 + 1 / 192,
+            (2.0**-12 + 1 / 8) ** 2,
+        ),
+        # An exactly perpendicular change keeps ordinary float16 rounding.
+        (
+            np.float16,
+            1.0,
+            (1.0, 1.0),
+            1.0,
+            1.0,
+            1.0,
+            float(np.float16(1 / 3)),
+            1.0,
+        ),
         (
             np.float16,
             1.0,
@@ -503,8 +550,11 @@ def test_narrow_frame_shear_range(
 
     class NarrowFrame(SpatialFlow):
         def sample(self, xyz, time, *, device="cpu"):
+            wind = left if time == 0 else right
+            if np.isscalar(wind):
+                wind = (wind, 0.0)
             row = np.array(
-                [left if time == 0 else right, 0, 0, 290, 5e4, 0.005],
+                [*wind, 0, 290, 5e4, 0.005],
                 dtype=dtype if time <= 1 else np.float64,
             )
             return np.tile(row, (len(xyz), 1))
