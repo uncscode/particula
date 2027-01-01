@@ -666,10 +666,20 @@ def _condensation_snapshot(owner):
     return snapshot
 
 
+def _condensation_stage(owner):
+    """Keep the original copy source through nested diagnostic stages."""
+    stage = _condensation_snapshot(owner)
+    stage._condensation_source = vars(owner).get("_condensation_source", owner)
+    return stage
+
+
 def _condensation_worker_copy(owner):
-    """Honor box reconstruction, then isolate the result before any writes."""
-    # A reduction can return the original caller when owner is a private
-    # runner. Neither exact type nor identity with owner excludes aliasing.
+    """Reconstruct from the caller's bindings and isolate the returned owner."""
+    # copy() can restore state onto a cached instance before it returns.
+    # Never give it a runner's gas buffers, heat slot or staged strategy.
+    source = vars(owner).get("_condensation_source")
+    if source is not None:
+        owner = _condensation_snapshot(source)
     return _condensation_snapshot(copy(owner))
 
 
@@ -677,9 +687,20 @@ def _inherits_condensation_hooks(owner, base, *hooks):
     """Check inherited execution without invoking custom descriptors."""
     if type(owner) is base:
         return True
+    names = ("__copy__", *hooks)
+    # Single-step calls and rate queries check each box. For a direct
+    # subclass, no overrides means there is no need to resolve every hook.
+    if (
+        type(owner).__bases__ == (base,)
+        and vars(type(owner))
+        .keys()
+        .isdisjoint(("__dict__", "__getattribute__", *names))
+        and vars(owner).keys().isdisjoint(names)
+    ):
+        return True
     return issubclass(type(owner), base) and all(
         getattr_static(owner, name, None) is getattr_static(base, name, None)
-        for name in ("__copy__", *hooks)
+        for name in names
     )
 
 
@@ -820,7 +841,7 @@ class MassCondensation(_NativeBatchRunnable):
             and _uses_condensation_carry(self)
             and self.condensation_strategy.update_gases
         ):
-            runner = _condensation_snapshot(self)
+            runner = _condensation_stage(self)
             latent = isinstance(
                 self.condensation_strategy, CondensationLatentHeat
             )
