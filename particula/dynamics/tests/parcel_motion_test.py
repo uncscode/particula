@@ -828,6 +828,139 @@ def test_extended_batch_checks_each_event_time(trace, device):
         assert end.particles == (replace(target, position=(-1.0, 0.5, 0.5)),)
 
 
+@pytest.mark.parametrize("offset", [2, 15])
+def test_float64_window_stops_at_clock_limit(trace, device, offset):
+    """Keep an unreached crossing outside the batch near float64 max."""
+    limit = sys.float_info.max
+    tick = math.ulp(limit)
+    epoch = limit - offset * tick
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((-20.0, 0.0, 0.0), (0.0, 1.0, 1.0)),
+            "b": ((-1.0, 2.0, 0.0), (0.0, 3.0, 1.0)),
+        },
+    )
+    target = tracer("p", "a", (-float(offset + 1), 0.5, 0.5))
+    peer = tracer("q", "b", (-1.0, 2.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        target.radius, target.density, 288.15, 101325.0
+    )
+    for group in ((target,), (target, peer), (peer, target)):
+        end = advance_motion(
+            cluster,
+            MotionState(epoch, group),
+            duration=tick,
+            air_velocity=(1.0 / tick, 0.0, slip),
+            capacity=1,
+            device=device,
+            boundaries={("a", 0, 1): "open", ("b", 0, 1): "open"},
+        )
+        assert end.time == epoch + tick
+        assert end.particles == (
+            replace(target, position=(-float(offset), 0.5, 0.5)),
+        )
+        expected = [("q", end.time)] if peer in group else []
+        assert [(e.particle, e.time) for e in end.events] == expected
+
+
+@pytest.mark.parametrize("distance", [0.1, 3.0, 3.25, 3.5])
+def test_float64_arrival_at_clock_limit(trace, device, distance):
+    """Accept both exact and rounded float64 flights ending at the limit."""
+    limit = sys.float_info.max
+    duration = 3 * math.ulp(limit)
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((-4.0, 0.0, 0.0), (0.0, 1.0, 1.0)),
+            "d": ((-1.0, 2.0, 0.0), (0.0, 4.0, 1.0)),
+            "e": ((0.0, 3.0, 0.0), (1.0, 4.0, 1.0)),
+        },
+    )
+    p = tracer("p", "a", (-distance, 0.5, 0.5))
+    slider = tracer("r", "d", (0.0, 2.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {
+        "a": (min(distance, 3.0) / duration, 0.0, slip),
+        "d": (1.0, 1.5 / duration, slip),
+        "e": (0.0, 0.0, slip),
+    }
+    for group in ((p,), (p, slider)):
+        retained = (("r", 0, 1),) if slider in group else ()
+        end = advance_motion(
+            cluster,
+            MotionState(limit - duration, group, retained=retained),
+            duration=duration,
+            air_velocity=wind,
+            capacity=1,
+            boundaries={("a", 0, 1): "open"},
+            device=device,
+        )
+        # A quarter spacing above the limit rounds back onto it. A half
+        # spacing cannot be recorded, so this finite step ends inside.
+        if distance == 3.5:
+            assert all(event.particle != "p" for event in end.events)
+            assert end.particles[0] == replace(p, position=(-0.5, 0.5, 0.5))
+            continue
+        assert end.events[-1].particle == "p"
+        assert end.events[-1].time == limit
+        assert end.events[-1].kind == "open"
+        assert all(item.id != "p" for item in end.particles)
+
+
+def test_deferred_exit_at_clock_limit(trace, device):
+    """Validate the occupant's departure when a slide splits the batch."""
+    if np.finfo(np.longdouble).maxexp <= sys.float_info.max_exp:
+        pytest.skip("longdouble has no extra range on this platform")
+    limit = sys.float_info.max
+    tick = math.ulp(limit)
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((-3.0, 0.0, 0.0), (0.0, 1.0, 1.0)),
+            "b": ((0.0, 0.0, 0.0), (5.0, 1.0, 1.0)),
+            "d": ((-1.0, 2.0, 0.0), (0.0, 4.0, 1.0)),
+            "e": ((0.0, 3.0, 0.0), (1.0, 4.0, 1.0)),
+        },
+    )
+    p = tracer("p", "a", (-3.0, 0.5, 0.5))
+    q = tracer("q", "b", (1.0, 0.5, 0.5))
+    slider = tracer("r", "d", (0.0, 2.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {k: (1 / tick, 0.0, slip) for k in cluster.bounds}
+    wind["d"] = (1 / tick, 0.125 / tick, slip)
+    wind["e"] = (0.0, 0.0, slip)
+    opts = dict(
+        air_velocity=wind,
+        capacity=1,
+        device=device,
+        boundaries={("b", 0, 1): "open"},
+    )
+    start = MotionState(
+        limit - 4 * tick, (p, q, slider), retained=(("r", 0, 1),)
+    )
+    for duration in (4 * tick, np.longdouble(tick) * 6):
+        end = advance_motion(cluster, start, duration=duration, **opts)
+        assert [(e.particle, e.time) for e in end.events] == [
+            ("p", limit - tick),
+            ("q", limit - tick),
+            ("r", limit),
+        ]
+    late = replace(q, position=(0.0, 0.5, 0.5))
+    full = replace(start, particles=(p, late, slider))
+    for duration, reason in (
+        (4 * tick, "destination capacity"),
+        (np.longdouble(tick) * 6, "event time"),
+    ):
+        with pytest.raises(ValueError, match=reason):
+            advance_motion(cluster, full, duration=duration, **opts)
+        assert full == replace(start, particles=(p, late, slider))
+
+
 def test_motion_exit_before_overflowing_interval(trace, device):
     """Select a finite flight when the endpoint difference overflows."""
     duration = sys.float_info.max
