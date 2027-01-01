@@ -18,7 +18,10 @@ from particula.dynamics.chemistry.statistical_adapter import (
     get_chemistry_registry,
 )
 from particula.execution.cpu_configuration import cpu_process_identity
-from particula.execution.statistical_coupling import StatisticalCoupling
+from particula.execution.statistical_coupling import (
+    StatisticalCoupling,
+    _can_change_precursor,
+)
 from particula.execution.statistical_endpoints import (
     StatisticalPipeline,
     _validate_endpoint_counts,
@@ -71,7 +74,7 @@ def _check_controls(selected, state, coupling):
         )
 
 
-def _plan(processes, state, coupling, dt):
+def _plan(processes, state, coupling, dt, *, resuming=False):
     """Admit exact native leaves and one occurrence of each process family."""
     selected = {type(item): item for item in processes}
     if (
@@ -95,7 +98,11 @@ def _plan(processes, state, coupling, dt):
         )
     # Only prepared condensation installs a thermodynamic refresh operation.
     coupling.validate(
-        state, processes, dt, refresh_available=MassCondensation in selected
+        state,
+        processes,
+        dt,
+        refresh_available=MassCondensation in selected,
+        resuming=resuming,
     )
     _check_controls(selected, state, coupling)
     registry = None
@@ -131,11 +138,19 @@ def _attach(owner, state, processes, coupling, arrays, signature):
             events, tail = workspace.bind(processes, state, coupling)
             refresh = owner._refresh
             native = [op for op in owner._operations if op is not refresh]
-            source = next((p for p in processes if type(p) is Nucleation), None)
+            source = None
+            precursor_writer = False
             clock = [native.pop()] if owner._clock is not None else []
             operations = []
-            for process in processes:
+            for index, process in enumerate(processes):
                 family = type(process)
+                if family is Nucleation:
+                    source = process
+                    lane = source.source_config.precursor_index
+                    precursor_writer = any(
+                        _can_change_precursor(earlier, state.gas, lane)
+                        for earlier in processes[:index]
+                    )
                 if refresh and family in (
                     Nucleation,
                     StatisticalChemistry,
@@ -156,6 +171,7 @@ def _attach(owner, state, processes, coupling, arrays, signature):
                 signature,
                 side,
                 deepcopy(source),
+                precursor_writer,
             )
             owner._particle_start_clocks = tuple(
                 box.clock for box in state.particles.boxes
@@ -352,8 +368,13 @@ def resume_pipeline(processes, saved, backend, device):
     if tuple(map(cpu_process_identity, processes)) != saved.signature:
         raise ValueError("statistical pipeline configuration changed")
     state, coupling = validate_pipeline(saved)
+    resident = saved.inner.resident
     native, registry, selected = _plan(
-        processes, state, coupling, saved.inner.time_step
+        processes,
+        state,
+        coupling,
+        saved.inner.time_step,
+        resuming=resident.completed_steps > 0 and resident.simulated_time > 0,
     )
     owner = resume_simulation(
         native,
