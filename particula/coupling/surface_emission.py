@@ -652,12 +652,19 @@ class SurfaceEmission:
     float64 mass, each boundary balance rounds to the nearest multiple of
     that unit, with ties kept on the bed. The frame releases the difference
     between those balances. Both outputs are stored as float64 kg.
-    Near underflow, binned releases in the same interval, cell and class
-    are combined before partition by material. Each resolved slot must
-    carry its own material shares. At the float64 ceiling, only the
-    release that empties the bed can be reduced to avoid overflow. If
-    the partition or a positive closing release cannot be represented,
-    schedule construction fails before record allocation.
+
+    Near underflow, binned mode keeps separate patch contributions when
+    they pass the local checks. If they fail, it pools the releases for
+    that cell and class in that frame and retries the material split.
+    It then checks accumulated rounding error across the whole class.
+    If that check fails, it rejects the schedule without regrouping cells
+    that passed locally, even if another grouping could work. Each resolved
+    slot must carry its own material shares.
+
+    At the float64 ceiling, only the release that empties the bed can be
+    reduced to avoid overflow. If the partition or a positive closing
+    release cannot be represented, schedule construction fails before
+    record allocation.
 
     For patches with a start threshold, moving[boundary, patch] records
     sand motion at accepted replay times. Other columns are False, and

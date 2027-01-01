@@ -117,16 +117,19 @@ manual material, patch balances and material products before rounding
 each bed material once. A reservation that rounds to the declared stock
 leaves no free mass if its exact value is slightly higher.
 
-In this range, runs with manual records also compute the pending diagnostic
-from the scheduled payloads of both sources. Their checkpoint identity
-includes the unrounded remainder. An implicit bed and a declared bed
-that exactly funds the same records both have zero remainder and can
-restore each other's checkpoints. Checkpoints store the remainder plus
-all pending slots as a rounded material total, separately from the patch
-balances. A reservation, pending inventory or bed material that overflows
-float64 on final conversion raises `FloatingPointError`. A finite bed
-budget can still have a pending total too large to checkpoint because
-resolved records store converted particle payloads.
+In this range, runs with manual records also sum pending count, charge
+and material mass exactly across manual and surface records. If a pending
+value is nonfinite or a total exceeds float64 range, `GridRun.budget()`
+raises `FloatingPointError` even when the bed mass fits.
+
+For these runs the checkpoint identity includes the unrounded remainder.
+An implicit bed and a declared bed that exactly funds the same records
+both have zero remainder and can restore each other's checkpoints.
+Checkpoints store the remainder plus all pending slots as a rounded
+material total, separately from the patch balances. If a reservation
+or bed material overflows float64 on final conversion, the run raises
+`FloatingPointError`. Even with a finite bed budget, the converted
+particle payloads can sum to too much mass to checkpoint.
 
 At the lower float64 limit, splitting a release between materials can lose
 a positive share. For example, two patches can each supply one minimum mass
@@ -134,8 +137,8 @@ unit of a 50/50 mixture in the same interval. A shared bin receives one unit
 of each material because the calculation combines the class mass in that
 cell before splitting it. Separate resolved slots cannot each hold half
 a unit per material. The schedule rejects such a partition before reserving
-records. The binned calculation keeps direct patch contributions whenever
-they are representable.
+records. Checking trace amounts separately for each resolved patch and
+frame can increase schedule construction time.
 
 For example, a 30/70 split of 2,024 minimum units gives 607 and 1,417
 units. Both shares round to the nearest available amount and their sum
@@ -147,15 +150,25 @@ for subnormal releases.
 At each frame boundary, the accumulated error of these coarse shares
 must stay within half a minimum unit per material and class. This limit
 applies both to the class total and locally to each binned cell or
-resolved patch. The check includes all simultaneous contributions before
-testing each limit. For a pooled cell, the target for each share uses
-the exact sum of the original patch releases. Rounding the cell mass for
-delivery can otherwise hide a small excess over the limit.
+resolved patch.
 
-For example, 30% of four units rounds down to one
-and 30% of six rounds up to two. If different cells repeat these releases,
-their opposite errors cancel in the total but exceed the local limit by
-the third frame. The schedule rejects that sequence before delivery.
+Binned mode first checks the direct patch contributions together in
+each cell and class. If they pass, it keeps them separate. If they fail,
+it pools all releases for that cell and class in the current frame and
+retries the split. Each pooled share is checked against the exact sum
+of the original patch releases multiplied by its material fraction.
+Rounding the cell mass first can hide a small excess over the limit.
+
+After these local choices, the schedule checks the accumulated error for
+the class across all cells. If the error exceeds the limit, construction
+fails without retrying cells that passed locally, even when pooling one
+of those cells would bring the class within the limit.
+
+The local limit also matters when errors cancel across cells. For example,
+30% of four units rounds down to one and 30% of six rounds up to two.
+If different cells repeat these releases, their opposite errors cancel
+in the total but exceed the local limit by the third frame. The schedule
+rejects that sequence before delivery.
 
 Conversion checks apply only to positive releases. All reserved resolved
 counts must fit together across patches and classes. Binned counts in a
