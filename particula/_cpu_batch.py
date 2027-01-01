@@ -222,10 +222,8 @@ def box_view(aerosol, box):
     )
 
 
-def bulk_bindings(state):
-    """Retain live destinations and staged views only for the bulk adapter."""
-    if not isinstance(state.particles, BulkParticleData):
-        return None
+def _bulk_storage(state):
+    """List containers and arrays that must stay bound to the same storage."""
     return (
         state.particles,
         state.gas,
@@ -235,19 +233,42 @@ def bulk_bindings(state):
     )
 
 
+def bulk_bindings(state):
+    """Retain storage identities and the ordered gas schema before a hook."""
+    if not isinstance(state.particles, BulkParticleData):
+        return None
+    # Concentrations write through a row slice, but a hook can replace the
+    # view's name list without changing the parent gas container.
+    gas = state.gas
+    return (
+        _bulk_storage(state),
+        tuple(gas.name),
+        gas.molar_mass.copy(),
+        gas.partitioning.copy(),
+    )
+
+
 def check_bulk_bindings(state, retained):
-    """Reject rebindings that would silently disconnect a hook from staging."""
+    """Reject disconnected writes and changes in the meaning of a gas lane."""
     if retained is None:
         return
-    current = bulk_bindings(state)
-    if (
-        current is None
-        or len(current) != len(retained)
-        or any(
-            old is not new for old, new in zip(retained, current, strict=True)
-        )
+    if not isinstance(state.particles, BulkParticleData):
+        raise ValueError("bulk hook replaced storage")
+    storage, names, molar_mass, partitioning = retained
+    current = _bulk_storage(state)
+    if len(current) != len(storage) or any(
+        old is not new for old, new in zip(storage, current, strict=True)
     ):
         raise ValueError("bulk hook replaced storage")
+    gas = state.gas
+    if not isinstance(gas.name, list) or tuple(gas.name) != names:
+        raise ValueError("bulk hook changed gas order")
+    for old, new in (
+        (molar_mass, gas.molar_mass),
+        (partitioning, gas.partitioning),
+    ):
+        if old.dtype != new.dtype or not np.array_equal(old, new):
+            raise ValueError("bulk hook changed gas metadata")
 
 
 def _check_bulk_publication(aerosol, candidate, writers, original, staged):
