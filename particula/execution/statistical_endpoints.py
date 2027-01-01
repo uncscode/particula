@@ -24,10 +24,7 @@ from particula.particles._statistical.condensation_shape import (
     _refine_flanks,
 )
 from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
-from particula.particles.statistical_exchange import (
-    _get_exchange_packets,
-    _group_products,
-)
+from particula.particles.statistical_exchange import _get_exchange_packets
 
 
 def _get_endpoint_intervals(state, growth, collision):
@@ -186,6 +183,33 @@ def build_endpoints(state, growth, collision, capacity):
     ), labels
 
 
+def _mean_wet_mass(groups, mass, counts):
+    """Return count-weighted kg per member for each row or incoming origin.
+
+    Each flank has two endpoints. Scale the positive terms of each sum
+    by a common power of two before reducing, so neither the extensive
+    wet mass nor the row count has to fit in float64.
+    """
+    flank, end = np.nonzero(counts)
+    group = groups[flank]
+    number, count_exp = np.frexp(counts[flank, end])
+    wet, mass_exp = np.frexp(mass.sum(axis=2)[flank, end])
+    size = group.max(initial=-1) + 1
+
+    def scaled_sum(fraction, exponent):
+        shift = np.full(size, exponent.min(initial=0))
+        np.maximum.at(shift, group, exponent)
+        # Preserve the original endpoint, then flank, addition order.
+        terms = np.zeros_like(counts)
+        with np.errstate(under="ignore"):
+            terms[flank, end] = np.ldexp(fraction, exponent - shift[group])
+        return np.bincount(groups, weights=terms.sum(axis=1)), shift
+
+    total, count_shift = scaled_sum(number, count_exp)
+    inventory, mass_shift = scaled_sum(wet * number, mass_exp + count_exp)
+    return np.ldexp(inventory / total, mass_shift - count_shift)
+
+
 def _restore_box(particles, index, nodes, labels):
     """Rebuild native rows from live flanks, retaining each product's role."""
     box = particles.boxes[index]
@@ -210,21 +234,25 @@ def _restore_box(particles, index, nodes, labels):
             row[slot], group[slot] = local_groups[origins[slot]]
     original = row >= 0
     retained, local = np.unique(row[original], return_inverse=True)
-    wet = (mass.sum(2) * counts).sum(1)
     total = counts.sum(1)
-    mean = np.bincount(local, weights=wet[original]) / np.bincount(
-        local, weights=total[original]
+    # Allocate new rows in first-encounter order, even for nonmonotone IDs.
+    _, first, inverse = np.unique(
+        origins[~original], return_index=True, return_inverse=True
     )
-    first_product, product, centers = _group_products(
-        origins[~original], wet[~original], total[~original]
-    )
+    order = np.argsort(first)
+    first_product = first[order]
+    product = np.argsort(order)[inverse]
+    groups = np.empty_like(row)
+    groups[original] = local
+    groups[~original] = len(retained) + product
+    means = _mean_wet_mass(groups, mass, counts)
     destinations, ids, roles, weights = _daughter_rows(
         box,
         retained,
-        centers,
+        means[len(retained) :],
         particles.capacity,
         particles.buffer_capacity,
-        mean,
+        means[: len(retained)],
     )
     new = len(ids) - len(retained)
     roles[len(retained) :] *= (-row[~original][first_product[:new]]).astype(
