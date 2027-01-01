@@ -163,6 +163,21 @@
         "tuple": {"status": "reviewed", "reason": "Pair the exact components of the starting wind."}
       }
     },
+    "_horizontal_speed": {
+      "decisions": [
+        {"branch": "diagnostic speed", "status": "no-independent-claim", "reason": "Evaluate the horizontal norm independently at each time. Recompute narrow squared norms outside their normal range in float64."}
+      ],
+      "calls": {
+        "np.any": {"status": "reviewed", "reason": "Check whether any patch needs a wider norm."},
+        "np.errstate": {"status": "reviewed", "reason": "Handle overflow and underflow locally during the narrow norm calculation."},
+        "np.finfo": {"status": "reviewed", "reason": "Read the smallest normal squared speed for the sample dtype."},
+        "np.isfinite": {"status": "reviewed", "reason": "Detect overflowing squared speeds."},
+        "np.linalg.norm": {"status": "reviewed", "reason": "Compute Euclidean magnitudes."},
+        "np.sqrt": {"status": "reviewed", "reason": "Convert the squared limit to a speed."},
+        "speed.astype": {"status": "reviewed", "reason": "Retain the wider results without rounding the original speeds again."},
+        "wind[retry].astype": {"status": "reviewed", "reason": "Widen affected components before squaring them."}
+      }
+    },
     "_wind_segments": {
       "decisions": [
         {"branch": "frame precision", "status": "no-independent-claim", "reason": "Group winds within each accepted interval and retain its clock for interior durations."}
@@ -256,6 +271,7 @@
         {"branch": "sample and integrate", "status": "no-independent-claim", "reason": "Use horizontal wind components at replay and sounding knots, retaining original bracketing data for contact. Compute the friction speed diagnostic from prescribed drag."}
       ],
       "calls": {
+        "_horizontal_speed": {"status": "reviewed", "reason": "Calculate the diagnostic speed from each horizontal wind sample."},
         "_wind_segments": {"status": "reviewed", "reason": "Align each frame’s wind samples before evaluating its flux."},
         "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "dict.fromkeys": {"status": "reviewed", "reason": "Keep accepted replay times at coincident sounding knots without promoting earlier samples."},
@@ -263,7 +279,6 @@
         "max": {"status": "reviewed", "reason": "Select a bound or limiting value."},
         "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
         "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
-        "np.linalg.norm": {"status": "reviewed", "reason": "Compute Euclidean magnitudes."},
         "np.searchsorted": {"status": "reviewed", "reason": "Locate a time or position in an ordered grid."},
         "np.sqrt": {"status": "reviewed", "reason": "Take the square root of the scalar or array expression."},
         "pairwise": {"status": "reviewed", "reason": "Identify changes in clock precision between adjacent frames."},

@@ -239,6 +239,21 @@ def _motion_schedule(knots, records, samples, starts, p, stop, patch, cd):
         left = right
 
 
+def _horizontal_speed(wind):
+    """Return diagnostic wind speeds without losing narrow squared norms."""
+    if wind.dtype.kind != "f" or wind.dtype.itemsize >= 8:
+        return np.linalg.norm(wind, axis=1)
+    # Preserve ordinary rounding. Only redo a patch in float64 when the
+    # sum of squares overflows or reaches the subnormal range.
+    with np.errstate(over="ignore", under="ignore"):
+        speed = np.linalg.norm(wind, axis=1)
+    retry = ~np.isfinite(speed) | (speed <= np.sqrt(np.finfo(wind.dtype).tiny))
+    if np.any(retry):
+        speed = speed.astype(np.float64)
+        speed[retry] = np.linalg.norm(wind[retry].astype(np.float64), axis=1)
+    return speed
+
+
 def _wind_segments(forcing, knots, wind, starts):
     """Use a common wind dtype and clock within each accepted frame."""
     k = 0
@@ -281,9 +296,10 @@ class SurfaceEmission:
     moving is None when all patches use the memoryless law. Contact
     decisions use squared shear from the supplied binary wind and drag
     values. The rounded friction_velocity diagnostic can hide a near miss.
-    It uses each sample's own precision and reports the preceding frame's
-    end sample at a shared time. A frame starting at a different precision
-    samples its own wind there.
+    It reports the preceding frame's end sample at a shared time. A frame
+    starting at a different precision samples its own wind there. If the
+    squared speed overflows or underflows in float16 or float32, the
+    diagnostic uses float64 for that patch.
 
     Construct the schedule inside `citations.collect()` to record the
     emission law, even for a gust that releases zero mass. A later grid
@@ -471,7 +487,7 @@ class SurfaceEmission:
         self.wind_times = np.array(knots)
         root_cd = np.sqrt(cd)
         self.friction_velocity = np.array(
-            [root_cd * np.linalg.norm(row, axis=1) for row in wind]
+            [root_cd * _horizontal_speed(row) for row in wind]
         )
         schedules = self._motion_schedules(knots, records, original, starts, cd)
         segments = _wind_segments(forcing, knots, wind, starts)
