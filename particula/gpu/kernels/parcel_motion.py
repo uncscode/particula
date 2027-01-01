@@ -3,6 +3,7 @@
 import warp as wp
 
 from particula.execution._condensation_ode_kernels import FloatMatrix as Matrix
+from particula.execution._condensation_ode_kernels import FloatVector as Vector
 
 F = wp.float64
 
@@ -32,3 +33,12 @@ def displace(position: Matrix, velocity: Matrix, dt: F, output: Matrix):
     """Advance all positions by the accepted duration."""
     p, axis = wp.tid()  # type: ignore[misc]  # 2-D launch
     output[p, axis] = position[p, axis] + velocity[p, axis] * dt
+
+
+@wp.kernel
+def _displace_flights(
+    position: Matrix, velocity: Matrix, dt: Vector, output: Matrix
+):
+    """Apply the same displacement with a duration in seconds per particle."""
+    p, axis = wp.tid()  # type: ignore[misc]  # 2-D launch
+    output[p, axis] = position[p, axis] + velocity[p, axis] * dt[p]

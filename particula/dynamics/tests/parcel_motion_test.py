@@ -609,6 +609,77 @@ def test_ordinary_rim_after_peer_contact(
         )
 
 
+@pytest.mark.parametrize("restart", [False, True])
+@pytest.mark.parametrize("cross", [False, True])
+def test_ordinary_displacement_after_peer_retain(trace, device, restart, cross):
+    """A peer's flight start cannot change rounding on the selected device."""
+    dt = 1 - 2.0**-27
+    face = dt if cross else 1.0
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((0, 0, 0), (face, 2, 1)),
+            "b": ((face, 0, 0), (2, 1, 1)),
+            "c": ((face, 1, 0), (2, 2, 1)),
+            "d": ((0, 0, 2), (1, 1, 3)),
+        },
+    )
+    p = tracer("p", "a", (0, math.nextafter(2.0**-53, 1.0), 0.5))
+    r = tracer("r", "d", (0.5, 0.5, 2.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {k: (1, 0, slip) for k in cluster.bounds}
+    wind["a"] = (1, 1 + 2.0**-27, slip)
+
+    def step(group, policy, full=None):
+        boundaries = {("d", 0, 1): policy}
+        state = MotionState(0.0, group)
+        if restart:
+            state = advance_motion(
+                cluster,
+                state,
+                duration=np.longdouble(1 + 2.0**-32),
+                air_velocity=(0, 0, slip),
+                capacity=1,
+                boundaries=boundaries,
+                device=device,
+            )
+        result = advance_motion(
+            cluster,
+            state,
+            duration=dt,
+            air_velocity=wind,
+            capacity={k: int(k != full) for k in cluster.bounds},
+            boundaries=boundaries,
+            device=device,
+        )
+        return result.particles[0], tuple(
+            e for e in result.events if e.particle == "p"
+        )
+
+    # A fused multiply-add rounds y to 1. Separate operations give the
+    # next float above 1. Both must agree with the device's solo flight.
+    solo = step((p,), "retain")
+    target, events = solo
+    y = target.position[1]
+    assert y in (1.0, math.nextafter(1.0, 2.0))
+    if cross:
+        assert target.cell == ("b" if y == 1.0 else "c")
+        assert events[0].destination == target.cell
+    else:
+        assert target.cell == "a"
+        assert not events
+    for group in ((p, r), (r, p)):
+        assert step(group, "open") == solo
+        assert step(group, "retain") == solo
+        if cross:
+            other = "c" if target.cell == "b" else "b"
+            assert step(group, "retain", other) == solo
+            with pytest.raises(ValueError, match="capacity"):
+                step(group, "retain", target.cell)
+
+
 @pytest.mark.parametrize("sign", [-1, 1])
 @pytest.mark.parametrize("duration", [0.3125, 0.4375])
 @pytest.mark.parametrize("order", ["alone", "first", "last", "retain"])
