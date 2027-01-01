@@ -467,21 +467,28 @@ def _accumulate_local_charge(
     count: wp.float64,
     charge: wp.float64,
 ):
-    """Keep signed residuals for one survivor's mean."""
+    """Return three signed parts and a remainder, all in scaled units."""
     total, low, tail, error, _ = _add_weighted(total, low, count, charge)
+    remainder = wp.float64(0)
     if low != wp.float64(0) and total == -low and wp.isfinite(total):
         # Opposite leading terms occupy two slots but contribute nothing.
         # Keep the three remaining terms without rounding any of them.
-        return residual, tail, error
+        return residual, tail, error, remainder
     residual, lost_tail = _sum_with_error(residual, tail)
     residual, lost_sum = _sum_with_error(residual, error)
     if lost_tail != wp.float64(0) or lost_sum != wp.float64(0):
-        # Folding earlier can move a unit into a larger correction that
-        # rounds it away on the next addition. Only fold when we need room
-        # for bits that would otherwise be lost, including midpoint ties.
+        # The leading terms can overlap even when their sum is nonzero.
+        # Free a slot only if they combine exactly without overflowing.
+        if wp.isfinite(total + low):
+            combined, correction = _sum_with_error(total, low)
+            if correction == wp.float64(0):
+                total = combined
+                low = correction
         low, residual = _sum_with_error(low, residual)
-        residual += lost_tail + lost_sum
-    return total, low, residual
+        residual, lost_tail = _sum_with_error(residual, lost_tail)
+        residual, lost_sum = _sum_with_error(residual, lost_sum)
+        remainder = lost_tail + lost_sum
+    return total, low, residual, remainder
 
 
 @wp.func
@@ -758,6 +765,7 @@ def _plan_resampling(  # noqa: C901, PLR0915
                             charge_sum,
                             charge_error,
                             charge_tail,
+                            remainder,
                         ) = _accumulate_local_charge(
                             charge_sum,
                             charge_error,
@@ -765,6 +773,9 @@ def _plan_resampling(  # noqa: C901, PLR0915
                             charge_part,
                             q,
                         )
+                        # Keep any remaining signed bits with the bits lost
+                        # to scaling, in the original charge units.
+                        unscaled_charge += remainder / charge_scale
             for species in range(n_species):
                 replacement_masses[box, target, species] += (
                     overlap * masses[box, source_particle, species] / equal
