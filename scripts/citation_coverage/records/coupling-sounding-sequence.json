@@ -64,20 +64,28 @@
         "np.unique": {"status": "reviewed", "reason": "Keep one representative per exact ratio."}
       }
     },
-    "_shared_turns": {
+    "_interpolated_ratios": {
       "decisions": [
-        {"branch": "proportional profiles", "status": "no-independent-claim", "reason": "Preserve the common zero of two proportional linear winds at intervening heights."}
+        {"branch": "common wind segments", "status": "no-independent-claim", "reason": "Compare exact ratios within each pair of original vertical segments to keep proportional winds together."}
       ],
       "calls": {
-        "_ratio_keys": {"status": "reviewed", "reason": "Determine exact proportionality at the source knots."},
-        "getattr": {"status": "reviewed", "reason": "Read a horizontal wind component."},
-        "len": {"status": "reviewed", "reason": "Bound the vertical index."},
-        "np.all": {"status": "reviewed", "reason": "Compare the complete ratio keys."},
-        "np.any": {"status": "reviewed", "reason": "Check for interpolated heights and reversing winds."},
-        "np.column_stack": {"status": "reviewed", "reason": "Keep the two endpoint speeds paired."},
-        "np.searchsorted": {"status": "reviewed", "reason": "Find bracketing heights."},
-        "np.searchsorted(z, heights).clip": {"status": "reviewed", "reason": "Keep the bracket within the supplied column."},
-        "np.zeros": {"status": "reviewed", "reason": "Reserve one ratio key per height."}
+        "len": {"status": "reviewed", "reason": "Check for multiple candidate heights."},
+        "np.any": {"status": "reviewed", "reason": "Detect a change of source segment."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate group boundaries."},
+        "np.split": {"status": "reviewed", "reason": "Group candidates with the same pair of source segments."},
+        "ratio": {"status": "reviewed", "reason": "Compare the ratios at each end of a group."},
+        "ratios.add": {"status": "reviewed", "reason": "Keep distinct ratios."},
+        "ratios.discard": {"status": "reviewed", "reason": "Remove non-reversing samples."},
+        "ratios.update": {"status": "reviewed", "reason": "Retain distinct intermediate crossings."},
+        "set": {"status": "reviewed", "reason": "Group equal ratios."}
+      }
+    },
+    "_interpolated_ratios.ratio": {
+      "decisions": [
+        {"branch": "speed ratio", "status": "no-independent-claim", "reason": "Determine the ratio of the opposite wind magnitudes at a height."}
+      ],
+      "calls": {
+        "sequence._wind_at": {"status": "reviewed", "reason": "Evaluate the original wind before alignment."}
       }
     },
     "_reversal_candidates": {
@@ -86,16 +94,30 @@
       ],
       "calls": {
         "_distinct_ratios": {"status": "reviewed", "reason": "Avoid repeating the same turn across shear layers."},
+        "_interpolated_ratios": {"status": "reviewed", "reason": "Determine the crossing ratios between original measurement heights."},
         "_rounded_reversal": {"status": "reviewed", "reason": "Evaluate each distinct candidate using the original winds and clock."},
+        "getattr": {"status": "reviewed", "reason": "Read the two original wind components."},
+        "indices.append": {"status": "reviewed", "reason": "Retain both vertical brackets."},
+        "len": {"status": "reviewed", "reason": "Count candidate heights."},
+        "max": {"status": "reviewed", "reason": "Retain the larger bound on fraction error."},
         "np.abs": {"status": "reviewed", "reason": "Read the two endpoint wind magnitudes."},
+        "np.any": {"status": "reviewed", "reason": "Check candidate and precision masks."},
         "np.array": {"status": "reviewed", "reason": "Collect candidate times at the requested precision."},
         "np.column_stack": {"status": "reviewed", "reason": "Keep initial and final wind values paired."},
         "np.finfo": {"status": "reviewed", "reason": "Bound rounding in the preliminary fraction comparisons."},
+        "np.max": {"status": "reviewed", "reason": "Bound loss of significance from vertical cancellation."},
         "np.maximum": {"status": "reviewed", "reason": "Scale by the larger wind magnitude."},
         "np.min": {"status": "reviewed", "reason": "Find the first crossing clearly beyond the rounding boundary."},
         "np.minimum": {"status": "reviewed", "reason": "Select the smaller wind magnitude."},
+        "np.ones": {"status": "reviewed", "reason": "Initialize the direct measurement mask."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate the original wind segments."},
+        "np.searchsorted(z, levels).clip": {"status": "reviewed", "reason": "Stay within the original height range."},
+        "np.sqrt": {"status": "reviewed", "reason": "Detect severe cancellation in the interpolated wind."},
         "np.where": {"status": "reviewed", "reason": "Choose the normalized initial wind magnitude."},
-        "type": {"status": "reviewed", "reason": "Identify the requested clock type."}
+        "np.zeros": {"status": "reviewed", "reason": "Initialize the mask for uncertain interpolations."},
+        "roots.extend": {"status": "reviewed", "reason": "Add distinct crossings between measurements."},
+        "type": {"status": "reviewed", "reason": "Identify the requested clock type."},
+        "winds.append": {"status": "reviewed", "reason": "Collect the two estimated layer winds."}
       }
     },
     "_short_frame_profile": {
@@ -103,25 +125,21 @@
         {"branch": "short frame mean", "status": "no-independent-claim", "reason": "Evaluate the same linear time average at the layer centers used to find reversals, retaining the small residual before rounding."}
       ],
       "calls": {
-        "Fraction": {"status": "reviewed", "reason": "Preserve cancellation in the mean wind."},
         "Sounding": {"status": "reviewed", "reason": "Store the layer winds in a validated column."},
-        "ValueError": {"status": "reviewed", "reason": "Reject a nonzero mean that rounds to zero."},
-        "_shared_turns": {"status": "reviewed", "reason": "Average proportional wind profiles at the source knots first."},
-        "float": {"status": "reviewed", "reason": "Round the mean to the profile precision."},
         "getattr": {"status": "reviewed", "reason": "Read a horizontal wind component."},
-        "left[j].as_integer_ratio": {"status": "reviewed", "reason": "Read the exact initial wind."},
+        "len": {"status": "reviewed", "reason": "Bound vertical indices."},
         "np.abs": {"status": "reviewed", "reason": "Compare mean and endpoint speed magnitudes."},
-        "np.any": {"status": "reviewed", "reason": "Check whether a shared turn affects interpolated heights."},
+        "np.any": {"status": "reviewed", "reason": "Identify layers needing exact interpolation."},
         "np.finfo": {"status": "reviewed", "reason": "Use the wind profile precision."},
         "np.flatnonzero": {"status": "reviewed", "reason": "Select cancellation-prone components."},
-        "np.interp": {"status": "reviewed", "reason": "Interpolate endpoint winds or the source means for proportional profiles."},
         "np.maximum": {"status": "reviewed", "reason": "Select the larger endpoint magnitude."},
-        "np.searchsorted": {"status": "reviewed", "reason": "Locate source heights in the combined profile."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate the bracketing source heights."},
+        "np.searchsorted(z, heights).clip": {"status": "reviewed", "reason": "Stay within the covered column."},
         "np.sqrt": {"status": "reviewed", "reason": "Identify possible loss of half the significant bits."},
         "np.union1d": {"status": "reviewed", "reason": "Insert covered layer centers without removing profile knots."},
         "profile.thermodynamics": {"status": "reviewed", "reason": "Retain temperature, pressure and vapor on the combined height grid."},
-        "right[j].as_integer_ratio": {"status": "reviewed", "reason": "Read the exact final wind."},
-        "t.as_integer_ratio": {"status": "reviewed", "reason": "Read each clock value without rounding."}
+        "sequence._exact_weight": {"status": "reviewed", "reason": "Preserve the exact midpoint of the short frame."},
+        "sequence._mean_wind": {"status": "reviewed", "reason": "Evaluate small winds directly at layer centers."}
       }
     },
     "ChangingSoundingFlow": {
@@ -224,17 +242,14 @@
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "_reversal_candidates": {"status": "reviewed", "reason": "Find crossings that can limit the next frame."},
-        "_shared_turns": {"status": "reviewed", "reason": "Use a source ratio when vertical interpolation preserves the turn."},
         "_short_frame_profile": {"status": "reviewed", "reason": "Retain the mean wind on short frames, including layers calm at a knot."},
         "all": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "clock": {"status": "reviewed", "reason": "Use the precision of the requested interval."},
         "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
-        "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
         "map": {"status": "reviewed", "reason": "Convert both sounding times to the interval clock."},
         "min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
         "np.any": {"status": "reviewed", "reason": "Detect sign changes and reversals that round to a knot."},
         "np.finfo": {"status": "reviewed", "reason": "Use the floating point resolution of the profile."},
-        "np.interp": {"status": "reviewed", "reason": "Interpolate linearly between samples."},
         "np.min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
         "np.nextafter": {"status": "reviewed", "reason": "Locate the first clock tick after the accepted start."},
         "np.result_type": {"status": "reviewed", "reason": "Retain the wider endpoint precision with a float64 minimum."},
