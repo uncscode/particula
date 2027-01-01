@@ -36,7 +36,6 @@ runnable.
 
 from dataclasses import dataclass
 from fractions import Fraction
-from itertools import chain
 from math import fsum, isfinite, nextafter
 from typing import Any, cast
 
@@ -837,10 +836,28 @@ def _resampling_count(counts: NDArray[np.float64]) -> np.float64:
         raise ValueError("resampling count total must be finite") from error
 
 
+def _exact_survivor_mass(
+    terms: list[tuple[int, np.float64]],
+    masses: NDArray[np.float64],
+    species: int,
+    count: float = 1.0,
+) -> float:
+    """Retry an overflowing inventory or mean with exact donor products."""
+    inventory = _exact_inventory(
+        (weight for _, weight in terms),
+        (masses[index, species] for index, _ in terms),
+    )
+    try:
+        return float(inventory / Fraction(count))
+    except OverflowError as error:
+        raise ValueError("resampling mass must be finite") from error
+
+
 def _fit_survivor_mass_range(
     means: NDArray[np.float64],
     count: np.float64,
     last_terms: list[tuple[int, np.float64]],
+    masses: NDArray[np.float64],
 ) -> None:
     """Handle rounding overflow in the staged means and their ledger."""
     # At least one target must carry half the average at the binary64
@@ -850,12 +867,12 @@ def _fit_survivor_mass_range(
     if maximum == float("inf") and 0 < count < 1:
         # A convex mean cannot exceed max, but rounded donor products can
         # push the quotient to infinity. Only the last target takes extra
-        # weight. Even all-max donors round to max or less if that excess
-        # is at most 2^-54 of count (half a spacing at the upper limit).
-        if np.isposinf(means[-1]).any():
-            excess = fsum(chain((-count,), (w for _, w in last_terms)))
-            if excess * 2**54 > count:
-                raise ValueError("resampling mass must be finite")
+        # weight. Resolve its overflowing species from the actual products,
+        # including the signed parts of any split donor.
+        for species in np.flatnonzero(np.isposinf(means[-1])):
+            means[-1, species] = _exact_survivor_mass(
+                last_terms, masses, int(species), float(count)
+            )
         maximum = float(np.finfo(float).max)
         np.minimum(means, maximum, out=means)
     if not isfinite(maximum):
@@ -1063,8 +1080,13 @@ def _build_box_remap(  # noqa: C901
                             part * masses[index, species]
                             for index, part in mass_terms
                         )
-        except (FloatingPointError, OverflowError) as error:
-            raise ValueError("resampling mass must be finite") from error
+        except (FloatingPointError, OverflowError):
+            # Individually rounded products can sum to infinity even when
+            # the exact inventory fits. Retry only this target.
+            for species in range(masses.shape[1]):
+                inventory[species] = _exact_survivor_mass(
+                    mass_terms, masses, species
+                )
         replacement_charges[target_index] = _resampled_charge(
             charge_terms, equal_concentration
         )
@@ -1076,7 +1098,7 @@ def _build_box_remap(  # noqa: C901
     with np.errstate(over="ignore"):
         replacement_masses /= equal_concentration
     _fit_survivor_mass_range(
-        replacement_masses, equal_concentration, mass_terms
+        replacement_masses, equal_concentration, mass_terms, masses
     )
     # Subnormal count rounding can exhaust donors early. Even with donors,
     # all count-mass products can underflow inside the absolute tolerance.

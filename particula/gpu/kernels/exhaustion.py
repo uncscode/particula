@@ -72,7 +72,11 @@ _CHARGE_ATOL = wp.constant(wp.float64(1e-30))
 _CHARGE_ROUNDOFF = wp.constant(wp.float64(4 * np.finfo(float).eps))
 _HALF_MAX = wp.constant(wp.float64(np.finfo(float).max / 2))
 _MAX_MASS = wp.constant(wp.float64(np.finfo(float).max))
-_EXCESS_SCALE = wp.constant(wp.float64(2**54))
+# Scaling by 2^-64 keeps even the overflow midpoint and the splitter
+# products finite. The scaled midpoint is 2^960 - 2^906.
+_MASS_SCALE = wp.constant(wp.float64(2.0**-64))
+_SCALED_LIMIT = wp.constant(wp.float64(2.0**960))
+_SCALED_HALF_STEP = wp.constant(wp.float64(2.0**906))
 _BELOW_ONE = wp.constant(wp.float64(np.nextafter(1.0, 0.0)))
 
 
@@ -569,6 +573,49 @@ def _finish_charge(
     return total, low, uncertainty + wp.abs(lost)
 
 
+@wp.func
+def _last_mass_fits(
+    masses: wp.array3d(dtype=wp.float64),
+    concentration: wp.array2d(dtype=wp.float64),
+    sorted_indices: wp.array2d(dtype=wp.int32),
+    box: int,
+    species: int,
+    first: int,
+    active: int,
+    available: wp.float64,
+    carry: wp.float64,
+    tail: wp.float64,
+    count: wp.float64,
+):
+    """Check a final survivor against the binary64 overflow midpoint."""
+    # Use the signed charge accumulator to subtract the midpoint inventory
+    # from the donor products, retaining product and addition residuals.
+    gap = -count * _SCALED_LIMIT
+    low = count * _SCALED_HALF_STEP
+    residual = wp.float64(0.0)
+    uncertainty = wp.float64(0.0)
+    for donor in range(first, active):
+        particle = sorted_indices[box, donor]
+        scaled = masses[box, particle, species] * _MASS_SCALE
+        weight = concentration[box, particle]
+        lanes = int(1)
+        # The last sweep leaves carry and tail unchanged. Only the first
+        # donor can be split. Its remaining weight is available-carry-tail.
+        if donor == first:
+            weight = available
+            lanes = 3
+        for lane in range(lanes):
+            if lane == 1:
+                weight = -carry
+            elif lane == 2:
+                weight = -tail
+            gap, low, residual, uncertainty = _accumulate_charge(
+                gap, low, residual, uncertainty, weight, scaled
+            )
+    gap, low, uncertainty = _finish_charge(gap, low, residual, uncertainty)
+    return gap + low < -uncertainty
+
+
 @wp.kernel(module="unique")
 def _plan_resampling(  # noqa: C901, PLR0915
     masses: wp.array3d(dtype=wp.float64),
@@ -728,8 +775,8 @@ def _plan_resampling(  # noqa: C901, PLR0915
         needed = equal
         last = target == kept - 1
         first = bool(True)
-        excess = -equal
-        excess_error = wp.float64(0.0)
+        first_source = source
+        first_available = available
         charge_sum = wp.float64(0.0)
         charge_error = wp.float64(0.0)
         charge_tail = wp.float64(0.0)
@@ -765,10 +812,6 @@ def _plan_resampling(  # noqa: C901, PLR0915
                 elif lane == 2:
                     part = residual
                 if part != wp.float64(0.0):
-                    if last and equal < wp.float64(1.0):
-                        excess, excess_error = _accumulate_inventory(
-                            excess, excess_error, part
-                        )
                     # A positive release leaves row kept unused. Borrow it
                     # for one correction per species until this target ends.
                     for species in range(n_species):
@@ -848,18 +891,27 @@ def _plan_resampling(  # noqa: C901, PLR0915
                 + replacement_masses[box, kept, species]
             )
             mean_mass = inventory / equal
-            # Only the last target can exceed its nominal count. Match
-            # the native half-spacing bound before repairing the division.
+            # Only the last target can exceed its nominal count.
             if (
                 mean_mass > _MAX_MASS
                 and wp.isfinite(inventory)
                 and equal > wp.float64(0.0)
                 and equal < wp.float64(1.0)
-                and (
-                    not last or (excess + excess_error) * _EXCESS_SCALE <= equal
-                )
             ):
-                mean_mass = _MAX_MASS
+                if not last or _last_mass_fits(
+                    masses,
+                    concentration,
+                    sorted_indices,
+                    box,
+                    species,
+                    first_source,
+                    active,
+                    first_available,
+                    carry,
+                    tail,
+                    equal,
+                ):
+                    mean_mass = _MAX_MASS
             if mean_mass * equal >= mass_threshold:
                 near_ceiling = True
             replacement_masses[box, target, species] = mean_mass
