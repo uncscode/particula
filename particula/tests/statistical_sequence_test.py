@@ -200,3 +200,44 @@ def test_override_can_supply_a_different_box_clock():
 
     (growth | ResetOneBox(DilutionStrategy(0)) | source).execute(state, 1)
     assert [box.clock for box in state.particles.boxes] == [21, 41]
+
+
+@pytest.mark.parametrize("shared", [False, True])
+@pytest.mark.parametrize("reject", [False, True])
+def test_replacement_clocks_belong_to_physical_ids(shared, reject):
+    """Sharing a box cannot change a sibling's start or a prior commit."""
+    state, growth, source = _two_boxes()
+    state.particles.boxes[1].clock = 19.0
+
+    class DuplicateBox(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            particles = aerosol.particles.copy()
+            first = particles.boxes[0]
+            particles.boxes = (
+                first,
+                first if shared else particles.copy().boxes[0],
+            )
+            aerosol.particles = particles
+            if reject:
+                aerosol.gas.concentration[:, 2] *= 4
+            self.particles = particles
+            self.boxes = particles.boxes
+            self.gas = aerosol.gas.concentration.copy()
+            return aerosol
+
+    duplicate = DuplicateBox()
+    sequence = growth | duplicate | source
+    if reject:
+        with pytest.raises(
+            ValueError, match="saturation outside validity domain"
+        ):
+            sequence.execute(state, 1)
+        assert state.particles.boxes is duplicate.boxes
+        np.testing.assert_array_equal(state.gas.concentration, duplicate.gas)
+    else:
+        sequence.execute(state, 1)
+        # Growth ended at 21 and 20 s. Only ID 0 continues its interval.
+        assert [box.clock for box in state.particles.boxes] == [21, 22]
+    assert state.particles is duplicate.particles
+    assert (duplicate.boxes[0] is duplicate.boxes[1]) is shared
+    assert [box.clock for box in duplicate.boxes] == [21, 21]
