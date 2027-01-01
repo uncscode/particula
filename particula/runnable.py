@@ -489,17 +489,22 @@ def _publication_rollback(particles, gas):
 
 
 class _CycleAerosol(Aerosol[StatisticalParticleData]):
-    """Bind private interval starts without changing any physical storage."""
+    """Snapshot caller clocks before native layout copies can change dtype."""
 
-    def __init__(self, state, interval_for):
+    def __init__(self, state, accepted):
         # The native leaf validates the caller's actual containers, including
         # all array aliases, and publishes through the caller's box setter.
         self._particles = state.particles
         self._gas = state.gas
         self._environment = state.environment
         self._fields = state.fields
-        self.interval_for = interval_for
-        self.intervals = ()
+        self.accepted = accepted
+        # Leave missing boxes and clocks to the native input checks.
+        boxes = self._particles.boxes
+        self.clocks = tuple(
+            _clock_snapshot(getattr(box, "clock", None))
+            for box in (() if boxes is None else boxes)
+        )
 
     def execute_leaf(self, execute, provider, process, interval, options):
         """Keep the current leaf's publication inside its rollback boundary."""
@@ -524,10 +529,10 @@ class _CycleAerosol(Aerosol[StatisticalParticleData]):
         return result
 
 
-def _bind_cycle_clocks(aerosol, layout):
-    """Attach arithmetic origins only to a direct leaf's temporary layout."""
+def _bind_cycle_clocks(aerosol, layout, process):
+    """Bind caller clocks to a validated layout and report split ownership."""
     if not isinstance(aerosol, _CycleAerosol):
-        return
+        return False
     original = aerosol.particles
     template = layout.template
     if type(original) is not StatisticalParticleData or any(
@@ -544,38 +549,39 @@ def _bind_cycle_clocks(aerosol, layout):
             layout.template = StatisticalParticleData.copy(template)
     # The native layout has now validated the population. Looking up IDs
     # earlier can mask its diagnostics for missing or mismatched box IDs.
-    aerosol.intervals = tuple(
-        aerosol.interval_for(key, box)
-        for key, box in zip(original.box_ids, original.boxes, strict=True)
+    layout._cycle_process = process
+    layout._cycle_clocks = tuple(
+        (
+            clock,
+            key in aerosol.accepted
+            and _same_clock(clock, aerosol.accepted[key]),
+        )
+        for key, clock in zip(original.box_ids, aerosol.clocks, strict=True)
     )
-    layout._cycle_intervals = aerosol.intervals
+    return True
 
 
-def _clock_start(layout, index, default):
-    """Read the shared start for split arithmetic, or the native box time."""
-    intervals = getattr(layout, "_cycle_intervals", None)
-    return default if intervals is None else intervals[index][0]
-
-
-def _restore_box_clock(layout, index, box, elapsed, *, in_place):
-    """Set the loss or collision clock and return the interval to validate."""
-    intervals = getattr(layout, "_cycle_intervals", None)
-    if intervals is None:
-        start = layout.template.boxes[index].clock if in_place else box.clock
-    else:
-        start, endpoint = intervals[index]
-        if endpoint is not None:
-            # Retain the current storage precision, even on full retirement.
-            box.clock = _clock_snapshot(box.clock)
-            return start, endpoint
-        if in_place:
-            # A clock array's deepcopy hook can return the caller's storage.
-            box.clock = _clock_snapshot(start)
+def _cycle_clock(layout, index, elapsed, *, in_place=False):
+    """Return a split endpoint, or None for native standalone arithmetic."""
+    clocks = getattr(layout, "_cycle_clocks", None)
+    if clocks is None:
+        return None
+    start, continuing = clocks[index]
+    if continuing:
+        # The first leaf already validated the advance. Preserve the exact
+        # current representation, including any equal-time storage change.
+        return start
     if in_place:
-        box.clock += elapsed
+        # Partial loss uses array casting. Never write through a copy hook.
+        updated = _clock_snapshot(start)
+        updated += elapsed
     else:
-        box.clock = start + elapsed
-    return start, box.clock
+        updated = start + elapsed
+    if not np.isfinite(updated) or (elapsed > 0 and updated <= start):
+        raise ValueError(
+            f"statistical {layout._cycle_process} clock cannot advance"
+        )
+    return updated
 
 
 def _stage_cycle_randomness(process, options):
@@ -622,12 +628,6 @@ def _statistical_cycle_executor(execute_leaf):
     native = (*NATIVE_PROCESSES, StatisticalChemistry)
     clocks = {}
 
-    def interval_for(key, box):
-        previous = clocks.get(key)
-        if previous is not None and _same_clock(box.clock, previous[1]):
-            return previous
-        return _clock_snapshot(box.clock), None
-
     def execute(state, provider, process, interval, **options):
         particles = state.particles
         if not isinstance(particles, StatisticalParticleData) or not any(
@@ -637,17 +637,12 @@ def _statistical_cycle_executor(execute_leaf):
         ):
             return execute_leaf(state, provider, process, interval, **options)
 
-        candidate = _CycleAerosol(state, interval_for)
+        candidate = _CycleAerosol(state, clocks)
         result = candidate.execute_leaf(
             execute_leaf, provider, process, interval, options
         )
-        for key, (start, endpoint), after in zip(
-            particles.box_ids, candidate.intervals, particles.boxes, strict=True
-        ):
-            # Compare the interval in its original precision even if a later
-            # leaf stores the same endpoint using a different scalar type.
-            if endpoint is None:
-                clocks[key] = start, _clock_snapshot(after.clock)
+        for key, box in zip(particles.box_ids, particles.boxes, strict=True):
+            clocks[key] = _clock_snapshot(box.clock)
         return state if result is candidate else result
 
     return execute
@@ -720,11 +715,14 @@ class RunnableSequence:
 
         Each Runnable in the sequence modifies the Aerosol and passes
         it to the next Runnable until all have been executed. A full cycle is
-        performed over each sub-step of the time step. Native statistical
-        particle processes calculate each box's time from a shared start
-        and advance it once per sub-step. Gas-only chemistry leaves particle
-        clocks alone. Input validators, custom execute methods and callbacks
-        reading the supplied aerosol see the preceding committed clocks.
+        performed over each sub-step of the time step. In a sequence with
+        multiple processes, native statistical particle steps share one
+        clock advance per box per sub-step. A positive interval must advance
+        the clock before the first particle update can commit. Later steps
+        preserve the accepted clock unless a process resets it to a new
+        value. Gas-only chemistry leaves particle clocks alone. Input
+        validators, custom execute methods and callbacks reading the
+        supplied aerosol see the preceding committed clocks.
         If a process fails, earlier processes retain their committed state
         and elapsed time.
 

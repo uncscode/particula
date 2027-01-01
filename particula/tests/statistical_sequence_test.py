@@ -8,6 +8,7 @@ import pytest
 from particula import Aerosol, CPUExecutionContext
 from particula.dynamics import (
     CondensationIsothermalStaggered,
+    CondensationLatentHeat,
     Dilution,
     DilutionStrategy,
     WallLoss,
@@ -448,14 +449,146 @@ def test_loss_requires_advance_of_the_shared_interval():
     assert state.particles.boxes[0].clock == 2**53
     gas = state.gas.concentration.copy()
     sink = loss.last_statistical_sink
+    with pytest.raises(ValueError, match="condensation clock cannot advance"):
+        sequence.execute(state, 1)
     with pytest.raises(
         ValueError, match="statistical loss clock cannot advance"
     ):
-        sequence.execute(state, 1)
+        (loss | growth).execute(state, 1)
     assert state.particles.boxes[0].clock == 2**53
     assert state.particles.population.sum() == pytest.approx(1)
     assert loss.last_statistical_sink is sink
     np.testing.assert_array_equal(state.gas.concentration, gas)
+
+
+@pytest.mark.parametrize(
+    "array,reset", [(False, False), (True, False), (True, True)]
+)
+@pytest.mark.parametrize(
+    "leaf",
+    [
+        "growth",
+        "transfer",
+        "source",
+        "chemistry",
+        "collision",
+        "loss",
+        "wall",
+        "noop",
+    ],
+)
+def test_split_leaf_preserves_caller_clock_precision(leaf, array, reset):
+    """A copy hook or a wider start cannot retime an accepted interval."""
+
+    class WideningClock(np.ndarray):
+        def __deepcopy__(self, memo):
+            return self.item()
+
+    class Rebox(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            box = aerosol.particles.boxes[0]
+            assert box.clock == 20.25
+            self.boxes = aerosol.particles.boxes
+            self.gas = aerosol.gas.concentration.copy()
+            self.clock = np.float16(21.25 if reset else box.clock)
+            if array:
+                self.clock = np.array(self.clock).view(WideningClock)
+            box.clock = self.clock
+            return aerosol
+
+    if leaf == "chemistry":
+        state, resolved, columns = experiment("uptake")
+        first = process = _fit(state, resolved, columns)
+    else:
+        state, source, first = _case(True, transfer=leaf == "transfer")
+        process = {
+            "growth": first,
+            "transfer": first,
+            "source": source,
+            "collision": _process(),
+            "loss": Dilution(DilutionStrategy(1)),
+            "wall": WallLoss(_wall_strategies()[0]),
+            "noop": Dilution(DilutionStrategy(0)),
+        }[leaf]
+    state.particles.boxes[0].clock = 20.249
+    rebox = Rebox()
+    sequence = first | rebox | process
+    if reset:
+        with pytest.raises(ValueError, match="clock cannot advance"):
+            sequence.execute(state, 0.001)
+        assert state.particles.boxes is rebox.boxes
+        assert rebox.boxes[0].clock is rebox.clock
+        np.testing.assert_array_equal(state.gas.concentration, rebox.gas)
+        return
+
+    sequence.execute(state, 0.001)
+    boxes = state.particles.boxes
+    clock = boxes[0].clock
+    assert isinstance(clock, np.ndarray if array else np.float16)
+    assert clock.dtype == np.float16 and clock == 20.25
+    assert not np.shares_memory(clock, rebox.clock)
+    gas = state.gas.concentration.copy()
+    with pytest.raises(ValueError, match="clock cannot advance"):
+        (process | first).execute(state, 0.001)
+    assert state.particles.boxes is boxes
+    np.testing.assert_array_equal(state.gas.concentration, gas)
+
+
+@pytest.mark.parametrize(
+    "start,dt", [(np.float16(20.25), 0.001), (float(2**53), 1.0)]
+)
+def test_repeated_stalled_growth_cannot_debit_gas(start, dt):
+    """Repeated failed transfers leave the whole multibox state untouched."""
+    state, growth, _ = _two_boxes()
+    boxes = state.particles.boxes
+    boxes[0].clock = start
+    gas = state.gas.concentration.copy()
+    mass = state.particles.species_mass_inventory
+    loss = Dilution(DilutionStrategy(0.1))
+    for _ in range(2):
+        with pytest.raises(
+            ValueError, match="condensation clock cannot advance"
+        ):
+            (growth | loss).execute(state, dt)
+        assert state.particles.boxes is boxes
+        assert [box.clock for box in boxes] == [start, 7]
+        assert loss.last_statistical_sink is None
+        np.testing.assert_array_equal(state.gas.concentration, gas)
+        np.testing.assert_array_equal(
+            state.particles.species_mass_inventory, mass
+        )
+    boxes[0].clock = 20.0
+    (growth | loss).execute(state, dt)
+    assert boxes is not state.particles.boxes
+    assert state.particles.boxes[0].clock == 20 + dt
+    assert state.gas.concentration[0, 2] < gas[0, 2] * np.exp(-0.1 * dt)
+
+
+@pytest.mark.parametrize(
+    "kind", [CondensationIsothermalStaggered, CondensationLatentHeat]
+)
+def test_stalled_reset_keeps_prior_growth_diagnostics_and_rng(kind):
+    """A reset after accepted growth must reject before another publication."""
+    growth, state, _ = _make_case(kind)
+    context = CPUExecutionContext(42, ("parcel",))
+
+    class Reset(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1, **kwargs):
+            self.boxes = aerosol.particles.boxes
+            self.boxes[0].clock = np.array(20.25, dtype=np.float16)
+            self.gas = aerosol.gas.concentration.copy()
+            self.rng = context._checkpoint()
+            self.energy = getattr(growth, "last_latent_heat_energy", None)
+            return aerosol
+
+    reset = Reset()
+    with pytest.raises(ValueError, match="condensation clock cannot advance"):
+        (growth | reset | growth).execute(state, 0.001, context=context)
+    assert state.particles.boxes is reset.boxes
+    assert reset.boxes[0].clock == 20.25
+    np.testing.assert_array_equal(state.gas.concentration, reset.gas)
+    np.testing.assert_equal(context._checkpoint(), reset.rng)
+    assert getattr(growth, "last_latent_heat_energy", None) is reset.energy
 
 
 @pytest.mark.parametrize("shared_copy", [False, True])
