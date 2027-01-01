@@ -7,6 +7,7 @@ the CPU-only nucleation process.
 from contextlib import nullcontext
 from copy import copy, deepcopy
 from dataclasses import dataclass, fields, replace
+from functools import partial
 from numbers import Integral
 from typing import Any, Protocol, cast
 
@@ -32,6 +33,8 @@ from particula.dynamics.nucleation.particle_source import (
     PotentialEventData as _PotentialEventData,
 )
 from particula.dynamics.nucleation.particle_source import (
+    _GasCarry,
+    _plan_particle_source,
     _SourceCommitControls,
     _SubstepCommitConfig,
 )
@@ -397,7 +400,7 @@ class Nucleation(_NativeBatchRunnable):
     _strategy_attribute = None
     _namespace = "nucleation"
     _maximum_sub_steps = _MAX_NUCLEATION_SUB_STEPS
-    _gas_roundoff: NDArray[np.float64] | None = None
+    _gas_carry: list[_GasCarry] | None = None
 
     def __init__(
         self,
@@ -471,7 +474,10 @@ class Nucleation(_NativeBatchRunnable):
             and isinstance(aerosol, Aerosol)
         ):
             runner = copy(self)
-            runner._gas_roundoff = np.zeros_like(aerosol.gas.concentration)
+            errors = np.zeros_like(aerosol.gas.concentration)
+            runner._gas_carry = [
+                _GasCarry(errors[i : i + 1]) for i in range(len(errors))
+            ]
         return super(Nucleation, runner).execute(
             aerosol, time_step, sub_steps, context=context, time=time
         )
@@ -479,8 +485,8 @@ class Nucleation(_NativeBatchRunnable):
     def _box_worker(self, box, boxes, transaction):
         """Reuse only this box's rounding errors across detached substeps."""
         worker = super()._box_worker(box, boxes, transaction)
-        if self._gas_roundoff is not None:
-            worker._gas_roundoff = self._gas_roundoff[box : box + 1]
+        if self._gas_carry is not None:
+            worker._gas_carry = self._gas_carry[box : box + 1]
         return worker
 
     def rate(self, aerosol):
@@ -591,14 +597,19 @@ class Nucleation(_NativeBatchRunnable):
                 for field in fields(self.commit_config)
             },
             species_map=self.source_config.species_map,
-            gas_roundoff=self._gas_roundoff,
+            carry=self._gas_carry[0] if self._gas_carry else None,
         )
         for _ in range(sub_steps):
             particles, gas, environment = self._state(aerosol)
             rate = self._rate(gas, environment)
             if rate == 0:
                 continue
-            demand, diagnostics = _finalize_particle_source(
+            plan = _finalize_particle_source
+            if config.carry is not None and config.carry.balances:
+                plan = partial(
+                    _plan_particle_source, balances=config.carry.balances
+                )
+            demand, diagnostics = plan(
                 _PotentialEventData(
                     np.array([rate], dtype=np.float64), duration
                 ),
