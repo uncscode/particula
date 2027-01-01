@@ -20,7 +20,7 @@ def _finalize_species(masses: NDArray[np.float64], weights: NDArray[np.float64],
 
 Limit evaporation first, then uptake against gas plus actual release.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L167-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L204-L241)
 
 ## particula.dynamics.condensation._native_step._weighted_sum
 
@@ -34,12 +34,29 @@ Sum species inventory independently of cancellation/reduction order.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L148-L164)
 
+## particula.dynamics.condensation._native_step.debit_gas
+
+*function*
+
+```python
+def debit_gas(gas, transferred, residual, index)
+```
+
+Apply realized uptake (kg/m³) and carry gas roundoff within one call.
+
+Debit the stored gas, not the conservative bound used for limiting.
+Recover its rounding error by reconstructing both operands (TwoSum),
+including when evaporation exceeds the initial gas. Fold in the prior
+residual and retain only what the corrected concentration cannot store.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L181-L201)
+
 ## particula.dynamics.condensation._native_step.finalize_native_transfer
 
 *function*
 
 ```python
-def finalize_native_transfer(masses: NDArray[np.float64], weights: NDArray[np.float64], gas_concentration: NDArray[np.float64], proposal: NDArray[np.float64], sources: NDArray[np.intp], targets: NDArray[np.intp]) -> tuple[NDArray[np.float64], NDArray[np.float64]]
+def finalize_native_transfer(masses: NDArray[np.float64], weights: NDArray[np.float64], gas_concentration: NDArray[np.float64], proposal: NDArray[np.float64], sources: NDArray[np.intp], targets: NDArray[np.intp], *, residual: NDArray[np.float64] | None = None) -> tuple[NDArray[np.float64], NDArray[np.float64]]
 ```
 
 Return staged particle/gas states for a validated explicit lane map.
@@ -58,19 +75,35 @@ request to evaporate more mass than a particle owns.
 - `proposal` (`NDArray[np.float64]`) — Finite per-particle changes with exactly the mass-array shape.
 - `sources` (`NDArray[np.intp]`) — Participating full-gas indices from native state admission.
 - `targets` (`NDArray[np.intp]`) — Matching unique particle indices from native state admission.
+- `residual` (`NDArray[np.float64] | None`) (default: `None`) — Optional private gas roundoff scratch (kg/m³), updated in place in full gas order across batches and substeps.
 
 **Returns**
 
-- (`NDArray[np.float64]`) — Fresh particle masses and full gas concentration; input arrays retain
-- (`NDArray[np.float64]`) — their values and identities. The caller decides whether to commit gas
-- (`tuple[NDArray[np.float64], NDArray[np.float64]]`) — changes or retain its externally maintained reservoir.
+- (`NDArray[np.float64]`) — Fresh particle masses and full gas concentration. The caller decides
+- (`NDArray[np.float64]`) — whether to commit gas changes or retain its prescribed reservoir.
 
 **Raises**
 
 - `ValueError` — If proposals have invalid shape/values or a transfer cannot
 be represented conservatively with finite floating-point storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L207-L257)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L244-L299)
+
+## particula.dynamics.condensation._native_step.gas_limit
+
+*function*
+
+```python
+def gas_limit(gas, residual, index)
+```
+
+Bound uptake by the available gas rounded toward zero (kg/m³).
+
+Rates use the nearest stored concentration. A negative residual means
+that concentration rounded up, so its predecessor is the largest
+representable debit the reservoir can supply.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L167-L178)
 
 ## particula.dynamics.condensation._native_step.move_empty_pdf_pivots
 

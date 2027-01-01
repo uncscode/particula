@@ -104,7 +104,7 @@ observing = _uses.get
 def _activity_uses(law, masses, active, targets)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L216-L242)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L219-L245)
 
 ## particula.dynamics.condensation._citations._advancing
 
@@ -114,7 +114,7 @@ def _activity_uses(law, masses, active, targets)
 def _advancing(duration)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L382-L383)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L385-L386)
 
 ## particula.dynamics.condensation._citations._bindings
 
@@ -166,7 +166,7 @@ def _heat_corrections(excess, vapor, heat, heat_flow)
 def _heat_uses(strategy, temperature, heat)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L296-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L299-L308)
 
 ## particula.dynamics.condensation._citations._native
 
@@ -188,7 +188,7 @@ Check dispatch without reading properties on unknown providers.
 def _surface_uses(sigma, plan)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L284-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L287-L296)
 
 ## particula.dynamics.condensation._citations._vapor_uses
 
@@ -198,7 +198,7 @@ def _surface_uses(sigma, plan)
 def _vapor_uses(laws, sources, temperature, pressures)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L245-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L248-L268)
 
 ## particula.dynamics.condensation._citations.intact
 
@@ -210,7 +210,7 @@ def intact(namespace, originals)
 
 Avoid crediting a native equation when its helper was substituted.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L377-L379)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L380-L382)
 
 ## particula.dynamics.condensation._citations.observe
 
@@ -222,7 +222,7 @@ def observe(func)
 
 Publish only after the outer rate, update or reconstruction succeeds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L386-L446)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L389-L449)
 
 ## particula.dynamics.condensation._citations.qualified
 
@@ -234,7 +234,7 @@ def qualified(owner)
 
 Check native dispatch before allowing evidence from a growth call.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L177-L213)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L177-L216)
 
 ## particula.dynamics.condensation._citations.record_fast
 
@@ -246,7 +246,7 @@ def record_fast(plan, masses, population)
 
 Read the selected box plan while the input composition is still live.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L357-L374)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L360-L377)
 
 ## particula.dynamics.condensation._citations.record_heat_corrections
 
@@ -270,7 +270,7 @@ def record_pdf_pivots()
 
 Stage evidence only when an interior gap follows moving endpoints.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L350-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L353-L357)
 
 ## particula.dynamics.condensation._citations.record_pressures
 
@@ -282,7 +282,7 @@ def record_pressures(strategy, sources, temperature, pressures)
 
 Filter full gas evaluations by the lanes used in equilibrium.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L268-L281)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L271-L284)
 
 ## particula.dynamics.condensation._citations.record_rates
 
@@ -294,7 +294,7 @@ def record_rates(strategy, sources, targets, masses, population, temperature, he
 
 Observe only participating lanes and occupied slots of one rate call.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L308-L347)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L311-L350)
 
 ## particula.dynamics.condensation._citations.transfer_query
 
