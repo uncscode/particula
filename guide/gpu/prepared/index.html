@@ -285,6 +285,42 @@ device, <code dir="auto">step()</code> operates on resident arrays. Use <code di
 fitted population or <code dir="auto">diagnostics()</code> for bulk concentrations. In this
 shared layout, <code dir="auto">active_slots</code> counts occupied solver endpoints. Several
 endpoints can belong to one statistical row.</p>
+<p>Each positive endpoint count must be at least the smallest normal
+float64 value (about 2.23 × 10⁻³⁰⁸ particles). Subdividing a fitted
+flank can put an endpoint below this limit even when the original
+flank is valid. In that case <code dir="auto">prepare()</code> raises <code dir="auto">ValueError</code> before
+upload. Fewer <code dir="auto">statistical_flank_intervals</code> can help if the coarser
+resolution is suitable for your calculation.</p>
+<p>At upload, the solver multiplies each relative endpoint count by
+its row weight to store a physical count. When the weight is not a
+power of two, rounding each product can change the endpoint ratio
+slightly. Near the minimum, a loss calculated from the original
+relative counts can therefore give a different result.</p>
+<p>Each flank and each subgroup must also have a finite total count.
+Flanks with the same exchange origin belong to one subgroup even
+when different growth histories give them different masses.
+Exchange checks these limits after combining matching flanks.
+Nucleation can add newborns to an existing point. The solver checks
+the resulting subgroup total before updating particles or removing
+gas. New point products and survivors must meet the same limits.</p>
+<p>Losses split the rounded surviving flank total between endpoints. At the
+float64 limit this can round differently from multiplying each
+endpoint by the survival fraction independently. The limits apply
+to the stored counts.</p>
+<p>Near the minimum, the solver computes both shares in scaled units
+before rounding each to a physical count. For example, let <code dir="auto">m</code> be
+the smallest normal float64 value. If the surviving total is one
+float64 step below <code dir="auto">2 * m</code> and the shares are equal, both round to
+<code dir="auto">m</code> under round-to-nearest, ties-to-even. Their stored sum is then
+<code dir="auto">2 * m</code>, one step above the input to the split.</p>
+<p>A violation during a step faults the cycle at synchronization,
+including when <code dir="auto">checkpoint()</code> synchronizes the device. Resume from
+an earlier valid checkpoint. Restart also rejects saved subnormal
+endpoint counts and overflowing flank or subgroup totals.</p>
+<p>When small and large populations share a row, <code dir="auto">snapshot()</code> limits
+the row weight so that dividing by it keeps every positive endpoint
+count in the normal range. The weight remains a power of two to
+preserve integer counts for later binomial draws.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="choose-the-fixed-workspace">Choose the fixed workspace</h3><a class="sl-anchor-link" href="#choose-the-fixed-workspace"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Choose the fixed workspace”</span></a></div>
 <p>Each occupied slot represents a fitted flank or a point. A flank has two
 weighted endpoint masses, each with all dry species followed by liquid

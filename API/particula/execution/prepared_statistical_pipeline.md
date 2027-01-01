@@ -14,7 +14,7 @@ Prepare and resume fixed-capacity statistical split cycles.
 _NODE_TYPES = (MassCondensation, StatisticalChemistry, GasChemistry)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L30-L30)
 
 ## particula.execution.prepared_statistical_pipeline._attach
 
@@ -26,7 +26,7 @@ def _attach(owner, state, processes, coupling, arrays, signature)
 
 Install event stages in caller order before capture or execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L121-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L122-L166)
 
 ## particula.execution.prepared_statistical_pipeline._check_controls
 
@@ -38,7 +38,7 @@ def _check_controls(selected, state, coupling)
 
 Validate fixed solver, forcing and bounded device work controls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L32-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L33-L71)
 
 ## particula.execution.prepared_statistical_pipeline._gated_precursor
 
@@ -50,7 +50,7 @@ def _gated_precursor(selected)
 
 Supply the event source's gate before the inner node plan refreshes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L111-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L112-L119)
 
 ## particula.execution.prepared_statistical_pipeline._plan
 
@@ -62,7 +62,7 @@ def _plan(processes, state, coupling, dt)
 
 Admit exact native leaves and one occurrence of each process family.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L73-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L74-L109)
 
 ## particula.execution.prepared_statistical_pipeline._validate_labels
 
@@ -72,9 +72,9 @@ Admit exact native leaves and one occurrence of each process family.
 def _validate_labels(particles, nodes, labels, slots, next_origin)
 ```
 
-Reject invalid origins or different charges on a single live flank.
+Check endpoint counts, charges and origins against the fitted layout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L280-L320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L281-L323)
 
 ## particula.execution.prepared_statistical_pipeline._validate_subgroups
 
@@ -86,7 +86,7 @@ def _validate_subgroups(packets, index, slots, row, group, charge, origins)
 
 Check local and transferred flanks against their fitted donors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L323-L342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L326-L345)
 
 ## particula.execution.prepared_statistical_pipeline.prepare_pipeline
 
@@ -98,7 +98,7 @@ def prepare_pipeline(processes, aerosol, device, dt, time, seed, logical_ids, re
 
 Prepare shared endpoint state once, including dormant event slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L168-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L169-L223)
 
 ## particula.execution.prepared_statistical_pipeline.resume_pipeline
 
@@ -110,7 +110,7 @@ def resume_pipeline(processes, saved, backend, device)
 
 Restore canonical primaries and event counters on the exact device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L345-L365)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L348-L368)
 
 ## particula.execution.prepared_statistical_pipeline.validate_pipeline
 
@@ -122,4 +122,4 @@ def validate_pipeline(saved)
 
 Validate metadata against authoritative resident bytes before upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L225-L277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L226-L278)

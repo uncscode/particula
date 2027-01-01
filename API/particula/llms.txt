@@ -159905,7 +159905,7 @@ Prepare and resume fixed-capacity statistical split cycles.
 _NODE_TYPES = (MassCondensation, StatisticalChemistry, GasChemistry)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L30-L30)
 
 ## particula.execution.prepared_statistical_pipeline._attach
 
@@ -159917,7 +159917,7 @@ def _attach(owner, state, processes, coupling, arrays, signature)
 
 Install event stages in caller order before capture or execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L121-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L122-L166)
 
 ## particula.execution.prepared_statistical_pipeline._check_controls
 
@@ -159929,7 +159929,7 @@ def _check_controls(selected, state, coupling)
 
 Validate fixed solver, forcing and bounded device work controls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L32-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L33-L71)
 
 ## particula.execution.prepared_statistical_pipeline._gated_precursor
 
@@ -159941,7 +159941,7 @@ def _gated_precursor(selected)
 
 Supply the event source's gate before the inner node plan refreshes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L111-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L112-L119)
 
 ## particula.execution.prepared_statistical_pipeline._plan
 
@@ -159953,7 +159953,7 @@ def _plan(processes, state, coupling, dt)
 
 Admit exact native leaves and one occurrence of each process family.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L73-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L74-L109)
 
 ## particula.execution.prepared_statistical_pipeline._validate_labels
 
@@ -159963,9 +159963,9 @@ Admit exact native leaves and one occurrence of each process family.
 def _validate_labels(particles, nodes, labels, slots, next_origin)
 ```
 
-Reject invalid origins or different charges on a single live flank.
+Check endpoint counts, charges and origins against the fitted layout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L280-L320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L281-L323)
 
 ## particula.execution.prepared_statistical_pipeline._validate_subgroups
 
@@ -159977,7 +159977,7 @@ def _validate_subgroups(packets, index, slots, row, group, charge, origins)
 
 Check local and transferred flanks against their fitted donors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L323-L342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L326-L345)
 
 ## particula.execution.prepared_statistical_pipeline.prepare_pipeline
 
@@ -159989,7 +159989,7 @@ def prepare_pipeline(processes, aerosol, device, dt, time, seed, logical_ids, re
 
 Prepare shared endpoint state once, including dormant event slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L168-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L169-L223)
 
 ## particula.execution.prepared_statistical_pipeline.resume_pipeline
 
@@ -160001,7 +160001,7 @@ def resume_pipeline(processes, saved, backend, device)
 
 Restore canonical primaries and event counters on the exact device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L345-L365)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L348-L368)
 
 ## particula.execution.prepared_statistical_pipeline.validate_pipeline
 
@@ -160013,7 +160013,7 @@ def validate_pipeline(saved)
 
 Validate metadata against authoritative resident bytes before upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L225-L277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L226-L278)
 
 ---
 
@@ -169222,7 +169222,7 @@ Binding metadata and device continuation arrays.
 - `side` (`tuple`) — Labels, current pools, RNG keys and counters in box order, followed by the next unused network-wide product origin.
 - `source` (`Any`) — Detached birth process for forcing-domain validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L249-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L273-L386)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.coupling
 
@@ -169232,7 +169232,7 @@ Binding metadata and device continuation arrays.
 coupling: StatisticalCoupling
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L263-L263)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L287-L287)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.side
 
@@ -169242,7 +169242,7 @@ coupling: StatisticalCoupling
 side: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L265-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L289-L289)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.signature
 
@@ -169252,7 +169252,7 @@ side: tuple
 signature: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L264-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L288-L288)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.source
 
@@ -169262,7 +169262,7 @@ signature: tuple
 source: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L266-L266)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L290-L290)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.state
 
@@ -169272,7 +169272,7 @@ source: Any
 state: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L262-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L286-L286)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.__init__
 
@@ -169294,7 +169294,7 @@ def checkpoint(inner)
 
 Pair canonical native bytes with the fixed statistical topology.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L307-L319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L331-L343)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.inventory
 
@@ -169313,7 +169313,7 @@ Return a detached snapshot of the statistical ion inventory.
 - of positive ions, negative ions and neutral products, in that
 - order, independent of the dry species order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L291-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L315-L329)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.restore
 
@@ -169325,7 +169325,7 @@ def restore(nodes, elapsed)
 
 Download only at observation and advance the physical clocks once.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L268-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L292-L313)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.validate_forcing
 
@@ -169341,7 +169341,7 @@ A birth law can depend on the preceding gas depletion or heating.
 Only read the small forcing arrays, never particle state, and only
 when validating an explicit host update to a source simulation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L321-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L345-L386)
 
 ## particula.execution.statistical_endpoints._get_endpoint_intervals
 
@@ -169353,7 +169353,7 @@ def _get_endpoint_intervals(state, growth, collision)
 
 Validate the shared water lane and select the finer solver resolution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L32-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L33-L56)
 
 ## particula.execution.statistical_endpoints._get_endpoint_packets
 
@@ -169365,7 +169365,7 @@ def _get_endpoint_packets(particles, intervals, collision, capacity)
 
 Bound the full-rank workspace before subdividing any packet.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L58-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L59-L104)
 
 ## particula.execution.statistical_endpoints._restore_box
 
@@ -169377,7 +169377,19 @@ def _restore_box(particles, index, nodes, labels)
 
 Rebuild native rows from live flanks, retaining each product's role.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L169-L246)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L189-L270)
+
+## particula.execution.statistical_endpoints._validate_endpoint_counts
+
+*function*
+
+```python
+def _validate_endpoint_counts(counts, occupied, origins)
+```
+
+Require normal endpoints and finite flank and subgroup totals.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L107-L119)
 
 ## particula.execution.statistical_endpoints.build_endpoints
 
@@ -169400,7 +169412,7 @@ Allocate two physical endpoints per flank with a fixed vacant reserve.
 
 - Native solver workspace and integer metadata for the fitted flanks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L106-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L122-L186)
 
 ## particula.execution.statistical_endpoints.initial_side
 
@@ -169412,7 +169424,7 @@ def initial_side(labels, particles, coupling, seed, logical_ids)
 
 Initialize continuation state using stable box identities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L365-L377)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L389-L401)
 
 ---
 
@@ -198130,7 +198142,7 @@ Fixed-address transport between statistical endpoints and event cohorts.
 _DEBIT_RTOL = wp.constant(wp.float64(SOURCE_GAS_DEBIT_RTOL))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L24-L24)
 
 ## particula.gpu.kernels._statistical_pipeline._EXACT_CHARGE
 
@@ -198140,7 +198152,17 @@ _DEBIT_RTOL = wp.constant(wp.float64(SOURCE_GAS_DEBIT_RTOL))
 _EXACT_CHARGE = wp.constant(wp.int64(2 ** 53))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L16-L16)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L20-L20)
+
+## particula.gpu.kernels._statistical_pipeline._MAX_COUNT
+
+*attribute* · *module attribute*
+
+```python
+_MAX_COUNT = wp.constant(wp.float64(float_info.max))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L19-L19)
 
 ## particula.gpu.kernels._statistical_pipeline._MAX_ORIGIN
 
@@ -198150,7 +198172,17 @@ _EXACT_CHARGE = wp.constant(wp.int64(2 ** 53))
 _MAX_ORIGIN = wp.constant(wp.int64(2 ** 63 - 1))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L23-L23)
+
+## particula.gpu.kernels._statistical_pipeline._MIN_COUNT
+
+*attribute* · *module attribute*
+
+```python
+_MIN_COUNT = wp.constant(wp.float64(MIN_POSITIVE_COUNT))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L18-L18)
 
 ## particula.gpu.kernels._statistical_pipeline._MIN_EXACT_CHARGE
 
@@ -198160,7 +198192,7 @@ _MAX_ORIGIN = wp.constant(wp.int64(2 ** 63 - 1))
 _MIN_EXACT_CHARGE = wp.constant(wp.int64(-2 ** 53))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L17-L17)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L21-L21)
 
 ## particula.gpu.kernels._statistical_pipeline._POOL_LIMIT
 
@@ -198170,7 +198202,7 @@ _MIN_EXACT_CHARGE = wp.constant(wp.int64(-2 ** 53))
 _POOL_LIMIT = wp.constant(wp.float64(2 ** 52))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L18-L18)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L22-L22)
 
 ## particula.gpu.kernels._statistical_pipeline.Edges
 
@@ -198182,7 +198214,7 @@ class Edges
 
 Endpoint pairs with row, template group, draws, resolution and origin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L23-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L27-L35)
 
 ### particula.gpu.kernels._statistical_pipeline.Edges.counters
 
@@ -198192,7 +198224,7 @@ Endpoint pairs with row, template group, draws, resolution and origin.
 counters: wp.array(dtype=wp.uint64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L34-L34)
 
 ### particula.gpu.kernels._statistical_pipeline.Edges.labels
 
@@ -198202,7 +198234,7 @@ counters: wp.array(dtype=wp.uint64)
 labels: wp.array3d(dtype=wp.int64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L32-L32)
 
 ### particula.gpu.kernels._statistical_pipeline.Edges.next_origin
 
@@ -198212,7 +198244,7 @@ labels: wp.array3d(dtype=wp.int64)
 next_origin: wp.array(dtype=wp.int64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L35-L35)
 
 ### particula.gpu.kernels._statistical_pipeline.Edges.particles
 
@@ -198222,7 +198254,7 @@ next_origin: wp.array(dtype=wp.int64)
 particles: WarpParticleData
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L31-L31)
 
 ### particula.gpu.kernels._statistical_pipeline.Edges.pools
 
@@ -198232,7 +198264,19 @@ particles: WarpParticleData
 pools: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L33-L33)
+
+## particula.gpu.kernels._statistical_pipeline._check_exchange_counts
+
+*function*
+
+```python
+def _check_exchange_counts(trial: Edges, receiver: int, used: int, failure: wp.array(dtype=wp.int32))
+```
+
+Check each occupied slot after matching flanks combine.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L538-L547)
 
 ## particula.gpu.kernels._statistical_pipeline._check_inventories
 
@@ -198244,7 +198288,7 @@ def _check_inventories(live: Edges, box: int, next_origin: wp.int64, failure: wp
 
 Report exhausted product identifiers or invalid free ion counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L185-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L208-L223)
 
 ## particula.gpu.kernels._statistical_pipeline._collision_group
 
@@ -198260,7 +198304,7 @@ Local template groups occupy the first half of the workspace. Exchange
 writes retained flanks first, so a returning fraction can use its local
 group even when the two flanks have grown to different masses.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L34-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L38-L62)
 
 ## particula.gpu.kernels._statistical_pipeline._destination
 
@@ -198272,7 +198316,7 @@ def _destination(live: Edges, trial: Edges, donor: int, receiver: int, source: i
 
 Find an exact incoming match or use the next available slot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L390-L402)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L417-L429)
 
 ## particula.gpu.kernels._statistical_pipeline._matches
 
@@ -198284,7 +198328,7 @@ def _matches(live: Edges, trial: Edges, donor: int, receiver: int, source: int, 
 
 Combine only identical charged flanks of matching resolution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L358-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L385-L414)
 
 ## particula.gpu.kernels._statistical_pipeline._receive
 
@@ -198296,7 +198340,7 @@ def _receive(live: Edges, trial: Edges, donor: int, receiver: int, source: int, 
 
 Keep local rows first, adding physical counts from a frozen donor.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L405-L448)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L432-L475)
 
 ## particula.gpu.kernels._statistical_pipeline._stage_sidecars
 
@@ -198308,7 +198352,19 @@ def _stage_sidecars(live: Edges, trial: Edges, box: int)
 
 Stage each box's random counter, free ions and shared origin range.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L61-L77)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L65-L81)
+
+## particula.gpu.kernels._statistical_pipeline._subgroup_total
+
+*function*
+
+```python
+def _subgroup_total(trial: Edges, receiver: int, used: int, origin: wp.int64)
+```
+
+Sum flanks in snapshot order, including fractions returning home.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L492-L503)
 
 ## particula.gpu.kernels._statistical_pipeline._survive
 
@@ -198320,7 +198376,7 @@ def _survive(live: Edges, trial: Edges, box: int, slot: int, origin: int, total:
 
 Preserve shape and composition while changing multiplicity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L142-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L146-L205)
 
 ## particula.gpu.kernels._statistical_pipeline._transfer_group
 
@@ -198332,7 +198388,7 @@ def _transfer_group(edges: Edges, box: int, slot: int)
 
 Keep the fitted donor address for checkpoint validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L346-L355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L373-L382)
 
 ## particula.gpu.kernels._statistical_pipeline._transfer_pools
 
@@ -198344,7 +198400,19 @@ def _transfer_pools(live: Edges, trial: Edges, receiver: int, donor: int, share:
 
 Reject an unrepresentable free ion inventory before publication.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L451-L462)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L478-L489)
+
+## particula.gpu.kernels._statistical_pipeline._valid_staged_count
+
+*function*
+
+```python
+def _valid_staged_count(trial: Edges, box: int, slot: int, slots: int)
+```
+
+Check one completed flank and its subgroup after counts combine.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L506-L524)
 
 ## particula.gpu.kernels._statistical_pipeline.attenuate
 
@@ -198356,7 +198424,7 @@ def attenuate(amount: wp.array2d(dtype=wp.float64), depth: wp.float64, failure: 
 
 Dilute a concentration or physical count by the same survival law.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L504-L515)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L590-L601)
 
 ## particula.gpu.kernels._statistical_pipeline.check_domain
 
@@ -198368,7 +198436,7 @@ def check_domain(precursor: wp.array(dtype=wp.float64), temperature: wp.array(dt
 
 Recheck the birth law after earlier operators change local forcing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L526-L552)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L612-L638)
 
 ## particula.gpu.kernels._statistical_pipeline.cleanup
 
@@ -198380,7 +198448,7 @@ def cleanup(pools: wp.array2d(dtype=wp.float64))
 
 Export neutral pairs after the positive interval's ion events.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L518-L523)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L604-L609)
 
 ## particula.gpu.kernels._statistical_pipeline.debit_source
 
@@ -198392,7 +198460,7 @@ def debit_source(concentration: wp.array2d(dtype=wp.float64), removal: wp.array2
 
 Apply the validated debit only for successfully admitted points.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L332-L343)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L359-L370)
 
 ## particula.gpu.kernels._statistical_pipeline.exchange
 
@@ -198404,7 +198472,7 @@ def exchange(live: Edges, trial: Edges, order: wp.array(dtype=wp.int32), matrix:
 
 Transfer extensive endpoint and free ion counts without cascading.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L465-L501)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L550-L587)
 
 ## particula.gpu.kernels._statistical_pipeline.gather
 
@@ -198416,7 +198484,7 @@ def gather(live: Edges, trial: Edges, state: Cohorts, point: wp.array2d(dtype=wp
 
 Integrate flanks for event selection, retaining their origins.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L80-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L84-L143)
 
 ## particula.gpu.kernels._statistical_pipeline.publish
 
@@ -198428,7 +198496,7 @@ def publish(live: Edges, trial: Edges, transport: bool, failure: wp.array(dtype=
 
 Commit endpoints and continuation state only after all boxes passed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L257-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L284-L314)
 
 ## particula.gpu.kernels._statistical_pipeline.scatter
 
@@ -198440,7 +198508,19 @@ def scatter(live: Edges, trial: Edges, state: Cohorts, role: int, status: wp.arr
 
 Scale survivor endpoint counts and append new exact point products.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L203-L254)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L226-L281)
+
+## particula.gpu.kernels._statistical_pipeline.validate_birth_counts
+
+*function*
+
+```python
+def validate_birth_counts(trial: Edges, failure: wp.array(dtype=wp.int32))
+```
+
+Check matching points after all flanks have finished scattering.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L527-L535)
 
 ## particula.gpu.kernels._statistical_pipeline.validate_source_debit
 
@@ -198455,7 +198535,7 @@ Reject a rounded or unrepresentable gas debit before admitting points.
 Compare the actual change in kg/m³ to the requested debit for every
 vapor. The kernel boundary keeps all gas lanes unchanged on failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L290-L329)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_pipeline.py#L317-L356)
 
 ---
 
@@ -220768,7 +220848,7 @@ class StatisticalWorkspace
 
 Fixed event scratch shared by one owner’s split operators.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L45-L1038)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L45-L1047)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.counters
 
@@ -220932,7 +221012,7 @@ def bind(processes, state, coupling)
 
 Construct one launch sequence per native event or transport stage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L999-L1038)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L1008-L1047)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.collide
 
@@ -220944,7 +221024,7 @@ def collide(process)
 
 Bind the exact weighted full-pair law and per-parcel work bounds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L509-L920)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L518-L929)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.ion_events
 
@@ -220956,7 +221036,7 @@ def ion_events(coupling)
 
 Advance explicit LF2013 events on the same weighted cohorts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L922-L997)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L931-L1006)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.operation
 
@@ -220968,7 +221048,7 @@ def operation(name, launches, *, reset=(), transport=False, role=1, commit=())
 
 Freeze array references for uncaptured and graph execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L90-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L90-L174)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.sink
 
@@ -220980,7 +221060,7 @@ def sink(process)
 
 Apply member survival and co-dilute gas and free ion inventories.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L303-L507)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L312-L516)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.source
 
@@ -220992,7 +221072,7 @@ def source(process, gas, particles)
 
 Plan gas-limited production and activate matching or idle points.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L167-L301)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L176-L310)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.upload
 

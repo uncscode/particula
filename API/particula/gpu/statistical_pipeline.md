@@ -16,7 +16,7 @@ class StatisticalWorkspace
 
 Fixed event scratch shared by one owner’s split operators.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L45-L1038)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L45-L1047)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.counters
 
@@ -180,7 +180,7 @@ def bind(processes, state, coupling)
 
 Construct one launch sequence per native event or transport stage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L999-L1038)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L1008-L1047)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.collide
 
@@ -192,7 +192,7 @@ def collide(process)
 
 Bind the exact weighted full-pair law and per-parcel work bounds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L509-L920)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L518-L929)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.ion_events
 
@@ -204,7 +204,7 @@ def ion_events(coupling)
 
 Advance explicit LF2013 events on the same weighted cohorts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L922-L997)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L931-L1006)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.operation
 
@@ -216,7 +216,7 @@ def operation(name, launches, *, reset=(), transport=False, role=1, commit=())
 
 Freeze array references for uncaptured and graph execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L90-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L90-L174)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.sink
 
@@ -228,7 +228,7 @@ def sink(process)
 
 Apply member survival and co-dilute gas and free ion inventories.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L303-L507)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L312-L516)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.source
 
@@ -240,7 +240,7 @@ def source(process, gas, particles)
 
 Plan gas-limited production and activate matching or idle points.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L167-L301)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L176-L310)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.upload
 
