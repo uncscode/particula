@@ -769,6 +769,44 @@ def test_only_requested_winds_need_representable_means(device):
         flow.sequence.at(0.5)
 
 
+@pytest.mark.parametrize("axis", [0, 1])
+@pytest.mark.parametrize(
+    ("end", "opposite", "turn"),
+    [
+        (2.0**1022, 2.0**-1022, 2.0**1021),
+        (2.0**1000, 2.0**-900, 2.0**878),
+        (1.0, 2.0**60, 0.0),
+    ],
+    ids=["symmetric", "interior", "unresolved"],
+)
+def test_underflow_in_vertical_product(axis, end, opposite, turn):
+    """Normal wind and height weights can multiply to a rounded zero."""
+    bounds = [(0, 1), (0, 1), (0, 2.0**-52)]
+    bounds[1 - axis] = (0, 2.0**107)
+    sides = ["closed"] * 6
+    sides[2 * axis : 2 * axis + 2] = ["open", "open"]
+    grid = FlowGrid((1, 1, 1), tuple(bounds), tuple(sides))
+    # At 2**-53 m the initial speed is exactly 2**-1075 m/s. For
+    # symmetric winds the face area of 2**55 m² gives 1 m³ per donor.
+    field = ("u", "v")[axis]
+    flow = changing(
+        (0, end),
+        (
+            profile(**{field: (0, -(2.0**-1022))}),
+            profile(**{field: (0, opposite)}),
+        ),
+    )
+    # The common height weight cancels from the wind ratio. The unequal
+    # turns round to 2**878 s and to the initial knot, respectively.
+    error = "mean wind" if turn else "clock cannot resolve"
+    requests = [[0, end]]
+    if turn:
+        requests.append([0, turn, end])
+    for times in requests:
+        with pytest.raises(ValueError, match=error):
+            GridReplay.record(grid, flow, times, provenance="tiny product")
+
+
 def _vanishing_layer(insert_height):
     """Return opposing quarter-subnormal winds at 0.5 m."""
     q = 2.0**-1074
