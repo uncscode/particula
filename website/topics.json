@@ -6088,6 +6088,20 @@
       }
     },
     {
+      "source": "docs/studies/validation/coagulation/native-sampling/collection.md",
+      "title": "When grouping collisions changes the large-drop tail",
+      "topic": "verification-scientific",
+      "also": [],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "collection-ensemble",
+        "runs": [],
+        "companions": [],
+        "relations": []
+      }
+    },
+    {
       "source": "docs/studies/validation/coagulation/native-sampling/convergence.md",
       "title": "Coagulation convergence against a Gillespie reference",
       "topic": "verification-scientific",

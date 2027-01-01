@@ -17,6 +17,9 @@ steps at a common admission guard with a fresh ensemble.
 Read the [Brownian correction](super-droplet.md#brownian-correction) before
 using any part of the proposed follow-up.
 
+For high rates, compare [multiple collection and grouped collisions](collection.md)
+against individual drops before choosing a step or batch cap.
+
 ## GPU benchmark for super-droplet scoring
 
 The packed CUDA scorer processed **35,840,001 bootstrap draws in
@@ -42,4 +45,5 @@ the idle checks, warmup and final audit.
 - [Fixed steps for super-droplet coagulation](super-droplet-refinement.md)
 - [Native coagulation work budgets](scalable_coagulation.py)
 - [Super-droplet timestep refinement](super-droplet.md)
+- [When grouping collisions changes the large-drop tail](collection.md)
 <!-- STUDY_LIST_END -->
