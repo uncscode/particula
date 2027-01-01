@@ -172,9 +172,8 @@ def _destination(cluster, cell, axis, sign, x, boxes, periodic=False):
     return min(candidates) if candidates else None, face
 
 
-def _local_positions(state, live, boxes, mesh):
+def _local_positions(state, live, boxes, offset):
     """Recover mesh coordinates before checking cell ownership."""
-    offset = mesh * state.time
     positions = {k: np.asarray(p.position) - offset for k, p in live.items()}
     for k, axis, sign in state.retained:
         if k not in live or axis not in range(3) or sign not in (-1, 1):
@@ -210,14 +209,21 @@ def _initial_motion(
     occupancy = Counter(p.cell for p in live.values())
     if any(k not in boxes or n > limits[k] for k, n in occupancy.items()):
         raise ValueError("initial cell or occupancy invalid")
-    positions = _local_positions(state, live, boxes, mesh)
+    offset = mesh * state.time
+    positions = _local_positions(state, live, boxes, offset)
     for k, x in positions.items():
         b = boxes[live[k].cell]
         tolerance = (
             32 * np.finfo(float).eps * np.maximum(1, np.max(np.abs(b), axis=0))
         )
-        if np.any(x < b[0] - tolerance) or np.any(x > b[1] + tolerance):
-            raise ValueError("particle lies outside its claimed cell")
+        outside = (x < b[0] - tolerance) | (x > b[1] + tolerance)
+        if np.any(outside):
+            # A crossing or a tangential flight can also round onto a
+            # translated face. Check each suspect axis in the stored frame.
+            world = np.asarray(live[k].position)
+            lo, hi = b + offset
+            if np.any(outside & ((world < lo) | (world > hi))):
+                raise ValueError("particle lies outside its claimed cell")
         positions[k] = np.clip(x, *b)
     speed = {}
     viscosity = _unobserved_viscosity(temperature)
@@ -894,7 +900,10 @@ def advance_motion(
     Bounds are at time zero. Checkpoints store world positions in metres.
     On restart, a retained particle recovers the exact local face coordinate
     when its stored coordinate equals the translated face in float64.
-    Tangential coordinates still come from the stored position.
+    For other axes, a stored position inside the translated bounds can
+    round outside the local cell on subtraction. The solver clips that
+    coordinate to the face. A flight rounded onto a wall may therefore
+    register contact at restart.
 
     Boundary keys are (cell, axis, sign), with
     axis 0/1/2 and sign −1/+1. Modes are retain, periodic, open and deposit.

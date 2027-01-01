@@ -506,6 +506,112 @@ def test_translated_wall_restart(trace, device, tmp_path, sign):
     assert invalid.particles == (outside,)
     assert mid == MotionState.load(path)
 
+    # Rebinding clears contacts. The new wall must retain the particle
+    # immediately, without rewriting the previous geometry's history.
+    rebound = mid.rebind_geometry(cluster, mesh_velocity=opts["mesh_velocity"])
+    assert not rebound.retained
+    rebound.save(path)
+    for state in (rebound, MotionState.load(path)):
+        end = advance_motion(cluster, state, duration=40.0, **opts)
+        (resumed,) = end.particles
+        assert resumed == replace(p, position=resumed.position)
+        np.testing.assert_allclose(
+            resumed.position, full.particles[0].position, rtol=0, atol=1e-15
+        )
+        assert end.retained == mid.retained
+        assert end.events == (
+            *mid.events,
+            replace(event, time=260, record=held),
+        )
+
+
+@pytest.mark.parametrize("kind", ["cross", "periodic"])
+def test_translated_arrival_restart(trace, device, tmp_path, kind):
+    """Resume from the receiving face without repeating the transfer."""
+    bounds = {"box": ((0, 0, 0), (0.9, 1, 2))}
+    source, x = "box", 260 / 512
+    if kind == "cross":
+        bounds["right"] = ((0.9, 0, 0), (1.8, 1, 2))
+        source, x = "right", 0.9 + x
+    cluster = _custom_cluster(trace, bounds)
+    p = Particle("p", source, (x, 0.5, 1.0), 2.5e-6, 1500, 300, (9.8e-14,), -8)
+    start = MotionState(0.0, (p,))
+    opts = dict(
+        mesh_velocity=(8.5, 0, 0),
+        air_velocity=(8.5 - 1 / 512, 0, 0),
+        boundaries={("box", 0, -1): "periodic"} if kind == "periodic" else {},
+        capacity=1,
+        device=device,
+    )
+    full = advance_motion(cluster, start, duration=300.0, **opts)
+    mid = advance_motion(cluster, start, duration=260.0, **opts)
+    (event,) = mid.events
+    assert (event.kind, event.source, event.destination) == (
+        kind,
+        source,
+        "box",
+    )
+    assert not mid.retained and mid.particles[0].position[0] == 2210.9
+    path = tmp_path / "arrival.json"
+    mid.save(path)
+    for state in (mid, MotionState.load(path)):
+        end = advance_motion(cluster, state, duration=40.0, **opts)
+        assert not end.retained
+        assert end.events == mid.events == full.events
+        (final,) = end.particles
+        assert final == replace(p, cell="box", position=final.position)
+        assert final.position[:2] == (2550.9 - 40 / 512, 0.5)
+        assert final.position[2] == pytest.approx(
+            full.particles[0].position[2], abs=1e-15
+        )
+
+
+@pytest.mark.parametrize("sliding", [False, True])
+def test_translated_near_wall_restart(trace, device, tmp_path, sliding):
+    """World rounding can reach a wall before the local flight does."""
+    cluster = _custom_cluster(trace, {"box": ((0, 0, 0), (0.9, 0.9, 2))})
+    # Stop 50 fm short of the y wall, less than half a world-coordinate ULP.
+    y = 0.9 - 260 / 512 - 5e-14
+    p = Particle("p", "box", (0.25, y, 1.0), 2.5e-6, 1500, 300, (9.8e-14,), -8)
+    opts = dict(
+        mesh_velocity=(8.5, 8.5, 0),
+        air_velocity=(8.51 if sliding else 8.5, 8.5 + 1 / 512, 0),
+        capacity=1,
+        device=device,
+    )
+    start = MotionState(0.0, (p,))
+    mid = advance_motion(cluster, start, duration=260.0, **opts)
+    full = advance_motion(cluster, start, duration=300.0, **opts)
+    assert full.events[-1].time > mid.time
+    assert mid.retained == ((("p", 0, 1),) if sliding else ())
+    (held,) = mid.particles
+    x, y, z = held.position
+    assert y == 2210.9
+    path = tmp_path / "near.json"
+    mid.save(path)
+    for state in (mid, MotionState.load(path)):
+        end = advance_motion(cluster, state, duration=40.0, **opts)
+        assert end.events[:-1] == mid.events
+        hit = end.events[-1]
+        assert (hit.kind, hit.axis, hit.time, hit.record) == (
+            "retain",
+            1,
+            260,
+            held,
+        )
+        assert end.retained == (*mid.retained, ("p", 1, 1))
+        (final,) = end.particles
+        assert final == replace(p, position=final.position)
+        assert final.position[:2] == (2550.9 if sliding else 2550.25, 2550.9)
+        assert final.position[2] == pytest.approx(
+            full.particles[0].position[2], abs=1e-15
+        )
+    outside = replace(held, position=(x, np.nextafter(y, np.inf), z))
+    with pytest.raises(ValueError, match="outside its claimed cell"):
+        advance_motion(
+            cluster, replace(mid, particles=(outside,)), duration=40.0, **opts
+        )
+
 
 def test_translated_wall_slide_and_nearby_particle(trace, device):
     """Only the retained particle starts at the wall and slides to the rim."""
