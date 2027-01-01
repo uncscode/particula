@@ -460,6 +460,27 @@ def _charge_mean(
 
 
 @wp.func
+def _accumulate_local_charge(
+    total: wp.float64,
+    low: wp.float64,
+    residual: wp.float64,
+    count: wp.float64,
+    charge: wp.float64,
+):
+    """Keep signed residuals for one survivor's mean."""
+    total, low, tail, error, _ = _add_weighted(total, low, count, charge)
+    residual, lost_tail = _sum_with_error(residual, tail)
+    residual, lost_sum = _sum_with_error(residual, error)
+    if lost_tail != wp.float64(0) or lost_sum != wp.float64(0):
+        # Folding earlier can move a unit into a larger correction that
+        # rounds it away on the next addition. Only fold when we need room
+        # for bits that would otherwise be lost, including midpoint ties.
+        low, residual = _sum_with_error(low, residual)
+        residual += lost_tail + lost_sum
+    return total, low, residual
+
+
+@wp.func
 def _accumulate_charge(
     total: wp.float64,
     low: wp.float64,
@@ -656,7 +677,6 @@ def _plan_resampling(  # noqa: C901, PLR0915
         charge_sum = wp.float64(0.0)
         charge_error = wp.float64(0.0)
         charge_tail = wp.float64(0.0)
-        charge_uncertainty = wp.float64(0.0)
         charge_scale = wp.float64(1.0)
         unscaled_charge = wp.float64(0.0)
         while source < active and (last or needed > wp.float64(0)):
@@ -697,13 +717,6 @@ def _plan_resampling(  # noqa: C901, PLR0915
                         transport_counts[box] = entry + 1
                     q = charge[box, source_particle]
                     if q != 0.0:
-                        # Even without overflow, opposite donors can leave
-                        # one correction spread across both residuals. Free
-                        # the cancelled bits before the next product arrives.
-                        if charge_tail != wp.float64(0.0):
-                            charge_error, charge_tail = _sum_with_error(
-                                charge_error, charge_tail
-                            )
                         # A partial sum can overflow before opposite donors
                         # cancel. Halve the numerator and denominator together
                         # only when necessary, keeping all signed corrections.
@@ -724,7 +737,6 @@ def _plan_resampling(  # noqa: C901, PLR0915
                             charge_sum *= wp.float64(0.5)
                             charge_error = half_error
                             charge_tail = half_tail
-                            charge_uncertainty *= wp.float64(0.5)
                         # Scale the larger factor. A subnormal overlap or
                         # charge can round to zero before multiplication.
                         charge_part = part
@@ -742,12 +754,10 @@ def _plan_resampling(  # noqa: C901, PLR0915
                             charge_sum,
                             charge_error,
                             charge_tail,
-                            charge_uncertainty,
-                        ) = _accumulate_charge(
+                        ) = _accumulate_local_charge(
                             charge_sum,
                             charge_error,
                             charge_tail,
-                            charge_uncertainty,
                             charge_part,
                             q,
                         )
