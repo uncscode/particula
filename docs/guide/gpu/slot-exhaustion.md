@@ -187,9 +187,14 @@ contributes mass from the same donor. Native CPU uses `math.fsum` when
 there are more than two terms. Warp keeps a running sum and a rounding
 correction per species in the existing replacement buffer. This lets
 many small contributions add up even when each would round away beside
-a dominant donor. Individual products and the stored mean still round
-to binary64. A large mass in another survivor can hide local error in
-the box total.
+a dominant donor. A large mass in another survivor can hide local error
+in the box total.
+
+Individual products and the stored mean still round to binary64. Near
+the largest finite inventory, rounding the mean upward can make its
+product with the count overflow. In that case the planner uses the
+next lower representable mean. A nonfinite inventory still fails
+planning before commit.
 
 Opposite charges or tracer values can cancel the leading terms of a
 weighted sum. Resampling multiplies each signed overlap correction by
