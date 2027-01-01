@@ -256,25 +256,33 @@
         {"branch": "sample and integrate", "status": "no-independent-claim", "reason": "Use horizontal wind components at replay and sounding knots, retaining original bracketing data for contact. Compute the friction speed diagnostic from prescribed drag."}
       ],
       "calls": {
-        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "_wind_segments": {"status": "reviewed", "reason": "Align each frame’s wind samples before evaluating its flux."},
         "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "dict.fromkeys": {"status": "reviewed", "reason": "Keep accepted replay times at coincident sounding knots without promoting earlier samples."},
-        "flow.reference_air": {"status": "unindexed", "reason": "Sample the supplied wind provider independently of the flux evaluation."},
         "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
-        "group.values": {"status": "reviewed", "reason": "Iterate over each group of point samples."},
         "max": {"status": "reviewed", "reason": "Select a bound or limiting value."},
         "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
         "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
-        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
-        "np.isfinite(row).all": {"status": "reviewed", "reason": "Check each separately sampled starting wind."},
         "np.linalg.norm": {"status": "reviewed", "reason": "Compute Euclidean magnitudes."},
         "np.searchsorted": {"status": "reviewed", "reason": "Locate a time or position in an ordered grid."},
         "np.sqrt": {"status": "reviewed", "reason": "Take the square root of the scalar or array expression."},
         "pairwise": {"status": "reviewed", "reason": "Identify changes in clock precision between adjacent frames."},
+        "sample": {"status": "reviewed", "reason": "Sample replay endpoints and original sounding times at their own precision."},
         "self._integrate": {"status": "reviewed", "reason": "Debit each patch and class by its integrated capped emission."},
         "self._motion_schedules": {"status": "reviewed", "reason": "Set up motion histories only for patches with a start threshold."},
         "sorted": {"status": "reviewed", "reason": "Order replay and sounding knots chronologically."}
+      }
+    },
+    "SurfaceEmission._sample_and_integrate.sample": {
+      "decisions": [
+        {"branch": "sample reuse", "status": "no-independent-claim", "reason": "Reuse a wind sample only when the time and clock precision match."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject nonfinite horizontal winds."},
+        "flow.reference_air": {"status": "unindexed", "reason": "Sample the supplied wind provider independently of the flux evaluation."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(row).all": {"status": "reviewed", "reason": "Validate the sampled components for every bed patch."},
+        "row.copy": {"status": "reviewed", "reason": "Retain horizontal components independently of the provider's sample buffer."}
       }
     },
     "SurfaceEmission._motion_schedules": {

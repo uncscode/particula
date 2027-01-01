@@ -446,32 +446,28 @@ class SurfaceEmission:
                 )
                 last = np.searchsorted(times, knots[-1])
                 records = times[first : last + 1]
-        sample_times = (
-            knots
-            if records is knots
-            else sorted(dict.fromkeys([*knots, *records]))
-        )
-        samples = {
-            t: flow.reference_air(grid, ref, t, device)[:, :2]
-            for t in sample_times
-        }
+        samples = {}
+
+        def sample(time):
+            # A bracketing sounding and a replay boundary can coincide
+            # numerically but give different winds on their own clocks.
+            key = (time, time.dtype)
+            if key not in samples:
+                row = flow.reference_air(grid, ref, time, device)[:, :2]
+                if not np.isfinite(row).all():
+                    raise ValueError("patch winds must be finite")
+                samples[key] = row.copy()
+            return samples[key]
+
+        wind = [sample(t) for t in knots]
+        original = wind if records is knots else [sample(t) for t in records]
         # A shared boundary can have distinct end and start clocks. Keep
         # one diagnostic per time, but sample both sides for integration.
         starts = {
-            frame.start: flow.reference_air(grid, ref, frame.start, device)[
-                :, :2
-            ]
+            frame.start: sample(frame.start)
             for prev, frame in pairwise(forcing.frames)
             if prev.end.dtype != frame.start.dtype
         }
-        if any(
-            not np.isfinite(row).all()
-            for group in (samples, starts)
-            for row in group.values()
-        ):
-            raise ValueError("patch winds must be finite")
-        wind = [samples[t] for t in knots]
-        original = wind if records is knots else [samples[t] for t in records]
         self.wind_times = np.array(knots)
         root_cd = np.sqrt(cd)
         self.friction_velocity = np.array(
