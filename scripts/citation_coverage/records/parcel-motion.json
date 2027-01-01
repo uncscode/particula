@@ -301,18 +301,30 @@
         "sorted": {"status": "reviewed", "reason": "Restore stable particle and axis order for simultaneous events."}
       }
     },
+    "_remaining_flight_time": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Compute the time available for an ordinary flight without selecting a physical method."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Preserve the endpoint through subtraction of the accumulated clock."},
+        "finish.as_integer_ratio": {"status": "reviewed", "reason": "Read the endpoint at its original precision."},
+        "float": {"status": "reviewed", "reason": "Round the interval for comparison with device flight times."}
+      }
+    },
     "_advance_to_face": {
       "decisions": [
         {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
       ],
       "calls": {
-        "Fraction": {"status": "reviewed", "reason": "Subtract the endpoint-limited instants before rounding the duration for Warp."},
+        "Fraction": {"status": "reviewed", "reason": "Accumulate ordinary flight durations and subtract endpoint-limited instants for tracked motion."},
         "_flight_batch": {"status": "reviewed", "reason": "Select the next batch by absolute arrival time."},
         "_merge_arrivals": {"status": "reviewed", "reason": "Reconcile scheduled sliding and device outer face arrivals."},
         "_recover_positions": {"status": "reviewed", "reason": "Recover positions affected by cancellation before recording hits or a checkpoint."},
+        "_remaining_flight_time": {"status": "reviewed", "reason": "Compute the remaining duration before selecting an ordinary batch."},
         "abs": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "arrivals_host.min": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "instant.as_integer_ratio": {"status": "reviewed", "reason": "Keep the exact clock through successive ordinary flights."},
         "int": {"status": "reviewed", "reason": "Select the face reached by an exact hit."},
         "set": {"status": "reviewed", "reason": "Index confirmed face hits independently of nearby arrivals."},
         "max": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
@@ -500,7 +512,9 @@
         "cluster.bounds.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "dict": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "dict.fromkeys": {"status": "reviewed", "reason": "Align prior flights without treating their origins as new impacts when tracking begins."},
+        "duration.item": {"status": "reviewed", "reason": "Promote a narrow NumPy duration without discarding extended precision."},
         "float": {"status": "reviewed", "reason": "Initialize the clock from the checkpoint time."},
+        "isinstance": {"status": "reviewed", "reason": "Identify NumPy floating point durations."},
         "list": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "live.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},

@@ -457,6 +457,16 @@ def _merge_arrivals(
     )
 
 
+def _remaining_flight_time(clock, finish):
+    """Subtract before rounding a possibly extended NumPy endpoint."""
+    try:
+        return float(Fraction(*finish.as_integer_ratio()) - clock)
+    except OverflowError:
+        # Even finite endpoints can span more than float64. Every finite
+        # face time still falls within the remaining interval.
+        return np.inf
+
+
 def _advance_to_face(
     keys,
     live,
@@ -512,8 +522,9 @@ def _advance_to_face(
         first = float(arrivals_host.min())
         # Sum the float64 durations used by displace exactly. Rounding the
         # epoch after each unrelated exit would change the time left to fly.
-        clock = Fraction(instant)
-        remaining = float(Fraction(float(finish)) - clock)
+        # A wrap or retained contact can also start at a NumPy endpoint.
+        clock = Fraction(*instant.as_integer_ratio())
+        remaining = _remaining_flight_time(clock, finish)
         tol = 16 * np.spacing(max(abs(now), abs(finish), 1.0))
         if first > remaining + tol or not np.isfinite(first):
             h = remaining
@@ -909,9 +920,9 @@ def advance_motion(
     register contact at restart.
 
     Within a call, ordinary flight durations accumulate without rounding
-    the absolute time at each crossing. Event times and checkpoint times
-    are still float64 seconds. Positions and individual flight durations
-    remain subject to float64 rounding.
+    the absolute time at each crossing. The endpoint uses at least float64
+    precision and preserves a wider NumPy duration. Recorded event times
+    and individual displacements remain subject to float64 rounding.
 
     Boundary keys are (cell, axis, sign), with
     axis 0/1/2 and sign −1/+1. Modes are retain, periodic, open and deposit.
@@ -944,6 +955,10 @@ def advance_motion(
     events = list(state.events)
     opts = dict(dtype=wp.float64, device=device)
     now = float(state.time)
+    # NumPy can otherwise narrow the absolute clock to the duration's
+    # dtype. item() keeps extended precision when a Python float cannot.
+    if isinstance(duration, np.floating):
+        duration = duration.item()
     finish = now + duration
     blocked = _retained_contacts(state.retained, live, velocity, mesh, speed)
     patches = _wall_patches(cluster, boxes)

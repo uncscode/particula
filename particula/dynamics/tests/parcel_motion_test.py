@@ -1,5 +1,7 @@
 """Event-order, migration, capacity and restart controls in physical metres."""
 
+import math
+import sys
 from dataclasses import replace
 
 import numpy as np
@@ -206,6 +208,72 @@ def test_open_exits_preserve_flight_time(
         assert exit_event.record == replace(
             target, position=exit_event.record.position
         )
+
+
+def _unit_flight(trace, device, epoch, duration, mode="open", peers=()):
+    """Move east at 1 m/s from the middle of a unit cell."""
+    target = tracer("a", "0", (0.5, 0.5, 0.5))
+    return advance_motion(
+        column(trace, (1, 1, 1)),
+        MotionState(epoch, (target, *peers)),
+        duration=duration,
+        air_velocity=(1.0, 0.0, 0.0),
+        capacity=1 + len(peers),
+        boundaries={("0", 0, 1): mode},
+        device=device,
+    )
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.longdouble])
+@pytest.mark.parametrize(
+    ("mode", "expected"), [("retain", 1.0), ("periodic", 0.0)]
+)
+def test_motion_at_numpy_endpoint(trace, device, dtype, mode, expected):
+    """Recheck a retained or wrapped particle at the accepted endpoint."""
+    end = _unit_flight(trace, device, 0.0, dtype(0.5), mode)
+    assert end.time == 0.5
+    assert end.particles[0].position[0] == expected
+    assert [(e.kind, e.time) for e in end.events] == [(mode, 0.5)]
+
+
+@pytest.mark.parametrize("dtype", [np.float16, np.float32])
+def test_motion_duration_does_not_narrow_epoch(trace, device, dtype):
+    """Keep a narrow duration from rounding the epoch backwards."""
+    epoch = float(2**30 + 1)
+    end = _unit_flight(trace, device, epoch, dtype(0.5))
+    assert end.time == epoch + 0.5
+    assert not end.particles
+    assert end.events[0].time == end.time
+
+
+def test_motion_extended_endpoint(trace, device):
+    """Travel a half tick only when the endpoint retains that interval."""
+    epoch = float(2**30)
+    half_tick = 2.0**-23
+    rounded = _unit_flight(trace, device, epoch, half_tick)
+    assert rounded.time == epoch
+    assert rounded.particles[0].position[0] == 0.5
+
+    duration = np.longdouble(half_tick)
+    if epoch + duration == epoch:
+        pytest.skip("longdouble has no extra precision on this platform")
+    peer = tracer("b", "0", (1.0 - half_tick / 2, 0.5, 0.5))
+    for peers in ((), (peer,)):
+        end = _unit_flight(trace, device, epoch, duration, peers=peers)
+        assert end.time - epoch == duration
+        assert [e.particle for e in end.events] == [p.id for p in peers]
+        assert end.particles[0].position[0] == 0.5 + duration
+
+
+def test_motion_exit_before_overflowing_interval(trace, device):
+    """Select a finite flight when the endpoint difference overflows."""
+    duration = sys.float_info.max
+    epoch = -1.5 * math.ulp(duration)
+    end = _unit_flight(trace, device, epoch, duration)
+    assert end.time == epoch + duration
+    assert not end.particles
+    assert end.events[0].time == epoch + 0.5
+    assert end.events[0].record.position[0] == 1.0
 
 
 def test_corner_crosses_adjacent_faces(trace, device):
