@@ -8,6 +8,7 @@ from inspect import getattr_static
 from itertools import pairwise
 from math import fsum, isfinite, nextafter, prod, sqrt, ulp
 from numbers import Real
+from types import MappingProxyType
 
 import numpy as np
 
@@ -278,31 +279,54 @@ def _surface_sum(values):
         return float(sum(map(Fraction, values)))
 
 
-def _cell_totals(cells, kg, small):
-    """Pool only cells at risk, leaving all other patches in input order."""
-    pooled = np.isin(cells, cells[small])
-    occupied, indices = np.unique(cells[pooled], return_inverse=True)
-    return occupied, np.bincount(indices, weights=kg[pooled]), ~pooled
+def _cell_totals(cells, kg, pooled):
+    """Combine only cells where direct material delivery would fail."""
+    mask = np.isin(cells, pooled)
+    occupied, indices = np.unique(cells[mask], return_inverse=True)
+    totals = np.bincount(indices, weights=kg[mask])
+    return np.concatenate((cells[~mask], occupied)), np.concatenate(
+        (kg[~mask], totals)
+    )
 
 
-def _check_partition(kg, dust, resolved):
-    """Check the actual represented mass shares and per-grain properties."""
-    kg = kg[kg > 0, None]
+def _check_partition(kg, dust, resolved, drift):
+    """Carry coarse rounding of material shares across releases."""
+    kg = kg[:, None]
     fractions = np.asarray(dust.fractions)
     count = kg / dust.mass
     material = count * (dust.mass * fractions) if resolved else kg * fractions
-    # A subnormal fraction can hide a large error when material / kg
-    # rounds back to that fraction. Compare at the product's binary scale.
-    mass, mass_exp = np.frexp(kg)
-    share, share_exp = np.frexp(fractions)
-    scaled = np.ldexp(material, -mass_exp - share_exp)
+    # Only subnormal counts can lose significant precision in division.
+    # Multiplying normal counts back by grain mass can itself overflow.
+    small = count < np.finfo(float).tiny
     if (
         np.any(count == 0)
-        or not np.allclose(scaled, mass * share, rtol=1e-14, atol=0)
-        or not np.allclose(count * dust.mass / kg, 1.0, rtol=1e-14, atol=0)
+        or not np.allclose(
+            count[small] * dust.mass, kg[small], rtol=1e-14, atol=0
+        )
         or np.any((fractions > 0) & (material / count == 0))
     ):
         raise ValueError("cannot represent surface material partition")
+
+    # Dividing a subnormal trace by kg can hide a large error.
+    mass, mass_exp = np.frexp(kg)
+    share, share_exp = np.frexp(fractions)
+    scaled = np.ldexp(material, -mass_exp - share_exp)
+    coarse = ~np.isclose(scaled, mass * share, rtol=1e-14, atol=0)
+    # A nearest subnormal split may close exactly in kg yet miss the
+    # relative tolerance. Allow half a minimum unit per material across
+    # the entire sequence, never a new allowance on every frame.
+    drift = drift.copy()
+    for i in np.flatnonzero(coarse.any(axis=1)):
+        amount = kg[i, 0]
+        if _surface_sum(material[i]) != amount:
+            raise ValueError("cannot represent surface material partition")
+        for j in np.flatnonzero(coarse[i]):
+            target = _binary_fraction(amount) * _binary_fraction(fractions[j])
+            actual = material[i, j]
+            drift[j] = drift.get(j, 0) + _binary_fraction(actual) - target
+            if actual != float(target) or abs(drift[j]) > _MASS_UNIT / 2:
+                raise ValueError("cannot represent surface material partition")
+    return drift
 
 
 def _small_payloads(kg, dust):
@@ -316,17 +340,30 @@ def _small_payloads(kg, dust):
 
 
 def _partition_frames(kg, dust, cells, resolved):
-    """Check small payloads and return binned frames needing cell totals."""
+    """Try direct delivery first, then combine only failing cell bins."""
     small = _small_payloads(kg, dust)
+    grouped = {}
+    if not small.any():
+        return grouped
     if resolved:
-        if small.any():
-            _check_partition(kg[small], dust, True)
-        return ()
-    frames = np.flatnonzero(small.any(axis=1))
-    for i in frames:
-        _, amounts, _ = _cell_totals(cells, kg[i], small[i])
-        _check_partition(amounts, dust, False)
-    return frames
+        _check_partition(kg[small], dust, True, {})
+        return grouped
+    drift = {}
+    for i in np.flatnonzero(small.any(axis=1)):
+        pooled = []
+        for cell in np.unique(cells[small[i]]):
+            here = cells == cell
+            try:
+                drift = _check_partition(
+                    kg[i, here & small[i]], dust, False, drift
+                )
+            except ValueError:
+                _, total = _cell_totals(cells[here], kg[i, here], [cell])
+                drift = _check_partition(total, dust, False, drift)
+                pooled.append(cell)
+        if pooled:
+            grouped[i] = tuple(pooled)
+    return grouped
 
 
 def _limit_frame_totals(releases, stock, closing):
@@ -394,20 +431,24 @@ def _check_ceiling(kg, bed, dust, resolved):
                 raise
 
 
-def _check_counts(count, frames, cell, resolved):
-    """Check coexisting counts when mass alone cannot bound the number."""
-    if resolved:
-        # All future records coexist in the initial pending inventory.
-        _surface_sum(count)
-        count.cumsum()
-        return
-    # Binned emission precedes transport. Only demand room for counts
-    # known to remain together. GridRun checks the actual transported state.
-    held = 0.0
-    for amount, frame in zip(count, frames, strict=True):
-        held += amount
-        if (frame.transfer[cell] > 0).any() or frame.mixing[cell].any():
-            held = 0.0
+def _check_counts(kg, grain, forcing, cells, grouped):
+    """Check binned counts known to coexist before outward transport."""
+    occupied = np.unique(cells)
+    outward = forcing.grid.neighbors[occupied] != occupied[:, None]
+    held = np.zeros(len(occupied))
+    for i, frame in enumerate(forcing.frames):
+        destinations, amounts = cells, kg[i]
+        if i in grouped:
+            destinations, amounts = _cell_totals(cells, amounts, grouped[i])
+        increment = np.zeros_like(held)
+        np.add.at(
+            increment, np.searchsorted(occupied, destinations), amounts / grain
+        )
+        held += increment
+        # A periodic face returning to the same cell frees no capacity.
+        # GridRun checks the actual state after intercell or open transport.
+        moving = (frame.transfer[occupied] > 0) | (frame.mixing[occupied] > 0)
+        held[(moving & outward).any(axis=1)] = 0
 
 
 def _linear_winds(knots, records, wind, p):
@@ -671,7 +712,7 @@ class SurfaceEmission:
         )
         if self._grouped:
             # Earlier checkpoints partitioned each patch separately.
-            digest.update(b"per-cell partition")
+            digest.update(b"fallback per-cell partition")
         if self.moving is not None:
             digest.update(self.moving.tobytes())
             self.moving.setflags(write=False)
@@ -857,17 +898,26 @@ class SurfaceEmission:
                 if self.moving is not None:
                     self.moving[i + 1] = motion
 
-        self._check_delivery(initial, forcing.frames)
+        self._check_delivery(initial, forcing)
 
         # Capacity and identity checks can still reject this schedule.
         selected("coupling.emission.excess")
 
-    def _check_delivery(self, initial, frames):
+    def _check_delivery(self, initial, forcing):
         """Check both float64 limits before allocating slots."""
         largest = float(np.finfo(float).max)
         # A release and its addition can each round up by half a spacing.
         margin = len(self.emitted) * ulp(largest)
-        grouped = set()
+        # Budget reductions need accurate sums from the first withdrawal
+        # at the stock's rounding scale. A later tiny release must not
+        # change the summation method for an earlier prefix.
+        self._accurate_from = np.full(initial.shape, len(self.emitted) + 1)
+        grouped = {}
+        grains = np.ones(len(self.classes))
+        # If even the largest count times the number of slots fits with
+        # room for rounding, no count reduction can approach overflow.
+        safe_count = largest / 2 / self.emitted.size
+        check_pending = False
         resolved = self.representation == "resolved"
         try:
             with np.errstate(
@@ -898,23 +948,36 @@ class SurfaceEmission:
                                 resolved,
                             )
 
-                    if grain <= 1:
-                        limit = (largest - margin) * grain
-                        for p in np.flatnonzero(initial[:, j] >= limit):
+                    tiny = (kg > 0) & (
+                        kg <= initial[:, j] * np.finfo(float).eps
+                    )
+                    sensitive = tiny.any(axis=0)
+                    first = tiny[:, sensitive].argmax(axis=0)
+                    self._accurate_from[sensitive, j] = first + 1
+                    pooled = _partition_frames(kg, dust, self.cells, resolved)
+                    grouped.update({(i, j): ids for i, ids in pooled.items()})
+                    grains[j] = grain
+                    if kg.max() / grain >= safe_count:
+                        if resolved:
+                            check_pending = True
+                        else:
                             _check_counts(
-                                kg[:, p] / grain,
-                                frames,
-                                self.cells[p],
-                                resolved,
+                                kg, grain, forcing, self.cells, pooled
                             )
 
-                    pooled = _partition_frames(kg, dust, self.cells, resolved)
-                    grouped.update((i, j) for i in pooled)
+                if check_pending:
+                    # Every future slot shares the same pending count lane,
+                    # across all patches and classes, in record order.
+                    counts = (self.emitted / grains).ravel()
+                    _surface_sum(counts)
+                    counts.cumsum()
         except (OverflowError, FloatingPointError) as exc:
             raise ValueError(
                 "cannot represent finite surface releases"
             ) from exc
-        self._grouped = frozenset(grouped)
+        self._accurate_from[initial >= 2.0**1023] = 0
+        self._accurate_from.setflags(write=False)
+        self._grouped = MappingProxyType(grouped)
 
     def bind(self, forcing, layout):
         """Check compatibility and construct stable weighted resolved slots."""
@@ -955,11 +1018,7 @@ class SurfaceEmission:
                 continue
             cells = self.cells
             if (index, j) in self._grouped:
-                pooled, totals, keep = _cell_totals(
-                    cells, kg, _small_payloads(kg, d)
-                )
-                cells = np.concatenate((cells[keep], pooled))
-                kg = np.concatenate((kg[keep], totals))
+                cells, kg = _cell_totals(cells, kg, self._grouped[index, j])
             np.add.at(a[:, ng + b], cells, kg / d.mass)
             start = ng + nb + b * nm
             np.add.at(

@@ -522,6 +522,7 @@ def _ceiling_schedule(
     fractions=(1.0,),
     grid=GRID,
     transport=None,
+    patches=None,
 ):
     """Use steady winds and still transport by default at the mass ceiling."""
     still = UniformFlow((0.0, 0.0, 0.0), 290.0, 1e5, 0.005)
@@ -535,7 +536,7 @@ def _ceiling_schedule(
     surf = SurfaceEmission(
         forcing,
         still if calm else UniformFlow(speed, 290.0, 1e5, 0.005),
-        [BedPatch("bed", 0, 1.0, (stock,))],
+        patches or [BedPatch("bed", 0, 1.0, (stock,))],
         [dust],
         layout.materials,
         reference_height=0.5,
@@ -594,6 +595,125 @@ def test_cannot_discard_half_the_closing_release(mode):
 
 
 @pytest.mark.parametrize("mode", ["binned", "resolved"])
+@pytest.mark.parametrize(
+    ("stock", "units"),
+    [(1e-320, (607, 1417)), (1e-310, (6072067599219, 14168157731512))],
+)
+def test_conserving_subnormal_split(mode, stock, units):
+    """Nearest material amounts can close even at coarse resolution."""
+    forcing, layout, surf = _ceiling_schedule(
+        mode,
+        [0.0, 0.3],
+        stock=stock,
+        rate=3e-5,
+        diameter=8e-6,
+        density=2650.0,
+        fractions=(0.3, 0.7),
+    )
+    run = GridRun(forcing, layout, np.zeros((1, layout.width)), surface=surf)
+    expected = np.array(units) * ulp(0.0)
+    assert fsum(expected) == stock
+    np.testing.assert_array_equal(run.budget()["bed_mass"], expected)
+    run.advance()
+    budget = run.budget()
+    np.testing.assert_array_equal(budget["bed_mass"], 0)
+    np.testing.assert_array_equal(
+        budget["state" if mode == "binned" else "airborne"][-2:], expected
+    )
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+def test_conserving_splits_cannot_accumulate_material_drift(mode):
+    """Four 4-unit releases give 4 and 12 units instead of 5 and 11."""
+    with pytest.raises(ValueError, match="surface material"):
+        _ceiling_schedule(
+            mode,
+            np.arange(5.0),
+            stock=16 * ulp(0.0),
+            rate=4 * ulp(0.0),
+            density=6 / np.pi,
+            fractions=(0.3, 0.7),
+        )
+
+
+def test_emitted_budget_retains_small_releases_after_a_large_one():
+    """Each of eight tiny withdrawals adds an eighth of a spacing to 1 kg."""
+    times = [-1.0, *(i * 2.0**-55 for i in range(9))]
+    forcing, layout, surf = _ceiling_schedule(
+        "binned", times, stock=2.0, rate=1.0, density=6 / np.pi
+    )
+    run = GridRun(forcing, layout, np.zeros((1, layout.width)), surface=surf)
+    for i in range(9):
+        run.advance()
+        assert run.budget()["surface_emitted_kg"][0, 0] == 1.0 + i * 2.0**-55
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+def test_budget_uses_current_bed_at_every_boundary(mode, tmp_path):
+    """Adding rounded final free stock and pending releases would overflow."""
+    stock = float(np.finfo(float).max)
+    spacing = ulp(stock)
+    forcing, layout, surf = _ceiling_schedule(
+        mode,
+        [0.0, 1.0, 2.0],
+        rate=0.75 * spacing,
+        density=6 / np.pi,
+    )
+    run = GridRun(forcing, layout, np.zeros((1, layout.width)), surface=surf)
+    path = tmp_path / "rounded.npz"
+    for i, expected in enumerate((stock, stock - spacing, stock - spacing)):
+        run.checkpoint(path)
+        run.restore(path)
+        budget = run.budget()
+        assert budget["bed_mass"][0] == expected
+        assert budget["surface_bed_kg"][0, 0] == expected
+        pending = (2 - i) * 0.75 * spacing if mode == "resolved" else 0
+        assert budget["pending"][-1] == pending
+        if i < 2:
+            run.advance()
+
+
+def test_manual_bed_and_surface_reservations(tmp_path):
+    """Only manual pending mass is independent of the current patch balance."""
+    forcing, layout, surf = _ceiling_schedule(
+        "resolved", [0.0, 1.0, 2.0], stock=3.0, rate=1.0, density=6 / np.pi
+    )
+    slot = surf.bind(forcing, layout)[1]
+    manual = replace(slot, particle=replace(slot.particle, id="manual"))
+    run = GridRun(
+        forcing,
+        layout,
+        np.zeros((1, layout.width)),
+        surface=surf,
+        releases=[manual],
+        bed=[5.0],
+    )
+    path = tmp_path / "manual.npz"
+    for i, expected in enumerate((8.0, 7.0, 5.0)):
+        run.checkpoint(path)
+        run.restore(path)
+        budget = run.budget()
+        assert budget["bed_mass"][0] == expected
+        assert budget["pending"][-1] == expected - 5.0
+        if i < 2:
+            run.advance()
+
+
+def test_genuine_bed_overflow_is_visible():
+    """Two independently funded beds can exceed float64 in one material."""
+    forcing, layout, surf = _ceiling_schedule("resolved", [0.0, 1.0], calm=True)
+    run = GridRun(
+        forcing,
+        layout,
+        np.zeros((1, layout.width)),
+        surface=surf,
+        bed=[np.finfo(float).max],
+    )
+    with np.errstate(over="raise"), pytest.raises(FloatingPointError):
+        run.budget()
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
 def test_trace_fraction_checked_before_rounding_ratio(mode):
     """0.75 q per slot rounds to q, then q / 0.75 also rounds to q."""
     unit = ulp(0.0)
@@ -642,6 +762,36 @@ def test_count_ceiling_below_mass_ceiling(mode):
     for _ in forcing.frames:
         run.advance()
     assert run.budget()["state" if mode == "binned" else "airborne"][0] == stock
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+def test_counts_share_capacity_across_patches(mode):
+    """Two half patches together demand 2**1024 half-kg grains."""
+    with pytest.raises(ValueError, match="finite surface releases"):
+        _ceiling_schedule(
+            mode,
+            [0.0, 1.0, 2.0],
+            rate=2.0**1022,
+            density=3 / np.pi,
+            patches=[BedPatch(name, 0, 0.5, (2.0**1022,)) for name in "ab"],
+        )
+
+
+def test_periodic_self_transfer_retains_counts():
+    """A face returning to the source cell frees no count capacity."""
+    grid = FlowGrid(
+        (1, 1, 1), ((0.0, 1.0),) * 3, ("periodic", "periodic", *("closed",) * 4)
+    )
+    with pytest.raises(ValueError, match="finite surface releases"):
+        _ceiling_schedule(
+            "binned",
+            [0.0, 1.0, 2.0],
+            stock=2.0**1023,
+            rate=2.0**1022,
+            density=3 / np.pi,
+            grid=grid,
+            transport=UniformFlow((0.5, 0.0, 0.0), 290.0, 1e5, 0.005),
+        )
 
 
 def test_export_between_binned_releases_can_keep_count_finite():
@@ -767,6 +917,45 @@ def test_pending_payload_rounds_to_finite_stock(adjust_tail, tmp_path):
     for _ in forcing.frames:
         run.advance()
     assert run.budget()["airborne"][-1] == stock
+
+
+@pytest.mark.parametrize("case", ["single", "pair", "tiny", "ordinary"])
+def test_direct_bin_preserves_representable_patches(case):
+    """Only combine patches if a direct delivery cannot represent a lane."""
+    stock = float(np.finfo(float).max)
+    trace = 4 * ulp(0.0)
+    amounts = [0.6 * stock, 0.6 * stock]
+    fractions = (0.5, 0.5, trace)
+    diameter, density = 1.0, 12 / np.pi
+    if case == "single":
+        amounts = [stock]
+        density = 18 / np.pi
+    elif case == "tiny":
+        amounts = [trace, *amounts]
+        fractions = (0.5, 0.5)
+    elif case == "ordinary":
+        amounts = [1.0, 0.1]
+        diameter, density = 100e-9, 1000.0
+        fractions = (1 / 3, 2 / 3, 1e-290)
+    forcing, layout, surf = _ceiling_schedule(
+        "binned",
+        [0.0, 4.0],
+        rate=stock / 2,
+        diameter=diameter,
+        density=density,
+        fractions=fractions,
+        patches=[
+            BedPatch(str(p), 0, 0.5, (amount,))
+            for p, amount in enumerate(amounts)
+        ],
+    )
+    run = GridRun(forcing, layout, np.zeros((1, layout.width)), surface=surf)
+    run.advance()
+    grain = density * np.pi / 6 * diameter**3
+    expected = np.zeros(layout.width)
+    for amount in amounts:
+        expected += [amount / grain, *(amount * np.array(fractions))]
+    np.testing.assert_array_equal(run.budget()["state"], expected)
 
 
 @pytest.mark.parametrize("large", [False, True])

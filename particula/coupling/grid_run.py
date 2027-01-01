@@ -771,30 +771,40 @@ class GridRun:
             ("pending", "airborne", "deposited", "escaped"), totals, strict=True
         ):
             result[key] = row
-        result["bed_mass"] = self.bed_residual + totals[0, 2:]
+        pending = totals[0, 2:]
+        if (
+            self.surface is not None
+            and self.surface.representation == "resolved"
+        ):
+            # The current surface bed already includes all future slots.
+            # Adding rounded free stock and pending mass can overflow even
+            # at boundary zero. Only manual reservations are independent.
+            manual = self.releases[: self.manual_records]
+            pending = self.payload[: self.manual_records, 2:][
+                [r.interval >= self.index for r in manual]
+            ].sum(axis=0)
+        result["bed_mass"] = self.bed_residual + pending
         if self.surface is not None:
             remaining = self.surface.remaining[self.index]
             result["surface_bed_kg"] = remaining.copy()
-            # Match the schedule's accurate sum at every prefix, including
-            # those where pairwise reduction would overflow.
-            result["surface_emitted_kg"] = np.apply_along_axis(
-                surface_emission._surface_sum,
-                0,
-                self.surface.emitted[: self.index],
-            )
-            # Future resolved slots are already represented in "pending".
-            free = (
-                self.surface.remaining[-1]
-                if self.surface.representation == "resolved"
-                else remaining
-            )
+            # Keep the vectorized reduction except where small releases
+            # could disappear or an intermediate sum could overflow.
+            releases = self.surface.emitted[: self.index]
+            with np.errstate(over="ignore"):
+                emitted = releases.sum(axis=0)
+            sensitive = self.surface._accurate_from <= self.index
+            for p, j in np.argwhere(sensitive | ~np.isfinite(emitted)):
+                emitted[p, j] = surface_emission._surface_sum(releases[:, p, j])
+            result["surface_emitted_kg"] = emitted
             fractions = np.array([d.fractions for d in self.surface.classes])
             with np.errstate(over="ignore"):
-                totals = free.sum(axis=0)
+                totals = remaining.sum(axis=0)
             if np.isinf(totals).any():
                 # Class kg across patches can exceed float64 even when
                 # every material fits. Partition before rounding in this case.
-                totals = np.array([sum(map(Fraction, col)) for col in free.T])
+                totals = np.array(
+                    [sum(map(Fraction, col)) for col in remaining.T]
+                )
                 fractions = np.frompyfunc(Fraction, 1, 1)(fractions)
             result["bed_mass"] += np.asarray(totals @ fractions, dtype=float)
         return result

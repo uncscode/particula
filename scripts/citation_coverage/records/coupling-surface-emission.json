@@ -15,6 +15,7 @@
     "from particula.coupling.flow_replay import GridReplay, _encode_time",
     "from particula.coupling.grid_run import Release",
     "from particula.dynamics.parcel_motion import Particle",
+    "from types import MappingProxyType",
     "import hashlib",
     "import json",
     "import numpy as np"
@@ -192,6 +193,7 @@
       ],
       "calls": {
         "np.bincount": {"status": "reviewed", "reason": "Sum the delivered kg by cell."},
+        "np.concatenate": {"status": "reviewed", "reason": "Retain direct contributions to other cells in patch order."},
         "np.isin": {"status": "reviewed", "reason": "Keep unaffected cells on the original per-patch path."},
         "np.unique": {"status": "reviewed", "reason": "Map patch cells to compact indices."}
       }
@@ -202,10 +204,20 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject a partition that cannot represent the mixture."},
-        "np.allclose": {"status": "reviewed", "reason": "Compare the represented shares without a mass cutoff."},
+        "_binary_fraction": {"status": "reviewed", "reason": "Preserve the exact mass and fraction for coarse rounding checks."},
+        "_surface_sum": {"status": "reviewed", "reason": "Verify that rounded material shares close in kg."},
+        "abs": {"status": "reviewed", "reason": "Bound cumulative error in either direction."},
+        "coarse.any": {"status": "reviewed", "reason": "Identify splits that miss relative precision."},
+        "drift.copy": {"status": "reviewed", "reason": "Allow a failed direct check to retry without double counting."},
+        "drift.get": {"status": "reviewed", "reason": "Accumulate earlier rounding error in this material."},
+        "float": {"status": "reviewed", "reason": "Require the nearest representable material mass."},
+        "np.allclose": {"status": "reviewed", "reason": "Check mass represented by subnormal counts."},
         "np.any": {"status": "reviewed", "reason": "Detect lost counts or per-grain material."},
         "np.asarray": {"status": "reviewed", "reason": "Read the prescribed grain fractions."},
+        "np.finfo": {"status": "reviewed", "reason": "Identify subnormal counts."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Select exceptional releases and material lanes."},
         "np.frexp": {"status": "reviewed", "reason": "Separate the fraction and class mass into significands and exponents."},
+        "np.isclose": {"status": "reviewed", "reason": "Compare scaled material shares at relative precision."},
         "np.ldexp": {"status": "reviewed", "reason": "Compare the delivered mass at the product scale without losing trace fractions."}
       }
     },
@@ -229,7 +241,10 @@
         "_check_partition": {"status": "reviewed", "reason": "Verify individual slots or same-cell totals."},
         "_small_payloads": {"status": "reviewed", "reason": "Identify releases at risk of underflow."},
         "np.flatnonzero": {"status": "reviewed", "reason": "Identify the frames needing cell sums."},
-        "small.any": {"status": "reviewed", "reason": "Select affected records or frames."}
+        "np.unique": {"status": "reviewed", "reason": "Check each affected cell independently."},
+        "pooled.append": {"status": "reviewed", "reason": "Remember cells requiring a shared partition."},
+        "small.any": {"status": "reviewed", "reason": "Select affected records or frames."},
+        "tuple": {"status": "reviewed", "reason": "Freeze each group of cells."}
       }
     },
     "_limit_frame_totals": {
@@ -266,14 +281,18 @@
     },
     "_check_counts": {
       "decisions": [
-        {"branch": "number range", "status": "no-independent-claim", "reason": "Check reserved resolved counts and binned counts that must coexist before transport."}
+        {"branch": "number range", "status": "no-independent-claim", "reason": "Check coexisting grain counts in each bottom cell and class before outward transport."}
       ],
       "calls": {
-        "(frame.transfer[cell] > 0).any": {"status": "reviewed", "reason": "Detect possible advection out of the emitting cell."},
-        "_surface_sum": {"status": "reviewed", "reason": "Check the total reserved count."},
-        "count.cumsum": {"status": "reviewed", "reason": "Check sequential pending number accumulation."},
-        "frame.mixing[cell].any": {"status": "reviewed", "reason": "Detect possible mixing out of the cell."},
-        "zip": {"status": "reviewed", "reason": "Match count increments to recorded transport intervals."}
+        "(moving & outward).any": {"status": "reviewed", "reason": "Ignore periodic transfers back into the same cell."},
+        "_cell_totals": {"status": "reviewed", "reason": "Use the same partition as the binned field increment."},
+        "enumerate": {"status": "reviewed", "reason": "Accumulate counts in interval order."},
+        "len": {"status": "reviewed", "reason": "Size the working array by occupied cells."},
+        "np.add.at": {"status": "reviewed", "reason": "Combine patch contributions in field order."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Map destinations to compact cell indices."},
+        "np.unique": {"status": "reviewed", "reason": "Find cells sharing this class."},
+        "np.zeros": {"status": "reviewed", "reason": "Start with no emitted grains."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Clear the interval increment."}
       }
     },
     "_linear_winds": {
@@ -499,14 +518,17 @@
         {"branch": "delivery range", "status": "no-independent-claim", "reason": "Check active releases at both float64 limits before publishing the schedule."}
       ],
       "calls": {
+        "(self.emitted / grains).ravel": {"status": "reviewed", "reason": "Collect resolved counts across patches and classes in slot order."},
+        "MappingProxyType": {"status": "reviewed", "reason": "Keep grouping decisions immutable."},
         "ValueError": {"status": "reviewed", "reason": "Reject an overflow before publishing the schedule."},
         "_check_ceiling": {"status": "reviewed", "reason": "Check active near-ceiling stocks."},
         "_check_counts": {"status": "reviewed", "reason": "Guard the count range independently of total mass."},
         "_partition_frames": {"status": "reviewed", "reason": "Validate delivery at the lower range limit."},
+        "_surface_sum": {"status": "reviewed", "reason": "Check initial pending count against the float64 range."},
+        "counts.cumsum": {"status": "reviewed", "reason": "Check sequential accumulation of the reserved slots."},
         "enumerate": {"status": "reviewed", "reason": "Validate each class independently."},
         "float": {"status": "reviewed", "reason": "Use the float64 upper limit."},
-        "frozenset": {"status": "reviewed", "reason": "Keep grouping decisions immutable."},
-        "grouped.update": {"status": "reviewed", "reason": "Remember binned frames that need cell totals."},
+        "grouped.update": {"status": "reviewed", "reason": "Keep cell selections by frame and class."},
         "isfinite": {"status": "reviewed", "reason": "Check the converted count."},
         "kg.any": {"status": "reviewed", "reason": "Avoid conversion for an inactive class."},
         "kg.max": {"status": "reviewed", "reason": "Check the largest count conversion."},
@@ -516,7 +538,12 @@
         "np.errstate": {"status": "reviewed", "reason": "Detect invalid or overflowing conversions and check small payloads explicitly."},
         "np.finfo": {"status": "reviewed", "reason": "Read the largest finite float64."},
         "np.flatnonzero": {"status": "reviewed", "reason": "Identify near-ceiling stocks."},
-        "set": {"status": "reviewed", "reason": "Collect grouping decisions."},
+        "np.full": {"status": "reviewed", "reason": "Initialize the first sensitive budget boundary beyond the replay."},
+        "np.ones": {"status": "reviewed", "reason": "Avoid converting unused grain masses."},
+        "pooled.items": {"status": "reviewed", "reason": "Identify the intervals and cells requiring a shared partition."},
+        "self._accurate_from.setflags": {"status": "reviewed", "reason": "Freeze reduction decisions after preflight."},
+        "tiny.any": {"status": "reviewed", "reason": "Identify patches with releases at the stock rounding scale."},
+        "tiny[:, sensitive].argmax": {"status": "reviewed", "reason": "Find the first such release independently for each patch."},
         "ulp": {"status": "reviewed", "reason": "Bound cumulative rounding near the largest stock."}
       }
     },
@@ -541,14 +568,12 @@
         {"branch": "field increment", "status": "no-independent-claim", "reason": "Convert precomputed kg into bottom-cell count and material lanes using dry mass and fractions. Multiple patches may accumulate in one cell."}
       ],
       "calls": {
-        "_cell_totals": {"status": "reviewed", "reason": "Sum kg by occupied cell before partition for the selected frames."},
-        "_small_payloads": {"status": "reviewed", "reason": "Locate cells needing pooled delivery."},
+        "_cell_totals": {"status": "reviewed", "reason": "Combine only the cells selected during preflight."},
         "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "kg.any": {"status": "reviewed", "reason": "Avoid converting an inactive class."},
         "layout.bins.index": {"status": "reviewed", "reason": "Map a named inventory lane to its index."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "np.add.at": {"status": "reviewed", "reason": "Accumulate contributions from patches sharing a cell."},
-        "np.concatenate": {"status": "reviewed", "reason": "Retain the order of patches in unaffected cells."},
         "np.zeros": {"status": "reviewed", "reason": "Allocate the required array shape."}
       }
     }
