@@ -559,6 +559,110 @@ def test_extended_rim_after_peer_exits(trace, device, capacity):
         assert impact.record.position[:2] == (1.0, 1.0)
 
 
+@pytest.mark.parametrize("peer_mode", ["open", "retain"])
+@pytest.mark.parametrize("offset, destination", [(0, "c"), (1, "b"), (2, "b")])
+def test_ordinary_rim_after_peer_contact(
+    trace, device, peer_mode, offset, destination
+):
+    """An unrelated event cannot round an exact rim hit into another patch."""
+    tick = math.ulp(1.0)
+    arrival = 1.5 + tick
+    earlier = 0.25 + tick / 2
+    rim = 1.5 + 2 * tick
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((-2.0, 0.0, 0.0), (0.0, 2.5, 1.0)),
+            "b": ((0.0, rim, 0.0), (2.0, 2.5, 1.0)),
+            "c": ((0.0, 0.0, 0.0), (2.0, rim, 1.0)),
+            "d": ((-1.0, 3.0, 0.0), (0.0, 4.0, 1.0)),
+        },
+    )
+    p = tracer("p", "a", (-arrival, offset * tick, 0.5))
+    q = tracer("q", "d", (-earlier, 3.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    # Subtracting the earlier time rounds the remaining duration to
+    # 1.25 s. Adding it back would put the middle case below the rim.
+    y = arrival + offset * tick
+    for group in ((p,), (p, q), (q, p)):
+        end = advance_motion(
+            cluster,
+            MotionState(0.0, group),
+            duration=2.0,
+            air_velocity={
+                k: (1.0, float(k == "a"), slip) for k in cluster.bounds
+            },
+            capacity=1,
+            boundaries={("d", 0, 1): peer_mode},
+            device=device,
+        )
+        assert [(e.particle, e.time) for e in end.events] == (
+            ([("q", earlier)] if q in group else []) + [("p", arrival)]
+        )
+        hit = end.events[-1]
+        assert hit.destination == destination
+        assert hit.record == replace(p, position=(0.0, y, 0.5))
+        assert end.particles[0] == replace(
+            p, cell=destination, position=(2.0 - arrival, y, 0.5)
+        )
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("duration", [0.3125, 0.4375])
+@pytest.mark.parametrize("order", ["alone", "first", "last", "retain"])
+def test_ordinary_flight_with_overflowing_distance(
+    trace, device, sign, duration, order
+):
+    """A long displacement can cancel the start to a finite coordinate."""
+    limit = sys.float_info.max
+    wall = 0.75 * limit
+    earlier = 0.15625 * limit
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((-wall, 0.0, 0.0), (wall, 1.0, 1.0)),
+            "d": ((-0.25 * limit, 2.0, 0.0), (0.0, 3.0, 1.0)),
+        },
+    )
+    p = tracer("p", "a", (-sign * wall, 0.5, 0.5))
+    q = tracer("q", "d", (-earlier, 2.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    group = {"alone": (p,), "first": (p, q), "last": (q, p), "retain": (p, q)}[
+        order
+    ]
+    state = MotionState(0.0, group)
+    end = advance_motion(
+        cluster,
+        state,
+        duration=duration * limit,
+        air_velocity={"a": (sign * 4.0, 0, slip), "d": (1, 0, slip)},
+        capacity=1,
+        boundaries={
+            ("a", 0, sign): "open",
+            ("d", 0, 1): "retain" if order == "retain" else "open",
+        },
+        device=device,
+    )
+    assert state == MotionState(0.0, group)
+    assert end.time == duration * limit
+    expected = [("q", earlier)] if q in group else []
+    if duration < 0.375:
+        # Subtract in seconds first so the test never forms 1.25 * limit.
+        x = sign * 4 * (end.time - wall / 4)
+        assert end.particles[0] == replace(p, position=(x, 0.5, 0.5))
+    else:
+        expected.append(("p", wall / 2))
+        assert all(particle.id != "p" for particle in end.particles)
+        assert end.events[-1].record == replace(
+            p, position=(sign * wall, 0.5, 0.5)
+        )
+    assert [(e.particle, e.time) for e in end.events] == expected
+
+
 def test_extended_flight_with_overflowing_distance(trace, device):
     """A finite time can span a distance too large for the device."""
     if np.finfo(np.longdouble).nmant <= 52:
