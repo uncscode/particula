@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Simulated removal of activated droplets</title>
+  <desc id="desc">With 70% of activated droplets removed in both cases, the loss gap between large and small particles falls from 58 to 12 percentage points as ascent speed and soluble fraction increase.</desc>
+  <rect width="300" height="300" fill="#fbf2e3"/>
+  <g font-family="sans-serif" fill="#203b40">
+    <path d="M28 75C6 59 25 37 42 43C47 10 92 12 96 36C133 25 142 74 111 75Z" stroke="#135963" stroke-width="2" fill="#d4e6df"/>
+    <g fill="#fff" stroke="#135963" stroke-width="1.7">
+      <circle cx="43" cy="58" r="7"/><circle cx="71" cy="43" r="11"/><circle cx="105" cy="54" r="8"/>
+    </g>
+    <path d="M43 76v24m-5-5 5 6 5-6M71 64v36m-5-5 5 6 5-6m29-18v23m-5-5 5 6 5-6" fill="none" stroke="#a35034" stroke-width="2.5"/>
+    <text x="151" y="44" font-size="26" font-weight="bold">70% loss</text>
+    <text x="151" y="67" font-size="16">of activated</text>
+    <text x="151" y="87" font-size="16">droplets</text>
+    <text x="18" y="132" font-size="17" font-weight="bold">Large minus small loss</text>
+    <text x="18" y="157" font-size="15">0.4 m/s · 25% soluble</text>
+    <rect x="18" y="166" width="174" height="18" fill="#135963"/>
+    <text x="201" y="181" font-size="17" font-weight="bold">58 pts</text>
+    <text x="18" y="213" font-size="15">1.5 m/s · 75% soluble</text>
+    <rect x="18" y="222" width="36" height="18" fill="#a35034"/>
+    <text x="63" y="237" font-size="17" font-weight="bold">12 pts</text>
+    <text x="18" y="276" font-size="14">Simulation · percentage points</text>
+  </g>
+  <g transform="translate(260 261)"><svg width="22.5" height="17.1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48.93 37.11" fill="#115f5a">
+  <circle cx="4.59" cy="4.59" r="4.59"/>
+  <circle cx="18.34" cy="4.59" r="4.59"/>
+  <circle cx="4.59" cy="18.34" r="4.59"/>
+  <circle cx="31.56" cy="32.53" r="4.59"/>
+  <circle cx="44.28" cy="18.78" r="4.59"/>
+  <circle cx="44.28" cy="5.02" r="4.59"/>
+  <circle cx="4.59" cy="32.09" r="4.59"/>
+</svg></g>
+</svg>
