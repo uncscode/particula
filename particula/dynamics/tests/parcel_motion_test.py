@@ -1089,27 +1089,32 @@ def test_clock_limit_retention_and_restart(
 
 
 @pytest.mark.parametrize(
-    ("count", "span", "gap", "negative"),
+    ("count", "span", "gap", "start", "spacing"),
     [
-        (70, 1800, 1, False),
-        (90, 1800, 1, False),
-        (136, 3000, 40, False),
-        (70, 1800, 1, True),
-        (90, 1800, 1, True),
+        (70, 1800, 1, None, 16.75),
+        (90, 1800, 1, None, 16.75),
+        (136, 3000, 40, None, 16.75),
+        (70, 1800, 1, -1, 16.75),
+        (90, 1800, 1, -1, 16.75),
+        (70, 1800, 1, -0.375, 16.75),
+        (90, 1800, 1, 0.375, 16.75),
+        (70, 1800, 1, 0.375, 17.25),
+        (90, 1800, 1, -0.375, 17.25),
+        (90, 1800, 1, 0, 16.6),
     ],
 )
 @pytest.mark.parametrize("sign", [-1, 1])
 def test_clock_limit_peer_displacements(
-    trace, device, count, span, gap, negative, sign
+    trace, device, count, span, gap, start, spacing, sign
 ):
     """Independent exits cannot push a large coordinate past its face."""
     limit = sys.float_info.max
     tick = math.ulp(limit)
-    # Each 16.75-tick segment rounds up by a quarter tick at x.
-    # Near the upper limit the hit would overflow the clock. Starting
-    # at the lower limit, it is 20 ticks beyond the finite checkpoint.
-    epoch = -limit if negative else limit - span * tick
-    distance = (span + (19 if negative else 1)) * tick
+    # Individual segments round up or down at x. The true hit would
+    # overflow the clock near its upper limit, or fall 20 ticks beyond
+    # the checkpoint at the other epochs.
+    epoch = limit - span * tick if start is None else start * limit
+    distance = (span + (1 if start is None else 19)) * tick
     duration = (span - gap) * tick
     x = 0.75 * limit
     lo, hi = sorted((sign * (x - tick), sign * (x + distance)))
@@ -1130,7 +1135,7 @@ def test_clock_limit_peer_displacements(
         p.radius, p.density, 288.15, 101325.0
     )
     peers = tuple(
-        tracer(str(i), "d", (-i * 16.75 * tick, 2.5, 0.5))
+        tracer(str(i), "d", (-i * spacing * tick, 2.5, 0.5))
         for i in range(1, count + 1)
     )
     for group in ((p,), (p, *peers)):
@@ -1150,8 +1155,54 @@ def test_clock_limit_peer_displacements(
         assert [e.particle for e in end.events] == [q.id for q in group[1:]]
 
 
+@pytest.mark.parametrize("slide", [False, True])
+def test_peer_exits_with_separate_wall_contact(trace, device, slide):
+    """A retained or sliding peer must not reset the target's travel."""
+    x = float(2**30)
+    tick = math.ulp(x)
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((x - tick, 0, 0), (x + 1819 * tick, 1, 1)),
+            "d": ((-2000 * tick, 2, 0), (0, 3, 1)),
+            "r": ((-1, 4, 0), (0, 7, 1)),
+            "s": ((0, 6, 0), (1, 7, 1)),
+        },
+    )
+    p = tracer("p", "a", (x, 0.5, 0.5))
+    r = tracer("r", "r", (0.0 if slide else -1.0, 4.0, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    peers = tuple(
+        tracer(str(i), "d", (-i * 16.75 * tick, 2.5, 0.5)) for i in range(1, 91)
+    )
+    retained = (("r", 0, 1),) if slide else ()
+    for group in ((p, r), (p, r, *peers)):
+        end = advance_motion(
+            cluster,
+            MotionState(0.75 * x, group, retained=retained),
+            duration=1799 * tick,
+            air_velocity={
+                "a": (1, 0, slip),
+                "d": (1, 0, slip),
+                "r": (1 / (32 * tick), 1 / (800 * tick) if slide else 0, slip),
+                "s": (0, 0, slip),
+            },
+            capacity=90,
+            device=device,
+            boundaries={("a", 0, 1): "open", ("d", 0, 1): "open"},
+        )
+        target, contact = end.particles
+        assert target == replace(p, position=(x + 1799 * tick, 0.5, 0.5))
+        assert contact.cell == ("s" if slide else "r")
+        assert [
+            (e.particle, e.kind) for e in end.events if e.particle == "r"
+        ] == [("r", "cross" if slide else "retain")]
+
+
 @pytest.mark.parametrize("sign", [-1, 1])
-@pytest.mark.parametrize("shift", [0, 2])
+@pytest.mark.parametrize("shift", [-4, 0, 2, 4])
 def test_clock_range_patch_after_exits(trace, device, sign, shift):
     """Route an early impact from the same origin used for flight timing."""
     limit = sys.float_info.max
@@ -1293,6 +1344,83 @@ def test_clock_limit_wide_coordinate_restart(trace, device, negative, distance):
     assert end.particles[0].cell == ("b" if distance == 0.0625 else "a")
 
 
+@pytest.mark.parametrize("dtype", [float, np.longdouble])
+@pytest.mark.parametrize(
+    "split, rest, distance",
+    [(0.25, 0.25, 1.5), (0.25, 0.75, 1.5), (0.75, 0.25, 0.875)],
+)
+def test_wide_restart_between_clock_ticks(
+    trace, device, dtype, split, rest, distance
+):
+    """Preserve the fractional clock as well as the checkpoint position."""
+    if np.finfo(np.longdouble).nmant <= 52:
+        pytest.skip("longdouble has no extra precision on this platform")
+    limit = sys.float_info.max
+    tick = math.ulp(limit)
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((-2.0, 0.0, 0.0), (0.0, 1.0, 1.0)),
+            "b": ((0.0, 0.0, 0.0), (2.0, 1.0, 1.0)),
+        },
+    )
+    p = tracer("p", "a", (-distance, 0.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(air_velocity=(1 / tick, 0, slip), capacity=1, device=device)
+    start = MotionState(limit - tick, (p,))
+    mid = advance_motion(
+        cluster, start, duration=np.longdouble(split * tick), **opts
+    )
+    assert not mid.events
+    end = advance_motion(cluster, mid, duration=dtype(rest * tick), **opts)
+    full = advance_motion(
+        cluster, start, duration=np.longdouble((split + rest) * tick), **opts
+    )
+    assert end.time == mid.time + np.longdouble(rest * tick)
+    assert end == full
+    assert end.particles[0].position == (split + rest - distance, 0.5, 0.5)
+    assert end.particles[0].cell == ("b" if distance < 1 else "a")
+
+
+def test_rounded_arrival_with_overflowing_duration(trace, device):
+    """A representable arrival can require a flight longer than float64."""
+    limit = sys.float_info.max
+    tick = math.ulp(limit)
+    wall = 2.0**1023
+    cluster = ParcelCluster.custom(
+        {k: replace(trace, parcel_id=k) for k in ("a", "d")},
+        centers={"a": (0.0, 0.5, 0.5), "d": (-0.5 * tick, 2.5, 0.5)},
+        bounds={
+            "a": ((-limit / 2, 0.0, 0.0), (wall, 1.0, 1.0)),
+            "d": ((-tick, 2.0, 0.0), (0.0, 3.0, 1.0)),
+        },
+    )
+    p = tracer("p", "a", (-limit / 2, 0.5, 0.5))
+    q = tracer("q", "d", (-0.375 * tick, 2.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    # The wall is limit + 0.5 tick away. Its absolute arrival is only
+    # 0.125 tick past the limit and rounds back to the finite endpoint.
+    for group in ((p,), (p, q)):
+        end = advance_motion(
+            cluster,
+            MotionState(-0.375 * tick, group),
+            duration=limit,
+            air_velocity=(1, 0, slip),
+            capacity=1,
+            device=device,
+            boundaries={("a", 0, 1): "open", ("d", 0, 1): "open"},
+        )
+        assert not end.particles
+        assert [(e.particle, e.time) for e in end.events] == (
+            ([("q", 0.0)] if q in group else []) + [("p", limit)]
+        )
+        assert end.events[-1].record.position == (wall, 0.5, 0.5)
+
+
 def test_deferred_exit_at_clock_limit(trace, device):
     """Validate the occupant's departure when a slide splits the batch."""
     if np.finfo(np.longdouble).maxexp <= sys.float_info.max_exp:
@@ -1389,6 +1517,9 @@ def test_motion_endpoint_overflow(trace, device, mode):
         )
         assert np.isfinite(wide.time) and wide.time > limit
         assert wide.events == end.events
+        resumed = advance_motion(cluster, wide, duration=tick, **opts)
+        assert resumed.time == wide.time + tick
+        assert resumed.events == wide.events
 
 
 @pytest.mark.parametrize("with_slide", [False, True])
