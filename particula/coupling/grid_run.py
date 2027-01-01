@@ -25,16 +25,17 @@ from particula.dynamics.parcel_motion import Particle
 def _uptake_factors(rate, dt):
     """Return (retain, fraction, scale) for the smaller mass share.
 
-    Multiply the initial gas by fraction then scale to get either the
-    surviving gas (retain=True) or the transferred mass (retain=False).
+    For retain=True, multiply the initial gas by fraction then scale to
+    get the surviving mass. For retain=False, fraction alone gives the
+    transferred share and scale is always one.
     """
     # Compute the smaller component directly to avoid cancellation. An
     # overflowing exposure is saturated, with no surviving gas.
-    with np.errstate(over="ignore"):
+    with np.errstate(over="ignore", under="ignore"):
         exposure = rate * dt
-    if exposure <= np.log(2.0):
-        return False, -np.expm1(-exposure), 1.0
     with np.errstate(under="ignore"):
+        if exposure <= np.log(2.0):
+            return False, -np.expm1(-exposure), 1.0
         survival = np.exp(-exposure)
         if survival < np.finfo(float).tiny:
             # A large inventory can leave a representable gas mass even
@@ -642,20 +643,17 @@ class GridRun:
                 self.state[:, first:stop] > 0, axis=1
             )
             retain, fraction, scale = factors
-            if retain:
-                initial = self.state[occupied, gas]
-                with np.errstate(under="ignore"):
-                    # A wider clock can defer underflow until storage.
-                    # Use the stored gas mass for the product balance too.
-                    remaining = np.asarray(
-                        initial * fraction * scale, dtype=initial.dtype
-                    )
-                self.state[occupied, gas] = remaining
-                self.state[occupied, mat] += initial - remaining
-            else:
-                amount = fraction * self.state[:, gas] * occupied
-                self.state[:, gas] -= amount
-                self.state[:, mat] += amount
+            initial = self.state[occupied, gas]
+            with np.errstate(under="ignore"):
+                # A wider clock can defer underflow until storage. Round
+                # the smaller mass once before calculating its complement.
+                small = initial * fraction
+                if retain:
+                    small *= scale
+                small = np.asarray(small, dtype=initial.dtype)
+            large = initial - small
+            self.state[occupied, gas] = small if retain else large
+            self.state[occupied, mat] += large if retain else small
         selected("coupling.grid.uptake")
 
     def _validate_host(self, f, h):
