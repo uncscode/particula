@@ -679,8 +679,8 @@ def test_idle_and_full_carrier(device, monkeypatch):
             check_packet(full.particles, replay.snapshot().particles)
 
 
-def _split_population(members=2.0):
-    """Create two identical, independent finite groups with four flanks each."""
+def _split_population(members=2.0, intervals=4):
+    """Create two identical, independent finite groups with refined flanks."""
     from particula.particles import StatisticalParticleData
     from particula.particles._statistical.condensation_shape import (
         _refine_flanks,
@@ -693,7 +693,7 @@ def _split_population(members=2.0):
     fit = _one_flank()
     box = fit.boxes[0]
     box.weight[:] = members
-    box.packet = _refine_flanks(box.packet, 4)
+    box.packet = _refine_flanks(box.packet, intervals)
     particles = StatisticalParticleData(
         (box, fit.copy().boxes[0]), fit.species, np.ones(2), 2, 1, (5, 9)
     )
@@ -932,21 +932,37 @@ def _point_pair(first_count, second_count, volume):
     )
 
 
-def _exchange_small_count(device, fraction):
-    """Isolate exchange of four minimum normal counts into an empty box."""
+def _exchange_small_count(device, fraction, receiver=0.0):
+    """Isolate exchange of four minimum normal counts into a single row."""
+    from particula.particles import ParticleData, StatisticalParticleData
     from particula.particles.statistical_exchange import StatisticalExchange
 
-    state = _point_pair(4 * np.finfo(float).tiny, 0.0, 1.0)
-    exchange = StatisticalExchange(((5, 9, fraction),))
+    # Keep even the smallest incoming wet inventory representable.
+    resolved = ParticleData(
+        masses=np.array([[[1e-12]], [[3e-12 if receiver else 0.0]]]),
+        population=np.array([[4 * np.finfo(float).tiny], [receiver]]),
+        charge=np.zeros((2, 1)),
+        density=np.array([1500.0]),
+        volume=np.array([0.8, 1.6]),
+        distribution_type="particle_resolved",
+    )
+    particles = StatisticalParticleData.from_resolved(
+        resolved, species=("org",), capacity=1, buffer_capacity=0
+    )
+    exchange = StatisticalExchange(((0, 1, fraction),))
     return Dilution(DilutionStrategy(0.0)).prepare(
-        state,
+        _build_test_aerosol(particles),
         device=device,
         time_step=1.0,
         statistical_coupling=StatisticalCoupling(exchange=exchange),
     )
 
 
-@pytest.mark.parametrize("fraction", [0.10, 0.90], ids=["incoming", "retained"])
+@pytest.mark.parametrize(
+    "fraction",
+    [0.10, 0.90, 0.25 - 2**-54],
+    ids=["incoming", "retained", "one-ulp-below"],
+)
 @pytest.mark.parametrize("boundary", ["synchronize", "checkpoint"])
 def test_exchange_subnormal_fault(device, fraction, boundary):
     """Reject a subnormal endpoint before publishing any receiver."""
@@ -991,6 +1007,102 @@ def test_exchange_minimum_count(device, fraction):
             )
 
 
+@pytest.mark.parametrize("receiver", [100.0, 2.0**900])
+def test_exchange_shared_row_floor(device, receiver):
+    """A shared row preserves both the integer and the minimum count."""
+    tiny = np.finfo(float).tiny
+    with _exchange_small_count(device, 0.25, receiver) as owner:
+        _capture(owner)
+        owner.step()
+        saved = owner.checkpoint()
+        with Dilution(DilutionStrategy(0.0)).resume(saved) as replay:
+            for simulation in (owner, replay):
+                box = simulation.snapshot().particles.boxes[1]
+                assert box.weight.size == 1
+                counts = box.packet["node_count"]
+                np.testing.assert_array_equal(
+                    np.sort(counts[counts > 0] * box.weight[0]),
+                    [tiny, receiver],
+                )
+
+
+def test_exchange_rejoined_halves(device):
+    """Two half-minimum contributions can form a valid endpoint."""
+    from particula.particles.statistical_exchange import StatisticalExchange
+
+    tiny = np.finfo(float).tiny
+    exchange = StatisticalExchange(((5, 9, 0.5), (9, 5, 0.5)))
+    with Dilution(DilutionStrategy(0.0)).prepare(
+        _point_pair(2 * tiny, 0.0, 1.0),
+        device=device,
+        time_step=1.0,
+        statistical_coupling=StatisticalCoupling(exchange=exchange),
+    ) as owner:
+        _capture(owner)
+        owner.run(2)
+        np.testing.assert_array_equal(
+            owner.snapshot().particles.population[:, 0], [tiny, tiny]
+        )
+
+
+@pytest.mark.parametrize("fraction", [0.4, 0.5, 0.6])
+def test_exchange_split_flank_floor(device, fraction):
+    """The smaller endpoint can fail while both flank totals stay normal."""
+    from particula.particles.statistical_exchange import StatisticalExchange
+
+    tiny = np.finfo(float).tiny
+    state, _ = _split_population(6 * tiny, intervals=1)
+    exchange = StatisticalExchange(((5, 9, fraction),))
+    with Dilution(DilutionStrategy(0.0)).prepare(
+        state,
+        device=device,
+        time_step=1.0,
+        statistical_coupling=StatisticalCoupling(exchange=exchange),
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        if fraction == 0.5:
+            np.testing.assert_array_equal(
+                owner.snapshot().particles.population.sum(1),
+                [3 * tiny, 9 * tiny],
+            )
+        else:
+            with pytest.raises(ValueError, match="exchange capacity"):
+                owner.checkpoint()
+
+
+@pytest.mark.parametrize("depth", [2.3, np.log(2.5), np.log(2.0)])
+def test_survival_endpoint_floor(device, depth):
+    """Reject subnormal survivors even when the flank total is normal."""
+    from particula.particles.tests.statistical_condensation_shape_test import (
+        _one_flank,
+    )
+
+    tiny = np.finfo(float).tiny
+    particles = _one_flank()
+    particles.boxes[0].weight[:] = 6 * tiny
+    state = _build_test_aerosol(particles)
+    state.gas.concentration[:] = 1.0
+    with Dilution(DilutionStrategy(depth)).prepare(
+        state, device=device, time_step=1.0, statistical_capacity=2
+    ) as owner:
+        _capture(owner)
+        before = _resident_event_state(owner)
+        owner.step()
+        if depth == np.log(2.0):
+            box = owner.snapshot().particles.boxes[0]
+            np.testing.assert_array_equal(
+                box.packet["node_count"] * box.weight[0], [[tiny, 2 * tiny]]
+            )
+            return
+        with pytest.raises(ValueError, match="statistical event"):
+            owner.synchronize()
+        for old, new in zip(before, _resident_event_state(owner), strict=True):
+            np.testing.assert_array_equal(new, old)
+        with pytest.raises(RuntimeError, match="fault"):
+            owner.checkpoint()
+
+
 def test_exchange_subnormal_checkpoint():
     """Reject old canonical endpoint bytes even with valid metadata."""
     from particula.execution.prepared_statistical_pipeline import (
@@ -1008,10 +1120,11 @@ def test_exchange_subnormal_checkpoint():
             counts[counts > 0] *= 0.5
             payloads[index] = replace(item, data=counts.tobytes())
     damaged = replace(resident, payloads=tuple(payloads))
+    invalid = replace(saved, inner=replace(saved.inner, resident=damaged))
     with pytest.raises(ValueError, match="statistical endpoint count"):
-        validate_pipeline(
-            replace(saved, inner=replace(saved.inner, resident=damaged))
-        )
+        validate_pipeline(invalid)
+    with pytest.raises(ValueError, match="statistical endpoint count"):
+        Dilution(DilutionStrategy(0.0)).resume(invalid)
 
 
 def test_independent_collision_products_after_exchange(device):

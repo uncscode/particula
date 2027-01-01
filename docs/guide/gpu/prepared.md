@@ -302,12 +302,18 @@ fitted population or `diagnostics()` for bulk concentrations. In this
 shared layout, `active_slots` counts occupied solver endpoints. Several
 endpoints can belong to one statistical row.
 
-After exchange combines matching flanks, each positive endpoint count
-must be at least the smallest normal float64 value (about 2.23 × 10⁻³⁰⁸
-particles). This applies to both retained and incoming particles. A
-smaller positive count faults the cycle at synchronization, including
-when `checkpoint()` synchronizes the device. Resume from an earlier
-valid checkpoint. Restart also rejects saved subnormal endpoint counts.
+Each positive endpoint count must be at least the smallest normal
+float64 value (about 2.23 × 10⁻³⁰⁸ particles). Losses check each
+surviving endpoint. Exchange checks retained and incoming counts after
+combining matching flanks. A smaller positive count faults the cycle
+at synchronization, including when `checkpoint()` synchronizes the
+device. Resume from an earlier valid checkpoint. Restart also rejects
+saved subnormal endpoint counts.
+
+When small and large populations share a row, `snapshot()` limits
+the row weight so that dividing by it keeps every positive endpoint
+count in the normal range. The weight remains a power of two to
+preserve integer counts for later binomial draws.
 
 ### Choose the fixed workspace
 
