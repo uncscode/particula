@@ -728,7 +728,7 @@ def test_warp_cache_prefers_compatible_scheduled_run_then_suite():
     )["jobs"]
     steps = jobs["source-tests"]["steps"]
     cache = next(
-        s["with"] for s in steps if s.get("uses") == "actions/cache@v5"
+        s["with"] for s in steps if s.get("uses") == "actions/cache@v6"
     )
     target = "warp-cpu-v2-${{ steps.warp.outputs.target }}-${{ steps.warp.outputs.build }}-"
     suite = target + "${{ matrix.suite }}-"
@@ -756,7 +756,7 @@ def test_scheduled_warp_cache_is_save_only_after_tests():
     source = steps("pypi.yml", "source-tests")
     latest = steps("latest-dependencies.yml", "tests")
     (save,) = [s for s in latest if "actions/cache" in s.get("uses", "")]
-    assert save["uses"] == "actions/cache/save@v5"
+    assert save["uses"] == "actions/cache/save@v6"
     assert save["continue-on-error"] is True
     identify = next(s for s in latest if s.get("id") == "warp")
     routine = next(s for s in source if s.get("id") == "warp")
@@ -778,7 +778,7 @@ def test_scheduled_warp_cache_is_save_only_after_tests():
         test = next(s for s in latest if s.get("name") == name)
         assert latest.index(identify) < latest.index(test) < latest.index(save)
     restore = next(
-        s["with"] for s in source if s.get("uses") == "actions/cache@v5"
+        s["with"] for s in source if s.get("uses") == "actions/cache@v6"
     )
     assert save["with"]["path"] == restore["path"]
     prefix = restore["restore-keys"].splitlines()[0]
