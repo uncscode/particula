@@ -164,6 +164,10 @@ def test_dilute_and_ordinary_members_share_gas_limit(mode, density):
         (1, 1000.0, 1e-20, 1e305),
         (3, 10.0, 1e-20, 1e305),
         (5, 0.375, np.spacing(0.0), 3.0),
+        # The stored 7/6 lies just above the tie, even though multiplying
+        # by three in float64 rounds back to exactly 3.5.
+        (1, 7 / 6, 3 * np.spacing(0.0), 7.0),
+        (1, np.nextafter(7 / 6, 2.0), 3 * np.spacing(0.0), 7.0),
     ],
 )
 def test_resolvable_release_from_zero_density_rejects_atomically(
@@ -235,3 +239,30 @@ def test_latent_energy_uses_count_when_density_vanishes(mode, kind):
             rtol=2e-15,
             atol=0,
         )
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize(
+    "kind", [CondensationIsothermal, CondensationIsothermalStaggered]
+)
+@pytest.mark.parametrize(
+    "units,water", [(3, np.nextafter(7 / 6, 0.0)), (2, 1.75)]
+)
+def test_release_below_or_at_half_quantum_commits(mode, kind, units, water):
+    """The lower neighbor and an exact tie both round to zero gas release."""
+    count = units * np.spacing(0.0)
+    assert float(Fraction(count) * Fraction(water) / 7) == 0
+    particles = ParticleData(
+        masses=np.array([[[1.0, water]]]),
+        population=np.array([[count]]),
+        charge=np.zeros((1, 1)),
+        density=np.array([1500.0, 1000.0]),
+        volume=np.array([7.0]),
+        distribution_type="particle_resolved",
+    )
+    process, state = _case(particles, kind, mode)
+    state.gas.concentration.fill(0)
+    process.execute(state, 1e20)
+    np.testing.assert_array_equal(particles.masses, [[[1.0, 0.0]]])
+    np.testing.assert_array_equal(particles.population, count)
+    np.testing.assert_array_equal(state.gas.concentration, 0)
