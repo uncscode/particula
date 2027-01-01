@@ -2816,41 +2816,62 @@ def test_transient_completion_access(
 @pytest.mark.remote_integration
 @pytest.mark.parametrize("scenario", ["valid", "download"])
 def test_blocked_export_after_ssh_success(
-    client, script, provider, monkeypatch, scenario
+    ssh_completion_session, script, provider, monkeypatch, scenario
 ):
     """Resume a blocked export under the original keep without replay."""
-    attempt, ids = _interrupt_completion(
-        client, script, provider, monkeypatch, lost_reply=False
-    )
+    root, original = ssh_completion_session(script, provider, monkeypatch)
+    attempt, status = _interrupted_status(root, lost_reply=False)
+    assert status == original
+    ids = _ids(status)
+    (provider.parent / "events").touch()  # Restores have a fresh CLI.
+    record = attempt / "status.json"
+    output = attempt / "work/result.txt"
+    remote = provider.parent / Path(status["remote"]).relative_to("/content")
+    assert (remote / "work/result.txt").read_bytes() == b"10.0"
+    assert not output.exists()
     with monkeypatch.context() as patch:
         patch.setattr(_colab._colab_transfer, "read", _deny_completion(attempt))
-        denied = _call(ComputeClient(client.root), "reconcile", **ids)
+        denied = _call(ComputeClient(root), "reconcile", **ids)
         ref = denied["result"]
         assert denied["error"]["code"] == "local_io"
         assert _ids(ref) == ids and ref["phase"] == "export_blocked"
+        assert ref["deadline"] == original["deadline"]
         assert ref["cleanup"] == "pending" and ref["possible_charges"]
         assert ref["retention"] == "unverified" and _events(provider, "usage")
         assert not _events(provider, "stop") and not _events(
             provider, "download"
         )
+        blocked = json.loads(record.read_bytes())
+        assert blocked["phase"] == "export_blocked"
+        assert blocked["evidence_error"] == "local_io"
+        assert blocked["cleanup"] == "pending"
+        assert (provider.parent / "active").read_text() == status["name"]
 
     monkeypatch.setenv("SCENARIO", scenario)
-    fresh = ComputeClient(client.root)
+    fresh = ComputeClient(root)
     restored = _call(fresh, "reconcile", **ids)
     current = restored["result"]
     assert _ids(current) == ids and current["deadline"] == ref["deadline"]
     assert _events(provider, "download")
     if scenario == "valid":
         assert restored["ok"] and current["retention"] == "verified_local"
-        assert (
-            current["cleanup"] == "kept"
-            and _call(fresh, "outputs", **ids)["ok"]
-        )
+        assert current["cleanup"] == "kept" and current["possible_charges"]
+        assert _call(fresh, "outputs", **ids)["ok"]
+        assert output.read_bytes() == b"10.0"
+        assert not _events(provider, "stop")
         assert _call(fresh, "release", **ids)["result"]["cleanup"] == "released"
     else:
         assert restored["error"]["code"] == "provider"
         assert current["retention"] == "unverified"
-        assert current["cleanup"] == "released"
+        assert (
+            current["cleanup"] == "released" and not current["possible_charges"]
+        )
+        assert not output.exists() and not (attempt / "receipt.json").exists()
+    persisted = json.loads(record.read_bytes())
+    assert persisted["cleanup"] == "released"
+    assert persisted.get("evidence_error") == (
+        None if scenario == "valid" else "provider"
+    )
     assert _events(provider, "stop") == ["stop -s original"]
     for op in ("new", "ssh", "upload"):
         assert not _events(provider, op)
