@@ -288,14 +288,20 @@ class WarpStatisticalLoss:
                     over="ignore", under="ignore", divide="ignore"
                 ):
                     diameter = np.cbrt(smallest / packet["rho"].max())
+                    total = members.sum()
                     self._survivor_check_floor[box] = (
                         2
                         * MIN_POSITIVE_COUNT
-                        * max(1.0, members.sum())
+                        * max(1.0, total)
                         / shares[endpoints > 0].min()
                         / min(1.0, smallest)
                         / min(1.0, diameter)
                     )
+                    # Even a finite sink can leave more physical kg than
+                    # float64 can hold. Require preflight if this bound
+                    # approaches overflow, including reduction roundoff.
+                    if total * material.max() >= np.finfo(float).max / 2:
+                        self._survivor_check_floor[box] = np.inf
             live = slice(0, len(members))
             volumes = (wet / density).sum(axis=1)
             mass[box, live] = wet
@@ -455,7 +461,9 @@ class WarpStatisticalLoss:
             if materials.size:
                 current = self._count[int(box)].numpy()[: len(initial)]
                 _restore_trace_sink(
-                    self._layout.packets[box],
+                    self._layout,
+                    box,
+                    initial,
                     current - survivors,
                     materials,
                     values[box, 1:-2],

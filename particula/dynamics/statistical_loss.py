@@ -244,26 +244,46 @@ def _validate_aerosol(aerosol, writes_gas):
             )
 
 
-def _endpoint_totals(mass, counts, *, removed=None):
+def _rounded_material_sum(terms):
+    """Round nonnegative kg contributions without a growing denominator."""
+    # The smallest float64 is 2**-1074. Keep another significand of
+    # precision below it, plus enough bits for every discarded remainder.
+    # Each term then contributes at most one unit of uncertainty.
+    scale = 1 << (1074 + 53 + len(terms).bit_length())
+    lower = uncertainty = 0
+    for term in terms:
+        units, remainder = divmod(term.numerator * scale, term.denominator)
+        lower += units
+        uncertainty += bool(remainder)
+    rounded = lower / scale
+    if rounded == (lower + uncertainty) / scale:
+        return rounded
+    # The interval straddles a rounding midpoint. Combine exact terms in
+    # pairs so a long partial sum is never updated one flank at a time.
+    while len(terms) > 1:
+        if len(terms) % 2:
+            terms = [*terms, Fraction()]
+        terms = [a + b for a, b in zip(terms[::2], terms[1::2], strict=True)]
+    return float(terms[0])
+
+
+def _endpoint_totals(mass, counts, *, scales=None):
     """Round the summed physical endpoint products once per material."""
-    totals = [Fraction() for _ in range(mass.shape[2])]
-    if removed is not None:
-        # Use the stored flank total that defined the physical count.
-        # On full retirement the ratio recovers the original row weight
-        # without a rounded detour through endpoint shares.
-        scales = [
-            Fraction(amount) / Fraction(total)
-            for amount, total in zip(removed, counts.sum(1), strict=True)
-        ]
-    for edge, end, material in zip(*np.nonzero(mass), strict=True):
-        product = Fraction(mass[edge, end, material]) * Fraction(
-            counts[edge, end]
-        )
-        totals[material] += (
-            product if removed is None else product * scales[edge]
-        )
+    totals = np.zeros(mass.shape[2])
     try:
-        return np.asarray(totals, dtype=float)
+        for material in range(mass.shape[2]):
+            terms = []
+            for edge, end in zip(
+                *np.nonzero(mass[:, :, material]), strict=True
+            ):
+                product = Fraction(mass[edge, end, material]) * Fraction(
+                    counts[edge, end]
+                )
+                terms.append(
+                    product if scales is None else product * scales[edge]
+                )
+            totals[material] = _rounded_material_sum(terms)
+        return totals
     except OverflowError as error:
         raise ValueError(
             "statistical material inventory exceeds fp64 range"
@@ -279,16 +299,28 @@ def _trace_sink_materials(packet):
     )
 
 
-def _restore_trace_sink(packet, removed, materials, sink):
-    """Weight tiny endpoint masses by removed members before rounding."""
+def _restore_trace_sink(layout, box, initial, removed, materials, sink):
+    """Apply each step's removed fraction to the bound endpoint inventory."""
+    packet = layout.packets[box]
+    rows = packet["row"][packet["edge_group"]]
+    weights = layout.template.boxes[box].weight[rows]
+    # The physical flank total has already rounded. Dividing it by its
+    # stored total can miss the original weight even at full retirement.
+    # A prepared step may remove only the remainder of the bound count.
+    scales = [
+        Fraction(weight) * Fraction(amount) / Fraction(total)
+        for weight, amount, total in zip(weights, removed, initial, strict=True)
+    ]
     sink[materials] = _endpoint_totals(
         packet["node_mass"][:, :, materials],
         packet["node_count"],
-        removed=removed,
+        scales=scales,
     )
 
 
-def _fit_loss_row(packet, edges, groups, weight, previous, prior_target):
+def _fit_loss_row(
+    packet, edges, groups, weight, previous, prior_counts, prior_target
+):
     """Fit one exceptional row to the count, material and diameter bounds.
 
     Only the row weight changes. Evaluate the same packet reduction used by
@@ -333,10 +365,14 @@ def _fit_loss_row(packet, edges, groups, weight, previous, prior_target):
         inventory = _get_node_inventory(candidate)
         if np.any(keep_diameter & (candidate["target"] == 0)):
             return "diameter"
-        if resolve_moment:
-            moment = candidate["target"] * inventory[:, :-1].sum(1)
-            if np.any(keep_diameter & (moment < MIN_POSITIVE_COUNT)):
-                return "diameter"
+        if resolve_moment and np.any(
+            keep_diameter
+            & (
+                candidate["target"] * inventory[:, :-1].sum(1)
+                < MIN_POSITIVE_COUNT
+            )
+        ):
+            return "diameter"
         amounts = _sum_by_group(row, inventory, 1)[0]
         # Several subnormal endpoint products can sum to a normal inventory.
         # Allow ordinary reduction roundoff only when the stored and physical
@@ -359,19 +395,31 @@ def _fit_loss_row(packet, edges, groups, weight, previous, prior_target):
         - int(np.frexp(MIN_POSITIVE_COUNT)[1]),
     )
     preferred = int(np.frexp(weight)[1]) - 1
-    # Prefer a source scale that resolves a subnormal diameter moment.
-    # Preserve the usual weight if both scales have limited resolution.
-    source = int(np.frexp(previous)[1]) - 1
-    if (
-        source < preferred
-        and evaluate(preferred, resolve_moment=True) == "diameter"
-        and evaluate(source, resolve_moment=True) is None
-    ):
-        return np.ldexp(1.0, source)
-    if evaluate(preferred) is None:
+    failure = evaluate(preferred, resolve_moment=True)
+    if failure is None:
         return weight
+    if failure == "diameter":
+        resolved = _diameter_scale(
+            evaluate, preferred, previous, physical, prior_counts[edges]
+        )
+        if resolved is not None:
+            return resolved
 
     return _search_loss_scale(evaluate, expected, upper)
+
+
+def _diameter_scale(evaluate, preferred, previous, physical, prior_counts):
+    """Prefer a normal moment while keeping every companion flank finite."""
+    # Start at the source weight. If attenuation leaves its moment
+    # subnormal, try restoring the original stored flank counts as well.
+    ratio = (physical.sum(1) / prior_counts.sum(1)).min()
+    for reference in (previous, ratio):
+        shift = int(np.frexp(max(reference, MIN_POSITIVE_COUNT))[1]) - 1
+        if shift < preferred and evaluate(shift, resolve_moment=True) is None:
+            return np.ldexp(1.0, shift)
+    if evaluate(preferred) is None:
+        return np.ldexp(1.0, preferred)
+    return None
 
 
 def _search_loss_scale(evaluate, expected, upper):
@@ -411,6 +459,7 @@ def _get_loss_packet(
     weights,
     at_risk,
     previous,
+    prior_counts,
     prior_target,
     row,
     group,
@@ -454,6 +503,7 @@ def _get_loss_packet(
                 groups,
                 weights[index],
                 previous[index],
+                prior_counts,
                 prior_target,
             )
             if scale != weights[index]:
@@ -543,6 +593,7 @@ def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
         weights,
         at_risk,
         initial.weight[rows],
+        fraction,
         packet["target"][groups],
         row=group_rows,
         group=edges,
@@ -599,7 +650,9 @@ def _step(process, aerosol, dilution, duration):
         packet = layout.packets[index]
         materials = _trace_sink_materials(packet)
         if materials.size:
-            _restore_trace_sink(packet, removed, materials, wet_loss)
+            _restore_trace_sink(
+                layout, index, count, removed, materials, wet_loss
+            )
         sink["dry_species_mass"][index] = wet_loss[:-1]
         sink["water_mass"][index] = wet_loss[-1]
         sink["charge"][index] = removed @ charge.astype(float)

@@ -1,6 +1,7 @@
 """Scientific and transactional checks for weighted chamber survival."""
 
 from copy import deepcopy
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -16,7 +17,10 @@ from particula.dynamics import (
     SphericalWallLossStrategy,
     WallLoss,
 )
-from particula.dynamics.statistical_loss import _binomial_survivors
+from particula.dynamics.statistical_loss import (
+    _binomial_survivors,
+    _rounded_material_sum,
+)
 from particula.particles import (
     ParticleData,
     StatisticalParticleBox,
@@ -423,6 +427,18 @@ def test_shared_row_subunit_trace_water():
     _assert_budget(before, _inventories(aerosol), process.last_statistical_sink)
 
 
+def test_shared_row_fractional_sink_reduction():
+    """Check many distinct removal ratios and both sides of an exact tie."""
+    unit = Fraction(np.nextafter(0.0, 1.0))
+    terms = [unit / n for n in range(1, 1025)]
+    assert _rounded_material_sum(terms) == float(sum(terms))
+    # The last contribution changes the tie by less than the precision
+    # of the first pass. The exact fallback must round to even at 1.5.
+    for direction, units in [(-1, 1), (0, 2), (1, 2)]:
+        terms = [unit / 3, unit / 6, unit + Fraction(direction, 2**1200)]
+        assert _rounded_material_sum(terms) == float(units * unit)
+
+
 loss_backends = pytest.mark.parametrize(
     "backend,mode",
     [
@@ -453,22 +469,28 @@ def _run_loss_step(aerosol, process, backend):
 
 @loss_backends
 @pytest.mark.parametrize(
-    "right,units",
-    [(np.nextafter(1.5, 0.0), 1), (1.5, 2), (np.nextafter(1.5, 2.0), 2)],
+    "left,right,weight,depth,units",
+    [
+        (0.85, np.nextafter(1.5, 0.0), 1.0, 800.0, 1),
+        (0.85, 1.5, 1.0, 800.0, 2),
+        (0.85, np.nextafter(1.5, 2.0), 1.0, 800.0, 2),
+        (0.53, 1.0, 1.5, 800.0, 2),
+        (0.53, 1.0, 1.5, np.log(2.0), 1),
+    ],
 )
 def test_shared_row_full_retirement_at_trace_midpoint(
-    right, units, backend, mode
+    left, right, weight, depth, units, backend, mode
 ):
-    """The removed count equals the original endpoint at retirement."""
+    """A rounded flank total must not move the trace off its midpoint."""
     unit = np.nextafter(0.0, 1.0)
-    counts = np.array([[0.85, right]])
+    counts = np.array([[left, right]]) * weight
     masses = np.array([[[1e-12, 0.0, 0.0], [1e-12, unit, unit]]])
-    aerosol = _shared_flanks(counts, masses, 1.0)
+    aerosol = _shared_flanks(counts, masses, weight)
     before = _inventories(aerosol)
-    process = Dilution(DilutionStrategy(800.0), algorithm_mode=mode)
+    process = Dilution(DilutionStrategy(depth), algorithm_mode=mode)
     aerosol, sink = _run_loss_step(aerosol, process, backend)
     after = _inventories(aerosol)
-    assert after["number"][0] == 0
+    assert after["number"][0] == before["number"][0] * np.exp(-depth)
     assert sink["dry_species_mass"][0, 1] == units * unit
     assert sink["water_mass"][0] == units * unit
     _assert_budget(before, after, sink)
@@ -559,25 +581,39 @@ def test_shared_row_water_just_above_rounding_midpoint():
 
 @loss_backends
 @pytest.mark.parametrize(
-    "trace,bulk,dry,weight",
+    "trace,bulk,dry,weight,depth",
     [
         *(
-            (n * np.finfo(float).tiny, 100.0, 1e-12, 2.0**-60)
+            (n * np.finfo(float).tiny, 100.0, 1e-12, 2.0**-60, 0.001)
             for n in (10, 11, 12, 20)
         ),
-        (1e-20, 2.0, 1e-230, 2.0**-80),
-        (1.0, 1e40, 1e-230, 1.0),
+        # A smaller weight would overflow the companion flank.
+        (11 * np.finfo(float).tiny, 1.1e308 * 2.0**-60, 1e-12, 2.0**-60, 0.001),
+        (1e-20, 2.0, 1e-230, 2.0**-80, 0.001),
+        (1.0, 1e40, 1e-230, 1.0, 0.001),
+        # The source moment is normal before dilution. The same weight
+        # leaves a subnormal moment after attenuation.
+        *(
+            (
+                16 * np.finfo(float).tiny,
+                100.0,
+                1.212700852283463e-12,
+                2.0**-52,
+                -np.log(survival),
+            )
+            for survival in (0.55, 0.125)
+        ),
     ],
 )
 def test_shared_row_preserves_small_dry_diameter_moment(
-    trace, bulk, dry, weight, backend, mode
+    trace, bulk, dry, weight, depth, backend, mode
 ):
     """Retain a resolved diameter even if the new stored mass is normal."""
     counts = np.array([[0.0, trace], [0.0, bulk]])
     masses = np.zeros((2, 2, 2))
     masses[:, 1, 0] = [dry, 1e-12]
     aerosol = _shared_flanks(counts, masses, weight)
-    process = Dilution(DilutionStrategy(0.001), algorithm_mode=mode)
+    process = Dilution(DilutionStrategy(depth), algorithm_mode=mode)
     aerosol, _ = _run_loss_step(aerosol, process, backend)
     box = aerosol.particles.boxes[0]
     np.testing.assert_allclose(
@@ -587,7 +623,54 @@ def test_shared_row_preserves_small_dry_diameter_moment(
         atol=0,
     )
     np.testing.assert_array_equal(
-        box.packet["node_count"] * box.weight[0], counts * np.exp(-0.001)
+        box.packet["node_count"] * box.weight[0], counts * np.exp(-depth)
+    )
+
+
+@loss_backends
+@pytest.mark.parametrize(
+    "trace,bulk,dry,weight,depth",
+    [
+        *(
+            (1000 * np.finfo(float).tiny, 100.0, 1e-12, 2.0**-50, depth)
+            for depth in (4.5, 4.6, 4.8, 5.0, 5.5)
+        ),
+        *((1.0, 2.0**power, 1e-230, 1.0, 0.1) for power in (50, 52, 53)),
+    ],
+)
+def test_shared_row_diameter_across_attenuation_depths(
+    trace, bulk, dry, weight, depth, backend, mode
+):
+    """Keep diameter and the exact physical counts used by each backend."""
+    counts = np.array([[0.0, trace], [0.0, bulk]])
+    masses = np.zeros((2, 2, 2))
+    masses[:, 1, 0] = [dry, 1e-12]
+    aerosol = _shared_flanks(counts, masses, weight)
+    process = Dilution(DilutionStrategy(depth), algorithm_mode=mode)
+    expected = counts * np.exp(-depth)
+    if backend == "native":
+        process.execute(aerosol, 1.0)
+    else:
+        wp = pytest.importorskip("warp")
+        if backend == "cuda:0" and not wp.is_cuda_available():
+            pytest.skip("physical CUDA unavailable")
+        with process.prepare(aerosol, device=backend, time_step=1.0) as owner:
+            owner.step()
+            resident = dict(owner.checkpoint().state)["count"][0]
+            # Scalar CPU and CUDA exp can differ from NumPy by one ulp
+            # before multiplication. Snapshot scaling must remain exact.
+            np.testing.assert_array_max_ulp(resident, expected[:, 1], maxulp=2)
+            expected[:, 1] = resident
+            aerosol = owner.snapshot()
+    box = aerosol.particles.boxes[0]
+    np.testing.assert_array_equal(
+        box.packet["node_count"] * box.weight[0], expected
+    )
+    np.testing.assert_allclose(
+        box.packet["target"],
+        np.cbrt(6 * masses[:, 1, 0] / (np.pi * 1500.0)),
+        rtol=1e-14,
+        atol=0,
     )
 
 

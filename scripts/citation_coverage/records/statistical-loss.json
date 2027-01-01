@@ -155,7 +155,20 @@
         "validate_aerosol_structure": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
       }
     },
-
+    "_rounded_material_sum": {
+      "decisions": [
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Bound accumulated rounding error and use pairwise exact sums only for unresolved midpoints."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Pad an odd number of exact terms with a zero."},
+        "bool": {"status": "reviewed", "reason": "Count contributions with a nonzero discarded remainder."},
+        "divmod": {"status": "reviewed", "reason": "Bound each nonnegative contribution by adjacent fixed-point values."},
+        "float": {"status": "reviewed", "reason": "Round the exact sum when bounds straddle a float64 midpoint."},
+        "len": {"status": "reviewed", "reason": "Count contributions to the material sum."},
+        "len(terms).bit_length": {"status": "reviewed", "reason": "Allow enough precision for accumulated remainders."},
+        "zip": {"status": "reviewed", "reason": "Combine exact terms in pairs."}
+      }
+    },
     "_endpoint_totals": {
       "decisions": [
         {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Use exact endpoint products and removed-count ratios, rounding each material once to float64."}
@@ -163,10 +176,11 @@
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Accumulate exact products of float64 endpoint counts and masses."},
         "ValueError": {"status": "reviewed", "reason": "Report a physical mass outside float64 range as an inventory error."},
-        "counts.sum": {"status": "reviewed", "reason": "Use the same stored flank total used to define the physical count."},
-        "np.asarray": {"status": "reviewed", "reason": "Round material totals once to float64."},
+        "_rounded_material_sum": {"status": "reviewed", "reason": "Round the combined material once with exact handling of ambiguous midpoints."},
         "np.nonzero": {"status": "reviewed", "reason": "Locate nonzero endpoint mass contributions."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate one physical inventory total per material."},
         "range": {"status": "reviewed", "reason": "Iterate over materials or candidate binary exponents."},
+        "terms.append": {"status": "reviewed", "reason": "Collect each endpoint product for this material."},
         "zip": {"status": "reviewed", "reason": "Pair each flank, endpoint and material index."}
       }
     },
@@ -184,7 +198,9 @@
         {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Weight trace materials by removed endpoint multiplicities before rounding."}
       ],
       "calls": {
-        "_endpoint_totals": {"status": "reviewed", "reason": "Calculate physical totals independently of storage scale."}
+        "Fraction": {"status": "reviewed", "reason": "Keep the original binary weights and counts exact in the removed mass ratio."},
+        "_endpoint_totals": {"status": "reviewed", "reason": "Calculate physical totals independently of storage scale."},
+        "zip": {"status": "reviewed", "reason": "Match each original weight to removed and original physical counts."}
       }
     },
     "_fit_loss_row": {
@@ -192,6 +208,7 @@
         {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Choose a binary scale for one row with extreme counts, trace masses or dry diameter moments."}
       ],
       "calls": {
+        "_diameter_scale": {"status": "reviewed", "reason": "Try weights that resolve a small dry diameter moment after attenuation."},
         "_endpoint_totals": {"status": "reviewed", "reason": "Calculate physical totals independently of storage scale."},
         "_search_loss_scale": {"status": "reviewed", "reason": "Find an admissible weight within the row count bound."},
         "evaluate": {"status": "reviewed", "reason": "Test the stored packet at one binary exponent."},
@@ -201,7 +218,6 @@
         "np.bincount": {"status": "reviewed", "reason": "Identify dry groups with surviving flanks."},
         "np.finfo": {"status": "reviewed", "reason": "Bound the normal float64 weight range."},
         "np.frexp": {"status": "reviewed", "reason": "Extract binary exponents without overflowing count ratios."},
-        "np.ldexp": {"status": "reviewed", "reason": "Rescale counts or kilograms by exact powers of two."},
         "np.searchsorted": {"status": "reviewed", "reason": "Remap surviving groups to row-local indices."},
         "np.zeros_like": {"status": "reviewed", "reason": "Associate each local group with the same row."},
         "physical[physical > 0].min": {"status": "reviewed", "reason": "Find the limiting occupied endpoint."}
@@ -225,6 +241,21 @@
         "np.isfinite(stored).all": {"status": "reviewed", "reason": "Require finite packet fields at this scale."},
         "np.ldexp": {"status": "reviewed", "reason": "Rescale counts or kilograms by exact powers of two."},
         "np.where": {"status": "reviewed", "reason": "Require exact trace closure and allow ordinary roundoff only on bulk sums."}
+      }
+    },
+    "_diameter_scale": {
+      "decisions": [
+        {"branch": "storage and validation", "status": "no-independent-claim", "reason": "Test the source and attenuated binary scales to retain dry diameter resolution."}
+      ],
+      "calls": {
+        "(physical.sum(1) / prior_counts.sum(1)).min": {"status": "reviewed", "reason": "Select the most limiting ratio of survivor count to original stored count."},
+        "evaluate": {"status": "reviewed", "reason": "Check candidate weights against count, material and moment requirements."},
+        "int": {"status": "reviewed", "reason": "Use the integer binary exponent."},
+        "max": {"status": "reviewed", "reason": "Limit candidate weight exponents to the normal range."},
+        "np.frexp": {"status": "reviewed", "reason": "Find the candidate binary exponent."},
+        "np.ldexp": {"status": "reviewed", "reason": "Return an exact power of two for the chosen weight."},
+        "physical.sum": {"status": "reviewed", "reason": "Sum surviving endpoints in each flank."},
+        "prior_counts.sum": {"status": "reviewed", "reason": "Recover the original stored count per flank."}
       }
     },
     "_search_loss_scale": {
