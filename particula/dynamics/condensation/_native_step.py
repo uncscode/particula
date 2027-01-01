@@ -229,7 +229,7 @@ def _integer_units(
     """
     mantissa, exponent = np.frexp(values)
     base = int(exponent.min())
-    integers = np.ldexp(mantissa, 53).astype(np.int64).astype(object)
+    integers = np.ldexp(mantissa, 53).astype(np.int64).astype(np.object_)
     return integers << (exponent - base), base - 53
 
 
