@@ -214,6 +214,7 @@ def test_uptake_survival_and_next_export(device, tmp_path, seconds, pieces):
     [
         (0, 1e-3),
         (1e-18, 1e-3),
+        (1e-4, 1e-310),
         (1, 1e-3),
         (37, 1e-3),
         (40, 1e-3),
@@ -290,6 +291,38 @@ def test_uptake_storage_rounding(device, clock, seconds, rate, policy):
         float(Decimal(1e100) * survival), rel=ROUNDOFF, abs=0
     )
     np.testing.assert_array_equal(state[:, 3], [1e-3, 1e100])
+
+
+@pytest.mark.parametrize("clock", [np.float64, np.longdouble])
+@pytest.mark.parametrize("policy", ["raise", "warn"])
+def test_weak_uptake_after_strong_frame(device, clock, policy, tmp_path):
+    """A short second frame consumes part of the subnormal gas tail."""
+    grid = _two_cells()
+    still = _still_interval(grid)
+    frames = [
+        replace(still, start=clock(0), end=clock(715)),
+        replace(still, start=clock(715), end=clock(715.0001)),
+    ]
+    replay = GridReplay(grid, frames, "strong then weak uptake")
+    layout = InventoryLayout(("gas",), ("fine",), ("seed", "product"))
+    initial = [[1, 1, 1, 0], [1e-310, 0, 0, 0]]
+    sink = Uptake("gas", "fine", "product", 1.0)
+    run = GridRun(replay, layout, initial, uptake=sink, device=device)
+    run.advance()
+    assert run.snapshot()["state"][0, 0] == float(Decimal(-715).exp())
+    path = tmp_path / "strong.npz"
+    run.checkpoint(path)
+    restored = GridRun(replay, layout, initial, uptake=sink, device=device)
+    restored.restore(path)
+    expected = float(Decimal(-715.0001).exp())
+    for current in (run, restored):
+        with np.errstate(under=policy):
+            settings = np.geterr()
+            current.advance()
+            assert np.geterr() == settings
+        np.testing.assert_array_equal(
+            current.snapshot()["state"], [[expected, 1, 1, 1], initial[1]]
+        )
 
 
 def test_strong_uptake_product_overflow_rolls_back(device):
@@ -729,7 +762,8 @@ def test_warp_uptake_moves_mass_only_to_occupied_bins(device):
     np.testing.assert_allclose(state.numpy(), expected, rtol=ROUNDOFF, atol=0)
 
 
-def test_warp_uptake_requires_material_in_the_receiving_bin(device):
+@pytest.mark.parametrize("retain", [False, True])
+def test_warp_uptake_requires_material_in_the_receiving_bin(device, retain):
     """Deposit once only when the middle bin has both count and material."""
     # Two gases, three counts, then (seed, product) kg for each bin.
     # Gas 1 feeds the middle bin (count 3, seed 7, product 8).
@@ -745,14 +779,14 @@ def test_warp_uptake_requires_material_in_the_receiving_bin(device):
         dtype=float,
     )
     expected = initial.copy()
-    # One quarter of 8 kg moves from gas to product in the last three rows.
-    expected[3:, 1] = 6
-    expected[3:, 8] = [7, 2, 5]
+    # Retain or transfer one quarter of 8 kg in the last three rows.
+    expected[3:, 1] = 2 if retain else 6
+    expected[3:, 8] = [11, 6, 9] if retain else [7, 2, 5]
     state = _array(initial, device)
     wp.launch(
         grid_warp._uptake_occupied,
         len(initial),
-        [state, 1, 3, 8, False, 0.25, 1.0, 7, 9],
+        [state, 1, 3, 8, retain, 0.25, 1.0, 7, 9],
         device=device,
     )
     np.testing.assert_array_equal(state.numpy(), expected)

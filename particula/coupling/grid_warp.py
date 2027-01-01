@@ -209,7 +209,12 @@ def uptake(
     material: int,
     fraction: F,
 ):
-    """Transfer gas once for positive count in an already validated field."""
+    """Transfer a supplied fraction for positive count in a validated field.
+
+    This kernel subtracts the transfer from the gas. A fraction rounded
+    to one leaves zero gas. Use GridRun with Uptake to resolve small
+    surviving masses from a first-order rate and interval duration.
+    """
     i = wp.tid()  # Scalar index for a one-dimensional launch.
     if state[i, number] > F(0.0):
         _deposit(state, i, gas, material, fraction)  # type: ignore[arg-type]
