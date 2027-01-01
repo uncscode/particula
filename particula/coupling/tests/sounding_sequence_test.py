@@ -179,6 +179,54 @@ def test_reversals_advance_across_knots():
     )
 
 
+@pytest.mark.parametrize("ticks", [1, 2, 3, 5])
+@pytest.mark.parametrize("clock", [np.float64, np.longdouble])
+def test_subnormal_frame_duration(ticks, clock, device):
+    """Each donor spans a triangle even for an odd number of clock ticks."""
+    turn = clock(ticks * np.nextafter(0.0, 1.0))
+    start, end = clock(0), 2 * turn
+    width = 2.0**100
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, width), (0, width), (0, 1)),
+        (*("open",) * 4, "closed", "closed"),
+    )
+    flow = changing((start, end), (profile(u=-1, v=1), profile(u=1, v=-1)))
+    # Multiply the face area by the elapsed time before halving so that
+    # the exact volume remains a normal float64 number.
+    expected = (width * turn / 2) * np.array([1, -1, -1, 1])
+    for times in ([start, end], [start, turn, end]):
+        run = GridReplay.record(
+            grid, flow, times, provenance="short frame", device=device
+        )
+        np.testing.assert_array_equal(run.times, [start, turn, end])
+        np.testing.assert_array_equal(
+            [frame.transfer[0, :4] for frame in run.frames],
+            [expected, -expected],
+        )
+
+
+@pytest.mark.parametrize("ticks", [1, 2, 3, 5])
+def test_subnormal_parcel_duration(ticks):
+    """A symmetric reversal returns the parcel to its starting position."""
+    turn = ticks * np.nextafter(0.0, 1.0)
+    speed = 2.0**1000
+    flow = changing(
+        (0, 2 * turn),
+        (profile(u=-speed, v=speed), profile(u=speed, v=-speed)),
+    )
+    aerosol = ParcelInitialState(
+        np.array([7e-8]), np.array([1e7]), 0.5, 1e5, 290, 0.006
+    )
+    track, _ = flow.parcel_trace(
+        "parcel", [0, 0, 0.5], [0, turn, 2 * turn], aerosol, provenance="ticks"
+    )
+    distance = speed * turn / 2
+    np.testing.assert_array_equal(
+        track.xyz[:, :2], [[0, 0], [-distance, distance], [0, 0]]
+    )
+
+
 @pytest.mark.parametrize("clock", [np.float64, np.longdouble])
 @pytest.mark.parametrize("near_end", [True, False])
 @pytest.mark.parametrize("sign", [1, -1])

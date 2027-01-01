@@ -312,7 +312,8 @@ class ChangingSoundingFlow(SpatialFlow):
         a, b = times[index], times[index + 1]
         with np.errstate(over="ignore", invalid="ignore"):
             span = b - a
-            w = ((samples[:-1] - a) + np.diff(samples) / 2) / span
+            # Half a subnormal duration can round to zero in seconds.
+            w = (samples[:-1] - a) / span + (np.diff(samples) / span) / 2
             means, sensitive = self.sequence._blend_wind(
                 left, right, w[:, None]
             )
@@ -390,7 +391,8 @@ class ChangingSoundingFlow(SpatialFlow):
         scaled_stop = clock(stop) * scale
         after = b * scale - scaled_stop
         duration = scaled_stop - scaled_start
-        fraction = (min(before, after) + duration / 2) / span
+        # Normalize before halving to retain odd subnormal clock ticks.
+        fraction = min(before, after) / span + (duration / span) / 2
         # Vertical cancellation can erase a donor even on a long frame.
         times = (clock(start), clock(stop))
         profile = self.sequence._interpolate(
