@@ -52,6 +52,7 @@
         "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
         "np.frexp": {"status": "reviewed", "reason": "Split a timestamp into a normalized fraction and binary exponent."},
         "np.ldexp": {"status": "reviewed", "reason": "Scale by a power of two for exact binary encoding or decoding."},
+        "np.signbit": {"status": "reviewed", "reason": "Keep negative zero distinct in the saved clock and live restart key."},
         "repr": {"status": "reviewed", "reason": "Preserve round-trip precision for ordinary seconds in a mixed recording."}
       }
     },
@@ -70,7 +71,8 @@
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
         "np.ldexp": {"status": "reviewed", "reason": "Scale by a power of two for exact binary encoding or decoding."},
         "np.longdouble": {"status": "reviewed", "reason": "Reconstruct the extended significand."},
-        "text.split": {"status": "reviewed", "reason": "Separate the integer significand and binary exponent."}
+        "text.split": {"status": "reviewed", "reason": "Separate the integer significand and binary exponent."},
+        "text.startswith": {"status": "reviewed", "reason": "Restore the sign of zero before checking the canonical encoding."}
       }
     },
     "_archive_intervals": {
