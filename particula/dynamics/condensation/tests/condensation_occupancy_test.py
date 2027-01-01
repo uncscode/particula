@@ -577,3 +577,162 @@ def test_staggered_tie_uses_the_current_batch_store(mode, dilute_first):
         process.execute(state, 1e20)
         np.testing.assert_array_equal(particles.masses[..., 1], 0.0)
         np.testing.assert_array_equal(state.gas.concentration, 2 * q)
+
+
+def _split_case(kind, mode, boxes):
+    """Only the last box can release a full gas increment in one call."""
+    volume = np.full(boxes, 16.0)
+    volume[-1] = 4.0
+    particles = ParticleData(
+        masses=np.tile([1.0, 3.6], (boxes, 1, 1)),
+        population=np.full((boxes, 1), np.spacing(0.0)),
+        charge=np.zeros((boxes, 1)),
+        density=np.array([1500.0, 1000.0]),
+        volume=volume,
+        distribution_type="particle_resolved",
+    )
+    process, state = _case(particles, kind, mode)
+    state.gas.concentration.fill(0.0)
+    if kind is CondensationIsothermalStaggered:
+        process.condensation_strategy.theta_mode = "random"
+    context = CPUExecutionContext(315, tuple(map(str, range(boxes))))
+    return process, state, context
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize(
+    "kind",
+    [
+        CondensationIsothermal,
+        CondensationIsothermalStaggered,
+        CondensationLatentHeat,
+    ],
+)
+@pytest.mark.parametrize("boxes,steps", [(1, 2), (4, 4), (1, 8), (4, 16)])
+def test_substeps_share_omissions_until_first_resolvable_release(
+    mode, kind, boxes, steps
+):
+    """Replay the actual trajectory with one call per accepted substep."""
+    duration = 7163523.7 * (3 if kind is CondensationLatentHeat else 1)
+    process, state, context = _split_case(kind, mode, boxes)
+    control, replay, other = _split_case(kind, mode, boxes)
+    q = Fraction(float(np.spacing(0.0)))
+    # Separate calls have no common rounding carry. Find the first step
+    # that would make the cumulative realized release visible in one call.
+    for index in range(steps):
+        before = replay.particles.masses.copy()
+        energy = getattr(control, "last_latent_heat_energy", None)
+        control.execute(replay, duration / steps, context=other)
+        after = replay.particles.masses[-1, 0, 1]
+        assert (
+            float((Fraction(before[-1, 0, 1]) - Fraction(after)) * q / 4) == 0
+        )
+        if float((Fraction(3.6) - Fraction(after)) * q / 4) > 0:
+            assert index > 0
+            break
+    else:
+        pytest.fail("expected a resolvable cumulative release")
+    assert float((Fraction(3.6) - Fraction(after)) * q / 4) == float(q)
+    with pytest.raises(ValueError, match="number density.*zero"):
+        process.execute(state, duration, sub_steps=steps, context=context)
+    np.testing.assert_array_equal(state.particles.masses, before)
+    np.testing.assert_array_equal(state.gas.concentration, 0)
+    if kind is CondensationLatentHeat:
+        np.testing.assert_array_equal(process.last_latent_heat_energy, energy)
+        assert np.all(energy < 0)
+
+    # A fresh call can accept that same small release. Its RNG stream and
+    # last-step heat must match the replay despite the rejected attempt.
+    process.execute(state, duration / steps, context=context)
+    np.testing.assert_array_equal(
+        state.particles.masses, replay.particles.masses
+    )
+    np.testing.assert_array_equal(state.gas.concentration, 0)
+    if kind is CondensationLatentHeat:
+        np.testing.assert_array_equal(
+            process.last_latent_heat_energy, control.last_latent_heat_energy
+        )
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize(
+    "kind",
+    [
+        CondensationIsothermal,
+        CondensationIsothermalStaggered,
+        CondensationLatentHeat,
+    ],
+)
+def test_substeps_below_gas_resolution_commit(mode, kind):
+    """A cumulative release below half a quantum remains a valid update."""
+    process, state, context = _split_case(kind, mode, 1)
+    duration = 7163523.7 * (1 if kind is CondensationLatentHeat else 0.5)
+    process.execute(state, duration, sub_steps=8, context=context)
+    water = state.particles.masses[0, 0, 1]
+    assert 0 < 3.6 - water < 2.0
+    np.testing.assert_array_equal(state.gas.concentration, 0)
+    if kind is CondensationLatentHeat:
+        assert process.last_latent_heat_energy[0] < 0
+
+
+@pytest.mark.parametrize("initial", [0, 1, 2, 3])
+def test_earlier_omission_combines_with_ordinary_release_by_material(initial):
+    """An omitted quarter quantum and an ordinary quarter reach a tie."""
+    q = np.spacing(0.0)
+    particles = ParticleData(
+        masses=np.array([[[1.0, 0.5, 0.0], [1.0, 0.25, 0.0]]]),
+        population=np.array([[q, 2 * q]]),
+        charge=np.zeros((1, 2)),
+        density=np.full(3, 1000.0),
+        volume=np.array([2.0]),
+        distribution_type="particle_resolved",
+    )
+    weights = particles.slot_concentration_density[0]
+    gas = np.array([initial * q, 0.0])
+    carry = {}
+    first = UnderflowTransfer(
+        particles, 0, weights, np.array([2, 1]), gas[::-1], carry
+    )
+    staged = particles.masses[0].copy()
+    staged[0, 1] = 0.0
+    first.check(staged, gas[::-1])
+    particles.masses[0] = staged
+    second = UnderflowTransfer(
+        particles, 0, weights, np.array([1, 2]), gas, carry
+    )
+    staged[1, 1] = 0.0
+    if initial % 2:
+        with pytest.raises(ValueError, match="number density.*zero"):
+            second.check(staged, gas)
+    else:
+        assert second.check(staged, gas) == 0.0
+
+
+def test_nonuniform_exact_reduction_preserves_small_heat_after_cancellation():
+    """Extreme opposite products leave only a smaller member's contribution."""
+    counts = np.array([2.0**800, 2.0**700, 2.0**-900, 1e-310])
+    delta = np.array([2.0**400, -(2.0**500), 2.0**-100, 1e-15])
+    masses = np.column_stack((np.ones(4), np.maximum(-delta, 0.0)))
+    particles = ParticleData(
+        masses=masses[None],
+        population=counts[None],
+        charge=np.zeros((1, 4)),
+        density=np.array([1500.0, 1000.0]),
+        volume=np.array([1e20]),
+        distribution_type="particle_resolved",
+    )
+    staged = masses.copy()
+    staged[:, 1] += delta
+    gas = np.zeros(1)
+    transfer = UnderflowTransfer(
+        particles,
+        0,
+        particles.slot_concentration_density[0],
+        np.array([1]),
+        gas,
+    )
+    expected = sum(
+        Fraction(n) * Fraction(dm) * 2400000
+        for n, dm in zip(counts, delta, strict=True)
+    )
+    assert transfer.check(staged, gas, np.array([2.4e6])) == float(expected) > 0

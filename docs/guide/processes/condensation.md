@@ -1249,14 +1249,20 @@ The CPU solver raises `ValueError` before publishing a substep if the
 omitted gain or loss for one material is representable in kg/m³. Even a
 smaller transfer can change how the gas concentration rounds when combined
 with the initial vapor and other members. The solver also rejects a missed
-change to that stored concentration. Staggered sweeps check each batch and
-track gains and losses separately across reversals. Earlier successful
-substeps remain visible.
+change to that stored concentration. With gas updates enabled, the solver
+tracks gains and losses separately across batches and substeps of one
+`MassCondensation.execute` call. It stops before the first update that
+would miss a representable transfer. Earlier successful substeps remain
+visible. A new call starts from the supplied gas concentration.
 
 In an affected box, the latent heat diagnostic sums signed changes for all
 represented members before rounding the total to float64 joules. Opposing
 contributions can cancel even when each exceeds the float64 range. An
 out-of-range total raises `ValueError` before the substep is published.
+The diagnostic covers only the last accepted substep. Exact checks include
+ordinary members of an affected box because their contributions can change
+how the gas rounds. Boxes with varied counts and masses therefore require
+more work than boxes with identical members.
 
 The solver's default material order is the fitted dry species followed by
 water. Set `statistical_water_index` to insert water at a different position.
