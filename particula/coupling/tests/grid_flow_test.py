@@ -1,5 +1,7 @@
 """Independent physical controls for spatial providers, fixed grids and replay."""
 
+import json
+import sys
 from dataclasses import replace
 from importlib.util import find_spec
 
@@ -962,6 +964,204 @@ def test_live_particle_clock_preserves_accepted_endpoint(device, owner):
     assert run.index == 2 and live.frames[1].start == end
     np.testing.assert_array_equal(run.snapshot()["world"], [[0.5, 0.5, 0.5]])
     np.testing.assert_array_equal(run.budget()["airborne"], [4, -8, 4e-15])
+
+
+@pytest.mark.parametrize("fraction", [0.25, 0.75, 1.0])
+@pytest.mark.parametrize("start", [0.0, float(2**30)])
+@pytest.mark.parametrize("owner", ["particula", "host"])
+def test_replay_short_flight(tmp_path, device, fraction, start, owner):
+    """Only a full spacing reaches the outlet, even after a host restart."""
+    from particula.coupling.flow_replay import LiveGrid
+
+    unit = np.spacing(float(2**30))
+    end = np.longdouble(start) + fraction * unit
+    if end - start != fraction * unit:
+        pytest.skip("longdouble has no extra precision on this platform")
+    grid = FlowGrid((1, 1, 1), ((0, 4 * unit), (0, 1), (0, 1)), OPEN)
+    grain = Particle(
+        "p", "0", (3.125 * unit, 0.5, 0.5), 1e-6, 1000, 4, (1e-15,), -2
+    )
+    initial = np.ones((1, 1))
+
+    def transport(left, right):
+        if owner == "host":
+            zero = np.zeros_like(initial)
+            return HostTransport(left, right, initial, zero, zero)
+        return None
+
+    def run(forcing):
+        return GridRun(
+            forcing,
+            GAS,
+            initial,
+            releases=[Release(grain, 0, 0)],
+            bed=[4e-15],
+            owner=owner,
+            device=device,
+        )
+
+    live = LiveGrid(grid, start, "flight")
+    original = run(live)
+    frame = WIND.interval(grid, start, end, None)
+    host = transport(start, end)
+    assert original.advance_interval(frame, host) == end
+    prefix = live.recording()
+    path = tmp_path / "forcing.npz"
+    prefix.save(path)
+    loaded = GridReplay.load(path)
+    assert loaded.identity == prefix.identity
+    assert loaded.times[1] - loaded.times[0] == fraction * unit
+    assert loaded.interval(grid, start, end).end == end
+    replay = run(loaded)
+    assert replay.advance(host) == end
+    saved = tmp_path / "offline.npz"
+    run_prefix = run(prefix)
+    run_prefix.advance(host)
+    run_prefix.checkpoint(saved)
+    restored = run(loaded)
+    restored.restore(saved)
+    checkpoint = tmp_path / "live.npz"
+    original.checkpoint(checkpoint)
+    resumed = run(LiveGrid(grid, start, "flight", history=loaded))
+    resumed.restore(checkpoint)
+    payload = [4, -8, 4e-15]
+    expected = original.snapshot()
+    for current in (original, replay, restored, resumed):
+        budget = current.budget()
+        np.testing.assert_array_equal(budget["pending"], 0)
+        np.testing.assert_array_equal(budget["bed_mass"], 0)
+        np.testing.assert_array_equal(
+            budget["escaped"], payload if fraction == 1 else 0
+        )
+        np.testing.assert_array_equal(
+            budget["airborne"], payload if fraction < 1 else 0
+        )
+        state = current.snapshot()
+        for key, value in expected.items():
+            np.testing.assert_array_equal(state[key], value)
+    stop = start + 2 * unit
+    for current in (original, resumed):
+        current.advance_interval(
+            WIND.interval(grid, end, stop, None), transport(end, stop)
+        )
+        np.testing.assert_array_equal(current.budget()["escaped"], payload)
+    assert resumed.forcing.recording().identity == live.recording().identity
+
+
+def test_replay_clock_history_collision(tmp_path):
+    """Identical fields at distinct interior boundaries cannot share a checkpoint."""
+    from particula.coupling.flow_replay import LiveGrid
+
+    start = np.longdouble(2**30)
+    step = np.spacing(float(start))
+    if start + step / 4 == start:
+        pytest.skip("longdouble has no extra precision on this platform")
+    grid = FlowGrid((1, 1, 1), ((0, 1),) * 3)
+    still = UniformFlow((0, 0, 0), 290, 1e5, 0.005)
+    first = start + step / 8
+    a = record(grid, still, (first, start + step / 4, start + step))
+    b = record(grid, still, (first, start + 3 * step / 8, start + step))
+    assert a.identity != b.identity
+    assert a.times[0] == first
+    assert a.interval(grid, a.times[1], start + step) is a.frames[1]
+    with pytest.raises(ValueError, match="endpoints"):
+        a.interval(grid, start, start + step)
+    live = LiveGrid(grid, first, a.provenance)
+    assert live.start == first
+    assert live.identity != LiveGrid(grid, start, a.provenance).identity
+    original = GridRun(live, GAS, [[1]])
+    for frame in a.frames:
+        original.advance_interval(frame)
+    checkpoint = tmp_path / "live.npz"
+    original.checkpoint(checkpoint)
+    path = tmp_path / "forcing.npz"
+    a.save(path)
+    loaded = GridReplay.load(path)
+    assert loaded.identity == a.identity
+    assert record(grid, loaded, (first, start + step)).identity == a.identity
+    matching = LiveGrid(grid, first, a.provenance, history=loaded)
+    GridRun(matching, GAS, [[1]]).restore(checkpoint)
+    wrong = LiveGrid(grid, first, b.provenance, history=b)
+    with pytest.raises(ValueError, match="time mismatch"):
+        GridRun(wrong, GAS, [[1]]).restore(checkpoint)
+
+
+@pytest.mark.parametrize("schema", [1, 2])
+def test_replay_clock_legacy(tmp_path, schema):
+    """Keep the original float64 time vector and checkpoint keys."""
+    from particula.coupling.flow_replay import LiveGrid
+
+    grid = FlowGrid((1, 1, 1), ((0, 1),) * 3)
+    mass = None if schema == 1 else np.ones(1)
+    frame = replace(WIND.interval(grid, 0.0, 1.0, None), dry_air_mass=mass)
+    replay = GridReplay(grid, [frame], "legacy")
+    path = tmp_path / "legacy.npz"
+    replay.save(path)
+    with np.load(path, allow_pickle=False) as data:
+        assert json.loads(str(data["metadata"]))["schema"] == schema
+        np.testing.assert_array_equal(
+            data["time"], np.array([0.0, 1.0]), strict=True
+        )
+    loaded = GridReplay.load(path)
+    assert loaded.identity == replay.identity
+    # Pre-change identities hash the native byte order of the field arrays.
+    if sys.byteorder == "little":
+        assert (
+            loaded.identity
+            == {
+                1: "1fc67c2634f0547532d56481a07b44d03f151e4cd5bce0354b4b075e5c22ad85",
+                2: "161cdf1ec85c6874914f82b5d08da4b5a32eab55745761805c4c7698168faa76",
+            }[schema]
+        )
+        assert LiveGrid(grid, 0, "legacy").identity == (
+            "12d1004186f9491b027dbd4b83d6b0098ef8d87f079f8ee1161959605d13ed58"
+        )
+
+
+def test_replay_precision_mixed_frames(tmp_path):
+    """An extended prefix must not promote an ordinary frame's subtraction."""
+    if np.finfo(np.longdouble).nmant <= 52:
+        pytest.skip("longdouble has no extra precision on this platform")
+    grid = FlowGrid((1, 1, 1), ((0, 1),) * 3)
+    tiny = 2.0**-54
+    first = replace(WIND.interval(grid, 0, tiny, None), dry_air_mass=np.ones(1))
+    second = replace(first, start=tiny, end=1.0)
+    prefix = replace(first, start=np.longdouble(0), end=np.longdouble(tiny))
+    replay = GridReplay(grid, [prefix, second], "mixed")
+    path = tmp_path / "mixed.npz"
+    replay.save(path)
+    loaded = GridReplay.load(path)
+    assert loaded.identity == replay.identity
+    assert loaded.frames[1].end - loaded.frames[1].start == 1.0
+    assert loaded.frames[0].end == tiny
+    np.testing.assert_array_equal(loaded.frames[1].dry_air_mass, [1.0])
+    with np.load(path, allow_pickle=False) as data:
+        arrays = dict(data)
+    meta = json.loads(str(arrays["metadata"]))
+    assert meta["schema"] == 3
+    meta["clock_format"][0] += 1
+    np.savez(path, **{**arrays, "metadata": json.dumps(meta)})
+    with pytest.raises(ValueError, match="incompatible extended grid clock"):
+        GridReplay.load(path)
+    arrays["time"][0, 1] = "1p-99999"
+    np.savez(path, **arrays)
+    with pytest.raises(ValueError, match="invalid extended grid time"):
+        GridReplay.load(path)
+
+
+@pytest.mark.parametrize("end", [np.nan, np.inf, 0, 2**53 + 1, 1j, True])
+def test_replay_clock_rejection(end):
+    """Invalid or lossy seconds cannot commit a live frame."""
+    from particula.coupling.flow_replay import LiveGrid
+
+    grid = FlowGrid((1, 1, 1), ((0, 1),) * 3)
+    live = LiveGrid(grid, 0, "retry")
+    run = GridRun(live, GAS, [[1]])
+    frame = WIND.interval(grid, 0, 1, None)
+    with pytest.raises(ValueError):
+        run.advance_interval(replace(frame, end=end))
+    assert not live.frames and run.index == 0
+    assert run.advance_interval(frame) == 1.0
 
 
 def test_live_step_replay_and_resume(tmp_path, device):

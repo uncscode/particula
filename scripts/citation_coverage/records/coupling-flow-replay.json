@@ -21,7 +21,69 @@
       "decisions": [
         {"branch": "module bindings", "status": "no-independent-claim", "reason": "Units distinguish signed volume and dry-air transfers. Saving a field gives no evidence of a particular wind model."}
       ],
-      "calls": {}
+      "calls": {
+        "np.finfo": {"status": "reviewed", "reason": "Identify the precision and range of the host clock."}
+      }
+    },
+    "_clock_value": {
+      "decisions": [
+        {"branch": "clock value", "status": "no-independent-claim", "reason": "Check scalar seconds and ensure the clock can be saved without loss."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_decode_time": {"status": "reviewed", "reason": "Reconstruct an endpoint and verify its canonical encoding."},
+        "_encode_time": {"status": "reviewed", "reason": "Serialize an endpoint at its accepted precision."},
+        "abs": {"status": "reviewed", "reason": "Check the magnitude before conversion."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
+        "int": {"status": "reviewed", "reason": "Read the exact integer component."},
+        "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
+        "np.finfo": {"status": "reviewed", "reason": "Identify the precision and range of the host clock."},
+        "np.float64": {"status": "reviewed", "reason": "Represent ordinary seconds at the precision used by grid intervals."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."}
+      }
+    },
+    "_encode_time": {
+      "decisions": [
+        {"branch": "encode time", "status": "no-independent-claim", "reason": "Write a numeric endpoint without platform-dependent padding bytes."}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
+        "int": {"status": "reviewed", "reason": "Read the exact integer component."},
+        "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
+        "np.frexp": {"status": "reviewed", "reason": "Split a timestamp into a normalized fraction and binary exponent."},
+        "np.ldexp": {"status": "reviewed", "reason": "Scale by a power of two for exact binary encoding or decoding."},
+        "repr": {"status": "reviewed", "reason": "Preserve round-trip precision for ordinary seconds in a mixed recording."}
+      }
+    },
+    "_decode_time": {
+      "decisions": [
+        {"branch": "decode time", "status": "no-independent-claim", "reason": "Recover identical seconds and reject values that round during conversion."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_encode_time": {"status": "reviewed", "reason": "Serialize an endpoint at its accepted precision."},
+        "abs": {"status": "reviewed", "reason": "Check the magnitude before conversion."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
+        "map": {"status": "reviewed", "reason": "Parse the two integer components."},
+        "np.errstate": {"status": "reviewed", "reason": "Validate out-of-range clock data by checking the reconstructed timestamp."},
+        "np.float64": {"status": "reviewed", "reason": "Represent ordinary seconds at the precision used by grid intervals."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.ldexp": {"status": "reviewed", "reason": "Scale by a power of two for exact binary encoding or decoding."},
+        "np.longdouble": {"status": "reviewed", "reason": "Reconstruct the extended significand."},
+        "text.split": {"status": "reviewed", "reason": "Separate the integer significand and binary exponent."}
+      }
+    },
+    "_archive_intervals": {
+      "decisions": [
+        {"branch": "archive intervals", "status": "no-independent-claim", "reason": "Check the clock format and restore both endpoints of each frame."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_decode_time": {"status": "reviewed", "reason": "Reconstruct an endpoint and verify its canonical encoding."},
+        "list": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
+        "meta.get": {"status": "reviewed", "reason": "Read the extended clock format."},
+        "zip": {"status": "reviewed", "reason": "Iterate through ordered elements."}
+      }
     },
     "same_carrier": {
       "decisions": [
@@ -98,13 +160,12 @@
         "(mix < 0).any": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
         "GridInterval": {"status": "reviewed", "reason": "Build the GridInterval record or provider."},
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_clock_value": {"status": "reviewed", "reason": "Check time representation before use."},
         "_dry_mass": {"status": "reviewed", "reason": "Check positivity and fixed dry carrier balance."},
         "frozen_array": {"status": "reviewed", "reason": "Validate array shape and finiteness and freeze a copy."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
         "np.array_equal": {"status": "reviewed", "reason": "Check exact array agreement."},
-        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
-        "np.isfinite([f.start, f.end]).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
         "range": {"status": "reviewed", "reason": "Iterate through ordered elements."}
       }
     },
@@ -120,6 +181,7 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_encode_time": {"status": "reviewed", "reason": "Serialize an endpoint at its accepted precision."},
         "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "asdict": {"status": "reviewed", "reason": "Read or copy dataclass fields."},
         "digest.hexdigest": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
@@ -129,11 +191,13 @@
         "hashlib.sha256": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
         "json.dumps": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "json.dumps((_CLOCK_FORMAT, pairs)).encode": {"status": "reviewed", "reason": "Bind clock precision and each frame's endpoints to the history."},
         "json.dumps(asdict(grid), sort_keys=True).encode": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "mass.tobytes": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
         "provenance.strip": {"status": "reviewed", "reason": "Check for a nonblank label."},
         "same_carrier": {"status": "reviewed", "reason": "Verify unchanged carrier measure."},
+        "self._archive_times.setflags": {"status": "reviewed", "reason": "Keep the exact serialized endpoints read-only."},
         "self.times.setflags": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
         "self.times.tobytes": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "tuple": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
@@ -147,14 +211,13 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_clock_value": {"status": "reviewed", "reason": "Check time representation before use."},
         "accepted": {"status": "reviewed", "reason": "Iterate through actual accepted intervals."},
+        "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "cls": {"status": "reviewed", "reason": "Construct the recording from checked frames."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
-        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
         "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
-        "np.diff": {"status": "reviewed", "reason": "Compute adjacent differences."},
-        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
-        "np.isfinite(times).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."}
+        "zip": {"status": "reviewed", "reason": "Iterate through ordered elements."}
       }
     },
     "GridReplay.record.accepted": {
@@ -172,9 +235,8 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_clock_value": {"status": "reviewed", "reason": "Check time representation before use."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
-        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
-        "np.isfinite([start, end]).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
         "np.searchsorted": {"status": "reviewed", "reason": "Locate a time or position in an ordered grid."}
       }
     },
@@ -198,6 +260,7 @@
         "asdict": {"status": "reviewed", "reason": "Read or copy dataclass fields."},
         "dict": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
         "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "meta.update": {"status": "reviewed", "reason": "Record the schema and arithmetic precision for extended time data."},
         "np.stack": {"status": "reviewed", "reason": "Assemble arrays along the required axis."},
         "save_archive": {"status": "reviewed", "reason": "Write recorded fields and metadata atomically."}
       }
@@ -210,12 +273,13 @@
         "FlowGrid": {"status": "reviewed", "reason": "Build the FlowGrid record or provider."},
         "GridInterval": {"status": "reviewed", "reason": "Build the GridInterval record or provider."},
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_archive_intervals": {"status": "reviewed", "reason": "Recover the accepted boundaries from the saved clock."},
         "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "cls": {"status": "reviewed", "reason": "Construct the recording from checked frames."},
+        "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "json.loads": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "np.load": {"status": "reviewed", "reason": "Read or write recorded array data."},
-        "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "str": {"status": "reviewed", "reason": "Convert a scalar or identifier."}
       }
     },
@@ -231,6 +295,8 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_clock_value": {"status": "reviewed", "reason": "Check time representation before use."},
+        "_encode_time": {"status": "reviewed", "reason": "Serialize an endpoint at its accepted precision."},
         "asdict": {"status": "reviewed", "reason": "Read or copy dataclass fields."},
         "digest.hexdigest": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "digest.update": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
@@ -238,10 +304,9 @@
         "hashlib.sha256": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
         "json.dumps": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
-        "json.dumps((self.start, source_id)).encode": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "json.dumps((key, source_id)).encode": {"status": "reviewed", "reason": "Bind the initial time and host to the live identity."},
         "json.dumps(asdict(grid), sort_keys=True).encode": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "list": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
-        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
         "source_id.strip": {"status": "reviewed", "reason": "Check for a nonblank label."}
       }
     },
