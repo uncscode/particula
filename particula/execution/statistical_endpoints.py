@@ -144,9 +144,16 @@ def build_endpoints(state, growth, collision, capacity):
         live[:, 3] = packet["resolution"]
         live[:, 4] = packet["exchange_origin"][groups]
         weights = particles.boxes[index].weight[rows]
-        counts[index, : 2 * size] = (
-            packet["node_count"] * weights[:, None]
-        ).ravel()
+        # Refinement can split a valid flank below the physical count floor.
+        # Use the unscaled mask so underflow to zero cannot retire a live node.
+        relative = packet["node_count"]
+        with np.errstate(under="ignore"):
+            physical = relative * weights[:, None]
+        if np.any((relative > 0) & (physical < MIN_POSITIVE_COUNT)):
+            raise ValueError(
+                "statistical endpoint count below MIN_POSITIVE_COUNT"
+            )
+        counts[index, : 2 * size] = physical.ravel()
         charge[index, : 2 * size] = np.repeat(packet["charge"][groups], 2)
         masses[index, : 2 * size] = packet["node_mass"].reshape(
             2 * size, particles.n_species + 1

@@ -814,6 +814,80 @@ def test_preflight_before_refinement(monkeypatch, constraint):
         )
 
 
+@pytest.mark.parametrize("rounded_zero", [False, True])
+def test_refined_count_rejected_before_upload(monkeypatch, rounded_zero):
+    """Reject physical underflow even if scaling erases a live endpoint."""
+    from particula.execution import statistical_endpoints
+    from particula.execution.prepared import PreparedSimulation
+
+    # In the injected case all other endpoints must be normal so they
+    # cannot hide a missed underflow to zero.
+    weight = (32 if rounded_zero else 6) * np.finfo(float).tiny
+    state, exchange = _split_population(weight, intervals=1)
+    process = Coagulation(
+        BrownianCoagulationStrategy("particle_resolved"),
+        statistical_flank_intervals=4,
+    )
+    if rounded_zero:
+        # Isolate rounding to zero at the row-weight multiplication.
+        refine = statistical_endpoints._refine_flanks
+
+        def tiny_share(packet, intervals):
+            refined = refine(packet, intervals)
+            refined["node_count"][0] *= 2.0**-60
+            assert np.all(refined["node_count"][0] > 0)
+            assert np.all(refined["node_count"][0] * weight == 0)
+            return refined
+
+        monkeypatch.setattr(statistical_endpoints, "_refine_flanks", tiny_share)
+
+    def reject(*args, **kwargs):
+        pytest.fail("uploaded unsupported refined endpoint counts")
+
+    monkeypatch.setattr(PreparedSimulation, "_upload", reject)
+    with pytest.raises(ValueError, match="statistical endpoint count"):
+        process.prepare(
+            state,
+            device="cpu",
+            time_step=1.0,
+            statistical_coupling=StatisticalCoupling(exchange=exchange),
+        )
+
+
+@pytest.mark.parametrize("factor,intervals", [(6, 1), (12, 4), (32, 4)])
+def test_refined_step_zero_restart(device, factor, intervals):
+    """Retain all physical endpoints and vacancies across a fresh restart."""
+    tiny = np.finfo(float).tiny
+    state, exchange = _split_population(factor * tiny, intervals=1)
+    process = Coagulation(
+        BrownianCoagulationStrategy("particle_resolved"),
+        statistical_flank_intervals=intervals,
+    )
+    with process.prepare(
+        state,
+        device=device,
+        time_step=1.0,
+        statistical_coupling=StatisticalCoupling(exchange=exchange),
+    ) as owner:
+        saved = owner.checkpoint()
+        counts = owner._session.particles.population.numpy().copy()
+        assert np.count_nonzero(counts) == 4 * intervals
+        assert np.any(counts == 0)
+        if factor == 12:
+            assert counts[counts > 0].min() == tiny
+        with process.resume(saved) as replay:
+            np.testing.assert_array_equal(
+                replay._session.particles.population.numpy(), counts
+            )
+            for simulation in (owner, replay):
+                _capture(simulation)
+                simulation.step()
+                np.testing.assert_array_equal(
+                    simulation.snapshot().particles.population.sum(1),
+                    [factor * tiny, factor * tiny],
+                )
+
+
 @pytest.mark.parametrize("invalid", ["ion-only", "LF2013"])
 def test_live_ion_domain_with_empty_pools(device, invalid):
     """Check particle eligibility before looking at the free pool counts."""

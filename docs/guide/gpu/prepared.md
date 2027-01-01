@@ -303,12 +303,17 @@ shared layout, `active_slots` counts occupied solver endpoints. Several
 endpoints can belong to one statistical row.
 
 Each positive endpoint count must be at least the smallest normal
-float64 value (about 2.23 × 10⁻³⁰⁸ particles). Losses check each
-surviving endpoint. Exchange checks retained and incoming counts after
-combining matching flanks. A smaller positive count faults the cycle
-at synchronization, including when `checkpoint()` synchronizes the
-device. Resume from an earlier valid checkpoint. Restart also rejects
-saved subnormal endpoint counts.
+float64 value (about 2.23 × 10⁻³⁰⁸ particles). Subdividing a fitted
+flank can put an endpoint below this limit even when the original
+flank is valid. In that case `prepare()` raises `ValueError` before
+upload. Fewer `statistical_flank_intervals` can help if the coarser
+resolution is suitable for your calculation.
+
+Losses check each surviving endpoint. Exchange checks retained and
+incoming counts after combining matching flanks. A smaller positive
+count faults the cycle at synchronization, including when `checkpoint()`
+synchronizes the device. Resume from an earlier valid checkpoint.
+Restart also rejects saved subnormal endpoint counts.
 
 When small and large populations share a row, `snapshot()` limits
 the row weight so that dividing by it keeps every positive endpoint
