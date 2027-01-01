@@ -208,6 +208,8 @@ def _freeze(value, *, particles=None, viscosity_override=False):
             )
             for name, item in sorted(vars(value).items())
             if name not in excluded
+            # Preserve checkpoint identities for the exact collision process.
+            and not (name == "statistical_max_batch_size" and item == 1)
             # Ungated sources retain their pre-option checkpoint identity.
             and not (
                 name == "prescribed_saturation"

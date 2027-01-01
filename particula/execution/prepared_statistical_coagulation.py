@@ -35,6 +35,7 @@ def _get_plan(process):
         validate_statistical_kernel_strategy,
     )
 
+    process._validate_statistical_batch_size(statistical=True)
     strategy = process.coagulation_strategy
     validate_statistical_kernel_strategy(strategy)
     plan = _plan_coagulation_mechanisms(
@@ -45,6 +46,10 @@ def _get_plan(process):
         (name, getattr(process, "statistical_" + name))
         for name in ("flank_intervals", "max_events", "max_pair_evaluations")
     )
+    if process.statistical_max_batch_size != 1:
+        controls += (
+            ("max_batch_size", int(process.statistical_max_batch_size)),
+        )
     # Absence of a sampler field is the original full-pair checkpoint format.
     if process.statistical_sampler == "size_first":
         if type(strategy) is not BrownianCoagulationStrategy:
@@ -202,6 +207,7 @@ class PreparedStatisticalCoagulation(StatisticalSession):
         )
         carrier = WarpStatisticalCoagulation(
             particles,
+            max_batch_size=plan.values.get("max_batch_size", 1),
             sampler=plan.values.get("sampler", "full_pairs"),
             algorithm_mode=plan.values.get("algorithm_mode", "optimized"),
             stream_keys=stream_keys,
@@ -403,27 +409,32 @@ def validate_checkpoint(saved):
     ):
         raise ValueError("statistical ledger and outer clock disagree")
     _validate_forcing(saved.gas, saved.environment, n_boxes)
-    options = state["options"]
+    _validate_sampler_options(state["options"], saved.process, policy)
+    return state, policy
+
+
+def _validate_sampler_options(options, process, policy):
+    """Match legacy and grouped device ledgers to the frozen process."""
     sampler = (
         "size_first" if len(options) >= 5 and options[4] == 1 else "full_pairs"
     )
-    if sampler != saved.process.values.get("sampler", "full_pairs"):
+    if sampler != process.values.get("sampler", "full_pairs"):
         raise ValueError("inconsistent statistical sampler in checkpoint")
-    algorithm_mode = "reference" if len(options) == 6 else "optimized"
-    if algorithm_mode != saved.process.values.get(
-        "algorithm_mode", "optimized"
-    ):
+    batch_size = options[6] if len(options) == 7 else 1
+    if batch_size != process.values.get("max_batch_size", 1):
+        raise ValueError("inconsistent statistical batch size in checkpoint")
+    algorithm_mode = (
+        "reference" if len(options) >= 6 and options[5] == 1 else "optimized"
+    )
+    if algorithm_mode != process.values.get("algorithm_mode", "optimized"):
         raise ValueError(
             "inconsistent statistical algorithm_mode in checkpoint"
         )
     if policy is not None and options[3] != policy.max_device_bytes:
         raise ValueError("inconsistent statistical memory ceiling")
     names = ("flank_intervals", "max_events", "max_pair_evaluations")
-    if tuple(options[:3]) != tuple(
-        saved.process.values[name] for name in names
-    ):
+    if tuple(options[:3]) != tuple(process.values[name] for name in names):
         raise ValueError("inconsistent statistical sampler controls")
-    return state, policy
 
 
 def resume_statistical_coagulation(

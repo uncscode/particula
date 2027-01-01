@@ -21,6 +21,7 @@ from particula.dynamics.coagulation.statistical_coagulation import (
     StatisticalCoagulationLayout,
     _cohort_scale_limits,
     _collide_cohorts_with_delta,
+    _get_pair_race,
     _parent_wet_means,
     _scale_receiving_rows,
 )
@@ -1104,10 +1105,11 @@ def test_overflow_preserves_daughter_subgroup_and_parent_flank(members):
     np.testing.assert_allclose(_inventory(result), _inventory(fit), atol=0)
 
 
-def test_archive_restarts_a_seeded_collision_sequence(tmp_path):
+@pytest.mark.parametrize("batch_size", [1, 3])
+def test_archive_restarts_a_seeded_collision_sequence(tmp_path, batch_size):
     """An archive taken mid-trajectory preserves the next physical collision."""
     aerosol = _two_modes([10, 6], buffer_capacity=2)
-    process = _process()
+    process = _process(statistical_max_batch_size=batch_size)
     process.execute(aerosol, 0.1)
     assert 1 < aerosol.particles.population.sum() < 16
     path = tmp_path / "collision.npz"
@@ -1243,3 +1245,208 @@ def test_asymmetric_custom_law_fails_before_sampling():
     with pytest.raises(ValueError, match="symmetric"):
         process.execute(aerosol, 500)
     assert aerosol.particles.boxes[0].clock == 0
+
+
+@pytest.mark.parametrize("cap", [1, 2, 4, 32])
+def test_batch_drift_and_jump_variance(cap):
+    """The unit kernel has exactly 9 choose 2 encounters per cubic metre."""
+    aerosol = _two_modes([6, 3])
+    particles = aerosol.particles
+    layout = StatisticalCoagulationLayout.from_particles(particles)
+    process = _process(statistical_max_batch_size=cap)
+    _, _, amount, hazard = _get_pair_race(
+        process.coagulation_strategy,
+        layout.box_arrays(0),
+        np.r_[particles.density, 1000.0],
+        290.0,
+        1e5,
+        0.5,
+        6,
+        max_batch_size=cap,
+    )
+    # Self pairs debit two members, leaving one in the odd cohort.
+    np.testing.assert_array_equal(amount, [min(cap, 3), min(cap, 3), 1])
+    physical = np.array([15, 18, 3]) / 0.5
+    np.testing.assert_allclose(amount * hazard, physical, rtol=1e-15)
+    assert hazard @ amount**2 == pytest.approx(66 * min(cap, 3) + 6)
+    np.testing.assert_allclose(process.rate(aerosol), [-144, 0])
+    assert particles.boxes[0].rng[1] == 0
+
+
+class _CrossKernel(BrownianCoagulationStrategy):
+    """Only the original +1 and -2 cohorts can collide."""
+
+    def kernel(self, particle, temperature, pressure):
+        """Return 1 m³/s between unlike original members."""
+        charge = particle.charge[0]
+        return (np.multiply.outer(charge, charge) == -2).astype(float)
+
+
+@pytest.mark.parametrize("smaller", [8, 8.25])
+def test_batch_exhaustion_and_work(smaller):
+    """Transfer eight pairs at once, then any fractional tail, with no buffer."""
+    for cap in [1, 2, 4, 8, 16]:
+        aerosol = _two_modes([13, smaller], buffer_capacity=0)
+        data = aerosol.particles
+        before = _inventory(data)
+        events = int(np.ceil(8 / cap)) + int(smaller > 8)
+        process = Coagulation(
+            _CrossKernel("particle_resolved"),
+            statistical_max_batch_size=cap,
+            statistical_max_events=events,
+        )
+        process.execute(aerosol, 100)
+        np.testing.assert_allclose(_inventory(data), before, atol=0, rtol=3e-15)
+        assert data.population.sum() == 13
+        assert data.boxes[0].rng[1] == 2 * events
+        mass, count, charge, _ = StatisticalCoagulationLayout.from_particles(
+            data
+        ).box_arrays(0)
+        assert count[charge == 1].sum() == 13 - smaller
+        assert count[charge == -1].sum() == smaller
+        assert not np.any(charge == -2)
+        for daughter in mass[charge == -1]:
+            np.testing.assert_allclose(
+                daughter, np.array([3, 3, 1]) * 1e-18, rtol=1e-15, atol=0
+            )
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_brownian_batches_and_atomic_event_limit(mode):
+    """Both kernel paths group encounters and roll back a rejected substep."""
+    aerosol = _two_modes([128, 64], buffer_capacity=1)
+    data = aerosol.particles
+    data.volume[0] = 1e-14
+    original = data.boxes
+    inventory = _inventory(data)
+    process = Coagulation(
+        BrownianCoagulationStrategy("particle_resolved"),
+        statistical_max_batch_size=8,
+        statistical_max_events=1,
+        algorithm_mode=mode,
+    )
+    with pytest.raises(RuntimeError, match="event budget"):
+        process.execute(aerosol, 1)
+    assert data.boxes is original
+    assert data.boxes[0].rng[1] == 0
+    process.statistical_max_events = 128
+    process.execute(aerosol, 0.02)
+    events = int(data.boxes[0].rng[1]) // 2
+    assert events > 0
+    assert 192 - data.population.sum() == events * 8
+    np.testing.assert_allclose(_inventory(data), inventory, rtol=3e-15, atol=0)
+
+
+@pytest.mark.parametrize("cap", [0, -1, 1.5, True, np.bool_(True), 2**53 + 1])
+def test_invalid_batch_size(cap):
+    """Reject invalid or inexact integer caps before consuming tickets."""
+    aerosol = _two_modes([6, 3])
+    process = _process(statistical_max_batch_size=cap)
+    with pytest.raises(ValueError, match="statistical_max_batch_size"):
+        process.execute(aerosol, 0)
+    assert aerosol.particles.boxes[0].rng[1] == 0
+
+
+def test_batch_requires_statistical_full_pairs():
+    """Do not silently drop an explicit approximation on another path."""
+    process = Coagulation(
+        BrownianCoagulationStrategy("particle_resolved"),
+        statistical_max_batch_size=4,
+    )
+    for aerosol, sampler in (
+        (_build_test_aerosol(_make_singleton_fixture()), "full_pairs"),
+        (_two_modes([6, 3]), "size_first"),
+    ):
+        process.statistical_sampler = sampler
+        with pytest.raises(ValueError, match="StatisticalParticleData"):
+            process.rate(aerosol)
+        with pytest.raises(ValueError, match="StatisticalParticleData"):
+            process.execute(aerosol, 1)
+
+
+@pytest.mark.slow
+def test_batch_refinement_against_unit_kernel_death_process():
+    """Compare 128 fixed streams to the exact finite-box number law."""
+    from scipy.linalg import expm
+
+    # Unit kernel in 0.5 m³ gives a pure death chain at n(n-1) per second.
+    n = np.arange(97)
+    rates = n * (n - 1)
+    generator = np.diag(-rates) + np.diag(rates[1:], -1)
+    probability = expm(0.003 * generator)[-1]
+    mean = probability @ n
+    sigma = np.sqrt(probability @ (n - mean) ** 2)
+    source = _two_modes([64, 32], buffer_capacity=0)
+    deviations = []
+    work = []
+    for cap in (1, 2, 4, 8, 16):
+        process = _process(statistical_max_batch_size=cap)
+        counts = []
+        events = []
+        for seed in range(128):
+            aerosol = deepcopy(source)
+            aerosol.particles.boxes[0].rng[0] = seed
+            process.execute(aerosol, 0.003)
+            counts.append(aerosol.particles.population.sum())
+            # Two tickets per jump and at most one final waiting ticket.
+            events.append(int(aerosol.particles.boxes[0].rng[1]) // 2)
+        spread = np.std(counts, ddof=1)
+        deviations.append(abs(spread - sigma))
+        work.append(np.mean(events))
+        if cap == 1:
+            assert abs(np.mean(counts) - mean) < 4 * sigma / np.sqrt(128)
+            assert deviations[-1] < 0.25 * sigma
+        # Limit mean error for this ensemble separately from the noise
+        # inflation, which is an expected consequence of grouping.
+        assert abs(np.mean(counts) - mean) < 0.05 * mean
+    assert np.all(np.diff(deviations) > 0)
+    assert np.all(np.diff(work) < 0)
+    assert work[-1] < work[0] / 10
+
+
+@pytest.mark.parametrize("diagonal", [False, True])
+def test_batch_carries_rounded_parent_balance(diagonal):
+    """Rounded-up batches transfer only the exact remaining parent measure."""
+    initial = np.array([9.0 if diagonal else 5.0, 0.1, 0.9, 4.0])
+    # Distinct unit species make each parent's inventory observable.
+    state = (
+        np.eye(4),
+        initial.copy(),
+        np.zeros(4, dtype=int),
+        np.arange(4),
+        np.arange(4),
+    )
+    balances = {}
+    for right, amount in [(1, 0.1), (1, 0.9), (0 if diagonal else 1, 4.0)]:
+        state = _collide_cohorts_with_delta(
+            *state, 0, right, amount, False, balances=balances
+        )[:5]
+    mass, count, _, subgroup, origin = state
+    remaining = Fraction(initial[0]) - Fraction(0.1) - Fraction(0.9)
+    daughter = remaining / 2 if diagonal else remaining
+    assert daughter < 4 and count[-1] == 4
+    assert balances[(-1, subgroup[-1])] == daughter
+    if not diagonal:
+        assert Fraction(count[0]) == 4 - daughter
+    exact = [
+        balances.get((i, g), Fraction(n))
+        for i, g, n in zip(origin, subgroup, count, strict=True)
+    ]
+    for species, expected in enumerate(initial):
+        assert sum(
+            n * int(m) for n, m in zip(exact, mass[:, species], strict=True)
+        ) == Fraction(expected)
+
+
+def test_batch_checkpoint_identity():
+    """Only the approximate process needs a new CPU configuration key."""
+    from particula.execution.cpu_configuration import cpu_process_identity
+
+    process = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+    exact = cpu_process_identity(process)
+    del process.statistical_max_batch_size
+    assert process.statistical_max_batch_size == 1
+    assert cpu_process_identity(process) == exact
+    process.execute(_two_modes([6, 3]), 0.01)
+    process.statistical_max_batch_size = 4
+    assert cpu_process_identity(process) != exact

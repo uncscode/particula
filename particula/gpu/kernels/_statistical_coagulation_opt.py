@@ -226,7 +226,8 @@ def _scale_pair_propensity(
     )
     vol = forcing.volume[box]
     if (
-        (not same)
+        forcing.max_batch_size <= wp.float64(1.0)
+        and (not same)
         and (not common_sg)
         and c1 >= wp.float64(1.0)
         and c2 >= wp.float64(1.0)
@@ -237,7 +238,7 @@ def _scale_pair_propensity(
         ):
             return term
         return sck._scaled_pair_rate(rate, c1, c2, vol)
-    mult = sck._event_weight(c1, c2, same)
+    mult = sck._packet_weight(c1, c2, same, forcing.max_batch_size)
     w1 = wp.min(c1, c2) / mult
     w2 = wp.max(c1, c2)
     if same:
@@ -475,8 +476,27 @@ def prepare_member_transport(
 
 
 @no_type_check
+@wp.func
+def _ordered_counts(
+    box: wp.int32, extent: wp.int32, state: sck.Cohorts, race: sck.Race
+):
+    """Rebuild grouped counts in reference slot order on the writer thread."""
+    total_pop = wp.float64(0.0)
+    for sl in range(extent):
+        if state.origin[box, sl] >= 0:
+            race.subgroup_count[box, state.subgroup[box, sl]] = wp.float64(0.0)
+    for sl in range(extent):
+        count = state.count[box, sl]
+        total_pop += count
+        if state.origin[box, sl] >= 0:
+            race.subgroup_count[box, state.subgroup[box, sl]] += count
+    return total_pop
+
+
+@no_type_check
 @wp.kernel
 def admit_pairs_tiled(  # noqa: C901
+    max_batch_size: wp.float64,
     state: sck.Cohorts,
     race: sck.Race,
     pair_budget: wp.int64,
@@ -527,6 +547,9 @@ def admit_pairs_tiled(  # noqa: C901
     max_end = wp.tile_max(wp.tile(end))[0]
     total_dens = wp.tile_sum(wp.tile(dens_sum))[0]
     if tid == 0:
+        # A parallel sum can round across one and change RNG consumption.
+        if max_batch_size > wp.float64(1.0):
+            total_pop = _ordered_counts(box, max_end, state, race)
         if total_live * (total_live + wp.int64(1)) // wp.int64(2) > pair_budget:
             race.status[box] = -2
             return
@@ -1099,7 +1122,13 @@ def _apply_collision_tid0(  # noqa: C901
     first_new = first
     second_new = second
     daughter = wp.int32(-1)
-    transfer = sck._debit(box, first, second, state)
+    transfer = sck._packet_weight(
+        state.count[box, first],
+        state.count[box, second],
+        first == second,
+        forcing.max_batch_size,
+    )
+    transfer = sck._debit_packet(box, first, second, state, transfer)
     if transfer <= wp.float64(0.0):
         race.status[box] = -5
         return first_new, second_new, daughter, total_pop, total_live
@@ -1165,18 +1194,24 @@ def _apply_collision_tid0(  # noqa: C901
     state.count[box, daughter] = transfer
     race.row_rate[box, daughter] = wp.float64(0.0)
     row_recompute[box, daughter] = wp.int32(0)
-    if sg1 >= 0:
-        race.subgroup_count[box, sg1] = wp.max(
-            wp.float64(0.0), race.subgroup_count[box, sg1] - transfer
-        )
-    if sg2 >= 0:
-        race.subgroup_count[box, sg2] = wp.max(
-            wp.float64(0.0), race.subgroup_count[box, sg2] - transfer
-        )
+    if forcing.max_batch_size > wp.float64(1.0):
+        # Subtracting many packets from the original totals can round a
+        # live fractional tail down to one and end a race a jump early.
+        # Match reference slot order before rebuilding the pair table.
+        total_pop = _ordered_counts(box, daughter + 1, state, race)
+    else:
+        total_pop -= transfer
+        if sg1 >= 0:
+            race.subgroup_count[box, sg1] = wp.max(
+                wp.float64(0.0), race.subgroup_count[box, sg1] - transfer
+            )
+        if sg2 >= 0:
+            race.subgroup_count[box, sg2] = wp.max(
+                wp.float64(0.0), race.subgroup_count[box, sg2] - transfer
+            )
     race.events[box] += 1
     race.elapsed[box] += delay_pick
     counter[box] = counter[box] + wp.uint64(1)
-    total_pop -= transfer
     if first_zero:
         total_live -= 1
     if second_zero:
@@ -2086,6 +2121,9 @@ def pipeline_compact_and_prepare_tiled(  # noqa: C901
     max_end = wp.tile_max(wp.tile(end))[0]
     total_dens = wp.tile_sum(wp.tile(dens_sum))[0]
     if tid == 0:
+        # A parallel sum can round across one and change RNG consumption.
+        if forcing.max_batch_size > wp.float64(1.0):
+            total_pop = _ordered_counts(box, max_end, state, race)
         if total_live * (total_live + wp.int64(1)) // wp.int64(2) > pair_budget:
             race.status[box] = -2
         else:
@@ -2132,7 +2170,7 @@ def pipeline_general_races_tiled(  # noqa: C901
     row_recompute: wp.array2d(dtype=wp.int32),
     slice_sums: wp.array2d(dtype=wp.float64),
 ):
-    """Capture-safe block-cooperative general multi-event loop for pipeline.
+    """Capture-safe block-cooperative general multi-event loop.
 
     Uses only 2 call sites to ``_general_propensity_fast`` to keep register
     pressure low and compilation fast, while parallelizing across all threads

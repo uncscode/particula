@@ -516,7 +516,7 @@ class StatisticalWorkspace:
         return self.operation("loss", launches, commit=commit)
 
     def collide(self, process):  # noqa: C901
-        """Bind the exact weighted full-pair law and per-parcel work bounds."""
+        """Bind the weighted full-pair law and per-parcel work bounds."""
         from particula.execution.prepared_processes import (
             _get_coagulation_mechanism,
         )
@@ -551,6 +551,7 @@ class StatisticalWorkspace:
                 self.device,
             )
         forcing = collision.Forcing()
+        forcing.max_batch_size = float(process.statistical_max_batch_size)
         forcing.temperature = self.environment.temperature
         forcing.pressure = self.environment.pressure
         forcing.volume = self.live.particles.volume
@@ -582,6 +583,8 @@ class StatisticalWorkspace:
             -1.0 if plan.values.get("mean_sedimentation_density") else 0.0
         )
         if resolved.algorithm_mode == "optimized":
+            # Grouped jumps need the general tiled full-pair rebuild.
+            unit = process.statistical_max_batch_size == 1
             from particula.gpu.kernels import _statistical_coagulation_v3 as v3
 
             transport = opt_col.Transport()
@@ -597,7 +600,7 @@ class StatisticalWorkspace:
             row_recompute = self.zeros(self.shape, wp.int32)
             sg_last = self.zeros((self.boxes, 2 * self.slots), wp.int32)
             slice_sums = self.zeros((self.boxes, opt_col.BOX_BLOCK_DIM))
-            if mask == BROWNIAN_MECHANISM_FLAG:
+            if unit and mask == BROWNIAN_MECHANISM_FLAG:
                 n_rblk = (self.slots + 3) // 4
                 row_launches = [
                     (
@@ -618,7 +621,7 @@ class StatisticalWorkspace:
                         v3.ROW_BLOCK_DIM,
                     ),
                 ]
-            elif (mask & 0xFF) == CHARGED_HARD_SPHERE_MECHANISM_FLAG:
+            elif unit and (mask & 0xFF) == CHARGED_HARD_SPHERE_MECHANISM_FLAG:
                 buckets = v3.ChargeBuckets()
                 buckets.slot = self.zeros(self.shape, wp.int32)
                 buckets.radius = self.zeros(self.shape)
@@ -716,7 +719,7 @@ class StatisticalWorkspace:
                         v3.ROW_BLOCK_DIM,
                     ),
                 ]
-            elif (mask & ~0xD) == 0 and mask != 0:
+            elif unit and (mask & ~0xD) == 0 and mask != 0:
                 n_rblk = (self.slots + 3) // 4
                 row_launches = [
                     (
@@ -767,7 +770,7 @@ class StatisticalWorkspace:
             is_charged_only = (
                 mask & 0xFF
             ) == CHARGED_HARD_SPHERE_MECHANISM_FLAG
-            if mask == BROWNIAN_MECHANISM_FLAG:
+            if unit and mask == BROWNIAN_MECHANISM_FLAG:
                 loop_launch = (
                     opt_col.multi_event_brownian_tiled,
                     [self.boxes],
@@ -789,7 +792,7 @@ class StatisticalWorkspace:
                     ],
                     opt_col.BOX_BLOCK_DIM,
                 )
-            elif is_charged_only:
+            elif unit and is_charged_only:
                 loop_launch = (
                     v3.multi_event_charged_tiled,
                     [self.boxes],
@@ -812,7 +815,7 @@ class StatisticalWorkspace:
                     ],
                     opt_col.BOX_BLOCK_DIM,
                 )
-            elif is_additive_neutral:
+            elif unit and is_additive_neutral:
                 loop_launch = (
                     v3.multi_event_additive_neutral_tiled,
                     [self.boxes],

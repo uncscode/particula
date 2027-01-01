@@ -60,6 +60,7 @@ class Forcing:
     dissipation: wp.array(dtype=wp.float64)
     fluid_density: wp.array(dtype=wp.float64)
     volume: wp.array(dtype=wp.float64)
+    max_batch_size: wp.float64
 
 
 @no_type_check
@@ -168,6 +169,25 @@ def _event_weight(
 
 @no_type_check
 @wp.func
+def _packet_weight(
+    first_count: wp.float64,
+    second_count: wp.float64,
+    same: wp.bool,
+    cap: wp.float64,
+):
+    """Use the same bounded transfer for both selection and parent debit."""
+    if cap <= wp.float64(1.0):
+        return _event_weight(first_count, second_count, same)
+    available = wp.min(first_count, second_count)
+    if same:
+        available = first_count * wp.float64(0.5)
+    if available < wp.float64(1.0):
+        return available
+    return wp.min(cap, wp.floor(available))
+
+
+@no_type_check
+@wp.func
 def _scaled_pair_rate(
     kernel: wp.float64,
     first_count: wp.float64,
@@ -226,7 +246,9 @@ def _propensity(
     if second_count <= wp.float64(0.0):
         return wp.float64(0.0)
     same = first == second
-    multiplicity = _event_weight(first_count, second_count, same)
+    multiplicity = _packet_weight(
+        first_count, second_count, same, forcing.max_batch_size
+    )
     first_weight = wp.min(first_count, second_count) / multiplicity
     second_weight = wp.max(first_count, second_count)
     if same:
@@ -399,14 +421,14 @@ def _select_pair(
 
 @no_type_check
 @wp.func
-def _debit(box: wp.int32, first: wp.int32, second: wp.int32, state: Cohorts):
-    """Debit the selected parents and return the physical collision count.
-
-    A negative result marks a parent decrement below fp64 resolution.
-    """
-    first_count = state.count[box, first]
-    second_count = state.count[box, second]
-    transfer = _event_weight(first_count, second_count, first == second)
+def _debit_packet(
+    box: wp.int32,
+    first: wp.int32,
+    second: wp.int32,
+    state: Cohorts,
+    transfer: wp.float64,
+):
+    """Debit both parent legs, returning a negative value on precision loss."""
     # Two debits are necessary for a self-pair. A single subtraction of
     # twice the transfer can mask a unit collision below fp64 resolution.
     for parent in range(2):
@@ -420,6 +442,19 @@ def _debit(box: wp.int32, first: wp.int32, second: wp.int32, state: Cohorts):
             return wp.float64(-1.0)
         state.count[box, slot] = remaining
     return transfer
+
+
+@no_type_check
+@wp.func
+def _debit(box: wp.int32, first: wp.int32, second: wp.int32, state: Cohorts):
+    """Debit the selected parents and return the physical collision count.
+
+    A negative result marks a parent decrement below fp64 resolution.
+    """
+    first_count = state.count[box, first]
+    second_count = state.count[box, second]
+    transfer = _event_weight(first_count, second_count, first == second)
+    return _debit_packet(box, first, second, state, transfer)
 
 
 @no_type_check
@@ -588,7 +623,13 @@ def _select_and_collide(
     if second < 0:
         race.status[box] = -3
         return
-    transfer = _debit(box, first, second, state)
+    transfer = _packet_weight(
+        state.count[box, first],
+        state.count[box, second],
+        first == second,
+        forcing.max_batch_size,
+    )
+    transfer = _debit_packet(box, first, second, state, transfer)
     if transfer <= wp.float64(0.0):
         race.status[box] = -5
         return
