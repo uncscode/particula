@@ -635,36 +635,69 @@ def _subtract_travel(times, keys, flights, epoch, common):
                 )
 
 
+def _restore_durations(times, starts, bounds, velocity):
+    """Recover a finite duration when subtracting opposite faces overflows."""
+    # A distance beyond the float64 range can fit an ordinary step only
+    # above unit speed. Scaling both operands and the speed by the same
+    # power of two keeps the subtraction finite and the ratio unchanged.
+    suspect = np.isinf(times) & (np.abs(velocity) > 1.0)
+    if suspect.any():
+        for i, axis in np.argwhere(suspect):
+            speed = float(velocity[i, axis])
+            face = float(bounds[i, int(speed > 0), axis])
+            start = float(starts[i, axis])
+            times[i, axis] = (face / 2 - start / 2) / (speed / 2)
+
+
 def _ordinary_batch(times, remaining, tol):
     """Group finite flight durations within the ordinary timing window."""
     first = float(times.min())
     if first > remaining + tol or not np.isfinite(first):
-        return remaining, []
+        return []
     cutoff = min(first + tol, float(np.finfo(float).max))
-    return min(first, remaining), np.argwhere(times <= cutoff).tolist()
+    return np.argwhere(times <= cutoff).tolist()
 
 
 def _ordinary_step(times, keys, flights, epoch, common, instant, endpoint):
     """Select the ordinary batch and its displacement from a shared start."""
-    _subtract_travel(times, keys, flights, epoch, common)
+    # Keep the original durations. Rounding the time left after a peer
+    # exit and adding it back can move an exact impact across a patch rim.
+    left = times if common is epoch else times.copy()
+    _subtract_travel(left, keys, flights, epoch, common)
     tol = 16 * math.ulp(max(abs(epoch[0]), abs(float(endpoint)), 1.0))
     remaining = _remaining_flight_time(instant, endpoint)
-    h, hits = _ordinary_batch(times, remaining, tol)
-    # Add the accepted duration before rounding the clock for the ledger.
-    next_time = endpoint if h == remaining else instant + Fraction(h)
-    if common is not None:
-        h = float(next_time - common[2])
+    hits = _ordinary_batch(left, remaining, tol)
+    next_time = endpoint
+    for i, axis in hits:
+        launch = flights[keys[i]][1]
+        arrival = launch[2] + Fraction(times[i, axis])
+        next_time = min(next_time, arrival)
+    next_time = max(instant, next_time)
+    h = float(next_time - (common[2] if common is not None else instant))
     return next_time, hits, h
 
 
-def _ordinary_positions(moved, keys, hits, flights, epoch, velocity, when):
-    """Align published rows when ordinary launches have different times."""
-    rows = {i for i, _ in hits} if hits else range(len(keys))
-    for i in rows:
-        _, launch, point = flights[keys[i]]
-        if launch is not epoch:
-            elapsed = float(when - launch[2])
-            moved[i] = point + velocity[i] * elapsed
+def _ordinary_positions(
+    moved, keys, hits, flights, epoch, velocity, when, common
+):
+    """Recover mixed launches and overflowing displacements."""
+    if common is None:
+        rows = {i for i, _ in hits} if hits else range(len(keys))
+        with np.errstate(over="ignore"):
+            for i in rows:
+                _, launch, point = flights[keys[i]]
+                if launch is not epoch:
+                    elapsed = float(when - launch[2])
+                    moved[i] = point + velocity[i] * elapsed
+    # The displacement alone can exceed float64 even though adding the
+    # initial coordinate gives a finite position. Round only that sum.
+    finite = np.isfinite(moved)
+    if not finite.all():
+        for i, axis in np.argwhere(~finite):
+            _, launch, point = flights[keys[i]]
+            moved[i, axis] = Fraction(float(point[axis])) + Fraction(
+                velocity[i, axis]
+            ) * (when - launch[2])
 
 
 def _advance_to_face(
@@ -741,6 +774,7 @@ def _advance_to_face(
             rounded=near_limit and pending_impacts is None,
         )
     else:
+        _restore_durations(arrivals_host, starts, bounds, v)
         next_time, hits, h = _ordinary_step(
             arrivals_host, keys, flights, epoch, common, instant, endpoint
         )
@@ -774,8 +808,10 @@ def _advance_to_face(
     out = wp.empty(v.shape, **opts)
     wp.launch(displace, v.shape, [pos, vel, h], [out], device=device)
     moved = out.numpy()
-    if not tracked and common is None:
-        _ordinary_positions(moved, keys, hits, flights, epoch, v, next_time)
+    if not tracked:
+        _ordinary_positions(
+            moved, keys, hits, flights, epoch, v, next_time, common
+        )
     # Round tracked survivors once from the origins used for timing.
     if pending_impacts is not None or align_all:
         _recover_positions(
@@ -1173,11 +1209,14 @@ def advance_motion(
     Within a call, ordinary flight durations accumulate without rounding
     the absolute time at each crossing. Unrelated departures do not reset
     a flight. Ordinary arrivals and reported positions use the total
-    travel since the particle's own last batch. The endpoint uses at least
+    travel since the particle's own last batch. A face distance or a
+    displacement can exceed float64 range even when the arrival time
+    and final position are finite. The host recovers these intermediates
+    before recording an impact or checkpoint. The endpoint uses at least
     float64 precision and preserves a wider NumPy duration or in-memory
     checkpoint time. A nonfinite endpoint raises ValueError before
-    motion begins. Recorded event times and
-    individual displacements remain subject to float64 rounding.
+    motion begins. Recorded event times and individual displacements
+    remain subject to float64 rounding.
     At a wider endpoint, flights and slides use their own starting
     positions to decide when and where a crossing occurs. Only admitted
     ordinary arrivals can share a batch within 16 float64 spacings of the

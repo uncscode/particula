@@ -381,13 +381,26 @@
         "np.maximum": {"status": "reviewed", "reason": "Bound remaining durations after a shared launch."}
       }
     },
+    "_restore_durations": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Rescale a distance and speed together when subtraction overflows before division."}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Use device precision for the scaled ratio."},
+        "int": {"status": "reviewed", "reason": "Choose the outward face by velocity sign."},
+        "np.abs": {"status": "reviewed", "reason": "Screen speeds that cannot cover an overflowing distance in a finite ordinary flight."},
+        "np.argwhere": {"status": "reviewed", "reason": "Find the particle and axis of each suspect duration."},
+        "np.isinf": {"status": "reviewed", "reason": "Detect an infinite duration from the device."},
+        "suspect.any": {"status": "reviewed", "reason": "Skip rescaling when no duration can be recovered."}
+      }
+    },
     "_ordinary_batch": {
       "decisions": [
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Apply the ordinary grouping window to screened flight durations."}
       ],
       "calls": {
         "float": {"status": "reviewed", "reason": "Compare flight durations at device precision."},
-        "min": {"status": "reviewed", "reason": "Cap the displacement and grouping window."},
+        "min": {"status": "reviewed", "reason": "Cap the grouping window."},
         "np.argwhere": {"status": "reviewed", "reason": "Locate arrivals in the grouping window."},
         "np.argwhere(times <= cutoff).tolist": {"status": "reviewed", "reason": "Collect candidate particle and axis pairs."},
         "np.finfo": {"status": "reviewed", "reason": "Exclude infinite flight durations."},
@@ -400,22 +413,29 @@
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Select a batch and its elapsed travel before rounding the event time."}
       ],
       "calls": {
-        "Fraction": {"status": "reviewed", "reason": "Accumulate the accepted duration on the host."},
+        "Fraction": {"status": "reviewed", "reason": "Add the original device duration to its launch time before rounding."},
         "_ordinary_batch": {"status": "reviewed", "reason": "Apply the ordinary grouping window to the remaining times."},
         "_remaining_flight_time": {"status": "reviewed", "reason": "Compute the time to the endpoint."},
         "_subtract_travel": {"status": "reviewed", "reason": "Remove time already flown before grouping hits."},
         "abs": {"status": "reviewed", "reason": "Scale the timing window by clock magnitude."},
         "float": {"status": "reviewed", "reason": "Convert the endpoint and device displacement duration."},
         "math.ulp": {"status": "reviewed", "reason": "Measure spacing of the float64 clock."},
-        "max": {"status": "reviewed", "reason": "Bound the window scale below by one second."}
+        "max": {"status": "reviewed", "reason": "Bound the scale and prevent the batch clock from moving backwards."},
+        "min": {"status": "reviewed", "reason": "Choose the earliest admitted arrival up to the checkpoint."},
+        "times.copy": {"status": "reviewed", "reason": "Keep the original durations while grouping remaining flight times."}
       }
     },
     "_ordinary_positions": {
       "decisions": [
-        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Align impact and checkpoint coordinates of flights with different launch clocks."}
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Recover positions for mixed launches or an overflowing displacement."}
       ],
       "calls": {
-        "float": {"status": "reviewed", "reason": "Convert the entire elapsed duration once."},
+        "Fraction": {"status": "reviewed", "reason": "Add an overflowing displacement to the starting coordinate before rounding."},
+        "finite.all": {"status": "reviewed", "reason": "Skip recovery when all positions are finite."},
+        "np.argwhere": {"status": "reviewed", "reason": "Locate the coordinates to recover."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow an intermediate product to overflow before checking the resulting coordinate."},
+        "np.isfinite": {"status": "reviewed", "reason": "Identify positions requiring recovery."},
+        "float": {"status": "reviewed", "reason": "Convert elapsed seconds and the starting coordinate to device precision."},
         "len": {"status": "reviewed", "reason": "Count the active particles at the checkpoint."},
         "range": {"status": "reviewed", "reason": "Select all surviving rows."}
       }
@@ -428,7 +448,8 @@
         "_bound_hits": {"status": "reviewed", "reason": "Limit overshoot at accepted faces."},
         "_ordinary_positions": {"status": "reviewed", "reason": "Recover published coordinates across unrelated batches."},
         "_ordinary_starts": {"status": "reviewed", "reason": "Load current flight origins for device timing."},
-        "_ordinary_step": {"status": "reviewed", "reason": "Accumulate elapsed travel and select an ordinary batch."},
+        "_ordinary_step": {"status": "reviewed", "reason": "Time the ordinary batch from its original flight durations."},
+        "_restore_durations": {"status": "reviewed", "reason": "Recover finite arrivals hidden by overflowing distances."},
         "Fraction": {"status": "reviewed", "reason": "Preserve interval endpoints through timing and tracked displacement."},
         "_flight_batch": {"status": "reviewed", "reason": "Select the next batch by absolute arrival time."},
         "_merge_arrivals": {"status": "reviewed", "reason": "Reconcile scheduled sliding and device outer face arrivals."},
