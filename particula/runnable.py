@@ -424,6 +424,17 @@ def _statistical_cycle_executor(execute_leaf):
     native = (*NATIVE_PROCESSES, StatisticalChemistry)
     clocks = {}
 
+    def stage_box(key, box):
+        """Reuse the interval only for a continuing box ID and clock."""
+        previous = clocks.get(key)
+        if previous is None or box.clock != previous[1]:
+            return box
+        # Two IDs may share the same input box. Isolate the scalar clock
+        # while preserving array aliases for the native writer checks.
+        staged = copy(box)
+        staged.clock = previous[0]
+        return staged
+
     def execute(state, provider, process, interval, **options):
         particles = state.particles
         # Custom execute methods must see the preceding committed state.
@@ -434,16 +445,15 @@ def _statistical_cycle_executor(execute_leaf):
         ):
             return execute_leaf(state, provider, process, interval, **options)
 
-        # A replacement can carry accepted clocks into new box objects.
-        # Match both physical ID and clock so an independent start survives.
-        inputs = particles.boxes
-        saved = []
+        original = particles.boxes
+        inputs = original
+        if clocks:
+            inputs = tuple(
+                stage_box(key, box)
+                for key, box in zip(particles.box_ids, original, strict=True)
+            )
         try:
-            for key, box in zip(particles.box_ids, inputs, strict=True):
-                previous = clocks.get(key)
-                if previous is not None and box.clock == previous[1]:
-                    saved.append((box, box.clock))
-                    box.clock = previous[0]
+            particles.boxes = inputs
             result = execute_leaf(state, provider, process, interval, **options)
             for key, before, after in zip(
                 particles.box_ids, inputs, particles.boxes, strict=True
@@ -451,10 +461,10 @@ def _statistical_cycle_executor(execute_leaf):
                 clocks[key] = before.clock, after.clock
             return result
         finally:
-            # Native steps publish new boxes. Restore their inputs even on
-            # failure, when the caller still owns the earlier commit.
-            for box, clock in saved:
-                box.clock = clock
+            # Native steps publish a new tuple on success. A rejection or
+            # no-op must retain the caller's exact tuple and box identities.
+            if particles.boxes is inputs:
+                particles.boxes = original
 
     return execute
 
