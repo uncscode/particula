@@ -235,6 +235,8 @@ jobs:
         install_args=()
         if [[ "${{ matrix.suite }}" == package ]]; then
           extras+=,hrrr,ebas,earthcare
+          # Run the optional stdio round trip on one source lane.
+          if [[ "${{ matrix.python-version }}" == 3.12 ]]; then extras+=,mcp; fi
           install_args+=(pytest-xdist)
         fi
         if [[ "${{ matrix.suite }}" != examples-and-scripts ]]; then install_args+=(-e); fi
