@@ -64,15 +64,30 @@ def test_shared_row_ordinary_step_keeps_counts_on_device(
 
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
 @pytest.mark.parametrize(
-    "depth,accepted,combined",
-    [(-np.log(0.625), 0, False), (-np.log(0.96), 1, False), (0.01, 0, True)],
+    "depth,accepted,case",
+    [
+        (-np.log(0.625), 0, "water"),
+        (-np.log(0.96), 1, "water"),
+        (0.01, 0, "moment"),
+        (1e-15, 0, "overflow"),
+    ],
 )
 def test_shared_row_inventory_rejection_precedes_publication(
-    device, mode, depth, accepted, combined
+    device, mode, depth, accepted, case
 ):
     """Incompatible water and diameter scales leave the last step resumable."""
     unit = np.nextafter(0.0, 1.0)
-    if combined:
+    if case == "overflow":
+        # The stored inventory and the tiny removed fraction fit fp64.
+        # The physical survivor mass exceeds the float64 limit.
+        initial_water = [0.0]
+        counts = np.array([[0.0, 1e90]] * 8)
+        masses = np.zeros((8, 2, 2))
+        masses[:, 1, 0] = 8e231
+        aerosol = _shared_flanks(
+            counts, masses, 2.0**302, edges=np.zeros(8, dtype=int)
+        )
+    elif case == "moment":
         # Eight large flanks share a subgroup. Their combined moment
         # requires a larger weight than any individual count suggests.
         initial_water = [6 * np.finfo(float).tiny]
@@ -96,7 +111,7 @@ def test_shared_row_inventory_rejection_precedes_publication(
     aerosol.particles.boxes[0].rng[1] = 17
     aerosol.gas.concentration[:] = 0.02
     process = Dilution(DilutionStrategy(depth), algorithm_mode=mode)
-    if combined:
+    if case != "water":
         with pytest.raises(ValueError, match="inventory"):
             process.execute(aerosol, 1.0)
         assert process.last_statistical_sink is None
@@ -132,6 +147,41 @@ def test_shared_row_inventory_rejection_precedes_publication(
             resumed.snapshot().particles.population,
             snapshot.particles.population,
         )
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_shared_row_binomial_trace_retirement_after_resume(device, mode):
+    """Charge the last member only, even with the initial weight on device."""
+    unit = np.nextafter(0.0, 1.0)
+    counts = np.array([[0.75, 1.25]]) * 1.5
+    masses = np.array([[[1e-12, 0.0, 0.0], [1e-12, unit, unit]]])
+    aerosol = _shared_flanks(counts, masses, 1.5)
+    process = Dilution(
+        DilutionStrategy(np.log(2.0)),
+        statistical_survival="binomial",
+        algorithm_mode=mode,
+    )
+    with process.prepare(
+        aerosol, device=device, time_step=1.0, root_seed=0
+    ) as owner:
+        owner.step()
+        partial = owner.snapshot().particles
+        assert partial.population.sum() == 1.0
+        assert partial.boxes[0].rng[1] == 3
+        assert owner.process_diagnostics()["water_mass"][0] == unit
+        assert owner.process_diagnostics()["dry_species_mass"][0, 1] == unit
+        saved = owner.checkpoint()
+        owner.step()
+        with process.resume(saved, device=device) as resumed:
+            resumed.step()
+            _assert_continuation_equal(owner.checkpoint(), resumed.checkpoint())
+            retired = resumed.snapshot().particles
+            assert retired.population.sum() == 0.0
+            assert retired.boxes[0].rng[1] == 4
+            sink = resumed.process_diagnostics()
+            assert sink["number"][0] == 1.0
+            assert sink["water_mass"][0] == unit
+            assert sink["dry_species_mass"][0, 1] == unit
 
 
 @pytest.mark.parametrize("mode", ["binomial", "expected"])

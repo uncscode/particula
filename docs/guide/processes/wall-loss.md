@@ -1069,15 +1069,18 @@ or inflate a trace species or water. This can happen on a single flank
 or with weights below one. For affected materials, reconstruction compares
 the stored row inventory with the sum of physical endpoint contributions
 rounded once. When both totals are normal, the comparison allows for
-roundoff in the sum. A smaller weight can retain a trace or resolve a small
-dry diameter moment. A larger weight can keep the sum of dry mass times diameter
-finite. If no tested binary weight satisfies the checks, the substep fails
+roundoff in the sum. For a small dry diameter moment, reconstruction tries
+the original scale and a smaller scale that accounts for attenuation.
+A larger weight can keep the sum of dry mass times diameter finite.
+If no tested binary weight satisfies the checks, the substep fails
 before publication. Standalone prepared loss checks affected boxes before
 committing the step, so the previous checkpoint remains resumable.
 
 When a per-member mass is too small to average reliably across a flank,
 the loss ledger combines endpoint contributions before rounding that
-material's removed mass. For ordinary per-member masses, the ledger
+material's removed mass. It applies the fraction removed in the current
+step to the original weighted endpoints, including after a restart.
+For ordinary per-member masses, the ledger
 still sums losses by flank. If each individual loss is below half the
 smallest positive float64 mass, the ledger can report zero even when
 the combined loss would be representable. Rescaling cannot recover
