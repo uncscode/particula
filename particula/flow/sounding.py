@@ -93,7 +93,7 @@ class SoundingSequence:
             or len(times) < 2
             or len(times) != len(profiles)
             or not np.isfinite(times).all()
-            or np.any(np.diff(times) <= 0)
+            or np.any(times[1:] <= times[:-1])
         ):
             raise ValueError(
                 "supply at least two ordered finite sounding times"
@@ -138,7 +138,7 @@ class SoundingSequence:
         if not {"time_s", *SOUNDING_COLUMNS}.issubset(table.dtype.names or ()):
             raise ValueError("missing time_s or required SI sounding columns")
         times = table["time_s"]
-        if not np.isfinite(times).all() or np.any(np.diff(times) < 0):
+        if not np.isfinite(times).all() or np.any(times[1:] < times[:-1]):
             raise ValueError("order sounding rows by finite time then height")
         knots = np.unique(times)
         profiles = tuple(

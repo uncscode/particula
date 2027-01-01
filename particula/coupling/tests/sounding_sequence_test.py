@@ -432,6 +432,54 @@ def test_layer_wind_zero_at_knot(clock, sign, device):
     )
 
 
+@pytest.mark.parametrize("sign", [1, -1])
+def test_reversal_with_overflowing_knot_span(sign, device):
+    """Skip a past turn and integrate both 50 m³ triangles at zero."""
+    grid = FlowGrid(
+        (1, 1, 2),
+        ((0, 1), (0, 1), (0, 2)),
+        ("open", "open", *("closed",) * 4),
+    )
+    z = (0, 0.5, 1.5, 2)
+    flow = changing(
+        (-1e308, 1e308),
+        (profile(z, -sign), profile(z, sign * np.array([3, 3, 1, 1]))),
+    )
+    # The second layer has speed |t| / 1e308. Its donor volume on
+    # either side is 1e155 * 1e-153 / 2 for a unit-area face.
+    for times in ([-1e155, 1e155], [-1e155, 0, 1e155]):
+        run = GridReplay.record(
+            grid, flow, times, provenance="wide knots", device=device
+        )
+        np.testing.assert_array_equal(run.times, [-1e155, 0, 1e155])
+        np.testing.assert_allclose(
+            [f.transfer[1, :2] for f in run.frames],
+            sign * np.array([[50, -50], [-50, 50]]),
+            rtol=1e-15,
+            atol=0,
+        )
+
+
+def test_distinct_turns_with_equal_rounded_wind_ratios():
+    """Two ratios round alike in float64 but their turn times differ."""
+    grid = FlowGrid(
+        (1, 1, 2),
+        ((0, 1), (0, 1), (0, 2)),
+        ("open", "open", *("closed",) * 4),
+    )
+    z = (0, 0.5, 1.5, 2)
+    n = 2**52
+    speeds = np.array([n, n, n - 1, n - 1])
+    flow = changing(
+        (-1, 1), (profile(z, -speeds / n), profile(z, (speeds - 1) / n))
+    )
+    run = GridReplay.record(grid, flow, [-1, 1], provenance="near tie")
+    # For winds -k/n and (k-1)/n, the turn is at 1/(2k-1) seconds.
+    np.testing.assert_array_equal(
+        run.times, [-1, 1 / (2 * n - 1), 1 / (2 * n - 3), 1]
+    )
+
+
 @pytest.mark.parametrize("stationary_layer", [False, True])
 def test_adjacent_layer_reversals(device, stationary_layer):
     """Two exact successive turns leave a one-tick frame with both donors."""
