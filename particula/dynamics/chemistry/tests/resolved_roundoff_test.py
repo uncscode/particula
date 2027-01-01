@@ -1,25 +1,140 @@
 """Resolve transfers much smaller than either initial phase inventory."""
 
 from copy import deepcopy
+from fractions import Fraction
+from itertools import permutations
 
 import numpy as np
 import pytest
 from numpy.testing import assert_array_equal
+from particula import Aerosol
 from particula.dynamics.chemistry import ReactionMechanism
 from particula.dynamics.chemistry.process import ChemistrySolver
-from particula.dynamics.chemistry.resolved import ResolvedChemistry
+from particula.dynamics.chemistry.resolved import (
+    ResolvedChemistry,
+    _BoxKinetics,
+)
 from particula.dynamics.chemistry.tests.resolved_test import (
     _check_metadata,
     _same_state,
     experiment,
     owner_for,
 )
+from particula.gas import EnvironmentData, GasData
+from particula.particles import ParticleData
 from scipy.constants import R
 
 RADIUS = 1e-6
 NUMBER = 1e4
 GAMMA = 2e-10
 DURATION = 500 / 32  # 512 steps at the fine step size in #2808
+
+
+def _conversion_case(order, initial, flux):
+    """Map A to the last gas lane, with an inert gas and particle core."""
+    state = Aerosol(
+        particles=ParticleData(
+            masses=np.array([[[1000 * (4 * np.pi / 3) * RADIUS**3, 0.0]]]),
+            population=np.array([[4 * NUMBER]]),
+            charge=np.zeros((1, 1)),
+            density=np.full(2, 1000.0),
+            volume=np.array([4.0]),
+            distribution_type="particle_resolved",
+        ),
+        gas=GasData(
+            ["C", "inert", "vapor"],
+            np.array([0.04, 0.02, 0.04]),
+            np.array([[initial, 1e-7, initial]]),
+            np.zeros(3, bool),
+        ),
+        environment=EnvironmentData(
+            np.array([298.0]), np.array([101325.0]), np.zeros((1, 3))
+        ),
+    )
+
+    def convert(source, target):
+        return {
+            "id": source + target,
+            "reactants": {f"gas:{source}": 1},
+            "products": {f"gas:{target}": 1},
+            "orders": {f"gas:{source}": 0},
+            "rate": {"type": "constant", "k": flux, "units": "mol/m^3/s"},
+        }
+
+    uptake = {
+        "id": "uptake",
+        "reactants": {"gas:A": 1},
+        "products": {"particle:B": 1},
+        "rate": {"type": "reactive_uptake", "gamma": GAMMA},
+    }
+    rows = [convert("C", "A"), uptake, convert("A", "C")]
+    mechanism = ReactionMechanism(
+        {
+            "version": 2,
+            "basis": "mol/m^3-phase",
+            "species": {
+                name: {"molar_mass_kg_per_mol": 0.04, "elements": {"X": 1}}
+                for name in ("gas:A", "gas:C", "particle:B")
+            },
+            "reactions": [rows[i] for i in order],
+        }
+    )
+    return state, mechanism.bind_resolved(
+        state, {"particle:B": 1}, gas_overrides={"gas:A": "vapor"}
+    )
+
+
+@pytest.mark.parametrize("order", [(1,), *permutations(range(3))])
+@pytest.mark.parametrize(
+    "scale,k", [(1.0, 4096.0), (2**-28, 4096.0), (1.0, 0.0)]
+)
+def test_conversion_and_uptake_order(order, scale, k):
+    """Opposite conversions cancel before integration and in both budgets."""
+    initial, flux = 0.006 * scale, k * scale
+    state, bound = _conversion_case(order, initial, flux)
+    speed = np.sqrt(8 * R * 298 / (np.pi * 0.04))
+    extent = np.pi * RADIUS**2 * speed * GAMMA * (initial / 0.04)
+    terms = (flux, -NUMBER * extent, -flux)
+    gas_rate = float(sum(Fraction(terms[i]) for i in order))
+    product_rate = extent / (4 * np.pi * RADIUS**3 / 3)
+    kinetics = _BoxKinetics(bound, state)
+    rate = kinetics.rate(0, kinetics.initial)
+    np.testing.assert_allclose(
+        rate, [0, 0, gas_rate, 0, product_rate], rtol=1e-13, atol=0
+    )
+
+    duration = 125.0
+    solver = ChemistrySolver(
+        first_step=duration,
+        max_step=duration,
+        rtol=1e-13,
+        atol=1e-21,
+    )
+    ResolvedChemistry(bound, solver).execute(state, duration)
+    assert_array_equal(state.gas.concentration[0, :2], [initial, 1e-7])
+    debit = initial - state.gas.concentration[0, 2]
+    gain = NUMBER * state.particles.masses[0, 0, 1]
+    # Constant initial gas bounds radial growth from above. Gas depletion
+    # is below 4e-13 of the initial inventory over this interval.
+    growth = GAMMA * speed * duration * initial / (4 * 1000 * RADIUS)
+    expected = NUMBER * extent * 0.04 * duration * (1 + growth + growth**2 / 3)
+    np.testing.assert_allclose(gain, expected, rtol=1e-12, atol=0)
+    assert abs(debit - gain) <= 2 * np.spacing(initial)
+
+
+def test_mixed_gas_overflow_rejects_trial():
+    """Two finite sources overflow their sum without publishing either phase."""
+    state, bound = _conversion_case((0, 1), 0.006, 1e308)
+    record = bound.mechanism.to_dict()
+    record["reactions"].append({**record["reactions"][0], "id": "second"})
+    bound = ReactionMechanism(record).bind_resolved(
+        state, {"particle:B": 1}, gas_overrides={"gas:A": "vapor"}
+    )
+    before = deepcopy(state)
+    process = ResolvedChemistry(bound, ChemistrySolver(max_trials=2))
+    with pytest.raises(RuntimeError, match="maximum trial count"):
+        process.execute(state, 1.0)
+    _same_state(state, before)
 
 
 def _case(slots, mode, *, gamma=GAMMA, aging=False):
