@@ -196,7 +196,7 @@ def reference(state, case, duration):
     return gas, out
 
 
-def owner_for(state, process, device, dt):
+def owner_for(state, process, device, dt, *, independent_bulk=False):
     """Create the requested backend without a device fallback."""
     import warp as wp
 
@@ -205,7 +205,10 @@ def owner_for(state, process, device, dt):
     if device.startswith("cuda") and not wp.is_cuda_available():
         pytest.skip("CUDA device unavailable")
     registry = ProcessRegistry()
-    registry.register(ResolvedChemistry, ResolvedChemistryAdapter())
+    registry.register(
+        ResolvedChemistry,
+        ResolvedChemistryAdapter(independent_bulk=independent_bulk),
+    )
     return process.prepare(
         state, device=device, time_step=dt, process_registry=registry
     ), registry
@@ -876,7 +879,7 @@ def test_optimized_chemistry_subnormal_volume_and_workspace_cap(device):
         8
         * boxes_b
         * (
-            6 * (ng_b + slots_b * ns_b)
+            8 * (ng_b + slots_b * ns_b)
             + 2 * slots_b
             + len(proc_bulk.bound.kinds)
         )
@@ -885,6 +888,21 @@ def test_optimized_chemistry_subnormal_volume_and_workspace_cap(device):
     ResolvedChemistryAdapter(workspace_bytes=bulk_cap).plan(
         proc_bulk, state_bulk
     )
+    with pytest.raises(ValueError, match=f"requires {bulk_cap} scratch bytes"):
+        ResolvedChemistryAdapter(workspace_bytes=bulk_cap - 1).plan(
+            proc_bulk, state_bulk
+        )
+
+    # Independent solves also need per-slot forcing and inert gas storage.
+    per_slot = 8 * (ng_b + ns_b) + 2 + len(proc_bulk.bound.kinds) + ng_b + 2
+    independent_cap = 8 * boxes_b * slots_b * per_slot
+    ResolvedChemistryAdapter(
+        workspace_bytes=independent_cap, independent_bulk=True
+    ).plan(proc_bulk, state_bulk)
+    with pytest.raises(ValueError, match=f"requires {independent_cap} scratch"):
+        ResolvedChemistryAdapter(
+            workspace_bytes=independent_cap - 1, independent_bulk=True
+        ).plan(proc_bulk, state_bulk)
 
 
 @pytest.mark.cuda

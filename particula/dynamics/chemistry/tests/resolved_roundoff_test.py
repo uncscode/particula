@@ -214,12 +214,14 @@ def _case(slots, mode, *, gamma=GAMMA, aging=False):
     )
 
 
-def _run(state, process, device):
+def _run(state, process, device, *, duration=DURATION, independent=False):
     if device == "numpy":
         result = deepcopy(state)
-        process.execute(result, DURATION)
+        process.execute(result, duration)
         return result
-    owner, _ = owner_for(state, process, device, DURATION)
+    owner, _ = owner_for(
+        state, process, device, duration, independent_bulk=independent
+    )
     with owner as sim:
         sim.step()
         return sim.snapshot()
@@ -311,3 +313,171 @@ def test_rejected_trial_roundoff(device, mode, slots):
             sim.step()
             sim.step()
             _same_state(sim.snapshot(), _run(result, process, device))
+
+
+def _bulk_case(slots, *, fast=False):
+    """Convert A to B in remapped lanes, with optional fast C to D."""
+    state, _, _ = experiment("bulk", equal=True)
+    p = state.particles
+    p.population = np.zeros((2, slots))
+    p.population[:, 0] = NUMBER * p.volume
+    p.charge = np.zeros_like(p.population)
+    p.charge[:, 0] = [-1, 2]
+    p.masses = np.zeros((2, slots, 4))
+    p.masses[:, 0, 3] = 4e-15
+    p.masses[1, 0, 0] = 1e-15  # inert material also contributes volume
+    k, mw = 2e-15, 0.1
+    lanes = {"particle:A": 3, "particle:B": 1}
+    if fast:
+        # Exact powers of two make the A inventory 4096 mol/m³.
+        p.density[:] = 1024
+        p.masses[:, 0, [0, 3]] = 2.0**-48
+        k, mw = 0.4 * 2.0**-53, 0.125
+        lanes.update({"particle:C": 0, "particle:D": 2})
+
+    def conversion(source, target, rate):
+        return {
+            "id": source + target,
+            "reactants": {f"particle:{source}": 1},
+            "products": {f"particle:{target}": 1},
+            "rate": {"type": "constant", "k": rate, "units": "1/s"},
+        }
+
+    reactions = [conversion("A", "B", k)]
+    if fast:
+        reactions.append(conversion("C", "D", 1.0))
+    mechanism = ReactionMechanism(
+        {
+            "version": 2,
+            "basis": "mol/m^3-phase",
+            "species": {
+                name: {"molar_mass_kg_per_mol": mw, "elements": {"X": 1}}
+                for name in lanes
+            },
+            "reactions": reactions,
+        }
+    )
+    return state, mechanism.bind_resolved(state, lanes)
+
+
+BULK_CASES = [(*case, False) for case in CASES] + [
+    (device, mode, 2, True)
+    for device in ("cpu", "cuda:0")
+    for mode in ("reference", "optimized")
+]
+
+
+@pytest.mark.parametrize("device,mode,slots,independent", BULK_CASES)
+@pytest.mark.parametrize("steps", [1, 128, 16384])
+def test_bulk_transfer_roundoff(device, mode, slots, independent, steps):
+    """Close the particle budget even for sub-spacing reactant losses."""
+    state, bound = _bulk_case(slots)
+    h = 500.0 / steps
+    process = ResolvedChemistry(
+        bound,
+        ChemistrySolver(first_step=h, max_step=h, rtol=1e-10, atol=1e-16),
+        algorithm_mode=mode,
+    )
+    result = _run(
+        state, process, device, duration=500.0, independent=independent
+    )
+    _check_metadata(result, state)
+    assert_array_equal(result.gas.concentration, state.gas.concentration)
+    before = state.particles.masses
+    after = result.particles.masses
+    assert_array_equal(after[:, :, ::2], before[:, :, ::2])
+    assert_array_equal(after[:, 1:], 0)
+    # First-order extent is independent of volume. Only A and the sum
+    # need an allowance for the round trip through the large inventory.
+    mass = before[:, 0, 3]
+    loss = mass - after[:, 0, 3]
+    gain = after[:, 0, 1]
+    expected = -mass * np.expm1(-2e-15 * 500)
+    assert np.all(np.abs(loss - expected) <= 2 * np.spacing(mass))
+    np.testing.assert_allclose(gain, expected, rtol=3e-15, atol=0)
+    assert np.all(np.abs(loss - gain) <= 2 * np.spacing(mass))
+
+
+@pytest.mark.parametrize("device,mode,slots,independent", BULK_CASES)
+def test_bulk_rejected_trial_roundoff(device, mode, slots, independent):
+    """Discard the trial debit when fast decay forces a half-step retry."""
+    state, bound = _bulk_case(slots, fast=True)
+
+    def solve(first):
+        return ResolvedChemistry(
+            bound,
+            ChemistrySolver(first_step=first, max_step=1.0, rtol=0.005),
+            algorithm_mode=mode,
+        )
+
+    # One lifetime of C trips the midpoint guard. The accepted steps
+    # consume 0.4 spacings below A. A leaked trial would double that.
+    process = solve(1.0)
+    result = _run(state, process, device, duration=1.0, independent=independent)
+    assert_array_equal(
+        result.particles.masses[:, :, 3], state.particles.masses[:, :, 3]
+    )
+    assert np.all(result.particles.masses[:, 0, 1] > 0)
+    retry = _run(
+        state, solve(0.5), device, duration=1.0, independent=independent
+    )
+    _same_state(result, retry)
+    if device != "numpy":
+        owner, registry = owner_for(
+            state, process, device, 1.0, independent_bulk=independent
+        )
+        with owner as sim:
+            sim.step()
+            saved = sim.checkpoint()
+            (counts,) = saved.extension_state
+            work = np.frombuffer(counts.data, dtype=np.int64).reshape(
+                counts.shape
+            )
+            assert_array_equal(work[0], [2, 1])
+            sim.step()
+            repeated = sim.snapshot()
+        with process.resume(saved, process_registry=registry) as resumed:
+            resumed.step()
+            _same_state(resumed.snapshot(), repeated)
+
+
+@pytest.mark.parametrize("device", ["numpy", "cpu", "cuda:0"])
+def test_bulk_with_separate_gas_reaction(device):
+    """Each uncoupled phase follows its own update in the shared solve."""
+    state, bulk = _bulk_case(2)
+    state.gas.molar_mass[:] = 0.04
+    bulk = bulk.mechanism.bind_resolved(
+        state, {"particle:A": 3, "particle:B": 1}
+    )
+    record = bulk.mechanism.to_dict()
+    gas_species = {
+        name: {"molar_mass_kg_per_mol": 0.04, "elements": {"X": 1}}
+        for name in ("gas:spare", "gas:X")
+    }
+    gas = {
+        "id": "gas",
+        "reactants": {"gas:spare": 1},
+        "products": {"gas:X": 1},
+        "rate": {"type": "constant", "k": 2e-15, "units": "1/s"},
+    }
+    record["species"].update(gas_species)
+    record["reactions"].append(gas)
+    both = ReactionMechanism(record).bind_resolved(
+        state, {"particle:A": 3, "particle:B": 1}
+    )
+    gas_only = ReactionMechanism(
+        {**record, "species": gas_species, "reactions": [gas]}
+    ).bind_resolved(state, {})
+    h = 500 / 128
+
+    def run(bound):
+        process = ResolvedChemistry(
+            bound, ChemistrySolver(first_step=h, max_step=h)
+        )
+        return _run(state, process, device, duration=500)
+
+    result = run(both)
+    assert_array_equal(result.particles.masses, run(bulk).particles.masses)
+    assert_array_equal(
+        result.gas.concentration, run(gas_only).gas.concentration
+    )

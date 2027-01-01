@@ -144,6 +144,8 @@ class StatisticalChemistry(RunnableABC):
         self._process = ResolvedChemistry(
             bound.reactions, solver, algorithm_mode=algorithm_mode
         )
+        # Keep the statistical endpoint solver's uptake-only compensation.
+        self._process._compensate_bulk = False
 
     def execute(
         self, aerosol, time_step, sub_steps=1, *, context=None, time=0.0

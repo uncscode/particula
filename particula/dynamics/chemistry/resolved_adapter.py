@@ -15,11 +15,6 @@ from particula.execution.extension_registry import (
 from particula.execution.process_extensions import GPUProcessPlan, GPUStateSpec
 
 
-def _stage_count(kinds):
-    """Uptake needs accepted and trial roundoff for each coupled inventory."""
-    return 8 if UPTAKE in kinds else 6
-
-
 @dataclass(frozen=True)
 class ResolvedChemistryAdapter:
     """Preallocate trial vectors with a common failure latch across boxes.
@@ -33,6 +28,13 @@ class ResolvedChemistryAdapter:
 
     workspace_bytes: int = 256 * 1024**2
     independent_bulk: bool = False
+    _compensate_bulk = True
+
+    def _stage_count(self, kinds):
+        """Reserve both accepted and trial roundoff when needed."""
+        if UPTAKE in kinds or (self._compensate_bulk and BULK in kinds):
+            return 8
+        return 6
 
     def plan(self, process, aerosol):
         """Validate metadata, index limits and scratch demand before upload."""
@@ -50,7 +52,7 @@ class ResolvedChemistryAdapter:
             boxes, slots = boxes * slots, 1
             extra = 8 * boxes * (len(b.gas_names) + 2)
         width = len(b.gas_names) + slots * ns
-        stages = _stage_count(b.kinds)
+        stages = self._stage_count(b.kinds)
         required = extra + 8 * boxes * (
             stages * width + 2 * slots + len(b.kinds)
         )
@@ -169,8 +171,9 @@ class ResolvedChemistryAdapter:
             boxes, slots = members, 1
         width = gas.shape[1] + slots * ns
         w = kernels.Stages()
+        w.carry_start = 0 if UPTAKE in data["kinds"] else gas.shape[1]
         w.v = wp.zeros(
-            (boxes, _stage_count(data["kinds"]), width),
+            (boxes, self._stage_count(data["kinds"]), width),
             dtype=wp.float64,
             device=target,
         )

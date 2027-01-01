@@ -231,13 +231,16 @@ does not use the NumPy summation method. In NumPy, gas reactions without
 uptake and all particle reactions accumulate in mechanism order. In these
 sums, a small rate can round away before larger terms cancel.
 
-For mechanisms with reactive uptake, NumPy and Warp retain the signed
-rounding error from adding each accepted RK23 increment to its gas or
-particle inventory. They include that error in the next update within
-the same process interval (compensated summation, Knuth, *The Art of
-Computer Programming*, vol. 2, §4.2.2). Rejected trials leave the retained
-errors unchanged. Mechanisms with only bulk or gas reactions do not
-retain these errors.
+For resolved bulk reactions, NumPy and Warp retain the signed rounding
+error from adding each accepted RK23 increment to a particle inventory.
+For example, a large reactant can lose less than half a float64 spacing
+per step while a product grows from zero. Carrying the error into the
+next update lets those small losses accumulate within the same process
+interval (compensated summation, Knuth, *The Art of Computer Programming*,
+vol. 2, §4.2.2). Rejected trials leave the retained errors unchanged.
+With reactive uptake, both resolved and statistical chemistry retain
+errors for gas and particle inventories. Without uptake, gas inventories
+and statistical particle endpoints have no such correction.
 
 Every time the solver writes gas concentrations and particle masses back
 to storage, it resets these errors. This happens after each of the
@@ -292,8 +295,9 @@ trials inside the fixed launches. The checkpoint records accepted and rejected
 trial counts under `work_counts`, per box by default or per slot with
 independent controllers. The 256 MiB scratch limit covers stage vectors,
 geometry, rate arrays and any per-slot forcing and inert gas workspace.
-Mechanisms with uptake use two additional float64 vectors for accepted
-and trial rounding errors, each spanning all gas and particle components.
+Resolved mechanisms with bulk reactions or uptake use two additional
+float64 vectors for accepted and trial rounding errors. Each spans all
+gas and particle components, even when only particle errors are needed.
 If preparation exceeds the budget, the error reports the required bytes.
 A failed interval signals device code 110, and an invalid initial geometry
 or rate signals 111. Concentrations and masses publish together only after

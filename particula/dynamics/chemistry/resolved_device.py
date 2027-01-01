@@ -46,6 +46,7 @@ class Stages:
     """State, trial, four rates and optional accepted and trial roundoff."""
 
     v: wp.array3d(dtype=wp.float64)
+    carry_start: int
     reference: wp.array2d(dtype=wp.float64)
     weights: wp.array2d(dtype=wp.float64)
     rates: wp.array2d(dtype=wp.float64)
@@ -137,7 +138,7 @@ def _evaluate(m: Network, w: Stages, b: int, target: int):  # noqa: C901
 def _candidate(w: Stages, b: int, i: int, increment: wp.float64):
     """Keep signed roundoff separate until the whole box accepts the trial."""
     y = w.v[b, 0, i]
-    if w.v.shape[1] > 6:
+    if w.v.shape[1] > 6 and i >= w.carry_start:
         value, error = _sum_with_error(y, increment + w.v[b, 6, i])
         w.v[b, 7, i] = error
         return value
@@ -149,7 +150,7 @@ def _candidate(w: Stages, b: int, i: int, increment: wp.float64):
 def _accept(w: Stages, b: int, i: int):
     """Commit a component and its roundoff together."""
     w.v[b, 0, i] = w.v[b, 1, i]
-    if w.v.shape[1] > 6:
+    if w.v.shape[1] > 6 and i >= w.carry_start:
         w.v[b, 6, i] = w.v[b, 7, i]
 
 
