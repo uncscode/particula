@@ -434,10 +434,16 @@ with `boxes=(0, 1)`. You can also select disjoint pairs from the same
 unchanged population. Each session reserves IDs for all unlabelled subgroups
 in physical box ID order, including boxes outside that pair. Detach the
 parcels and put the network back together with the matching physical box IDs,
-air volumes and material order before advancing it. Separate input
-populations, including independent copies, have separate origins even when
-their local subgroup numbers match. Equal numbers across unrelated sessions
-do not establish common ancestry.
+air volumes and material order before advancing it.
+
+Two separate input populations, including independent copies, have distinct
+parents even when their local subgroup numbers match. If no parent spans
+both outputs, detachment leaves the subgroups unlabelled. You can combine
+such outputs from several sessions into a new network with distinct physical
+box IDs. If a parent spans both outputs, the assigned IDs are local to that
+pair. Keep those outputs together. Combining labelled pairs from unrelated
+sessions can make independent parents appear identical. To transport
+several pairs for one network, assemble the network before splitting them.
 
 When two fractions of one parent arrive in the same parcel, detachment
 keeps their flanks in one subgroup in the first row holding that parent.
@@ -475,6 +481,12 @@ across the pair. A parcel can hold contributions from both fits. Direct
 regrouping changes which subgroups share a row, so their integrated
 distributions survive repeated regrouping to floating-point precision. Error
 introduced by the initial fit is still present.
+
+For repeated transfers, keep calling `pair.exchange(...)` on the same
+session or resume its transport checkpoint. Rebuilding a session from
+detached boxes after every transfer can accumulate duplicate flanks even
+when the number of parents stays fixed. Coagulation then has more pairs
+to evaluate and can raise `OverflowError` when it exceeds its pair budget.
 
 Use `pair.to_statistical_particles(1)` to detach the receiver for further
 calculations. The independent population keeps the session's dry species

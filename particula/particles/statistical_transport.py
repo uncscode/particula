@@ -280,7 +280,9 @@ class StatisticalParticleTransport:
 
         Pass the same population twice with distinct box indices to retain
         shared finite-population origins. Separate populations have independent
-        origins even when their local identifiers coincide.
+        origins even when their local identifiers coincide. If transport
+        splits a parent between those independent inputs, the resulting
+        identifiers are local to the pair.
 
         Args:
             first: Native statistical population supplying parcel zero.
@@ -582,6 +584,12 @@ class StatisticalParticleTransport:
         if len(self._sources) == 1:
             return self._sources[0].packet.get("exchange_origin")
         starts = self._shared_origin_starts
+        # Only a split parent ties two independent inputs together. Without
+        # one, let the destination network assign its own disjoint IDs.
+        if starts is None and not np.any(
+            (self._weights[0] > 0) & (self._weights[1] > 0)
+        ):
+            return None
         start = 0
         origins = [None, None]
         for index in sorted(range(2), key=self._box_ids.__getitem__):

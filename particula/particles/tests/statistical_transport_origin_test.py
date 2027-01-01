@@ -271,25 +271,33 @@ def test_new_origins_reserve_unselected_boxes(tmp_path):
     assert all("exchange_origin" not in box.packet for box in source.boxes)
 
 
+def _fit_boxes(box_ids, charge=0):
+    """Fit two members per box, with optional positive charge in box 5."""
+    masses = {11: 1e-18, 37: 2e-18, 5: 1e-15, 9: 2e-15}
+    resolved = ParticleData(
+        masses=np.array([masses[i] for i in box_ids])[:, None, None],
+        population=np.full((len(box_ids), 1), 2.0),
+        charge=np.array(
+            [charge if i == 5 else 0 for i in box_ids], dtype=float
+        )[:, None],
+        density=np.array([1500.0]),
+        volume=np.ones(len(box_ids)),
+        distribution_type="particle_resolved",
+    )
+    source = StatisticalParticleData.from_resolved(
+        resolved, species=("org",), capacity=4, buffer_capacity=4
+    )
+    source.box_ids = box_ids
+    return source
+
+
 @pytest.mark.parametrize(
     "pairs", [((0, 1), (2, 3)), ((3, 2), (1, 0)), ((0, 2), (1, 3))]
 )
 @pytest.mark.parametrize("mixed", [False, True])
 def test_disjoint_sessions_share_one_network_allocation(tmp_path, pairs, mixed):
     """Separate pairs of one frozen population must agree on parent IDs."""
-    masses = np.array([1e-18, 2e-18, 1e-15, 2e-15])
-    resolved = ParticleData(
-        masses=masses[:, None, None],
-        population=np.full((4, 1), 2.0),
-        charge=np.zeros((4, 1)),
-        density=np.array([1500.0]),
-        volume=np.ones(4),
-        distribution_type="particle_resolved",
-    )
-    source = StatisticalParticleData.from_resolved(
-        resolved, species=("org",), capacity=4, buffer_capacity=4
-    )
-    source.box_ids = (11, 37, 5, 9)
+    source = _fit_boxes((11, 37, 5, 9))
     expected = [[2], [3], [0], [1]]
     if mixed:
         # Only the donor and receiver have labels after the first transfer.
@@ -335,3 +343,78 @@ def test_disjoint_sessions_share_one_network_allocation(tmp_path, pairs, mixed):
         )
         for box, ids in zip(boxes, expected, strict=True):
             assert_array_equal(box.packet["exchange_origin"], ids)
+
+
+@pytest.mark.parametrize("restart", [False, True])
+@pytest.mark.parametrize("charge", [0, 1])
+def test_idle_independent_pairs_can_form_a_new_network(
+    tmp_path, restart, charge
+):
+    """Four standalone fits must not acquire shared parents on detachment."""
+    ids = (11, 37, 5, 9)
+    inputs = [_fit_boxes((i,), charge) for i in ids]
+    source = StatisticalParticleData(
+        tuple(data.boxes[0] for data in inputs), ("org",), np.ones(4), 4, 4, ids
+    )
+    detached = []
+    for left, right in ((0, 1), (2, 3)):
+        session = StatisticalParticleTransport.from_populations(
+            inputs[left], inputs[right]
+        )
+        if restart:
+            path = tmp_path / "independent.npz"
+            save_statistical_transport(path, session)
+            session = load_statistical_transport(path)
+        detached.extend(
+            session.to_statistical_particles(i).boxes[0] for i in (0, 1)
+        )
+    result = StatisticalParticleData(
+        tuple(detached),
+        source.species,
+        source.volume.copy(),
+        4,
+        4,
+        source.box_ids,
+    )
+    exchange = StatisticalExchange(((11, 5, 0.5), (5, 11, 0.5)))
+    exchange.apply(source, 1.0)
+    exchange.apply(result, 1.0)
+    assert_array_equal(result.population.sum(1), [2, 2, 2, 2])
+    assert_array_equal(result.charge_inventory, [charge, 0, charge, 0])
+    assert_allclose(
+        result.species_mass_inventory[:, 0],
+        [1.001e-15, 4e-18, 1.001e-15, 4e-15],
+        rtol=2e-15,
+        atol=0,
+    )
+    process = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+    assert_allclose(
+        process.rate(_build_test_aerosol(result)),
+        process.rate(_build_test_aerosol(source)),
+        rtol=2e-14,
+        atol=0,
+    )
+    assert all("exchange_origin" not in box.packet for box in detached)
+
+
+def test_independent_split_has_pair_local_origins_until_reunited(tmp_path):
+    """The pair needs local IDs only while it shares at least one parent."""
+    session = StatisticalParticleTransport.from_populations(
+        _network(), _network(), boxes=(0, 1)
+    )
+    session.exchange(0, 0.25)
+    path = tmp_path / "split.npz"
+    save_statistical_transport(path, session)
+    with np.load(path, allow_pickle=False) as archive:
+        assert json.loads(archive["header"].item())["version"] == 1
+    for current in (session, load_statistical_transport(path)):
+        result = _detach(current, (0, 1))
+        _HALF.apply(result, 1.0)
+        _check_rates(result, np.ones(2))
+        current.exchange(0, 1.0)
+        reunited = _detach(current, (0, 1))
+        assert all(
+            "exchange_origin" not in box.packet for box in reunited.boxes
+        )
+        _HALF.apply(reunited, 1.0)
+        _check_rates(reunited, np.ones(2))
