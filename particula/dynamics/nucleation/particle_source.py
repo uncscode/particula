@@ -1016,6 +1016,30 @@ def _validate_scaled_counts(
 _NORMAL_SPACING = np.finfo(float).tiny / np.finfo(float).eps
 
 
+def _conservation_mass(particles: ParticleData) -> NDArray[np.float64]:
+    """Sum all slots independently of the source debit, in native kg/m³."""
+    if particles.distribution_type is None:
+        return _weighted_particle_mass(particles)
+    # Native transactions contain one box. Above this volume, even one
+    # subnormal spacing per slot contributes at most eps² kg/m³ in total.
+    volume = particles.volume[0]
+    if volume > _NORMAL_SPACING * particles.population.shape[1]:
+        return _weighted_particle_mass(particles) / volume
+
+    # Count * mass can underflow, while count / volume can overflow for
+    # an existing slot. Combine the binary exponents before rounding either.
+    scale, volume_exp = np.frexp(volume)
+    count, count_exp = np.frexp(particles.population[0])
+    totals = np.empty((1, particles.masses.shape[2]), dtype=np.float64)
+    for species in range(totals.shape[1]):
+        mass, mass_exp = np.frexp(particles.masses[0, :, species])
+        density = np.ldexp(
+            count * mass / scale, count_exp + mass_exp - volume_exp
+        )
+        totals[0, species] = np.sum(density)
+    return totals
+
+
 def _stage_small_debits(
     carry: _GasCarry,
     gas: NDArray[np.float64],
@@ -1162,7 +1186,7 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
         (diagnostics.gas_admitted_event_count > 0) & (admitted_events == 0)
     ):
         raise ValueError("represented source counts underflowed")
-    particle_pre = _weighted_particle_mass(particles)
+    particle_pre = _conservation_mass(particles)
     gas_pre = gas.concentration.copy()
     staged_particles = particles.copy()
     boxes, capacity, species = staged_particles.masses.shape
@@ -1374,10 +1398,8 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
         raise ValueError(
             "final gas concentration must be finite and nonnegative"
         )
-    particle_post = _weighted_particle_mass(staged_particles)
+    particle_post = _conservation_mass(staged_particles)
     if native:
-        particle_pre = particle_pre / event_volume[:, None]
-        particle_post = particle_post / staged_particles.volume[:, None]
         mapped_pre = np.zeros_like(particle_pre)
         mapped_post = np.zeros_like(particle_post)
         mapping = cast(NucleationSpeciesMap, config.species_map)
