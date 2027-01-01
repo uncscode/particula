@@ -124,7 +124,17 @@ class BedPatch:
 def _excess_integral(u0, u1, threshold, cd):
     """Integrate positive normalized excess shear over unit linear-wind time."""
     if u0.dtype.kind == "f" and u0.dtype.itemsize < 8:
+        limits = np.finfo(u0.dtype)
+        tiny, largest = float(limits.tiny), float(limits.max)
         try:
+            # NumPy can silently round Python scalars to zero or subnormals
+            # before arithmetic. Compare in Python precision, including 2*cd
+            # in the linear term, and use the same fallback as for overflow.
+            if not (
+                (cd == 0 or tiny <= cd <= largest / 2)
+                and tiny <= threshold**2 <= largest
+            ):
+                raise FloatingPointError("shear factors outside normal range")
             with np.errstate(all="raise"):
                 terms = _shear_quadratic(u0, u1, threshold, cd)
                 try:
@@ -134,7 +144,7 @@ def _excess_integral(u0, u1, threshold, cd):
                     # when the integral is normal. Keep its usual rounding.
                     with np.errstate(under="ignore"):
                         excess = _integrate_shear(terms)
-                    if excess < np.finfo(u0.dtype).tiny:
+                    if excess < tiny:
                         raise
                 return excess / threshold**2
         except FloatingPointError:

@@ -425,25 +425,78 @@ def test_narrow_wind_diagnostic_preserves_speed(dtype, east, north, kg):
 
 
 @pytest.mark.parametrize(
-    ("dtype", "left", "right", "drag", "threshold", "first", "second"),
+    (
+        "dtype",
+        "left",
+        "right",
+        "drag",
+        "threshold",
+        "coefficient",
+        "first",
+        "second",
+    ),
     [
-        (np.float16, 300.0, 300.0, 1e-4, 1.0, 1.0, 1.0),
-        (np.float16, 32768.0, -32768.0, 2.0**-28, 1.0, 1 / 12, 3 / 8),
-        (np.float16, 128.0, -128.0, 2.0**-12, 1.0, 1 / 12, 3 / 8),
-        (np.float16, 2.0**-20, 2.0**-20, 1.0, 2.0**-21, 3 / 8, 3 / 8),
-        (np.float32, 0.0, 2.0**-80, 1.0, 2.0**-81, 1 / 12, 3 / 8),
-        (np.float16, 1.0, 2.0, 1.0, 1.0, float(np.float16(4 / 3)) / 8, 3 / 8),
+        (np.float16, 300.0, 300.0, 1e-4, 1.0, 1 / 8, 1.0, 1.0),
+        (np.float16, 32768.0, -32768.0, 2.0**-28, 1.0, 1 / 8, 1 / 12, 3 / 8),
+        (np.float16, 128.0, -128.0, 2.0**-12, 1.0, 1 / 8, 1 / 12, 3 / 8),
+        (np.float16, 2.0**-20, 2.0**-20, 1.0, 2.0**-21, 1 / 8, 3 / 8, 3 / 8),
+        (np.float32, 0.0, 2.0**-80, 1.0, 2.0**-81, 1 / 8, 1 / 12, 3 / 8),
+        (
+            np.float16,
+            1.0,
+            2.0,
+            1.0,
+            1.0,
+            1 / 8,
+            float(np.float16(4 / 3)) / 8,
+            3 / 8,
+        ),
         # Preserve the float16 result even when a small tail correction
         # underflows after the shear polynomial is already formed.
-        (np.float16, 2.0, -513 / 512, 1.0, 1.0, 909 / 16384, 1025 / 2**21),
+        (
+            np.float16,
+            2.0,
+            -513 / 512,
+            1.0,
+            1.0,
+            1 / 8,
+            909 / 16384,
+            1025 / 2**21,
+        ),
+        # The drag scalar can round to zero or up to the first subnormal.
+        (np.float16, 64.0, 64.0, 2.0**-25, 2.0**-7, 1.0, 1.0, 1.0),
+        (np.float16, 100.0, 100.0, 5e-8, 0.023, 1 / 8, 0.0, 0.0),
+        (np.float32, 1e18, 1e18, 1e-46, 1e-6, 1 / 8, 4.0, 0.0),
+        # Squared speed is exact, but squared threshold is subnormal.
+        # The speed ratio is 16/3, so the release is (256/9 - 1)/32.
+        (
+            np.float16,
+            2.0**-10,
+            2.0**-10,
+            1.0,
+            3 * 2.0**-14,
+            1 / 32,
+            247 / 288,
+            247 / 288,
+        ),
+        (
+            np.float32,
+            2.0**-74,
+            2.0**-74,
+            1.0,
+            0.87 * 2.0**-74,
+            1.0,
+            1 / 0.87**2 - 1,
+            1 / 0.87**2 - 1,
+        ),
     ],
 )
 def test_narrow_frame_shear_range(
-    dtype, left, right, drag, threshold, first, second
+    dtype, left, right, drag, threshold, coefficient, first, second
 ):
     """Preserve narrow rounding unless wind differences or products lose range.
 
-    At unit area the coefficient is 1/8. For a normalized ramp from 0
+    At unit area and unit duration, for a normalized ramp from 0
     to 2 or a reversal from 2 to -2, the mean positive excess is 2/3.
     A 1 to 2 ramp has mean 4/3 and retains the ordinary float16 result.
     """
@@ -457,7 +510,7 @@ def test_narrow_frame_shear_range(
             return np.tile(row, (len(xyz), 1))
 
     wind = NarrowFrame()
-    dust = replace(CLASSES[0], threshold=threshold, coefficient=0.125)
+    dust = replace(CLASSES[0], threshold=threshold, coefficient=coefficient)
 
     def schedule(times, capacity):
         forcing = GridReplay.record(GRID, wind, times, provenance="narrow")
@@ -475,11 +528,12 @@ def test_narrow_frame_shear_range(
         )
 
     times = [0.0, 1.0, np.longdouble(2)]
+    frames = np.flatnonzero([first, second])
     with np.errstate(under="ignore"):
         prefix = schedule(times[:2], 1)
-        surf = schedule(times, 2)
+        surf = schedule(times, len(frames))
     with np.errstate(under="raise"):
-        assert schedule(times, 2).identity == surf.identity
+        assert schedule(times, len(frames)).identity == surf.identity
     np.testing.assert_array_equal(surf.emitted[:1], prefix.emitted)
     np.testing.assert_allclose(
         surf.emitted[:, 0, 0], [first, second], rtol=1e-15, atol=0
@@ -490,9 +544,10 @@ def test_narrow_frame_shear_range(
         rtol=1e-15,
         atol=0,
     )
-    np.testing.assert_array_equal(surf.records[:, 0], [0, 1])
-    with pytest.raises(ValueError, match="capacity"):
-        schedule(times, 1)
+    np.testing.assert_array_equal(surf.records[:, 0], frames)
+    if len(frames):
+        with pytest.raises(ValueError, match="capacity"):
+            schedule(times, len(frames) - 1)
 
 
 @pytest.mark.parametrize(

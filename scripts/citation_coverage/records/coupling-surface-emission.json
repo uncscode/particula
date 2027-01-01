@@ -94,13 +94,15 @@
     },
     "_excess_integral": {
       "decisions": [
-        {"branch": "narrow winds", "status": "no-independent-claim", "reason": "Retry range errors through normalization in float64. Preserve narrow rounding when an underflowing correction leaves a normal integral."}
+        {"branch": "narrow winds", "status": "no-independent-claim", "reason": "Check drag and squared threshold before scalar conversion. Retry range errors through normalization in float64. Preserve narrow rounding when an underflowing correction leaves a normal integral."}
       ],
       "calls": {
+        "FloatingPointError": {"status": "reviewed", "reason": "Select the float64 retry before a scalar conversion silently loses range."},
         "_integrate_shear": {"status": "reviewed", "reason": "Evaluate the existing linear-wind shear integral at the selected precision."},
         "_shear_quadratic": {"status": "reviewed", "reason": "Form the polynomial at the same precision as the integration."},
+        "float": {"status": "reviewed", "reason": "Compare scalar factors with the wind dtype limits without narrowing the factors."},
         "np.errstate": {"status": "reviewed", "reason": "Detect range loss locally when evaluating narrow samples."},
-        "np.finfo": {"status": "reviewed", "reason": "Check whether the integrated excess is normal after a subnormal correction."},
+        "np.finfo": {"status": "reviewed", "reason": "Read the normal range for shear factors and integrated excess."},
         "u0.astype": {"status": "reviewed", "reason": "Widen the starting wind before taking the difference."},
         "u1.astype": {"status": "reviewed", "reason": "Widen the ending wind before taking the difference."}
       }
