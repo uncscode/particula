@@ -511,6 +511,18 @@ smallest normal float64 value, about 2.23 × 10⁻³⁰⁸. A compact fit can me
 this limit for a subgroup but fall below it when split among ranks and
 flanks. In that case `from_populations` raises `ValueError`.
 
+Refining a flank also requires every live endpoint to meet this limit
+both in storage and after applying the row weight. For example, a uniform
+flank with three times the minimum count cannot supply four equal
+endpoints. Coagulation can now raise `ValueError` when computing the rate
+or starting a step, before it changes the population. Try a smaller
+`statistical_flank_intervals` value if a coarser resolution is suitable.
+
+Even when the subgroup total is sufficient, an individual subdivision
+can fall one float64 spacing below its required stored count. Refinement
+rejects that subdivision. Taking count from another flank could change
+the represented composition.
+
 At this limit, two endpoint counts can each round to the smallest normal
 value while their weighted subgroup total rounds just below twice that
 value. Detachment can retain a non-unit row weight to preserve both the
