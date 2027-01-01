@@ -432,6 +432,88 @@ def test_extended_exit_with_unrelated_slide(trace, device, epoch, sign, offset):
             assert exit_event.record.position[0] == distance
 
 
+@pytest.mark.parametrize(
+    ("peer_time", "offset", "transfer"),
+    [
+        (0.1, 0.0, False),
+        (0.1, 2.0**-56, False),
+        (0.1, -(2.0**-56), False),
+        (0.3, -(2.0**-55), False),
+        (0.4, 0.0, True),
+    ],
+)
+def test_extended_flight_after_peer_exit(
+    trace, device, peer_time, offset, transfer
+):
+    """An earlier exit cannot shift a later crossing or capacity release."""
+    if np.finfo(np.longdouble).nmant <= 52:
+        pytest.skip("longdouble has no extra precision on this platform")
+    bounds = {
+        "a": ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0)),
+        "d": ((0.0, 2.0, 0.0), (peer_time, 3.0, 1.0)),
+    }
+    target = tracer("p", "a", (0.5, 0.5, 0.5))
+    peer = tracer("r", "d", (0.0, 2.5, 0.5))
+    particles = (target,)
+    if transfer:
+        bounds["b"] = ((1.0, 0.0, 0.0), (2.0, 1.0, 1.0))
+        particles += (tracer("q", "b", (1.5, 0.5, 0.5)),)
+    cluster = ParcelCluster.custom(
+        {k: replace(trace, parcel_id=k) for k in bounds},
+        centers={k: np.mean(box, axis=0) for k, box in bounds.items()},
+        bounds=bounds,
+    )
+    duration = np.longdouble(0.5) + offset
+    for group in (particles, (peer, *particles)):
+        end = advance_motion(
+            cluster,
+            MotionState(0.0, group),
+            duration=duration,
+            air_velocity=(1.0, 0.0, 0.0),
+            capacity=1,
+            boundaries={
+                ("b" if transfer else "a", 0, 1): "open",
+                ("d", 0, 1): "open",
+            },
+            device=device,
+        )
+        expected = [("r", None, peer_time)] if peer in group else []
+        if transfer:
+            expected.extend([("p", "b", 0.5), ("q", None, 0.5)])
+            assert [(p.id, p.cell) for p in end.particles] == [("p", "b")]
+        elif offset >= 0:
+            expected.append(("p", None, 0.5))
+            assert not end.particles
+        else:
+            assert [(p.id, p.cell) for p in end.particles] == [("p", "a")]
+        assert [
+            (e.particle, e.destination, e.time) for e in end.events
+        ] == expected
+
+
+def test_extended_survivor_after_several_exits(trace, device):
+    """Round the survivor once when it stops just short of the open face."""
+    if np.finfo(np.longdouble).nmant <= 52:
+        pytest.skip("longdouble has no extra precision on this platform")
+    target = tracer("p", "c", (0.5, 0.5, 0.5))
+    peers = tuple(
+        tracer(str(x), "d", (x, 2.5, 0.5)) for x in (0.04, 0.09, 0.18)
+    )
+    end = advance_motion(
+        _slide_cluster(trace, other=0.5),
+        MotionState(0.0, (target, *peers)),
+        duration=np.longdouble(0.5) - 2.0**-56,
+        air_velocity=(1.0, 0.0, 0.0),
+        capacity=3,
+        boundaries={("c", 0, 1): "open", ("d", 0, 1): "open"},
+        device=device,
+    )
+    assert [e.particle for e in end.events] == [p.id for p in reversed(peers)]
+    (survivor,) = end.particles
+    assert survivor.id == target.id
+    assert survivor.position[0] == 1.0
+
+
 def test_motion_exit_before_overflowing_interval(trace, device):
     """Select a finite flight when the endpoint difference overflows."""
     duration = sys.float_info.max

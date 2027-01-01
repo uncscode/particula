@@ -282,7 +282,8 @@
         "enumerate": {"status": "reviewed", "reason": "Match the device rows and axes."},
         "float": {"status": "reviewed", "reason": "Distinguish a contact rounded to the current instant from a later grouped wall hit."},
         "max": {"status": "reviewed", "reason": "Prevent negative travel on each axis and check whether every flight has started."},
-        "pending_impacts.get": {"status": "reviewed", "reason": "Identify a tracked impact whose own contact point must survive clock rounding."}
+        "pending_impacts.get": {"status": "reviewed", "reason": "Identify a tracked impact whose own contact point must survive clock rounding."},
+        "x.as_integer_ratio": {"status": "reviewed", "reason": "Preserve the precision of the original coordinate through final displacement."}
       }
     },
     "_merge_arrivals": {
@@ -309,15 +310,16 @@
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Compute the time available for an ordinary flight without selecting a physical method."}
       ],
       "calls": {
-        "_face_time": {"status": "reviewed", "reason": "Check flight times near a wider endpoint before rounding."},
+        "Fraction": {"status": "reviewed", "reason": "Subtract the original axis epoch before rounding elapsed time."},
+        "_face_time": {"status": "reviewed", "reason": "Check close arrivals from each flight origin."},
+        "abs": {"status": "reviewed", "reason": "Measure distance from the endpoint in seconds."},
+        "enumerate": {"status": "reviewed", "reason": "Match the device rows and axes."},
         "float": {"status": "reviewed", "reason": "Round the interval for comparison with device flight times."},
         "int": {"status": "reviewed", "reason": "Select the outbound face."},
-        "isinstance": {"status": "reviewed", "reason": "Identify extended endpoints."},
+        "isinstance": {"status": "reviewed", "reason": "Identify an exact transfer coordinate."},
         "max": {"status": "reviewed", "reason": "Scale the recheck window and preserve nonnegative durations."},
-        "np.abs": {"status": "reviewed", "reason": "Measure distance from the endpoint in seconds."},
-        "np.argwhere": {"status": "reviewed", "reason": "Select device flight times near the endpoint."},
         "np.finfo": {"status": "reviewed", "reason": "Use float64 precision to screen device values."},
-        "np.isfinite": {"status": "reviewed", "reason": "Skip the endpoint screen for unbounded intervals."}
+        "np.isfinite": {"status": "reviewed", "reason": "Skip axes without a finite flight."}
       }
     },
     "_advance_to_face": {
@@ -332,6 +334,7 @@
         "_remaining_flight_time": {"status": "reviewed", "reason": "Compute the remaining duration before selecting an ordinary batch."},
         "abs": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "arrivals_host.min": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "isinstance": {"status": "reviewed", "reason": "Identify wider checkpoints."},
         "finish.as_integer_ratio": {"status": "reviewed", "reason": "Use the same exact endpoint for ordinary flights and slide tracking."},
         "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "int": {"status": "reviewed", "reason": "Select the face reached by an exact hit."},
