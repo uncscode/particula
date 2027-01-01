@@ -267,7 +267,8 @@ def test_validation_reduces_all_axes_without_replacing_the_input(shape):
         ("nonzero", np.nan),
     ],
 )
-def test_sign_checks_also_reject_nonfinite_trailing_values(rule, value):
+@pytest.mark.parametrize("shape", [(2, 3), (16,)])
+def test_sign_checks_also_reject_nonfinite_trailing_values(rule, value, shape):
     """A sign check alone can admit infinity or a nonzero NaN."""
 
     @validate_inputs({"x": rule})
@@ -275,9 +276,9 @@ def test_sign_checks_also_reject_nonfinite_trailing_values(rule, value):
         pytest.fail("the invalid input reached the function")
 
     values = np.full(
-        (2, 3), -1.0 if rule in ("negative", "nonpositive") else 1.0
+        shape, -1.0 if rule in ("negative", "nonpositive") else 1.0
     )
-    values[-1, -1] = value
+    values.flat[-1] = value
     before = values.copy()
     with pytest.raises(ValueError, match="must be finite"):
         checked(values)
@@ -353,9 +354,12 @@ def test_finite_strided_vector(size):
         return x
 
     values = np.full(2 * size, -1.0)[::-2]
+    validate_finite(values, "x")
     assert checked(values) is values
     if size:
         for bad in (-np.inf, np.inf, np.nan):
             values[-1] = bad
+            with pytest.raises(ValueError, match="must be finite"):
+                validate_finite(values, "x")
             with pytest.raises(ValueError, match="must be finite"):
                 checked(values)
