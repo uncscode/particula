@@ -138,7 +138,7 @@
     },
     "_deep_survivors": {
       "decisions": [
-        {"branch": "subnormal or zero decay factor", "status": "no-independent-claim", "reason": "Evaluate the same decay law at higher precision when rounding can change the surviving amount."}
+        {"branch": "deep decay or ambiguous retirement", "status": "no-independent-claim", "reason": "Evaluate the same decay law at higher precision when rounding can change the surviving amount."}
       ],
       "calls": {
         "(-depth).exp": {"status": "reviewed", "reason": "Reuse high-precision decay fractions for repeated rate and duration pairs."},
@@ -158,20 +158,23 @@
     },
     "get_dilution_step": {
       "decisions": [
-        {"branch": "finite interval", "status": "mapped", "reason": "Return c exp(−αΔt) for constant α. Higher precision preserves the same decay law when the float64 factor loses precision. The final product can underflow to zero.", "scope": "dilution.decay"}
+        {"branch": "finite interval", "status": "mapped", "reason": "Return c exp(−αΔt) for constant α. Higher precision preserves the same decay law for deep decay and near the boundary between zero and the smallest float64 survivor. The final product can underflow to zero.", "scope": "dilution.decay"}
       ],
       "calls": {
         "TypeError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
         "_require_finite_result": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
         "_return_scalar_if_appropriate": {"status": "reviewed", "reason": "Preserve scalar versus array return shape."},
         "loss_query": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."},
-        "_deep_survivors": {"status": "reviewed", "reason": "Compute deep decay using the original rate, duration and amount."},
+        "_deep_survivors": {"status": "reviewed", "reason": "Compute survivors using the original rate, duration and amount."},
+        "np.abs": {"status": "reviewed", "reason": "Measure proximity to the zero rounding boundary before product underflow."},
         "np.any": {"status": "reviewed", "reason": "Restrict scaling and high precision to the affected products."},
         "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
         "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy broadcast_arrays for local array arithmetic or validation."},
         "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
         "np.exp": {"status": "reviewed", "reason": "NumPy exp for local array arithmetic or validation."},
-        "np.finfo": {"status": "reviewed", "reason": "Identify the smallest normal float64 decay factor."},
+        "np.finfo": {"status": "reviewed", "reason": "Identify normal decay factors and the smallest positive float64 result."},
+        "np.frexp": {"status": "reviewed", "reason": "Bound the initial amount by a power of two."},
+        "np.log": {"status": "reviewed", "reason": "Convert the binary exponent bound to e-folds for guaranteed removal."},
         "validate_inputs": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
       }
     },

@@ -82,39 +82,78 @@ def test_deep_dilution_broadcast():
     np.testing.assert_allclose(result, expected, rtol=1e-15, atol=0)
 
 
+_UNIT = np.finfo(float).smallest_subnormal
+
+
+@pytest.mark.parametrize("direct", [True, False])
 @pytest.mark.parametrize(
-    "rate, duration, center",
+    "rate, duration, center, expected",
     [
-        (0.25, 2844.0, 1.5001382836657022e-15),
-        (0.25, 2976.0, 0.32199505137990636),
-        (0.1, 7440.0, 0.32199505137991963),
-        (0.25, 5800.0, 1.3175084853168172e306),
+        (0.25, 2844.0, 1.5001382836657022e-15, [0, 0, 1]),
+        (0.25, 2976.0, 0.32199505137990636, [0, 1, 1]),
+        (0.1, 7440.0, 0.32199505137991963, [0, 0, 1]),
+        (0.25, 5800.0, 1.3175084853168172e306, [0, 0, 1]),
+        (0.25, 188.0, float.fromhex("0x1.bfc951eb8bb76p-1008"), [0, 1, 1]),
+        (1.0, 61.0, 7.668634822431087e-298, [0, 0, 1]),
     ],
 )
-def test_deep_dilution_midpoint(rate, duration, center):
-    """Adjacent inputs straddle the last positive count and gas value."""
+def test_deep_dilution_midpoint(direct, rate, duration, center, expected):
+    """A rounded factor can either erase or invent the last unit."""
     initial = np.array(
         [np.nextafter(center, 0.0), center, np.nextafter(center, np.inf)]
     )
-    with localcontext() as context:
-        context.prec = 120
-        factor = (-Decimal(rate) * Decimal(duration)).exp()
-        expected = np.array([float(Decimal(x) * factor) for x in initial])
-    assert (
-        expected[0] == 0 and expected[-1] == np.finfo(float).smallest_subnormal
+    remaining = np.array([_survivors(x, duration, rate) for x in initial])
+    assert module.get_dilution_step(rate, center, duration) == remaining[1]
+    np.testing.assert_array_equal(remaining, np.array(expected) * _UNIT)
+    np.testing.assert_array_equal(
+        module.get_dilution_step(rate, initial, duration), remaining
     )
-    assert module.get_dilution_step(rate, center, duration) == expected[1]
-
     aerosol = tracer_state(volume=1.0)
-    aerosol.gas.concentration[:] = initial
     particles = aerosol.particles
     particles.population[:] = initial[1:]
+    aerosol.gas.concentration[:] = initial
     masses = particles.masses.copy()
-    masses[0, expected[1:] == 0] = 0
-    Dilution(DilutionStrategy(rate)).execute(aerosol, duration)
-    np.testing.assert_array_equal(aerosol.gas.concentration[0], expected)
-    np.testing.assert_array_equal(particles.population[0], expected[1:])
-    np.testing.assert_array_equal(particles.masses, masses)
+    strategy = DilutionStrategy(rate)
+    step = strategy.step if direct else Dilution(strategy).execute
+    step(aerosol, duration)
+    np.testing.assert_array_equal(aerosol.gas.concentration[0], remaining)
+    np.testing.assert_array_equal(particles.population[0], remaining[1:])
+    live = remaining[1:] > 0
+    np.testing.assert_array_equal(particles.masses, masses * live[:, None])
+    np.testing.assert_array_equal(particles.charge, [[1.0, -2.0]] * live)
+    np.testing.assert_array_equal(
+        aerosol.fields["lab.scalar"], [[3.0, 4.0]] * live
+    )
+    request = (
+        masses[:, :1],
+        np.array([[2.0]]),
+        np.zeros((1, 1)),
+        np.array([1]),
+    )
+    if live[0]:
+        with pytest.raises(ValueError, match="free slot capacity"):
+            activate_slots(particles, *request)
+    else:
+        np.testing.assert_array_equal(activate_slots(particles, *request), [1])
+
+
+def test_deep_dilution_skips_unambiguous_products(monkeypatch):
+    """Keep ordinary products and guaranteed zeros out of Decimal."""
+
+    def unexpected(*args):
+        pytest.fail("No high-precision product is needed")
+
+    monkeypatch.setattr(module, "_deep_survivors", unexpected)
+    initial = np.array([-0.0, 1e-305, 1e-303, 1e18])
+    with np.errstate(under="ignore"):
+        ordinary = initial * np.exp(-47.0)
+    with np.errstate(all="raise"):
+        actual = module.get_dilution_step(
+            0.25, initial, np.array([[188.0], [3200.0]])
+        )
+    np.testing.assert_array_equal(actual[0], ordinary)
+    np.testing.assert_array_equal(actual[1], 0.0)
+    assert np.all(np.signbit(actual[:, 0]))
 
 
 def test_deep_dilution_mixed_midpoints():
@@ -133,9 +172,6 @@ def test_deep_dilution_mixed_midpoints():
     np.testing.assert_array_equal(
         module.get_dilution_step(rate, initial, duration), expected
     )
-
-
-_UNIT = np.finfo(float).smallest_subnormal
 
 
 @pytest.mark.parametrize(
@@ -162,6 +198,13 @@ def test_deep_dilution_adjacent_counts(rate, duration, lower):
         (0.25, 6.090649185419516e-16, 2836.0, 4.0, 2 * _UNIT),
         (0.25, 5.551115123126262e-16, 2833.5856741290568, 6.0, 3 * _UNIT),
         (0.25, 17.580334125170118, 2836.0, 156.0, 2.1391412153035075e-307),
+        (
+            0.25,
+            387232.6282693328,
+            2844.0,
+            188.0,
+            float.fromhex("0x1.bfc951eb8bb76p-1008"),
+        ),
         (
             0.1,
             13.512044430652589,
