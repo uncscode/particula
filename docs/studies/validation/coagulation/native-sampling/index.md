@@ -40,6 +40,7 @@ the idle checks, warmup and final audit.
 
 <!-- STUDY_LIST_START -->
 - [Fixed steps for super-droplet coagulation](super-droplet-refinement.md)
+- [Multiple collection and the large-drop tail](resident_super_droplets.py)
 - [Native coagulation work budgets](scalable_coagulation.py)
 - [Super-droplet timestep refinement](super-droplet.md)
 <!-- STUDY_LIST_END -->

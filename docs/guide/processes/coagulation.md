@@ -318,8 +318,8 @@ for Warp mechanisms and adaptive work limits.
 For a box described by radii (m) and represented counts per slot, use
 `get_super_droplet_coagulation_step` from
 `particula.dynamics.coagulation.particle_resolved_step.super_droplet_method`.
-This standalone NumPy step returns new arrays. The native statistical
-`Coagulation` samplers above and Warp execution have separate event rules.
+This standalone NumPy step returns new arrays. The resident solver below uses the same pairing law. Native statistical
+`Coagulation` samplers above group binary events separately.
 
 The default rejects a sampled probability above one. Set
 `multiple_collection=True` when each member of a small group can collect
@@ -360,6 +360,101 @@ matches small and check convergence even if each batch fits.
 Compare number loss and the size distribution against repeated shorter
 steps, especially when depletion is appreciable or the kernel changes
 rapidly with growth. A feasible batch alone gives no accuracy guarantee.
+
+### Keep weighted super-droplets on a Warp device
+
+Use this standalone reference solver when each represented droplet carries
+dry species, water and signed charge. Rows are independent boxes. Columns
+are fixed slots with counts up to $2^{53}$. Supply dry masses in kg per
+droplet with species last, water in kg per droplet, charge in elementary
+units and density in kg/m³ for each dry species followed by water. Empty
+slots must contain only zeros. Wet volume is the sum of each mass divided
+by its density. Keep the species order fixed across restarts.
+
+Here a collector group of weight two takes two donors per member. The
+direct call accepts a duration in seconds. Restoring the checkpoint and
+calling `step()` exercises the prepared duration on the same buffers.
+
+```python
+import numpy as np
+from particula.gpu.kernels import super_droplet_step_gpu
+from particula.gpu.kernels.super_droplet import (
+    PreparedSuperDroplets,
+    SuperDropletState,
+)
+
+initial = SuperDropletState(
+    multiplicity=np.array([[8., 2.]]),
+    masses=np.array([[[1e-18], [4e-18]]]),
+    water=np.array([[1e-18, 2e-18]]),
+    charge=np.array([[1., -1.]]),
+)
+plan = PreparedSuperDroplets(
+    initial, density=[1400., 1000.], volume=[4e-15],
+    kernel_radius=[1e-9, 1e-6], kernel=np.full((2, 2), 1e-15),
+    time_step=1., multiple_collection=True, seed=53, device="cpu",
+)
+start = plan.checkpoint()
+super_droplet_step_gpu(plan, 1.)
+np.testing.assert_array_equal(plan.snapshot().multiplicity, [[4., 2.]])
+plan.restore(start)
+plan.step()
+np.testing.assert_array_equal(plan.snapshot().charge, [[1., 1.]])
+```
+
+Select `device="cuda:0"` for physical CUDA. Call `plan.capture()` once
+before the first prepared step to record a native CUDA graph without
+advancing. Later `step()` calls replay it. Direct calls always launch
+the two kernels. Neither path downloads data per step. Use one thread
+and the original stream. This API operates independently of the native
+process pipeline, statistical `size_first` and the private dry Brownian
+window. It has no optimized mode or performance qualification.
+
+| Kernel choice | Warp CPU and CUDA reference behavior |
+| --- | --- |
+| Symmetric square table in m³/s | Bilinear lookup at wet radii clamped to the grid. The table stays fixed. |
+| Native mechanisms | Recompute wet mass, radius and charge for each sampled pair at step entry. Stokes settling uses each member's effective density. |
+| Drag settling, turbulent DNS or arbitrary Python strategies | Unsupported. Supply a table only for a law that depends solely on radius under fixed conditions. |
+
+For native rates import `SuperDropletKernel` from the same module as
+`PreparedSuperDroplets` and replace the table argument with, for example,
+`SuperDropletKernel(("charged_hard_sphere",), 298., 101325., 0.012, 1.17, charged_model="dyachkov2007")`.
+The four air inputs are temperature (K), pressure (Pa), dissipation (m²/s³)
+and air density (kg/m³), shared by all boxes. The grid still selects bins.
+Use `hard_sphere`, `dyachkov2007`, `gatti2008`, `gopalakrishnan2012` or
+`chahl2019` for charged rates. Other mechanism names are `brownian`,
+`sedimentation_sp2016`, `turbulent_shear_st1956` and `van_der_waals`.
+A tuple explicitly sums rates, including two thermal contributions if
+you select both neutral and charged Brownian. Dispersion requires
+`hamaker_constant` (J) and `relative_permittivity` and excludes both
+Brownian choices. The native rate functions retain their existing physical
+domains and zero-rate handling. A batch freezes pair properties for all
+$k$ collections. A sequential resolved solver can change rates after each
+binary collision.
+
+Each box shuffles occupied bin pairs, then shuffles slots without
+replacement inside each bin. Interior edges belong to the lower bin.
+Within one bin of $n$ slots, divide $n(n-1)/2$ by $\lfloor n/2\rfloor$
+for the trial factor. Across bins of sizes $n,m$, divide $nm$ by
+$\min(n,m)$. Skip already successful slots without changing that factor.
+SplitMix64 supplies 53-bit uniform tickets per box. Equal seeds reproduce
+the same device stream for the same plan and input order. NumPy uses a
+different generator. A zero duration consumes no draws.
+
+Call `check()` after queued steps or inspect a detached `snapshot()`.
+An infeasible trial, nonfinite intensity or unrepresentable update
+rejects the whole step across boxes, including random advancement.
+Both debit and per-component addition must recover their contributions
+within a relative tolerance of $10^{-7}$. Later queued steps cannot commit
+until inspection raises `ValueError` and clears the error. Earlier successful
+steps remain. This guarantee covers numerical rejection, not device faults.
+A trusted `checkpoint()` preserves exact particle and RNG bytes for
+`restore()` on a matching device, Warp version, layout, forcing, kernel,
+volume, density, collection mode and prepared duration. Restore retains
+existing graph bindings. Use a shorter direct interval after rejection.
+
+Run the [large-drop tail study](../../studies/validation/coagulation/native-sampling/resident_super_droplets.py)
+to see how timestep and slot count affect sampling at fixed physical time.
 
 <span id="native-kernel-and-rate-contract-v030"></span>
 
