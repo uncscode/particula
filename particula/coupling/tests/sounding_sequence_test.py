@@ -108,6 +108,90 @@ def test_reversal_transport_and_restart(tmp_path, device):
     np.testing.assert_array_equal(direct.snapshot()["state"], final)
 
 
+@pytest.mark.parametrize("sign", [1, -1])
+@pytest.mark.parametrize(
+    ("origin", "duration", "terrain"),
+    [
+        (0.0, 2.0**-22, False),
+        (2.0**30, 2.0**-20, False),
+        (np.longdouble(2**30), 2.0**-22, False),
+        (np.longdouble(2**30), 2.0**-22, True),
+    ],
+)
+def test_reversal_gross_exchange(device, sign, origin, duration, terrain):
+    """Count both donors even when a quarter step is one clock tick."""
+    turn = origin + duration / 4
+    end = origin + duration
+    if turn == origin:
+        pytest.skip("longdouble cannot resolve the quarter step")
+    flow = changing(
+        (origin, end),
+        (profile((0, 2), u=-10 * sign), profile((0, 2), u=30 * sign)),
+    )
+    bed = ()
+    if terrain:
+        flow = FlowFactory().get_strategy(
+            "dune", dict(sounding=flow.sequence, height=1, width=1, lid=2)
+        )
+        bed = (1.0, np.exp(-0.5))
+    grid = FlowGrid(
+        (1, 1, 2),
+        ((0, 1), (0, 1), (0, 2)),
+        ("open", "open", "closed", "closed", "deposit", "open"),
+        bed,
+    )
+    # Two unit faces per side. Terrain compression cancels the speedup.
+    # Integrate the triangles separately so signed cancellation cannot pass.
+    expected = [2 * 10 * 0.25 / 2, 2 * 30 * 0.75 / 2][::sign]
+    for times in ([origin, turn, end], [origin, end]):
+        record = GridReplay.record(
+            grid, flow, times, device=device, provenance="linear wind"
+        )
+        np.testing.assert_array_equal(record.times, [origin, turn, end])
+        out = sum(
+            np.maximum(frame.transfer[:, :2], 0).sum(axis=0)
+            for frame in record.frames
+        )
+        np.testing.assert_allclose(out / duration, expected, rtol=1e-14, atol=0)
+
+
+def test_reversals_advance_across_knots():
+    """Visit the earlier north reversal, the east reversal and the next knot."""
+    start = np.longdouble(2**30)
+    dt = 2.0**-22
+    if start + dt / 4 == start:
+        pytest.skip("longdouble cannot resolve the quarter step")
+    a = profile(u=3, v=-1)
+    b = profile(u=-1, v=3)
+    flow = changing((start, start + dt, start + 2 * dt), (a, b, a))
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1),) * 3,
+        (*("open",) * 4, "closed", "closed"),
+    )
+    record = GridReplay.record(
+        grid, flow, [start, start + 2 * dt], provenance="two turns"
+    )
+    np.testing.assert_array_equal(
+        (record.times - start) / dt, [0, 0.25, 0.75, 1, 1.25, 1.75, 2]
+    )
+
+
+@pytest.mark.parametrize("winds", [(-1, 3), (3, -1)])
+def test_unresolved_reversal(winds):
+    """Reject a reversal rounded onto either sounding knot."""
+    start = 2.0**30
+    end = np.nextafter(start, np.inf)
+    flow = changing((start, end), tuple(profile(u=u) for u in winds))
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1),) * 3,
+        ("open", "open", *("closed",) * 4),
+    )
+    with pytest.raises(ValueError, match="reversal"):
+        flow.interval(grid, start, end)
+
+
 def test_parcel_replay_and_steady_dune(tmp_path, device):
     """Recover the integrated rotating wind and sampled wet-growth forcing."""
     flow = changing(

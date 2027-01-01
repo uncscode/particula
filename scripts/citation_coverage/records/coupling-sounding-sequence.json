@@ -123,14 +123,18 @@
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "all": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
-        "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
         "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "left[flip].astype": {"status": "reviewed", "reason": "Use the clock precision for the initial reversing winds."},
+        "map": {"status": "reviewed", "reason": "Convert both sounding times to the interval clock."},
         "min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
+        "np.any": {"status": "reviewed", "reason": "Detect sign changes and reversals that round to a knot."},
         "np.interp": {"status": "reviewed", "reason": "Interpolate linearly between samples."},
         "np.min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
+        "np.result_type": {"status": "reviewed", "reason": "Retain the wider endpoint precision with a float64 minimum."},
         "provider.interval": {"status": "unindexed", "reason": "Dynamic provider owns wind sampling, time partition and face quadrature."},
+        "right[flip].astype": {"status": "reviewed", "reason": "Use the clock precision for the final reversing winds."},
         "self._provider": {"status": "reviewed", "reason": "Choose a flat or terrain-following provider."},
-        "self.sequence.at": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
+        "self.sequence._interpolate": {"status": "reviewed", "reason": "Evaluate the midpoint column using the local time fraction."},
         "self.sequence.bracket": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."}
       }
     }

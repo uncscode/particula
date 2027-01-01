@@ -159,12 +159,16 @@ class SoundingSequence:
     def at(self, time):
         """Return the interpolated SI column at one time in seconds."""
         i = self.bracket(time)
-        a, b = self.profiles[i : i + 2]
         if time == self.times[i]:
-            return a
+            return self.profiles[i]
         if time == self.times[i + 1]:
-            return b
+            return self.profiles[i + 1]
         w = (time - self.times[i]) / (self.times[i + 1] - self.times[i])
+        return self._interpolate(i, w)
+
+    def _interpolate(self, i, w):
+        """Blend aligned columns at fraction w of sounding interval i."""
+        a, b = self.profiles[i : i + 2]
         return Sounding(
             a.height,
             *(
