@@ -71,6 +71,7 @@ _CHARGE_RTOL = wp.constant(wp.float64(1e-12))
 _CHARGE_ATOL = wp.constant(wp.float64(1e-30))
 _CHARGE_ROUNDOFF = wp.constant(wp.float64(4 * np.finfo(float).eps))
 _HALF_MAX = wp.constant(wp.float64(np.finfo(float).max / 2))
+_BELOW_ONE = wp.constant(wp.float64(np.nextafter(1.0, 0.0)))
 
 
 @dataclass(frozen=True)
@@ -799,10 +800,16 @@ def _plan_resampling(  # noqa: C901, PLR0915
                 if source < active:
                     available = concentration[box, sorted_indices[box, source]]
         for species in range(n_species):
-            replacement_masses[box, target, species] = (
+            mean_mass = (
                 replacement_masses[box, target, species]
                 + replacement_masses[box, kept, species]
             ) / equal
+            if wp.isfinite(mean_mass) and not wp.isfinite(mean_mass * equal):
+                # Reweighting a rounded-up mean can overflow. Here the mean
+                # is normal and >= 1. Multiplication by 1 - 2^-53 moves it
+                # more than half and at most one downward spacing.
+                mean_mass *= _BELOW_ONE
+            replacement_masses[box, target, species] = mean_mass
             replacement_masses[box, kept, species] = wp.float64(0.0)
         replacement_charge[box, target] = _charge_mean(
             charge_sum,

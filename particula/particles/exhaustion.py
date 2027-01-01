@@ -36,7 +36,7 @@ runnable.
 
 from dataclasses import dataclass
 from fractions import Fraction
-from math import fsum
+from math import fsum, isfinite, nextafter
 from typing import Any, cast
 
 import numpy as np
@@ -1017,6 +1017,17 @@ def _build_box_remap(  # noqa: C901
         retained_count, equal_concentration, dtype=np.float64
     )
     replacement_masses /= equal_concentration
+    # At the top of binary64, rounding a finite inventory / count upward
+    # can overflow when the ledger multiplies back. Only the largest mean
+    # can cross that boundary because every survivor has the same count.
+    if equal_concentration > 1.0:
+        largest = float(np.max(replacement_masses))
+        if isfinite(largest) and not isfinite(
+            largest * float(equal_concentration)
+        ):
+            replacement_masses[replacement_masses == largest] = nextafter(
+                largest, 0.0
+            )
     # Subnormal count rounding can exhaust donors early. Even with donors,
     # all count-mass products can underflow inside the absolute tolerance.
     material_volume = np.sum(
