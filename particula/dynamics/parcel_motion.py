@@ -811,10 +811,20 @@ def _blocked_entries(entries, waiting, live):
     return blocked
 
 
+@dataclass
+class _DeferredEntry:
+    """A blocked transfer and the faces waiting on that same slot."""
+
+    record: Particle
+    destination: str
+    first_axis: int
+    waiting_axes: set[int]
+
+
 def _withheld_axes(keys, live, held):
     """Keep the original routes only while their slot dependencies hold."""
-    axes, residents = held
-    if not axes:
+    routes, residents = held
+    if not routes:
         residents.clear()
         return []
     # Another axis can release a slot anywhere in the chain. Rebuild
@@ -823,17 +833,24 @@ def _withheld_axes(keys, live, held):
         if k not in live or live[k].cell != cell:
             del residents[k]
     entries = {}
-    for (k, _), (record, dst) in axes.items():
-        if live.get(k) is record:
-            entries.setdefault(dst, []).append(k)
+    for k, route in routes.items():
+        if k in live and live[k].cell == route.record.cell:
+            entries.setdefault(route.destination, []).append(k)
     blocked = _blocked_entries(entries, set(residents.values()), live)
     indices = {k: i for i, k in enumerate(keys)}
     withheld = []
-    for k, axis in list(axes):
-        if k in blocked:
-            withheld.append((indices[k], axis))
-        else:
-            del axes[k, axis]
+    for k, route in list(routes.items()):
+        if k not in blocked:
+            del routes[k]
+            continue
+        # A retain or a wrap to the same cell replaces the record but
+        # keeps the slot. The new launch can reach a different patch
+        # on its first face. Later faces still wait for that transfer.
+        withheld.extend(
+            (indices[k], axis)
+            for axis in route.waiting_axes
+            if axis != route.first_axis or live[k] is route.record
+        )
     return withheld
 
 
@@ -933,6 +950,7 @@ def _advance_to_face(
         )
         corrected = _wide_arrivals(wide_rows, bounds, v) if wide_rows else {}
         held = ({}, {}) if held is None else held
+        routes, _ = held
         withheld = _withheld_axes(keys, live, held)
         while True:
             for index in withheld:
@@ -949,7 +967,7 @@ def _advance_to_face(
             )
             late = (
                 _late_hits(hits, keys, origins, bounds, v, endpoint)
-                if excluded or withheld
+                if excluded or routes
                 else ()
             )
             moved = _ordinary_displacement(
@@ -994,7 +1012,6 @@ def _advance_to_face(
                 hits,
                 late,
                 excluded,
-                withheld,
                 held,
             )
             if not waiting:
@@ -1076,23 +1093,29 @@ def _endpoint_entries(
     hits,
     late,
     excluded,
-    withheld,
     held,
 ):
     """Record the dependencies of late entries on corrected departures."""
     # A source slot may depend on another particle crossing on any
     # axis. For each particle only its first face is known. Later faces
     # of a corner must be located again after that crossing.
-    axes, residents = held
-    prior = {keys[i]: axes[keys[i], a][1] for i, a in withheld}
+    routes, residents = held
     first = {}
     for i, axis in hits:
-        first[i] = min(axis, first.get(i, axis))
-    entries = {}
-    for i, axis in first.items():
-        if (i, axis) not in late or keys[i] in prior:
-            continue
         key = keys[i]
+        first[key] = min(axis, first.get(key, axis))
+    # Preserve the occupied slot even if rounding puts the new launch
+    # outside this window. Only its first face can change the route.
+    prior = {
+        k: route.destination
+        for k, route in routes.items()
+        if first.get(k) != route.first_axis
+    }
+    entries = {}
+    for i, axis in late:
+        key = keys[i]
+        if axis != first[key] or key in prior:
+            continue
         cell = live[key].cell
         sign = 1 if v[i, axis] > 0 else -1
         # A lower axis can change the window before this face is reached.
@@ -1122,6 +1145,14 @@ def _endpoint_entries(
         excluded,
     )
     waiting = set(departures.values())
+    # An earlier batch already established these dependencies. A smaller
+    # window after retention does not free an unchanged destination.
+    waiting.update(
+        dst
+        for dst, candidates in entries.items()
+        for k in candidates
+        if k in routes and routes[k].destination == dst
+    )
     waiting.update(live[k].cell for k in prior)
     blocked = _blocked_entries(entries, waiting, live)
     # A later window can expose another late face of a waiting particle.
@@ -1130,9 +1161,11 @@ def _endpoint_entries(
     blocked.update(prior)
     residents.update(departures)
     pending = [(i, axis) for i, axis in late if keys[i] in blocked]
+    for key, dst in blocked.items():
+        if key not in prior:
+            routes[key] = _DeferredEntry(live[key], dst, first[key], set())
     for i, axis in pending:
-        key = keys[i]
-        axes[key, axis] = live[key], blocked[key]
+        routes[keys[i]].waiting_axes.add(axis)
     return pending
 
 
@@ -1586,6 +1619,9 @@ def advance_motion(
     also round past the endpoint. These entries keep their source
     slots occupied until they leave. After each committed axis the
     solver rechecks dependent entries against the remaining occupants.
+    Retention and periodic wraps into the same cell keep the slot
+    occupied even if rounding delays the next face estimate. The new
+    flight can still reach a different receiving patch.
     At a corner, later axes that miss the endpoint wait with the
     deferred transfer. The remaining flights set the batch time and
     displacement using the ordinary window.
