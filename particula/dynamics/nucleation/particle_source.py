@@ -942,6 +942,7 @@ def _request_counts(
     maximum_slot_weight: float,
     capacity: int,
     *,
+    native: bool = False,
     enforce_capacity: bool = True,
 ) -> NDArray[np.int32]:
     """Calculate checked equal-weight source-slot requests per box.
@@ -950,10 +951,10 @@ def _request_counts(
     slots; zero count requests zero slots.
 
     Args:
-        event_count: Final or provisional represented event count [#/m³].
-        maximum_slot_weight: Positive maximum represented events per slot
-            [#/m³].
+        event_count: Provisional or final represented counts (legacy #/m³).
+        maximum_slot_weight: Positive per-slot limit in the same units.
         capacity: Fixed particle-slot capacity available in each box.
+        native: Enforce the exact ceiling for a single native resolved box.
         enforce_capacity: Whether to reject requests above ``capacity``. Policy
             resolution uses unchecked provisional requests before scaling;
             activation always enforces capacity.
@@ -968,14 +969,20 @@ def _request_counts(
     with np.errstate(over="raise", invalid="raise"):
         try:
             # A positive count still needs a slot if the ratio underflows.
-            requested = np.maximum(
-                np.ceil(event_count / maximum_slot_weight), event_count > 0
-            )
+            ratio = event_count / maximum_slot_weight
+            requested = np.maximum(np.ceil(ratio), event_count > 0)
         except FloatingPointError as error:
             raise ValueError("requested slot count must be finite") from error
     if not np.all(np.isfinite(requested)) or np.any(requested < 0.0):
         raise ValueError("requested slot count exceeds particle capacity")
     maximum_int32 = np.iinfo(np.int32).max
+    # Division can round a ratio just above an integer down to it. A
+    # float64 product of that integer and the cap can hide the same excess.
+    if native and 1 <= ratio[0] <= maximum_int32 and ratio[0].is_integer():
+        count_num, count_den = event_count[0].as_integer_ratio()
+        cap_num, cap_den = maximum_slot_weight.as_integer_ratio()
+        if count_num * cap_den > int(ratio[0]) * cap_num * count_den:
+            requested[0] += 1
     if enforce_capacity and (
         np.any(requested > maximum_int32) or np.any(requested > capacity)
     ):
@@ -1195,6 +1202,7 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
         admitted_events,
         config.maximum_slot_weight,
         capacity,
+        native=native,
         enforce_capacity=False,
     )
     free_indices, active_counts, free_counts = get_slot_diagnostics(
@@ -1273,7 +1281,7 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
             "represented source demand must be finite and nonnegative"
         )
     requested_counts = _request_counts(
-        represented_events, config.maximum_slot_weight, capacity
+        represented_events, config.maximum_slot_weight, capacity, native=native
     )
     request_capacity = max(1, int(np.max(requested_counts, initial=0)))
     request_masses = np.zeros(
@@ -1293,6 +1301,8 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
             )
             request_charge[box_index, :prefix] = config.source_charge
         weight = request_concentration[box_index, 0]
+        if native and weight > config.maximum_slot_weight:
+            raise ValueError("source slot weight exceeds maximum_slot_weight")
         admitted = diagnostics.gas_admitted_event_count[box_index]
         volume = staged_particles.volume[box_index]
         if native and min(weight, admitted, volume) < np.finfo(float).tiny:

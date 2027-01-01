@@ -338,11 +338,16 @@ float64. A new call starts from the stored gas alone, so a transfer below
 half a spacing can still leave that concentration unchanged.
 
 For resolved particles, the CPU multiplies admitted event density by the
-current volume. `maximum_slot_weight` limits the count per new slot. If a box
-needs more slots than it has free, the source selects resampling when enabled
-and the active slots can cover the shortfall while retaining at least one
-representative. If resampling is disabled or cannot release enough slots,
-the source uses representative-volume scaling when enabled.
+current volume. `maximum_slot_weight` is a hard limit on the count in each
+new slot. The source rounds the ratio of represented count to this limit
+up to the next integer whenever there is any remainder, even if float64
+division hides it. The gas and density tolerance does not apply to this
+limit. The same rule applies after representative-volume scaling.
+
+If a box needs more slots than it has free, the source selects resampling
+when enabled and the active slots can cover the shortfall while retaining
+at least one representative. If resampling is disabled or cannot release
+enough slots, the source uses representative-volume scaling when enabled.
 
 The source checks the proposed remap **after** selecting the policy. If a
 moment or diversity error exceeds its bound, the substep raises `ValueError`
