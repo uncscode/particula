@@ -434,6 +434,12 @@ are capped at this example's 2,250,000 bin-pair steps and 26,752 numeric
 history bytes. A six-hour plan exceeds both. Compute applies a 60 s
 foreground deadline. CPU and memory requests are advisory.
 
+The `runnable` flag checks resource limits only. Dense populations can
+coagulate too quickly for the fixed 0.1 s step and fail during integration.
+Use a [simulation recipe](simulation-recipes.md) to choose a smaller step
+and check convergence. Even planning must fit the recipe's 64 MiB numeric
+history limit, including the final observation at a partial second.
+
 After review, submit once and compare the initial and final number and
 mass densities. Number should fall as particles combine. For this example,
 the relative number loss is about 7 × 10⁻⁵ and the maximum relative mass

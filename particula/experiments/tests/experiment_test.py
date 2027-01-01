@@ -133,6 +133,44 @@ def test_grid_moment_and_legacy_counts():
             )
 
 
+@pytest.mark.parametrize("duration", ["27592.1 s", "27593 s"])
+def test_last_history_record(duration):
+    """A partial or full last second occupies the final available row."""
+    experiment = _experiment(duration, median_radius="80 nm")
+    assert experiment.validate() == []
+    review = experiment.plan().summary
+    assert review["records"] == 27_594
+    assert review["estimates"]["output_bytes"] == 27_594 * 2432
+    assert not review["runnable"]
+
+
+@pytest.mark.parametrize(
+    ("duration", "reason"),
+    [
+        ("27593.1 s", "64 MiB"),
+        ("99999 s", "64 MiB"),
+        ("99999.1 s", "record limit"),
+        ("100000 s", "record limit"),
+    ],
+)
+def test_history_rejected_before_staging(duration, reason):
+    """Count the final step even when it falls between observations."""
+    experiment = _experiment(duration, median_radius="80 nm")
+    assert reason in experiment.validate()[0]
+    with pytest.raises(ValueError, match=reason):
+        experiment.plan()
+    assert not Path(".artifacts").exists()
+
+
+def test_resource_admission_warning():
+    """A dense mode can fit the budget without a suitable integration step."""
+    plan = _experiment(median_radius="80 nm", number_density="1e15 /m^3").plan()
+    assert plan.summary["runnable"]
+    assert any(
+        "0.1 s" in w and "smaller" in w for w in plan.summary["warnings"]
+    )
+
+
 def test_planning_only():
     """Six hours is accepted for identity comparison only."""
     plans = [
@@ -246,6 +284,61 @@ def test_stale(path):
         plan.run()
     assert exc.value.code == "stale_plan"
     assert not (plan.directory / "runs").exists()
+
+
+def test_reject_different_compute_plan(monkeypatch):
+    """A retained run with identical science can have different resources."""
+    plan = _tutorial().plan()
+    client = ComputeClient(plan.directory / "runs")
+    job = plan.summary["job"]
+    job["resources"]["walltime_s"] = 45
+    path = plan.directory / "other.json"
+    path.write_text(json.dumps(job), encoding="utf-8")
+    other = client.request("plan", job=path)["result"]
+    assert other["scientific_sha256"] == plan.summary["scientific_sha256"]
+    assert other["plan_sha256"] != plan.summary["compute_plan_sha256"]
+    response = client.request(
+        "submit", job=path, plan_sha256=other["plan_sha256"]
+    )
+    assert response["ok"], response
+    ref = response["result"]
+    assert ref["submission_id"] == plan.handle
+
+    original = ComputeClient.request
+
+    def lookup_only(client, action, **kwargs):
+        assert action == "lookup"
+        return original(client, action, **kwargs)
+
+    monkeypatch.setattr(ComputeClient, "request", lookup_only)
+    with pytest.raises(ExperimentError) as exc:
+        plan.inspect()
+    assert exc.value.code == "integrity"
+    assert exc.value.ids == {k: ref[k] for k in ("run_id", "attempt")}
+
+
+@pytest.mark.parametrize("field", ["submission_id", "plan_sha256"])
+def test_reject_mismatched_submit_reference(monkeypatch, field):
+    """Stop before status or fetch and preserve the returned attempt IDs."""
+    plan = _tutorial().plan()
+    ref = {
+        "run_id": "run",
+        "attempt": "attempt",
+        "submission_id": plan.handle,
+        "plan_sha256": plan.summary["compute_plan_sha256"],
+        "scientific_sha256": plan.summary["scientific_sha256"],
+    }
+    ref[field] = "changed"
+
+    def submit_only(client, action, **kwargs):
+        assert action == "submit"
+        return {"ok": True, "result": ref}
+
+    monkeypatch.setattr(ComputeClient, "request", submit_only)
+    with pytest.raises(ExperimentError) as exc:
+        plan.run()
+    assert exc.value.code == "integrity"
+    assert exc.value.ids == {"run_id": "run", "attempt": "attempt"}
 
 
 def test_timeout(monkeypatch):

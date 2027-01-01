@@ -16,6 +16,7 @@ from particula.dynamics import CoagulationFactory
 from particula.gas import EnvironmentData, GasData
 from particula.particles import create_lognormal_binned_particle_data
 from particula.recipes.registry import BROWNIAN_V1
+from particula.recipes.simulation import _history_bytes, _observations
 
 if TYPE_CHECKING:
     from particula.experiments.local import ExperimentPlan
@@ -219,7 +220,7 @@ class Experiment:
                 raise ValueError("duration requires 1 to 1000000 whole steps")
         parameters["duration_s"] = float(seconds)
         state = _initial(parameters)
-        recipe = {
+        recipe: dict = {
             "kind": "simulation",
             "schema_version": "1",
             "initial_state": "aerosol",
@@ -249,6 +250,9 @@ class Experiment:
                 ],
             },
         }
+        observations = recipe["observations"]
+        indices = _observations(observations, int(steps), BROWNIAN_V1.operation)
+        _history_bytes(state, observations, indices)
         assumptions = {
             "name": self.name,
             "case": self._case,

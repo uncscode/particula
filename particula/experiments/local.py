@@ -100,7 +100,9 @@ def prepare(
     plan = _request(client, "plan", job=source)
     estimates = plan["estimates"]
     warnings = [
-        "Check grid and time step convergence before scientific use.",
+        "runnable checks resource limits only. Dense populations may need "
+        "a smaller step than 0.1 s. Use an advanced recipe and check grid "
+        "and time step convergence.",
         "CPU and memory are advisory. Numeric bytes exclude overhead.",
     ]
     if not _allowed(estimates):
@@ -206,6 +208,14 @@ class ExperimentPlan:
         self, client: ComputeClient, ref: dict, review: dict
     ) -> "ExperimentResults":
         ids = {k: ref[k] for k in ("run_id", "attempt")}
+        if (
+            ref.get("submission_id") != self.handle
+            or ref.get("plan_sha256") != review["compute_plan_sha256"]
+            or ref.get("scientific_sha256") != review["scientific_sha256"]
+        ):
+            raise ExperimentError(
+                "integrity", "Attempt differs from reviewed Compute plan", **ids
+            )
         status = _request(client, "status", **ids)
         if status["state"] != "succeeded":
             raise ExperimentError(
@@ -231,7 +241,6 @@ class ExperimentPlan:
         if (
             identity["simulation_sha256"] != review["scientific_sha256"]
             or identity["aerosol_sha256"] != review["aerosol_sha256"]
-            or ref["scientific_sha256"] != review["scientific_sha256"]
         ):
             raise ExperimentError(
                 "integrity", "History identity mismatch", **ids
