@@ -151,7 +151,7 @@ Follow cloud drops, winds and light to see how particles change the energy budge
 - [II.4.5 Climate variability, attribution and prediction](climate/climate-variability.md)
 - [II.4.6 Chamber budgets and independent model tests](climate/chamber-budgets.md)
 - [II.4.7 Inverse problems, resolution and uncertainty](climate/inverse-problems.md)
-- [II.4.8 Numerical error, uncertainty and experimental design](climate/numerical-error-uncertainty-design.md#theory-9.8)
+- [II.4.8 Numerical error, uncertainty and experimental design](climate/numerical-error-uncertainty-design.md)
 
 </details>
 

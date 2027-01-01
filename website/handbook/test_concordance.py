@@ -69,7 +69,15 @@ class ConcordanceTests(unittest.TestCase):
             "Statistical power",
         )
         expected = [
-            Entry(term, "", "", "9.8", f"theory-9.8.{i}{suffix}", kind, "")
+            Entry(
+                term,
+                "Calibration drift" if i == 3 and kind == "main" else "",
+                "",
+                "9.8",
+                f"theory-9.8.{i}{suffix}",
+                kind,
+                "",
+            )
             for i, term in enumerate(terms, 1)
             for suffix, kind in (("", "main"), ("-p2", "worked example"))
         ]

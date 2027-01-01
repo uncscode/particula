@@ -360,6 +360,8 @@ For the eight preparations in the opening campaign, **eight time steps** first r
 <a id="theory-9.8.6-p5"></a>
 What if the sampling line removes a larger fraction of 3 nm particles than of larger ones? Constant transmission at each size cancels in its own end/start ratio, yet the relative abundance of the two sizes reaching the detector changes. [Which particles reach the detector?](../measurements/inlet-sampling.md#theory-10.1) Return to the [Part II index](../parts/weather-climate/subject-index.md) for the processes that shaped them.
 
+[Part II opening and symbols](../parts/weather-climate/index.md)
+
 ## Sources
 
 <a id="gum"></a>
