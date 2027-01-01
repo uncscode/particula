@@ -460,6 +460,90 @@ def test_advance_motion_is_galilean_invariant_from_nonzero_epoch(trace, device):
     )
 
 
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_translated_wall_restart(trace, device, tmp_path, sign):
+    """Recover the retained face without admitting the next point outside."""
+    wall = sign * 0.9
+    lo, hi = sorted((0.0, wall))
+    cluster = _custom_cluster(trace, {"box": ((lo, 0, 0), (hi, 1, 2))})
+    p = Particle(
+        "p", "box", (sign * 0.25, 0.5, 1.0), 2.5e-6, 1500, 300, (9.8e-14,), -8
+    )
+    start = MotionState(0.0, (p,))
+    vx = sign * 8.5
+    opts = dict(
+        mesh_velocity=(vx, 0, 0),
+        air_velocity=(vx + sign * 0.01, 0, 0),
+        capacity=1,
+        device=device,
+    )
+    full = advance_motion(cluster, start, duration=300.0, **opts)
+    mid = advance_motion(cluster, start, duration=260.0, **opts)
+    (event,) = mid.events
+    assert (event.kind, event.axis, event.destination) == ("retain", 0, "box")
+    assert event.time == pytest.approx(65.0, abs=2e-12)
+    assert mid.retained == (("p", 0, sign),)
+    (held,) = mid.particles
+    x, y, z = held.position
+    assert x == vx * mid.time + wall
+    assert sign * (x - vx * mid.time) > sign * wall
+    path = tmp_path / "wall.json"
+    mid.save(path)
+    for state in (mid, MotionState.load(path)):
+        end = advance_motion(cluster, state, duration=40.0, **opts)
+        assert end.events == mid.events == full.events
+        assert end.retained == mid.retained == full.retained
+        (final,) = end.particles
+        height = final.position[2]
+        assert final == replace(p, position=(sign * 2550.9, 0.5, height))
+        assert 0 < height < z < 1
+        assert height == pytest.approx(full.particles[0].position[2], abs=1e-15)
+
+    outside = replace(held, position=(np.nextafter(x, sign * np.inf), y, z))
+    invalid = replace(mid, particles=(outside,))
+    with pytest.raises(ValueError, match="outside its claimed cell"):
+        advance_motion(cluster, invalid, duration=40.0, **opts)
+    assert invalid.particles == (outside,)
+    assert mid == MotionState.load(path)
+
+
+def test_translated_wall_slide_and_nearby_particle(trace, device):
+    """Only the retained particle starts at the wall and slides to the rim."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "room": ((0, 0, 0), (0.9, 2, 1)),
+            "outlet": ((0.9, 0, 0), (2, 1, 1)),
+        },
+    )
+    # At 260 s the slider has 20 s left to travel to y = 1 m.
+    p = Particle(
+        "p", "room", (2210.9, 1 + 20 / 512, 0.5), 1e-6, 1000, 1, (4e-15,), 0
+    )
+    inside = np.nextafter(2210.9, -np.inf)
+    q = replace(p, id="q", position=(inside, 1.5, 0.5))
+    state = MotionState(260.0, (p, q), retained=(("p", 0, 1),))
+    end = advance_motion(
+        cluster,
+        state,
+        duration=40.0,
+        mesh_velocity=(8.5, 0, 0),
+        air_velocity=(8.5 + 0.01, -1 / 512, 0),
+        capacity=2,
+        device=device,
+    )
+    hit, cross = end.events
+    assert (hit.particle, hit.kind) == ("q", "retain")
+    assert hit.time == pytest.approx(
+        260 + (0.9 - (inside - 2210)) / 0.01, abs=1e-13
+    )
+    assert (cross.particle, cross.kind, cross.time) == ("p", "cross", 280)
+    assert cross.record.position[:2] == (2380.9, 1.0)
+    assert [particle.cell for particle in end.particles] == ["outlet", "room"]
+    assert end.retained == (("q", 0, 1),)
+    assert state.particles == (p, q)
+
+
 def _side_opening(trace, *, split=False):
     bounds = {
         "room": ((0, int(split), 0), (1, 2, 1)),
