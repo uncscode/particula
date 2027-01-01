@@ -332,3 +332,87 @@ def test_subnormal_true_limit_cannot_discard_gas(volume, mass):
         process.execute(state, 2.0)
     np.testing.assert_array_equal(state.gas.concentration, before)
     np.testing.assert_array_equal(state.particles.population, 0)
+
+
+def _subnormal_scaling(precursors):
+    """Fill two slots, then halve the volume to fit the next births."""
+    q = np.finfo(float).smallest_subnormal
+    boxes = len(precursors)
+    state, process = _case(float(q), 3, (1.0,) * boxes)
+    process.commit_config = replace(
+        process.commit_config,
+        maximum_slot_weight=float(3 * q),
+        exhaustion_controls=ExhaustionControls(False, True),
+        requested_scale=np.full(boxes, 0.5),
+        minimum_scale=np.full(boxes, 0.5),
+    )
+    state.gas.molar_mass[0] = 100.0 * AVOGADRO_NUMBER
+    state.gas.concentration[:, 0] = 1000 * q
+    state.gas.concentration[:, 2] = np.array(precursors) / AVOGADRO_NUMBER
+    return state, process
+
+
+def test_scaling_must_preserve_preexisting_subnormal_counts():
+    """Rounding 1.5q up to 2q in box two must roll back both boxes."""
+    q = np.finfo(float).smallest_subnormal
+    state, process = _subnormal_scaling([0.4, 0.6])
+    before = state.gas.concentration.copy()
+    with pytest.raises(ValueError, match="scaled.*count"):
+        process.execute(state, 2.0, sub_steps=2)
+    # The first substep remains intact, including the original sample size.
+    p = state.particles
+    np.testing.assert_array_equal(p.volume, 1.0)
+    np.testing.assert_array_equal(
+        p.population, np.array([[2, 2, 0], [3, 3, 0]]) * q
+    )
+    np.testing.assert_array_equal(p.masses[:, 2], 0.0)
+    np.testing.assert_array_equal(p.masses[:, :2, 1], 100.0)
+    before[:, 0] = np.array([600, 400]) * q
+    np.testing.assert_array_equal(state.gas.concentration, before)
+
+
+def test_scaling_accepts_exact_subnormal_counts():
+    """Halving two 2q counts leaves the original density unchanged."""
+    q = np.finfo(float).smallest_subnormal
+    state, process = _subnormal_scaling([0.4])
+    process.execute(state, 2.0, sub_steps=2)
+    p = state.particles
+    np.testing.assert_array_equal(p.volume, 0.5)
+    np.testing.assert_array_equal(p.population, np.array([[1, 1, 2]]) * q)
+    np.testing.assert_array_equal(p.masses[0, :, 1], 100.0)
+    assert state.gas.concentration[0, 0] == 200 * q
+
+
+@pytest.mark.parametrize("steps", [1, 3])
+@pytest.mark.parametrize("slots", [1, 5])
+@pytest.mark.parametrize(
+    ("volume", "duration"),
+    [
+        (0.35, 1.2351641146031167),
+        (0.13, 3.70549234380935),
+        (1.0, 1.2351641146031167),
+    ],
+)
+def test_subnormal_debit_rounds_after_count_and_volume(
+    volume, duration, slots, steps
+):
+    """The realized density selects the correct side of a half-q midpoint."""
+    q = np.finfo(float).smallest_subnormal
+    state, process = _case(1e-307, slots * steps, (volume,))
+    state.gas.concentration[0, [0, 2]] = [20 * q, 1e-16]
+    count = process.rate(state)[0] * volume * duration
+    process.commit_config = replace(
+        process.commit_config, maximum_slot_weight=float(count / (slots - 0.1))
+    )
+    process.execute(state, duration * steps, sub_steps=steps)
+    p = state.particles
+    assert np.count_nonzero(p.population) == slots * steps
+    with localcontext() as context:
+        context.prec = 400
+        gain = sum(
+            Decimal(weight) * Decimal(mass)
+            for weight, mass in zip(
+                p.population[0], p.masses[0, :, 1], strict=True
+            )
+        ) / Decimal(volume)
+        assert state.gas.concentration[0, 0] == float(Decimal(20 * q) - gain)
