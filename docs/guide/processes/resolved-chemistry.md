@@ -219,20 +219,27 @@ mol/m³ of that particle's **initial volume in the current process interval**.
 That fixed numerical scale preserves meaning near a zero product inventory.
 Physical volume and reaction rates are recomputed at every stage.
 
-With reactive uptake, a single internal step can consume less than half
-the spacing between adjacent float64 gas concentrations. Rounding away
-that loss at every step would let particles gain mass without depleting
-the gas. NumPy and Warp keep the signed rounding error of each gas and
-particle addition and include it in the next RK23 update (compensated
-summation, Knuth, *The Art of Computer Programming*, vol. 2, §4.2.2).
-Rejected trials leave these errors unchanged.
+For mechanisms with reactive uptake, NumPy and Warp retain the signed
+rounding error from adding each accepted RK23 increment to its gas or
+particle inventory. They include that error in the next update within
+the same process interval (compensated summation, Knuth, *The Art of
+Computer Programming*, vol. 2, §4.2.2). Rejected trials leave the retained
+errors unchanged. This correction does not apply when summing reaction
+rates or when the mechanism contains only bulk or gas reactions.
 
-This correction lasts for one process interval. The published gas and
-particle masses still round to their storage precision. If the entire
-interval transfers less than one spacing, compare the phases over a
-longer interval while keeping `max_step` small enough to resolve the
-kinetics. For uptake alone, compare gas loss in kg/m³ with the sum of
-per-particle product gains weighted by counts and divided by box volume.
+Every time the solver writes gas concentrations and particle masses back
+to storage, it resets these errors. This happens after each of the
+`sub_steps` in `execute` and after every prepared step. A small gas loss
+can round away entirely. Even when each interval transfers many times
+the spacing between adjacent float64 concentrations, repeated rounding
+in the same direction can bias the total transfer.
+
+To check convergence, run the same duration with different intervals
+between these writes. Keep `max_step` fixed and small enough to resolve
+the kinetics. Preserve every required forcing change and process boundary.
+Compare gas loss and particle gain separately across runs. For uptake
+alone, gas loss in kg/m³ should match the sum of per-particle product
+gains weighted by counts and divided by box volume.
 
 When gas conversion competes with uptake, check the gas species and
 deposited mass separately. NumPy and Warp use the same
