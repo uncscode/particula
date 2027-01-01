@@ -477,6 +477,19 @@ def test_narrow_wind_diagnostic_preserves_speed(dtype, east, north, kg):
             2.0**-24 + 2.0**-15 + 1 / 192,
             (2.0**-12 + 1 / 8) ** 2,
         ),
+        # The dot is 2⁻⁵⁴. With threshold one step below 2, the
+        # normalized excess ends at about 2⁻⁵² with unit slope.
+        # The integral is about 2⁻¹⁰⁵, requiring a slot before the hold.
+        (
+            np.float32,
+            (1.0, 1.0),
+            (2.0, 2.0**-54),
+            1.0,
+            2.0 - 2.0**-52,
+            2.0**105,
+            1.0,
+            3.0,
+        ),
         # An exactly perpendicular change keeps ordinary float16 rounding.
         (
             np.float16,
@@ -712,33 +725,37 @@ def test_narrow_contact_probes_preserve_caller_error_policy():
 
 
 @pytest.mark.parametrize(
-    ("east", "north", "drag", "threshold", "coefficient", "kg"),
+    ("x", "y", "cd", "threshold", "coefficient", "kg"),
     [
         # Computed shear rounds one float64 step below threshold².
         (
-            "0x1.018p-70",
-            "0x1.6a09e4p-97",
-            "0x1.fa0d6532457e6p+99",
+            float.fromhex("0x1.018p-70"),
+            float.fromhex("0x1.6a09e4p-97"),
+            float.fromhex("0x1.fa0d6532457e6p+99"),
             2.0**-20,
             float.fromhex("0x1.188dc09bb3d5ep+54"),
             1,
         ),
         # Opposite error: the true excess is negative.
         (
-            "0x1.1912cep-70",
-            "0x1.7ae606p-97",
-            "0x1.918004995ffbap+100",
+            float.fromhex("0x1.1912cep-70"),
+            float.fromhex("0x1.7ae606p-97"),
+            float.fromhex("0x1.918004995ffbap+100"),
             1.375 * 2.0**-20,
             2.0**52,
             0,
         ),
+        # Float64 loses the low bits of these integer thresholds and drags.
+        (2.0**-70, 2.0**-97, 2.0**250, 2**55 + 3, 2.0**54, 0),
+        (2.0**-70, 0.0, 2.0**250, 2**55 - 1, 2.0**54, 1),
+        (2.0**-70, 0.0, 2**60 + 1, 2.0**-40, 2.0**60, 1),
+        (2.0**-70, 2.0**-101, 2**60 - 1, 2.0**-40, 2.0**60, 0),
     ],
 )
 def test_narrow_retry_checks_both_sides_of_contact(
-    east, north, drag, threshold, coefficient, kg
+    x, y, cd, threshold, coefficient, kg
 ):
     """Check release against the exact binary inputs at constant wind."""
-    x, y, cd = map(float.fromhex, (east, north, drag))
     with localcontext() as context:
         context.prec = 100
         shear = Decimal(cd) * (Decimal(x) ** 2 + Decimal(y) ** 2)
@@ -798,21 +815,58 @@ def test_narrow_retry_retains_excess_below_float64_resolution():
                     schedule(times, 1)
 
 
+def test_float32_turn_lost_in_float64_subtraction():
+    """The exact dot is 2⁻⁵⁴ even though both float32 and float64 give zero."""
+    # Normalized excess at t=1 is 2⁻¹¹⁰ with unit slope to float64
+    # accuracy. The tiny triangular tail integrates to 2⁻²²¹.
+    surf = _single_narrow_frame(
+        (1.0, 1.0), (2.0, 2.0**-54), 1.0, 2.0, 1, 2.0**221
+    )
+    np.testing.assert_array_equal(surf.emitted, 1.0)
+    np.testing.assert_array_equal(surf.remaining[:, 0, 0], [4, 3])
+    assert len(surf.records) == 1
+
+
 @pytest.mark.parametrize("mode", ["binned", "resolved"])
-def test_float16_perpendicular_change_keeps_checkpoint_rounding(mode, tmp_path):
-    """The change is 3 * (1537, -1025) / 4096 before subtraction rounds."""
+@pytest.mark.parametrize(
+    "dtype, left, right, drag, threshold, coefficient, expected",
+    [
+        # The change is 3 * (1537, -1025) / 4096 before subtraction rounds.
+        (
+            np.float16,
+            (1025 / 4096, 1537 / 4096),
+            (5636 / 4096, -1538 / 4096),
+            4.0,
+            0.5,
+            1 / 16,
+            [0.751953125, 1.97265625],
+        ),
+        # Exact dot terms cancel, but float64 subtraction leaves 2⁻⁹⁰.
+        (
+            np.float32,
+            (3 * 2.0**-45, 9 * 2.0**-21),
+            (216.0, 2.0**-69),
+            1.0,
+            100.0,
+            1.0,
+            [0.8638418912887573, 3.1361581087112427],
+        ),
+    ],
+)
+def test_perpendicular_change_keeps_checkpoint_rounding(
+    mode, dtype, left, right, drag, threshold, coefficient, expected, tmp_path
+):
+    """A true perpendicular change preserves the legacy release history."""
 
     class TurningWind(SpatialFlow):
         def sample(self, xyz, time, *, device="cpu"):
-            u, v = (1025, 1537) if time == 0 else (5636, -1538)
-            row = np.array(
-                [u / 4096, v / 4096, 0, 290, 5e4, 0.005], dtype=np.float16
-            )
+            u = left if time == 0 else right
+            row = np.array([*u, 0, 290, 5e4, 0.005], dtype=dtype)
             return np.tile(row, (len(xyz), 1))
 
     flow = TurningWind()
     forcing = GridReplay.record(GRID, flow, [0.0, 1.0, 2.0], provenance="turn")
-    dust = replace(CLASSES[0], threshold=0.5, coefficient=1 / 16)
+    dust = replace(CLASSES[0], threshold=threshold, coefficient=coefficient)
 
     def fresh():
         surf = SurfaceEmission(
@@ -823,13 +877,10 @@ def test_float16_perpendicular_change_keeps_checkpoint_rounding(mode, tmp_path):
             LAYOUT.materials,
             reference_height=1.0,
             ejection_height=0.25,
-            drag_coefficient=4.0,
+            drag_coefficient=drag,
             representation=mode,
         )
-        # Preserve the legacy float16 release history bound to checkpoints.
-        np.testing.assert_array_equal(
-            surf.emitted[:, 0, 0], [0.751953125, 1.97265625]
-        )
+        np.testing.assert_array_equal(surf.emitted[:, 0, 0], expected)
         return GridRun(
             forcing, LAYOUT, np.zeros((1, LAYOUT.width)), surface=surf
         )
