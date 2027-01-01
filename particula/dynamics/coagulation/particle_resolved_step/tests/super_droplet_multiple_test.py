@@ -224,3 +224,12 @@ def test_large_whole_count_remainder():
     products = 2**51
     _, count = _pair([2 * products + 1, products], 2)
     np.testing.assert_array_equal(count, [1, products])
+
+
+def test_fractional_batch_must_not_round_away_a_whole_donor():
+    """One floating-point step may itself be a whole parent."""
+    products = 2**51 + 0.5
+    _, count = _pair([2**52 + 2, products], 2)
+    np.testing.assert_array_equal(count, [1, products])
+    with pytest.raises(ValueError, match="capacity"):
+        _pair([2**52, products], 2)

@@ -25,6 +25,7 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject unrepresentable count transfers."},
+        "np.abs": {"status": "reviewed", "reason": "Never round away a whole donor."},
         "np.nextafter": {"status": "reviewed", "reason": "Recognize fractional exhaustion within one floating-point step."},
         "np.allclose": {"status": "reviewed", "reason": "Check realized donor debit against requested loss."},
         "np.any": {"status": "reviewed", "reason": "Detect invalid entries or nonempty update branches."},
@@ -104,6 +105,7 @@
         "generator.uniform": {"status": "reviewed", "reason": "Draw one ticket per candidate."},
         "len": {"status": "reviewed", "reason": "Count trials."},
         "np.any": {"status": "reviewed", "reason": "Detect infeasible pairs."},
+        "np.abs": {"status": "reviewed", "reason": "Never round away a whole donor."},
         "np.nextafter": {"status": "reviewed", "reason": "Allow a single rounding step on fractional exhaustion."},
         "np.isfinite": {"status": "reviewed", "reason": "Never accept an overflow as fractional exhaustion."},
         "np.ceil": {"status": "reviewed", "reason": "Test the largest possible debit."},
