@@ -13,6 +13,7 @@ from particula.coupling import grid_warp as kernels
 from particula.coupling._citations import selected, staged
 from particula.coupling.flow_replay import (
     LiveGrid,
+    _clock_value,
     same_carrier,
     save_archive,
     validated_interval,
@@ -605,7 +606,8 @@ class GridRun:
         selected("coupling.grid.uptake")
 
     def _validate_host(self, f, h):
-        if (h.start, h.end) != (f.start, f.end):
+        # NumPy scalar equality can round an integer to the forcing time.
+        if (_clock_value(h.start), _clock_value(h.end)) != (f.start, f.end):
             raise ValueError("host and aerosol interval endpoints must match")
         n = len(self.grid.volume)
         # Host transport supplies extensive lanes. As for internal transport,

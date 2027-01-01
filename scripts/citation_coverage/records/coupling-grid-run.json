@@ -10,7 +10,7 @@
     "from particula.coupling import grid_warp as kernels",
     "from particula.coupling._citations import selected, staged",
     "from particula.coupling.flow_replay import GridReplay",
-    "from particula.coupling.flow_replay import LiveGrid, same_carrier, save_archive, validated_interval",
+    "from particula.coupling.flow_replay import LiveGrid, _clock_value, same_carrier, save_archive, validated_interval",
     "from particula.coupling.flows import _interval_duration",
     "from particula.dynamics.parcel_motion import Particle",
     "import hashlib",
@@ -318,6 +318,7 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_clock_value": {"status": "reviewed", "reason": "Validate both host timestamps before matching the accepted interval."},
         "a.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
         "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "exp.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},

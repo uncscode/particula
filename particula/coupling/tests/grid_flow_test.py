@@ -966,6 +966,35 @@ def test_live_particle_clock_preserves_accepted_endpoint(device, owner):
     np.testing.assert_array_equal(run.budget()["airborne"], [4, -8, 4e-15])
 
 
+@pytest.mark.parametrize("wide", [False, True])
+def test_host_integer_clock_mismatch_is_retryable(wide):
+    """Rounding either integer host boundary must not shorten a step."""
+    from particula.coupling.flow_replay import LiveGrid
+
+    grid = FlowGrid((1, 1, 1), ((0, 1),) * 3)
+    origin = 2**64 if wide else 2**53
+    start = np.longdouble(origin) if wide else origin
+    if start + 4 == start:
+        pytest.skip("longdouble cannot resolve this clock")
+    live = LiveGrid(grid, start, "integer seconds")
+    run = GridRun(live, GAS, [[1.0]], owner="host")
+    frame = WIND.interval(grid, start, start + 4, None)
+    host = HostTransport(start, start + 4, [[2.0]], [[1.0]], [[0.0]])
+    before = run.snapshot()
+    for wrong in (
+        replace(host, start=origin + 1),
+        replace(host, end=origin + 3),
+    ):
+        with pytest.raises(ValueError):
+            run.advance_interval(frame, wrong)
+        assert run.index == 0 and not live.frames and live.times == [start]
+        after = run.snapshot()
+        for key, value in before.items():
+            np.testing.assert_array_equal(after[key], value)
+    assert run.advance_interval(frame, host) == start + 4
+    np.testing.assert_array_equal(run.snapshot()["state"], [[2.0]])
+
+
 @pytest.mark.parametrize("fraction", [0.25, 0.75, 1.0])
 @pytest.mark.parametrize("start", [0.0, float(2**30)])
 @pytest.mark.parametrize("owner", ["particula", "host"])

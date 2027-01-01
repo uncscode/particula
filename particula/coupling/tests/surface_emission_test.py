@@ -1,6 +1,7 @@
 """Mass closure and analytical controls for finite-bed dust emission."""
 
 from dataclasses import replace
+from decimal import Decimal, localcontext
 
 import numpy as np
 import pytest
@@ -177,6 +178,90 @@ def test_shear_tangent_at_midpoint():
     for history in (forcing, coarse):
         surf = source(history, flow, "binned")
         np.testing.assert_allclose(surf.emitted.sum(axis=0), 2.0 / 3.0)
+
+
+def test_extended_wind_knots_bind_surface_restart(tmp_path, monkeypatch):
+    """Ignore x87 padding but retain interior sounding times in the key."""
+    if (
+        not np.little_endian
+        or np.finfo(np.longdouble).nmant != 63
+        or np.dtype(np.longdouble).itemsize <= 10
+    ):
+        pytest.skip("requires padded little-endian x87 timestamps")
+    forcing, _ = setup([0, 0], np.array([0, 2], dtype=np.longdouble))
+    _, flow = setup([0, 0, 0], [0, 1, 2])
+    _, shifted = setup([0, 0, 0], [0, 0.5, 2])
+    sample = SurfaceEmission._sample_and_integrate
+
+    def padded(self, *args):
+        sample(self, *args)
+        raw = self.wind_times.view(np.uint8).reshape(len(self.wind_times), -1)
+        raw[:, 10:] = padding
+
+    monkeypatch.setattr(SurfaceEmission, "_sample_and_integrate", padded)
+    padding = 0
+    original = source(forcing, flow, "binned")
+    assert original.identity != source(forcing, shifted, "binned").identity
+    initial = np.zeros((1, LAYOUT.width))
+    run = GridRun(forcing, LAYOUT, initial, surface=original)
+    run.advance()
+    path = tmp_path / "forcing.npz"
+    checkpoint = tmp_path / "step.npz"
+    forcing.save(path)
+    run.checkpoint(checkpoint)
+    loaded = GridReplay.load(path)
+    padding = 255
+    rebuilt = source(loaded, flow, "binned")
+    np.testing.assert_array_equal(rebuilt.wind_times, [0, 1, 2])
+    assert rebuilt.wind_times.tobytes() != original.wind_times.tobytes()
+    assert rebuilt.identity == original.identity
+    resumed = GridRun(loaded, LAYOUT, initial, surface=rebuilt)
+    resumed.restore(checkpoint)
+    assert resumed.index == run.index
+
+
+def test_extended_motion_knot_preserves_emission():
+    """Translate a 0 to 20 m/s ramp without moving the start of saltation."""
+    offset = float(2**30)
+    duration = np.spacing(offset)
+    patch = BedPatch("bed", 0, 1.0, (1.0,), start_threshold=1.5)
+    dust = replace(CLASSES[0], coefficient=1e-4)
+    # Integrate Cd (20 x)^2 - 1 from the start threshold in fractional
+    # time x. Binary 0.01 puts the crossing just before x = 3/4.
+    with localcontext() as ctx:
+        ctx.prec = 60
+        scale = Decimal.from_float(0.01) * 400
+        crossing = Decimal("1.5") / scale.sqrt()
+        split = Decimal("0.75")
+        expected = [
+            float(scale * (b**3 - a**3) / 3 - (b - a))
+            * duration
+            * dust.coefficient
+            for a, b in ((crossing, split), (split, Decimal(1)))
+        ]
+    for start in (0.0, offset):
+        knot = np.longdouble(start) + 0.75 * duration
+        if knot - start != 0.75 * duration:
+            pytest.skip("longdouble cannot resolve the interior knot")
+        _, flow = setup([0.0, 20.0], [start, start + duration])
+        forcing = GridReplay.record(
+            GRID, flow, [start, knot, start + duration], provenance="ramp"
+        )
+        surf = SurfaceEmission(
+            forcing,
+            flow,
+            [patch],
+            [dust],
+            LAYOUT.materials,
+            reference_height=0.5,
+            ejection_height=0.25,
+            drag_coefficient=0.01,
+            representation="binned",
+        )
+        np.testing.assert_array_equal(surf.friction_velocity[:, 0], [0, 1.5, 2])
+        np.testing.assert_allclose(
+            surf.emitted[:, 0, 0], expected, rtol=2e-15, atol=0
+        )
 
 
 def test_internal_wind_knot_and_patch_area():

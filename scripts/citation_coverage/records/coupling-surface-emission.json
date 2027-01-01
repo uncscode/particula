@@ -11,7 +11,7 @@
     "from numbers import Real",
     "from particula._citation_guard import seen_marks",
     "from particula.coupling._citations import selected, staged",
-    "from particula.coupling.flow_replay import GridReplay",
+    "from particula.coupling.flow_replay import GridReplay, _encode_time",
     "from particula.coupling.grid_run import Release",
     "from particula.dynamics.parcel_motion import Particle",
     "import hashlib",
@@ -103,12 +103,24 @@
         "zip": {"status": "reviewed", "reason": "Iterate through ordered elements."}
       }
     },
+    "_time_fraction": {
+      "decisions": [
+        {"branch": "time fraction", "status": "no-independent-claim", "reason": "Retain the exact binary time before forming a wind interpolation weight."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Represent elapsed time inputs exactly."},
+        "int": {"status": "reviewed", "reason": "Keep integer arithmetic unbounded in the interpolation fraction."},
+        "isinstance": {"status": "reviewed", "reason": "Recognize NumPy integer timestamps."},
+        "time.as_integer_ratio": {"status": "reviewed", "reason": "Extract the exact timestamp ratio without narrowing it to a Python float."}
+      }
+    },
     "_linear_winds": {
       "decisions": [
         {"branch": "linear winds", "status": "no-independent-claim", "reason": "Interpolate original binary wind records as rational numbers, including partial replay endpoints, to preserve equality decisions."}
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Preserve exact binary sample values during threshold decisions."},
+        "_time_fraction": {"status": "reviewed", "reason": "Keep the accepted time precision when interpolating the original wind segment."},
         "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
         "map": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "tuple": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
@@ -175,6 +187,7 @@
       "calls": {
         "TypeError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_encode_time": {"status": "reviewed", "reason": "Bind each extended wind knot without platform padding bytes."},
         "a.setflags": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
         "a.tobytes": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
@@ -184,6 +197,7 @@
         "hashlib.sha256": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
         "json.dumps": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "json.dumps([_encode_time(t) for t in a]).encode": {"status": "reviewed", "reason": "Serialize all ordered wind times for the surface restart identity."},
         "json.dumps(config, sort_keys=True, allow_nan=False).encode": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "list": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
