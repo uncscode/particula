@@ -226777,7 +226777,7 @@ Detect missing data before conversion can expose the backing values.
 *function*
 
 ```python
-def _transport_number(rate: NDArray[np.floating], length: NDArray[np.floating], scale: NDArray[np.floating], speed: float | NDArray[np.floating], coefficient: float) -> NDArray[np.float64]
+def _transport_number(rate: NDArray[np.floating], length: NDArray[np.floating], scale: NDArray[np.floating], speed: NDArray[np.floating], coefficient: float) -> NDArray[np.float64]
 ```
 
 Form coefficient * rate * length / (scale * speed) without overflow.
