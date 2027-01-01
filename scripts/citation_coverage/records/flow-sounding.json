@@ -139,9 +139,17 @@
         {"branch": "time query", "status": "pending", "reason": "Return the aligned column at an exact knot or linearly blend the bracketing SI profiles. No time extrapolation.", "scope": "flow.sounding"}
       ],
       "calls": {
-        "Sounding": {"status": "reviewed", "reason": "Build a normalized column."},
-        "getattr": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "self._interpolate": {"status": "reviewed", "reason": "Blend the aligned columns for an interior time."},
         "self.bracket": {"status": "reviewed", "reason": "Find the enclosing interval."}
+      }
+    },
+    "SoundingSequence._interpolate": {
+      "decisions": [
+        {"branch": "time interpolation", "status": "pending", "reason": "Linearly blend the bracketing SI profiles at a supplied fraction of their interval.", "scope": "flow.sounding"}
+      ],
+      "calls": {
+        "Sounding": {"status": "reviewed", "reason": "Build a normalized column."},
+        "getattr": {"status": "reviewed", "reason": "Read each aligned profile field."}
       }
     }
   }

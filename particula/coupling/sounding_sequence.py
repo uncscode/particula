@@ -146,17 +146,24 @@ class ChangingSoundingFlow(SpatialFlow):
         )
 
     def interval(self, grid, start, end, mixing=None, *, device="cpu"):
-        """Split at knots and face reversals before integrating linear flux."""
+        """Split at knots and face reversals before integrating linear flux.
+
+        Reversal times use the precision of the requested seconds (at least
+        float64). If a reversal rounds onto a sounding knot in the accepted
+        interval, raise ValueError. Use a local time origin or a wider clock.
+        """
         i = self.sequence.bracket(start)
         self.sequence.bracket(end)
         if end <= start:
             raise ValueError("require increasing finite seconds")
-        a, b = self.sequence.times[i : i + 2]
+        clock = np.result_type(start, end, np.float64).type
+        a, b = map(clock, self.sequence.times[i : i + 2])
         # For flat and terrain-following grids the horizontal volume factors
         # are positive. The zero of a face rate is therefore the zero of its
         # upstream component at the layer center. Layer-normal flux is zero.
         levels = (grid.edges[2][:-1] + grid.edges[2][1:]) / 2
         stop = min(b, end)
+        unresolved_end = False
         for axis, field in enumerate(("east", "north")):
             sides = grid.boundaries[2 * axis : 2 * axis + 2]
             if grid.shape[axis] == 1 and all(
@@ -168,9 +175,19 @@ class ChangingSoundingFlow(SpatialFlow):
                 for p in self.sequence.profiles[i : i + 2]
             )
             flip = ((left < 0) & (right > 0)) | ((left > 0) & (right < 0))
-            roots = a + (b - a) * (left[flip] / (left[flip] - right[flip]))
-            stop = min(
-                stop, float(np.min(roots[roots > start], initial=np.inf))
-            )
-        provider = self._provider(self.sequence.at(start + (stop - start) / 2))
+            if not np.any(flip):
+                continue
+            left = left[flip].astype(clock, copy=False)
+            right = right[flip].astype(clock, copy=False)
+            roots = a + (b - a) * (left / (left - right))
+            if start == a and np.any(roots <= a):
+                raise ValueError("clock cannot resolve wind reversal")
+            unresolved_end |= np.any(roots >= b)
+            stop = np.min(roots[roots > start], initial=stop)
+        if stop == b and unresolved_end:
+            raise ValueError("clock cannot resolve wind reversal")
+        # A one-tick frame has no absolute midpoint on the caller's clock.
+        # Interpolate in local seconds to retain its mean wind.
+        fraction = ((start - a) + (stop - start) / 2) / (b - a)
+        provider = self._provider(self.sequence._interpolate(i, fraction))
         return provider.interval(grid, start, stop, mixing, device=device)
