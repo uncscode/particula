@@ -339,6 +339,21 @@ def _plan_slides(keys, live, v, blocked, patches, openings, finish, origins):
     return contacts
 
 
+def _flight_origins(positions, now):
+    """Keep wider checkpoint coordinates exact when resuming a flight."""
+    origins = {}
+    for key, point in positions.items():
+        # Fraction does not accept a NumPy longdouble directly. Convert
+        # once, before timing, routing or continuing a retained slide.
+        initial = (
+            [Fraction(*x.as_integer_ratio()) for x in point]
+            if point.dtype == np.longdouble
+            else list(point)
+        )
+        origins[key] = [now] * 3, initial
+    return origins
+
+
 def _face_time(origin, axis, face, speed):
     """Time an ordinary hit from the private start of this axis."""
     epoch, point = origin
@@ -471,10 +486,10 @@ def _merge_arrivals(
             # own planned slide may supply a slot to another ordinary hit.
             if arrival < entry and arrival < slides.get(i, np.inf):
                 ordinary.append((arrival, i, axis))
-        # No part of the original batch competes with a strictly later
-        # slide. Preserve Warp's timestamp and reservation exactly.
-        if latest < first and (
-            first > np.finfo(float).max or float(next_time) < float(first)
+        # An exact time just above the float64 limit can still round
+        # onto the batch clock. Resolve those ties before reserving slots.
+        if latest < first and _float64_instant(next_time) < _float64_instant(
+            first
         ):
             return None, hits
         first = min(candidates)[0]
@@ -579,6 +594,7 @@ def _advance_to_face(
     origins=None,
     deferred=None,
     pending_impacts=None,
+    near_limit=False,
 ):
     # Keep both clocks exact across ordinary flights and slide tracking.
     # Use the original finish precision for spacing and device comparisons.
@@ -617,10 +633,6 @@ def _advance_to_face(
         device=device,
     )
     arrivals_host = times.numpy()
-    # At either end of the float64 clock, accumulated position error can
-    # move an arrival into the grouping window. A fixed number of spacings
-    # from the limit cannot bound the number of independent exits.
-    near_limit = not wide and abs(finish) > np.finfo(float).max / 2
     if tracked:
         next_time, hits = _flight_batch(
             arrivals_host, origins, keys, instant, finish, endpoint, bounds, v
@@ -816,17 +828,14 @@ def _cross_faces(
     origins=None,
     deferred=None,
     pending_impacts=None,
-    exact_impact=False,
+    extended=False,
+    near_limit=False,
 ):
     # Process one axis at a time. Re-locate corner hits in the new cell.
     now = float(now)
     axis = min(a for _, a in hits)
     pending = []
-    origins = (
-        {k: ([now] * 3, list(x)) for k, x in positions.items()}
-        if origins is None
-        else origins
-    )
+    origins = _flight_origins(positions, now) if origins is None else origins
     next_occupancy = occupancy.copy()
     deferred = {} if deferred is None else deferred
     work = [(i, a) for i, a in hits if a == axis]
@@ -845,14 +854,10 @@ def _cross_faces(
         )
         # A representable batch clock can hide a later crossing. Check
         # each actual hit, including departures added to release a slot.
-        _check_event_time(instant, exact_impact)
+        _check_event_time(instant, extended)
         # A rounded transverse displacement can select the wrong patch
         # before the final checkpoint has a chance to correct it.
-        tracked = (
-            pending_impacts is not None
-            or exact_impact
-            or abs(now) > np.finfo(float).max / 2
-        )
+        tracked = pending_impacts is not None or extended or near_limit
         impact = _impact_position(
             x, a, v[i], origins[k], instant, boxes[p.cell], tracked
         )
@@ -1073,9 +1078,10 @@ def advance_motion(
     ordinary arrivals can share a batch within 16 float64 spacings of the
     first arrival, scaled by the arrival and endpoint times (minimum 1 s).
     Event times round to the nearest float64 second inside the interval.
-    In the largest float64 exponent range, the host checks flight
-    origins and reconstructs survivors at the checkpoint. A float64
-    hit can round onto the clock limit. Its unrounded time
+    If either endpoint lies in the largest float64 exponent range,
+    the host uses flight origins for both timing and routing and
+    reconstructs survivors at the checkpoint. A float64 hit can
+    round onto the clock limit. Its unrounded time
     still determines slide order, routing and the start of its next
     flight. An extended step that reaches a crossing beyond the limit
     raises ValueError before publishing the batch.
@@ -1125,7 +1131,13 @@ def advance_motion(
     # Keep only the current start per axis. Changing crossing axes can
     # increase the bit length of the ratios with each transfer. They
     # stay private to this call and never enter the float64 checkpoint.
-    origins = {k: ([now] * 3, list(x)) for k, x in positions.items()}
+    origins = _flight_origins(positions, now)
+    # Use the same flight origins for timing and routing throughout an
+    # interval that crosses into or out of the largest float64 exponent.
+    wide = isinstance(finish, np.longdouble)
+    near_limit = (
+        not wide and max(abs(now), abs(finish)) > np.finfo(float).max / 2
+    )
     pending_impacts = None
     # Accepted right-endpoint crossings update cell membership before restart.
     while live:
@@ -1167,6 +1179,7 @@ def advance_motion(
             origins,
             deferred,
             pending_impacts,
+            near_limit=near_limit,
         )
         if not hits:
             break
@@ -1191,7 +1204,8 @@ def advance_motion(
             origins,
             deferred,
             pending_impacts,
-            exact_impact=isinstance(finish, np.longdouble),
+            extended=wide,
+            near_limit=near_limit,
         )
     result = MotionState(
         finish,
