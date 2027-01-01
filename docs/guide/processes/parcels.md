@@ -896,6 +896,15 @@ For neutral native discrete boxes, `pack` multiplies each sample's bin
 counts by physical cell volume divided by represented sample volume. This
 gives counts in the physical cell. Per-particle masses times those counts
 give kg per cell, while gas density times cell volume gives kg per gas lane.
+
+Scaling a sample's count and volume by the same factor preserves its
+number density. Even when the volume ratio alone rounds to zero or
+overflows, `pack` checks the final cell count. Near the float64 range
+limits it computes each material mass from the unrounded count. An empty
+bin contributes zero count and mass. If a positive cell count or material
+mass would round to zero or overflow, `pack` raises `ValueError` before
+transport or uptake.
+
 `unpack` scales cell counts to the target sample volume, divides occupied-bin
 mass by cell counts, and retains the template mass coordinates in empty bins.
 For gas, both the stored mass in kg and the restored concentration in

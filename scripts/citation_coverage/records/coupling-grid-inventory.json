@@ -4,6 +4,7 @@
   "catalog": "particula/citations/catalog",
   "topic": "coupling/methods.json",
   "imports": [
+    "import fractions",
     "from dataclasses import dataclass",
     "from decimal import Decimal",
     "import numpy as np"
@@ -154,6 +155,7 @@
         "np.any": {"status": "reviewed", "reason": "Detect complete loss of any gas lane."},
         "np.errstate": {"status": "reviewed", "reason": "Allow rounded subnormal gas masses before checking for range loss."},
         "np.column_stack": {"status": "reviewed", "reason": "Assemble arrays along the required axis."},
+        "_pack_particles": {"status": "reviewed", "reason": "Scale native counts and material masses to the physical cell volume."},
         "self._check_native": {"status": "reviewed", "reason": "Require compatible neutral discrete boxes."},
         "self.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."}
       }
@@ -181,6 +183,23 @@
         "particles.validate_representation": {"status": "reviewed", "reason": "Check the reconstructed native particle data."},
         "self._check_native": {"status": "reviewed", "reason": "Require compatible neutral discrete boxes."},
         "self._validate": {"status": "reviewed", "reason": "Convert occupied bins while checking the extensive inventory."}
+      }
+    },
+    "_pack_particles": {
+      "decisions": [
+        {"branch": "volume scaling", "status": "no-independent-claim", "reason": "Convert represented sample counts to cell counts at unchanged number density."}
+      ],
+      "calls": {
+        "fractions.Fraction": {"status": "reviewed", "reason": "Keep the exact quotient at float64 range boundaries."},
+        "ValueError": {"status": "reviewed", "reason": "Reject loss or overflow of a final cell count or material mass."},
+        "float": {"status": "reviewed", "reason": "Read binary64 inputs and round the exact final amounts once."},
+        "np.any": {"status": "reviewed", "reason": "Detect lost counts and materials."},
+        "np.errstate": {"status": "reviewed", "reason": "Handle overflow and underflow explicitly."},
+        "np.finfo": {"status": "reviewed", "reason": "Read the normal range of float64."},
+        "np.isfinite": {"status": "reviewed", "reason": "Detect overflowing ratios and counts."},
+        "np.nonzero": {"status": "reviewed", "reason": "Locate counts requiring exact scaling."},
+        "np.where": {"status": "reviewed", "reason": "Avoid multiplying empty bins by an overflowing ratio."},
+        "zip": {"status": "reviewed", "reason": "Pair cell and bin indices."}
       }
     },
     "Uptake": {

@@ -1489,6 +1489,128 @@ def test_native_inventory_round_trip_in_unequal_cells(sample_volume):
     np.testing.assert_array_equal(restored.masses, particles.masses)
 
 
+def test_pack_preserves_occupancy_and_uptake_across_sample_volumes(device):
+    """Equal densities give identical cell inventories and one half-life."""
+    volume = 2.0**-80
+    grid = FlowGrid((1, 1, 5), ((0, volume), (0, 1), (0, 5)))
+    layout = InventoryLayout(("gas",), ("fine",), ("seed", "product"))
+    gas = GasData(["gas"], [0.1], np.ones((5, 1)), [True])
+    samples = np.exp2([0, 990, 995, 1000, 1000])
+    particles = ParticleData(
+        masses=np.tile([2.0**-50, 0.0], (5, 1, 1)),
+        population=samples[:, None].copy(),
+        charge=np.zeros((5, 1)),
+        density=np.full(2, 1000.0),
+        volume=samples,
+        distribution_type="discrete",
+    )
+    particles.population[-1] = 0
+    with np.errstate(all="raise"):
+        initial = layout.pack(grid, gas, particles)
+    expected = np.tile([volume, volume, 2.0**-130, 0.0], (5, 1))
+    expected[-1, 1:] = 0
+    np.testing.assert_array_equal(initial, expected)
+
+    still = replace(WIND, velocity=(0, 0, 0))
+    run = GridRun(
+        record(grid, still, device=device),
+        layout,
+        initial,
+        uptake=Uptake("gas", "fine", "product", np.log(2)),
+        device=device,
+    )
+    run.advance()
+    expected[:-1, 0] = expected[:-1, 3] = 2.0**-81
+    np.testing.assert_allclose(
+        run.snapshot()["state"], expected, rtol=1e-15, atol=0
+    )
+
+
+def test_pack_extreme_ratios_and_subnormal_counts():
+    """Preserve finite counts even with overflowing or rounded volume ratios."""
+    grid, layout, gas, particles = _seed_column()
+    grid = FlowGrid(grid.shape, ((0, 0.5), (0, 1), (0, 40)))
+    tiny = np.finfo(float).smallest_subnormal
+    large = 1.5 * 2.0**1023
+    particles.volume[:3] = [tiny, large, 1.0]
+    particles.population[:3, 0] = [tiny, large, 2 * tiny]
+    particles.masses[:, 0, 0] = 1
+    particles.volume[-1] = tiny  # Empty bin with overflowing volume ratio.
+    with np.errstate(all="raise"):
+        inventory = layout.pack(grid, gas, particles)
+    np.testing.assert_array_equal(
+        inventory[:3, 1:3], [[0.5, 0.5], [0.5, 0.5], [tiny, tiny]]
+    )
+    np.testing.assert_array_equal(inventory[3:, 1:], 0)
+
+
+def test_pack_rounds_cell_count_once():
+    """Rounding 1/10 first can lift an exact half unit above the zero tie."""
+    grid, layout, gas, particles = _seed_column()
+    grid = FlowGrid(grid.shape, ((0, 1), (0, 1), (0, 40)))
+    tiny = np.finfo(float).smallest_subnormal
+    particles.volume[0] = 10.0
+    particles.masses[0, 0, 0] = 1.0
+    particles.population[0, 0] = 5 * tiny
+    with np.errstate(all="raise"):
+        with pytest.raises(ValueError, match="cell count"):
+            layout.pack(grid, gas, particles)
+        particles.population[0, 0] = 6 * tiny
+        inventory = layout.pack(grid, gas, particles)
+    np.testing.assert_array_equal(inventory[0, 1:], [tiny, tiny, 0])
+
+
+@pytest.mark.parametrize(
+    "population, sample",
+    [(1.0, np.finfo(float).smallest_subnormal), (2.0**-1000, 2.0**1000)],
+)
+def test_pack_rejects_unrepresentable_cell_count(population, sample):
+    """An occupied native bin must give a finite positive cell count."""
+    grid, layout, gas, particles = _seed_column()
+    particles.population[0, 0] = population
+    particles.volume[0] = sample
+    with (
+        np.errstate(all="raise"),
+        pytest.raises(ValueError, match="cell count"),
+    ):
+        layout.pack(grid, gas, particles)
+    assert particles.population[0, 0] == population
+
+
+def test_pack_rechecks_material_just_below_overflow():
+    """Two rounded factors can hide overflow of the final material mass."""
+    grid, layout, gas, particles = _seed_column()
+    width = 1.2132430839780066
+    grid = FlowGrid(grid.shape, ((0, width), (0, 1), (0, 40)))
+    particles.volume[0] = 1.9986767590974097
+    particles.population[0, 0] = np.finfo(float).max
+    mass = 1.64738359978456
+    particles.masses[0, 0, 0] = mass
+    with np.errstate(all="raise"):
+        with pytest.raises(ValueError, match="material"):
+            layout.pack(grid, gas, particles)
+        particles.masses[0, 0, 0] = np.nextafter(mass, 0.0)
+        inventory = layout.pack(grid, gas, particles)
+    assert inventory[0, 2] == np.nextafter(np.finfo(float).max, 0.0)
+
+
+def test_pack_rounds_material_from_unrounded_cell_count():
+    """A quarter of five subnormal units still carries a half-kg tracer."""
+    grid, layout, gas, particles = _seed_column()
+    grid = FlowGrid(grid.shape, ((0, 1), (0, 1), (0, 40)))
+    tiny = np.finfo(float).smallest_subnormal
+    particles.volume[0] = 4
+    particles.population[0, 0] = 5 * tiny
+    particles.masses[0, 0] = [1.0, 0.5]
+    with np.errstate(all="raise"):
+        inventory = layout.pack(grid, gas, particles)
+        # The exact count is 1.25 units and the tracer is 0.625 units.
+        np.testing.assert_array_equal(inventory[0, 1:], [tiny, tiny, tiny])
+        particles.population[0, 0] = 4 * tiny
+        with pytest.raises(ValueError, match="material"):
+            layout.pack(grid, gas, particles)
+
+
 def test_gas_only_native_inventory_preserves_empty_particle_axes():
     """Transport the gas mass in cells without particle or material lanes."""
     grid = FlowGrid((1, 1, 1), ((0, 2), (0, 1), (0, 4)))
