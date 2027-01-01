@@ -320,10 +320,13 @@ def test_race_restarts_after_recombination(monkeypatch):
         stage = _stage(empty=True)
         stage.pools[:] = [[2, 1, 4], [0, 0, 0]]
         stage.counters[:] = [7, 19]
+        calls = {key: [] for key in stage.keys}
 
-        def ticket(key, counter, other=stage.keys[1], draw=selection):
+        def ticket(
+            key, counter, other=stage.keys[1], draw=selection, log=calls
+        ):
+            log[key].append(counter)
             if key == other:
-                assert counter == 19
                 return 1 - 2.0**-10  # ln(1024)/4 s exceeds both events.
             assert 7 <= counter < 12
             return (0.75, draw, 0.5, 0.8, 0.5)[counter - 7]
@@ -334,6 +337,8 @@ def test_race_restarts_after_recombination(monkeypatch):
         )
         assert_array_equal(stage.ledger[:, :2], [ledger, [0, 0]])
         assert_array_equal(stage.pools, [pools, [0, 0, 0]])
+        assert calls[stage.keys[0]] == list(range(7, 7 + draws))
+        assert calls[stage.keys[1]] == [19]
         assert_array_equal(stage.counters, [7 + draws, 20])
 
 
@@ -368,8 +373,15 @@ def test_neutral_exports_are_local_and_include_prior_products(monkeypatch):
     Each accepted pair uses two draws, then no hazards remain.
     https://github.com/uncscode/particula/blob/dd716886a5af29c05295dcf64c7d8ea5759506f2/particula/dynamics/ions/statistical.py#L528-L550
     """
-    monkeypatch.setattr(statistical, "get_statistical_ticket", lambda *_: 0.5)
+    calls = {}
+
+    def midpoint(key, counter):
+        calls.setdefault(key, []).append(counter)
+        return 0.5
+
+    monkeypatch.setattr(statistical, "get_statistical_ticket", midpoint)
     for duration, cleanup in ((0, True), (1, False), (1, True)):
+        calls.clear()
         state, ions = _parcels(empty=True)
         for box, start in zip(state.particles.boxes, (5, 13), strict=True):
             box.rng[1] = start
@@ -381,6 +393,10 @@ def test_neutral_exports_are_local_and_include_prior_products(monkeypatch):
             cleanup=cleanup,
             max_events=1,
         )
+        if duration:
+            assert sorted(calls.values()) == [[5, 6], [13, 14]]
+        else:
+            assert not calls
         assert_array_equal(
             [box.rng[1] for box in state.particles.boxes],
             [5 + 2 * duration, 13 + 2 * duration],
