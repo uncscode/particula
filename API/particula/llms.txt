@@ -66805,7 +66805,7 @@ class StatisticalCoagulationLayout
 
 Detached shape geometry for native and device collision samplers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L171-L439)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L266-L546)
 
 ### particula.dynamics.coagulation.statistical_coagulation.StatisticalCoagulationLayout.packets
 
@@ -66815,7 +66815,7 @@ Detached shape geometry for native and device collision samplers.
 packets: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L176-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L271-L271)
 
 ### particula.dynamics.coagulation.statistical_coagulation.StatisticalCoagulationLayout.template
 
@@ -66825,7 +66825,7 @@ packets: tuple
 template: StatisticalParticleData
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L175-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L270-L270)
 
 ### particula.dynamics.coagulation.statistical_coagulation.StatisticalCoagulationLayout.__init__
 
@@ -66847,7 +66847,7 @@ def _restored_clock(index, clock, elapsed)
 
 Use the split endpoint or advance the native collision clock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L245-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L340-L348)
 
 ### particula.dynamics.coagulation.statistical_coagulation.StatisticalCoagulationLayout.box_arrays
 
@@ -66869,7 +66869,7 @@ Return a detached physical state for each shape cohort in one box.
 - multiplicities, signed elementary charges and subgroup indices.
 - A cohort's member mass is the integral mean over its flank.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L220-L243)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L315-L338)
 
 ### particula.dynamics.coagulation.statistical_coagulation.StatisticalCoagulationLayout.from_particles
 
@@ -66894,7 +66894,7 @@ Bind one physical quadrature cohort per oriented mass flank.
 - Independent packet geometry; each subgroup retains its joint
 - composition, charge and finite represented count.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L178-L218)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L273-L313)
 
 ### particula.dynamics.coagulation.statistical_coagulation.StatisticalCoagulationLayout.restore_box
 
@@ -66922,7 +66922,7 @@ Recover the surviving shapes and add positive-weight point daughters.
 - occupies a distinct charge and composition subgroup. Row
 - promotion changes its storage location without averaging species.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L255-L439)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L350-L546)
 
 ## particula.dynamics.coagulation.statistical_coagulation._FullPairProposal
 
@@ -66934,7 +66934,7 @@ class _FullPairProposal
 
 Upper-triangle event table for one fixed physical population.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1048-L1069)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1155-L1176)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.amount
 
@@ -66944,7 +66944,7 @@ Upper-triangle event table for one fixed physical population.
 amount: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1054-L1054)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1161-L1161)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.first
 
@@ -66954,7 +66954,7 @@ amount: np.ndarray
 first: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1052-L1052)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1159-L1159)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.pair_prefix
 
@@ -66964,7 +66964,7 @@ first: np.ndarray
 pair_prefix: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1055-L1055)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1162-L1162)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.second
 
@@ -66974,7 +66974,7 @@ pair_prefix: np.ndarray
 second: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1053-L1053)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1160-L1160)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.__init__
 
@@ -67004,7 +67004,7 @@ Select an unordered physical pair by its cumulative event rate.
 
 - Both cohort indices and physical daughter multiplicity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1057-L1069)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1164-L1176)
 
 ## particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache
 
@@ -67019,7 +67019,7 @@ Cache symmetric pairwise kernels across statistical box collisions.
 Surviving cohort pairs reuse their exact kernel entries while each newly
 formed daughter computes only one row/column against surviving cohorts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L483-L769)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L590-L876)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.charge
 
@@ -67029,7 +67029,7 @@ formed daughter computes only one row/column against surviving cohorts.
 charge = charge
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L514-L514)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L621-L621)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.components
 
@@ -67039,7 +67039,7 @@ charge = charge
 components = components
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L507-L507)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L614-L614)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.density
 
@@ -67049,7 +67049,7 @@ components = components
 density = density
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L508-L508)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L615-L615)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.diffusivity
 
@@ -67059,7 +67059,7 @@ density = density
 diffusivity = diffusivity
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L512-L512)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L619-L619)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.g_sq
 
@@ -67069,7 +67069,7 @@ diffusivity = diffusivity
 g_sq = g_sq
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L515-L515)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L622-L622)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.kernel
 
@@ -67079,7 +67079,7 @@ g_sq = g_sq
 kernel = kernel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L520-L520)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L627-L627)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.kt
 
@@ -67089,7 +67089,7 @@ kernel = kernel
 kt = kt
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L519-L519)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L626-L626)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.mfp
 
@@ -67099,7 +67099,7 @@ kt = kt
 mfp = mfp
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L518-L518)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L625-L625)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.mu
 
@@ -67109,7 +67109,7 @@ mfp = mfp
 mu = mu
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L517-L517)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L624-L624)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.pressure
 
@@ -67119,7 +67119,7 @@ mu = mu
 pressure = float(pressure)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L510-L510)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L617-L617)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.radii
 
@@ -67129,7 +67129,7 @@ pressure = float(pressure)
 radii = radii
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L511-L511)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L618-L618)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.temperature
 
@@ -67139,7 +67139,7 @@ radii = radii
 temperature = float(temperature)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L509-L509)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L616-L616)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.thermal_u
 
@@ -67149,7 +67149,7 @@ temperature = float(temperature)
 thermal_u = thermal_u
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L513-L513)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L620-L620)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.v_sq
 
@@ -67159,7 +67159,7 @@ thermal_u = thermal_u
 v_sq = v_sq
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L516-L516)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L623-L623)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.__init__
 
@@ -67169,7 +67169,7 @@ v_sq = v_sq
 def __init__(components, density, temperature, pressure, radii, diffusivity, thermal_u, charge, g_sq, v_sq, mu, mfp, kt, kernel)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L490-L520)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L597-L627)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.create
 
@@ -67181,7 +67181,7 @@ def create(components, mass, charge, density, temperature, pressure)
 
 Build initial per-cohort transport and symmetric kernel matrix.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L522-L650)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L629-L757)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.update
 
@@ -67193,7 +67193,7 @@ def update(live, daughter_mass, daughter_charge)
 
 Drop exhausted parents and append one daughter row/column in O(C).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L652-L769)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L759-L876)
 
 ## particula.dynamics.coagulation.statistical_coagulation._advance_box
 
@@ -67219,7 +67219,7 @@ Advance a detached physical box with ordered exponential waiting times.
 - Updated statistical box and RNG continuation after a complete substep.
 - A budget failure leaves the source population untouched.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1133-L1258)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1240-L1365)
 
 ## particula.dynamics.coagulation.statistical_coagulation._build_proposal
 
@@ -67246,7 +67246,7 @@ Choose the exact full table or the Brownian size envelope for a race.
 
 - A fixed-state proposal carrying cumulative rates in inverse seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1072-L1130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1179-L1237)
 
 ## particula.dynamics.coagulation.statistical_coagulation._check_shape_arithmetic
 
@@ -67258,7 +67258,19 @@ def _check_shape_arithmetic()
 
 Reject unrepresentable counts or inventories before publishing a box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L161-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L256-L263)
+
+## particula.dynamics.coagulation.statistical_coagulation._cohort_scale_limits
+
+*function*
+
+```python
+def _cohort_scale_limits(masses, counts, density)
+```
+
+Bound row weights for cohort counts, materials and dry moments.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L135-L154)
 
 ## particula.dynamics.coagulation.statistical_coagulation._collide_cohorts
 
@@ -67287,7 +67299,7 @@ Replace selected parent measures with a conservative point daughter.
 - Updated wet masses, counts, charges, subgroup labels and origins in
 - stable order, with the new daughter appended after surviving parents.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1015-L1045)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1122-L1152)
 
 ## particula.dynamics.coagulation.statistical_coagulation._collide_cohorts_with_delta
 
@@ -67299,7 +67311,7 @@ def _collide_cohorts_with_delta(mass, count, charge, subgroup, origin, left, rig
 
 Replace selected parent measures with a conservative point daughter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L959-L1012)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1066-L1119)
 
 ## particula.dynamics.coagulation.statistical_coagulation._daughter_rows
 
@@ -67326,7 +67338,7 @@ Place daughter subgroups in buffer rows and promote overflow.
 - weights of all output rows. Overflow subgroups retain their mass and
 - charge within the closest available core row in log wet mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L108-L158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L203-L253)
 
 ## particula.dynamics.coagulation.statistical_coagulation._debit_parents
 
@@ -67338,7 +67350,7 @@ def _debit_parents(count, subgroup, origin, left, right, transferred, next_group
 
 Carry inexact cohort balances across events in one detached box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L908-L956)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1015-L1063)
 
 ## particula.dynamics.coagulation.statistical_coagulation._get_full_pair_kernel
 
@@ -67365,7 +67377,7 @@ Evaluate the unordered kernel with finite-subgroup and diagonal factors.
 - Upper-triangle pair indices and corrected kernels (m³/s). For a
 - subgroup of count N the distinct-pair factor is max(1 − 1/N, 0).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L803-L856)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L910-L963)
 
 ## particula.dynamics.coagulation.statistical_coagulation._get_pair_race
 
@@ -67382,7 +67394,7 @@ Each event consumes at most one member from either parent. The event
 intensity includes the inverse of the packet size to preserve the
 physical number loss when a parent carries fractional multiplicity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L876-L905)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L983-L1012)
 
 ## particula.dynamics.coagulation.statistical_coagulation._get_pair_race_from_kernel
 
@@ -67394,7 +67406,7 @@ def _get_pair_race_from_kernel(first, second, pair_kernel, count, volume)
 
 Compute packet sizes and event frequencies from pair kernels.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L859-L873)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L966-L980)
 
 ## particula.dynamics.coagulation.statistical_coagulation._get_size_first_cohort_limit
 
@@ -67415,7 +67427,7 @@ Bound refinement by linear scratch storage before creating new flanks.
 - Cohort limit based on a 256 MiB per-box allowance for geometry and
 - transient arrays (12 wet component vectors and 32 scalars per cohort).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1323-L1333)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1430-L1440)
 
 ## particula.dynamics.coagulation.statistical_coagulation._pair_kernel_from_matrix
 
@@ -67427,7 +67439,7 @@ def _pair_kernel_from_matrix(kernel, count, subgroup, pair_budget)
 
 Extract upper-triangle finite-subgroup-corrected rates from a matrix.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L772-L800)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L879-L907)
 
 ## particula.dynamics.coagulation.statistical_coagulation._pairwise_components
 
@@ -67443,7 +67455,31 @@ Only un-patched built-in Brownian, charged, and additive combinations
 thereof depend strictly on the two colliding cohorts' masses, radii, and
 charges without parcel-average density coupling.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L442-L480)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L549-L587)
+
+## particula.dynamics.coagulation.statistical_coagulation._parent_wet_means
+
+*function*
+
+```python
+def _parent_wet_means(rows, count, wet_mass)
+```
+
+Return count-weighted kg per member for occupied parent rows.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L108-L132)
+
+## particula.dynamics.coagulation.statistical_coagulation._scale_receiving_rows
+
+*function*
+
+```python
+def _scale_receiving_rows(weights, rows, daughter_rows, count, wet_mass, limits, diameter)
+```
+
+Adjust source weights in place before storing daughter counts.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L157-L200)
 
 ## particula.dynamics.coagulation.statistical_coagulation._validate_inputs
 
@@ -67460,7 +67496,7 @@ Check the statistical kernel, physical forcing and numerical work limits.
 - `process` — Configured native coagulation runnable.
 - `aerosol` — Statistical aerosol supplying all box volumes and environments.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1261-L1320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1368-L1427)
 
 ## particula.dynamics.coagulation.statistical_coagulation.execute_statistical_coagulation
 
@@ -67485,7 +67521,7 @@ Advance all statistical boxes atomically per completed CPU substep.
 
 - The original aerosol with updated statistical box state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1336-L1391)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1443-L1498)
 
 ## particula.dynamics.coagulation.statistical_coagulation.get_max_statistical_cohorts
 
@@ -67526,7 +67562,7 @@ Return expected net physical number change (m⁻³ s⁻¹), one value per box.
 
 - Negative physical collision frequency per unit air volume for each box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1394-L1452)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1501-L1559)
 
 ## particula.dynamics.coagulation.statistical_coagulation.get_statistical_ticket
 
@@ -222658,7 +222694,7 @@ archive fields for bit-for-bit CPU round-trip restoration.
 - `device` (`str`) — Canonical Warp device name on which the arrays reside.
 - `resident` (`WarpStatisticalResidentState`) — Fixed-capacity ``WarpStatisticalResidentState`` struct.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L179-L355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L180-L356)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.arrays
 
@@ -222668,7 +222704,7 @@ archive fields for bit-for-bit CPU round-trip restoration.
 arrays: dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L196-L196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L197-L197)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.device
 
@@ -222678,7 +222714,7 @@ arrays: dict
 device: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L198-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L199-L199)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.header
 
@@ -222688,7 +222724,7 @@ device: str
 header: dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L195-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L196-L196)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.resident
 
@@ -222698,7 +222734,7 @@ header: dict
 resident: WarpStatisticalResidentState
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L199-L199)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L200-L200)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.shapes
 
@@ -222708,7 +222744,7 @@ resident: WarpStatisticalResidentState
 shapes: dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L197-L197)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L198-L198)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.buffer_capacity
 
@@ -222720,7 +222756,7 @@ buffer_capacity: int
 
 Buffer row capacity per box (roles 1-3).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L217-L219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L218-L220)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.capacity
 
@@ -222732,7 +222768,7 @@ capacity: int
 
 Core row capacity per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L212-L214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L213-L215)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.n_boxes
 
@@ -222744,7 +222780,7 @@ n_boxes: int
 
 Number of physical boxes in this resident batch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L202-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L203-L205)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.n_species
 
@@ -222756,7 +222792,7 @@ n_species: int
 
 Number of dry particle species.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L207-L209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L208-L210)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.row_capacity
 
@@ -222768,7 +222804,7 @@ row_capacity: int
 
 Total fixed row capacity (core + buffer) per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L222-L224)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L223-L225)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.subgroup_capacity
 
@@ -222780,7 +222816,7 @@ subgroup_capacity: int
 
 Fixed subgroup slot capacity per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L227-L229)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L228-L230)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.__init__
 
@@ -222820,7 +222856,7 @@ Activate an inactive buffer slot in place without reallocation.
 
 - `ValueError` — Slot indices, role or device occupancy check failed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L252-L355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L253-L356)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.reduce_inventory
 
@@ -222837,7 +222873,7 @@ Reduce extensive inventories on device into bounded scratch.
 - (`dict[str, np.ndarray]`) — Detached NumPy dictionary with ``number``, ``water``, ``charge``
 - (`dict[str, np.ndarray]`) — and ``species_mass`` arrays in box order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L231-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L232-L251)
 
 ## particula.gpu.statistical_particles.WarpStatisticalResidentState
 
@@ -222854,7 +222890,7 @@ occupy up to ``buffer_capacity`` additional slots (roles 1-3) within the
 shared ``row_capacity = capacity + buffer_capacity`` axis. Inactive buffer
 slots can be activated in place without reallocating any device array.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L30-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L31-L75)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.active_rows
 
@@ -222864,7 +222900,7 @@ slots can be activated in place without reallocating any device array.
 active_rows: wp.array(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L63-L63)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.active_subgroups
 
@@ -222874,7 +222910,7 @@ active_rows: wp.array(dtype=wp.int32)
 active_subgroups: wp.array(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L64-L64)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.allocation
 
@@ -222884,7 +222920,7 @@ active_subgroups: wp.array(dtype=wp.int32)
 allocation: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L60-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L61-L61)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.box_mutated
 
@@ -222894,7 +222930,7 @@ allocation: wp.array2d(dtype=wp.float64)
 box_mutated: wp.array(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L65-L65)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.buffer_capacity
 
@@ -222904,7 +222940,7 @@ box_mutated: wp.array(dtype=wp.int32)
 buffer_capacity: wp.int32
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L72-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L73-L73)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.capacity
 
@@ -222914,7 +222950,7 @@ buffer_capacity: wp.int32
 capacity: wp.int32
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L71-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L72-L72)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.clock
 
@@ -222924,7 +222960,7 @@ capacity: wp.int32
 clock: wp.array(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L59-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L60-L60)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.density
 
@@ -222934,7 +222970,7 @@ clock: wp.array(dtype=wp.float64)
 density: wp.array(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L57-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L58-L58)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.n_boxes
 
@@ -222944,7 +222980,7 @@ density: wp.array(dtype=wp.float64)
 n_boxes: wp.int32
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L69-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L70-L70)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.n_species
 
@@ -222954,7 +222990,7 @@ n_boxes: wp.int32
 n_species: wp.int32
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L70-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L71-L71)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.registry
 
@@ -222964,7 +223000,7 @@ n_species: wp.int32
 registry: wp.array(dtype=wp.int64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L58-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L59-L59)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.rng
 
@@ -222974,7 +223010,7 @@ registry: wp.array(dtype=wp.int64)
 rng: wp.array2d(dtype=wp.uint64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L62-L62)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.row_capacity
 
@@ -222984,7 +223020,7 @@ rng: wp.array2d(dtype=wp.uint64)
 row_capacity: wp.int32
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L73-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L74-L74)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.row_dry_species
 
@@ -222994,7 +223030,7 @@ row_capacity: wp.int32
 row_dry_species: wp.array3d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L47-L47)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.row_ids
 
@@ -223004,7 +223040,7 @@ row_dry_species: wp.array3d(dtype=wp.float64)
 row_ids: wp.array2d(dtype=wp.int64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L44-L44)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.row_occupied
 
@@ -223014,7 +223050,7 @@ row_ids: wp.array2d(dtype=wp.int64)
 row_occupied: wp.array2d(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L41-L41)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.row_role
 
@@ -223024,7 +223060,7 @@ row_occupied: wp.array2d(dtype=wp.int32)
 row_role: wp.array2d(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L43-L43)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.row_total_dry
 
@@ -223034,7 +223070,7 @@ row_role: wp.array2d(dtype=wp.int32)
 row_total_dry: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L45-L45)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.row_water
 
@@ -223044,7 +223080,7 @@ row_total_dry: wp.array2d(dtype=wp.float64)
 row_water: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L46-L46)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.row_weight
 
@@ -223054,7 +223090,7 @@ row_water: wp.array2d(dtype=wp.float64)
 row_weight: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L42-L42)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.scratch_inventory
 
@@ -223064,7 +223100,7 @@ row_weight: wp.array2d(dtype=wp.float64)
 scratch_inventory: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L67-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L68-L68)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.scratch_status
 
@@ -223074,7 +223110,7 @@ scratch_inventory: wp.array2d(dtype=wp.float64)
 scratch_status: wp.array(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L66-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L67-L67)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.subgroup_capacity
 
@@ -223084,7 +223120,7 @@ scratch_status: wp.array(dtype=wp.int32)
 subgroup_capacity: wp.int32
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L74-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L75-L75)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.subgroup_charge
 
@@ -223094,7 +223130,7 @@ subgroup_capacity: wp.int32
 subgroup_charge: wp.array2d(dtype=wp.int64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L52-L52)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.subgroup_count
 
@@ -223104,7 +223140,7 @@ subgroup_charge: wp.array2d(dtype=wp.int64)
 subgroup_count: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L51-L51)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.subgroup_diameter
 
@@ -223114,7 +223150,7 @@ subgroup_count: wp.array2d(dtype=wp.float64)
 subgroup_diameter: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L53-L53)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.subgroup_dry_species
 
@@ -223124,7 +223160,7 @@ subgroup_diameter: wp.array2d(dtype=wp.float64)
 subgroup_dry_species: wp.array3d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L55-L55)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.subgroup_occupied
 
@@ -223134,7 +223170,7 @@ subgroup_dry_species: wp.array3d(dtype=wp.float64)
 subgroup_occupied: wp.array2d(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L49-L49)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.subgroup_row
 
@@ -223144,7 +223180,7 @@ subgroup_occupied: wp.array2d(dtype=wp.int32)
 subgroup_row: wp.array2d(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L50-L50)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.subgroup_water
 
@@ -223154,7 +223190,7 @@ subgroup_row: wp.array2d(dtype=wp.int32)
 subgroup_water: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L54-L54)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.volume
 
@@ -223164,7 +223200,7 @@ subgroup_water: wp.array2d(dtype=wp.float64)
 volume: wp.array(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L57-L57)
 
 ## particula.gpu.statistical_particles._activate_buffer_slot_kernel
 
@@ -223176,7 +223212,7 @@ def _activate_buffer_slot_kernel(state: WarpStatisticalResidentState, box: wp.in
 
 Activate a free buffer row and subgroup in place without reallocation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L111-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L112-L177)
 
 ## particula.gpu.statistical_particles._build_resident_state
 
@@ -223188,7 +223224,7 @@ def _build_resident_state(data, *, device: str, subgroup_capacity: int | None = 
 
 Pack a validated CPU population into fixed-capacity resident buffers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L358-L496)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L359-L497)
 
 ## particula.gpu.statistical_particles._reduce_resident_inventory_kernel
 
@@ -223200,7 +223236,7 @@ def _reduce_resident_inventory_kernel(state: WarpStatisticalResidentState)
 
 Reduce extensive count, water, charge and dry species mass per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L77-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L78-L109)
 
 ## particula.gpu.statistical_particles._restore_mutated_box
 
@@ -223212,7 +223248,7 @@ def _restore_mutated_box(state: WarpStatisticalResidentState, box_index: int, te
 
 Reconstruct one CPU box directly from live resident device buffers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L550-L616)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L551-L667)
 
 ## particula.gpu.statistical_particles.from_warp_statistical_particles
 
@@ -223227,6 +223263,9 @@ Download statistical state and reconstruct its native CPU representation.
 Unmutated boxes are restored bit-for-bit from detached archive fields; any
 box mutated on device (for example via ``activate_buffer_slot``) is
 reconstructed directly from the live fixed-capacity resident buffers.
+Existing shape subgroups retain their diagnostic draw budgets across
+changes in row weight. If a sum exceeds uint64, the original flanks
+are retained for unchanged inventories.
 
 **Parameters**
 
@@ -223241,8 +223280,10 @@ reconstructed directly from the live fixed-capacity resident buffers.
 
 - `ValueError` — The reshaped arrays or schema violate the CPU
 representation contract.
+- `OverflowError` — A subgroup's combined diagnostic draw budget exceeds
+uint64 and the live state no longer matches the saved flanks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L619-L663)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L670-L719)
 
 ## particula.gpu.statistical_particles.to_warp_statistical_particles
 
@@ -223273,7 +223314,7 @@ archive fields for bit-for-bit CPU round-trip parity.
 - `ValueError` — The source population or subgroup capacity is invalid.
 - `RuntimeError` — Warp cannot resolve the requested device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L499-L547)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L500-L548)
 
 ---
 

@@ -28,7 +28,7 @@ archive fields for bit-for-bit CPU round-trip restoration.
 - `device` (`str`) — Canonical Warp device name on which the arrays reside.
 - `resident` (`WarpStatisticalResidentState`) — Fixed-capacity ``WarpStatisticalResidentState`` struct.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L179-L355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L180-L356)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.arrays
 
@@ -38,7 +38,7 @@ archive fields for bit-for-bit CPU round-trip restoration.
 arrays: dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L196-L196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L197-L197)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.device
 
@@ -48,7 +48,7 @@ arrays: dict
 device: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L198-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L199-L199)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.header
 
@@ -58,7 +58,7 @@ device: str
 header: dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L195-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L196-L196)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.resident
 
@@ -68,7 +68,7 @@ header: dict
 resident: WarpStatisticalResidentState
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L199-L199)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L200-L200)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.shapes
 
@@ -78,7 +78,7 @@ resident: WarpStatisticalResidentState
 shapes: dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L197-L197)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L198-L198)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.buffer_capacity
 
@@ -90,7 +90,7 @@ buffer_capacity: int
 
 Buffer row capacity per box (roles 1-3).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L217-L219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L218-L220)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.capacity
 
@@ -102,7 +102,7 @@ capacity: int
 
 Core row capacity per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L212-L214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L213-L215)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.n_boxes
 
@@ -114,7 +114,7 @@ n_boxes: int
 
 Number of physical boxes in this resident batch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L202-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L203-L205)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.n_species
 
@@ -126,7 +126,7 @@ n_species: int
 
 Number of dry particle species.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L207-L209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L208-L210)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.row_capacity
 
@@ -138,7 +138,7 @@ row_capacity: int
 
 Total fixed row capacity (core + buffer) per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L222-L224)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L223-L225)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.subgroup_capacity
 
@@ -150,7 +150,7 @@ subgroup_capacity: int
 
 Fixed subgroup slot capacity per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L227-L229)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L228-L230)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.__init__
 
@@ -190,7 +190,7 @@ Activate an inactive buffer slot in place without reallocation.
 
 - `ValueError` — Slot indices, role or device occupancy check failed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L252-L355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L253-L356)
 
 ### particula.gpu.statistical_particles.WarpStatisticalParticleData.reduce_inventory
 
@@ -207,7 +207,7 @@ Reduce extensive inventories on device into bounded scratch.
 - (`dict[str, np.ndarray]`) — Detached NumPy dictionary with ``number``, ``water``, ``charge``
 - (`dict[str, np.ndarray]`) — and ``species_mass`` arrays in box order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L231-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L232-L251)
 
 ## particula.gpu.statistical_particles.WarpStatisticalResidentState
 
@@ -224,7 +224,7 @@ occupy up to ``buffer_capacity`` additional slots (roles 1-3) within the
 shared ``row_capacity = capacity + buffer_capacity`` axis. Inactive buffer
 slots can be activated in place without reallocating any device array.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L30-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L31-L75)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.active_rows
 
@@ -234,7 +234,7 @@ slots can be activated in place without reallocating any device array.
 active_rows: wp.array(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L63-L63)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.active_subgroups
 
@@ -244,7 +244,7 @@ active_rows: wp.array(dtype=wp.int32)
 active_subgroups: wp.array(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L64-L64)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.allocation
 
@@ -254,7 +254,7 @@ active_subgroups: wp.array(dtype=wp.int32)
 allocation: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L60-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L61-L61)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.box_mutated
 
@@ -264,7 +264,7 @@ allocation: wp.array2d(dtype=wp.float64)
 box_mutated: wp.array(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L65-L65)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.buffer_capacity
 
@@ -274,7 +274,7 @@ box_mutated: wp.array(dtype=wp.int32)
 buffer_capacity: wp.int32
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L72-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L73-L73)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.capacity
 
@@ -284,7 +284,7 @@ buffer_capacity: wp.int32
 capacity: wp.int32
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L71-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L72-L72)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.clock
 
@@ -294,7 +294,7 @@ capacity: wp.int32
 clock: wp.array(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L59-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L60-L60)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.density
 
@@ -304,7 +304,7 @@ clock: wp.array(dtype=wp.float64)
 density: wp.array(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L57-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L58-L58)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.n_boxes
 
@@ -314,7 +314,7 @@ density: wp.array(dtype=wp.float64)
 n_boxes: wp.int32
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L69-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L70-L70)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.n_species
 
@@ -324,7 +324,7 @@ n_boxes: wp.int32
 n_species: wp.int32
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L70-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L71-L71)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.registry
 
@@ -334,7 +334,7 @@ n_species: wp.int32
 registry: wp.array(dtype=wp.int64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L58-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L59-L59)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.rng
 
@@ -344,7 +344,7 @@ registry: wp.array(dtype=wp.int64)
 rng: wp.array2d(dtype=wp.uint64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L62-L62)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.row_capacity
 
@@ -354,7 +354,7 @@ rng: wp.array2d(dtype=wp.uint64)
 row_capacity: wp.int32
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L73-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L74-L74)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.row_dry_species
 
@@ -364,7 +364,7 @@ row_capacity: wp.int32
 row_dry_species: wp.array3d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L47-L47)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.row_ids
 
@@ -374,7 +374,7 @@ row_dry_species: wp.array3d(dtype=wp.float64)
 row_ids: wp.array2d(dtype=wp.int64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L44-L44)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.row_occupied
 
@@ -384,7 +384,7 @@ row_ids: wp.array2d(dtype=wp.int64)
 row_occupied: wp.array2d(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L41-L41)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.row_role
 
@@ -394,7 +394,7 @@ row_occupied: wp.array2d(dtype=wp.int32)
 row_role: wp.array2d(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L43-L43)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.row_total_dry
 
@@ -404,7 +404,7 @@ row_role: wp.array2d(dtype=wp.int32)
 row_total_dry: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L45-L45)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.row_water
 
@@ -414,7 +414,7 @@ row_total_dry: wp.array2d(dtype=wp.float64)
 row_water: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L46-L46)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.row_weight
 
@@ -424,7 +424,7 @@ row_water: wp.array2d(dtype=wp.float64)
 row_weight: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L42-L42)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.scratch_inventory
 
@@ -434,7 +434,7 @@ row_weight: wp.array2d(dtype=wp.float64)
 scratch_inventory: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L67-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L68-L68)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.scratch_status
 
@@ -444,7 +444,7 @@ scratch_inventory: wp.array2d(dtype=wp.float64)
 scratch_status: wp.array(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L66-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L67-L67)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.subgroup_capacity
 
@@ -454,7 +454,7 @@ scratch_status: wp.array(dtype=wp.int32)
 subgroup_capacity: wp.int32
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L74-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L75-L75)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.subgroup_charge
 
@@ -464,7 +464,7 @@ subgroup_capacity: wp.int32
 subgroup_charge: wp.array2d(dtype=wp.int64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L52-L52)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.subgroup_count
 
@@ -474,7 +474,7 @@ subgroup_charge: wp.array2d(dtype=wp.int64)
 subgroup_count: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L51-L51)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.subgroup_diameter
 
@@ -484,7 +484,7 @@ subgroup_count: wp.array2d(dtype=wp.float64)
 subgroup_diameter: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L53-L53)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.subgroup_dry_species
 
@@ -494,7 +494,7 @@ subgroup_diameter: wp.array2d(dtype=wp.float64)
 subgroup_dry_species: wp.array3d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L55-L55)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.subgroup_occupied
 
@@ -504,7 +504,7 @@ subgroup_dry_species: wp.array3d(dtype=wp.float64)
 subgroup_occupied: wp.array2d(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L49-L49)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.subgroup_row
 
@@ -514,7 +514,7 @@ subgroup_occupied: wp.array2d(dtype=wp.int32)
 subgroup_row: wp.array2d(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L50-L50)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.subgroup_water
 
@@ -524,7 +524,7 @@ subgroup_row: wp.array2d(dtype=wp.int32)
 subgroup_water: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L54-L54)
 
 ### particula.gpu.statistical_particles.WarpStatisticalResidentState.volume
 
@@ -534,7 +534,7 @@ subgroup_water: wp.array2d(dtype=wp.float64)
 volume: wp.array(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L57-L57)
 
 ## particula.gpu.statistical_particles._activate_buffer_slot_kernel
 
@@ -546,7 +546,7 @@ def _activate_buffer_slot_kernel(state: WarpStatisticalResidentState, box: wp.in
 
 Activate a free buffer row and subgroup in place without reallocation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L111-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L112-L177)
 
 ## particula.gpu.statistical_particles._build_resident_state
 
@@ -558,7 +558,7 @@ def _build_resident_state(data, *, device: str, subgroup_capacity: int | None = 
 
 Pack a validated CPU population into fixed-capacity resident buffers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L358-L496)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L359-L497)
 
 ## particula.gpu.statistical_particles._reduce_resident_inventory_kernel
 
@@ -570,7 +570,7 @@ def _reduce_resident_inventory_kernel(state: WarpStatisticalResidentState)
 
 Reduce extensive count, water, charge and dry species mass per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L77-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L78-L109)
 
 ## particula.gpu.statistical_particles._restore_mutated_box
 
@@ -582,7 +582,7 @@ def _restore_mutated_box(state: WarpStatisticalResidentState, box_index: int, te
 
 Reconstruct one CPU box directly from live resident device buffers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L550-L616)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L551-L667)
 
 ## particula.gpu.statistical_particles.from_warp_statistical_particles
 
@@ -597,6 +597,9 @@ Download statistical state and reconstruct its native CPU representation.
 Unmutated boxes are restored bit-for-bit from detached archive fields; any
 box mutated on device (for example via ``activate_buffer_slot``) is
 reconstructed directly from the live fixed-capacity resident buffers.
+Existing shape subgroups retain their diagnostic draw budgets across
+changes in row weight. If a sum exceeds uint64, the original flanks
+are retained for unchanged inventories.
 
 **Parameters**
 
@@ -611,8 +614,10 @@ reconstructed directly from the live fixed-capacity resident buffers.
 
 - `ValueError` — The reshaped arrays or schema violate the CPU
 representation contract.
+- `OverflowError` — A subgroup's combined diagnostic draw budget exceeds
+uint64 and the live state no longer matches the saved flanks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L619-L663)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L670-L719)
 
 ## particula.gpu.statistical_particles.to_warp_statistical_particles
 
@@ -643,4 +648,4 @@ archive fields for bit-for-bit CPU round-trip parity.
 - `ValueError` — The source population or subgroup capacity is invalid.
 - `RuntimeError` — Warp cannot resolve the requested device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L499-L547)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L500-L548)
