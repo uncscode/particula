@@ -349,12 +349,15 @@ Running beyond it would require a model for removing droplets or
 retaining a nonvolatile core.
 
 For example, start the 0.25 m³ box at 98% saturation and step by 100 µs.
-The smallest bin first reaches zero at step 134. Ending there preserves
-the native result. A 135-step recipe fails before step 135. The same
-boundary applies with two 100 µs substeps per 200 µs step.
+The smallest bin first reaches zero at step 134. The recipe can record
+that final observation with the liquid loss credited to vapor and counts
+unchanged. A 135-step recipe fails before step 135. The same boundary
+applies with two 100 µs substeps per 200 µs step. For a state you can
+continue to use with other processes, ordinary CPU `MassCondensation`
+rejects substep 134 and retains the result of substep 133.
 
-For both 98% and 102% saturation at 0.25 and 2 m³, the recorded masses
-and concentrations matched direct native stepping. Total water agreed
+Over the first 2 ms at 98% and 102% saturation in 0.25 and 2 m³, the recorded
+masses and concentrations matched direct native stepping. Total water agreed
 within 2 × 10⁻¹⁵ relative. Subtracting the much larger vapor inventories
 costs precision, so the separate transfer check uses 10⁻¹¹. At matched
 times, halving the 100 µs step changed individual masses by at most

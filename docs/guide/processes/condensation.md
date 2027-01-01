@@ -283,7 +283,22 @@ fixed slot that subsequent coagulation and wall-loss calls can consume. A
 remaining unmapped or nonvolatile material keeps the particle active. Clearing
 charge records removal of the particle; no gas-phase charge transport is
 modeled. Resolved count and charge storage must therefore also be writable
-and nonoverlapping. PMF/PDF retain their prescribed bin populations.
+and nonoverlapping.
+
+Discrete bins and radius PDFs retain their prescribed populations and
+signed charges. Every occupied bin needs some material to provide a surface.
+Fixed-step CPU condensation raises `ValueError` if an occupied bin starts
+with zero total mass or would lose its last material during an update,
+including either staggered sweep. The failing substep leaves particle and
+gas arrays unchanged across all boxes. Earlier successful substeps remain
+applied. A zero-population node can stay empty, and a volatile component
+can evaporate completely if a core remains.
+
+Shorten the interval to study the approach to evaporation. To model particle
+removal, use resolved particles. Restart older runs from before the first
+depleted occupied bin, since later steps could spuriously regrow it.
+The [version 1 water recipe](../getting-started/simulation-recipes.md#check-closed-water-transfer)
+can record a final dry observation for analysis only.
 
 The native staggered step preserves two theta sweeps, seeded or caller-owned
 random generators, shuffle and batching. Each node uses its own local theta
@@ -327,8 +342,8 @@ strictly increasing volumes before and after interpolation. Empty nodes
 outside that span stay fixed. If an occupied node passes an empty tail,
 interior nodes still follow their neighbors on this and later steps.
 Coagulation checks the entire grid and will reject the crossed tail.
-Check the full volume order before coagulation, especially after complete
-evaporation or if nearby volumes round to the same value. Multispecies
+Check the full volume order before coagulation, especially after shrinkage
+or if nearby volumes round to the same value. Multispecies
 grids retain their original empty destinations.
 To recover a [previously crossed gap](https://github.com/uncscode/particula/issues/2684),
 restart before growth. Later births can change even in runs that previously

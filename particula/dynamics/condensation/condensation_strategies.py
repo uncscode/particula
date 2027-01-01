@@ -37,6 +37,7 @@ from particula.dynamics.condensation._native_step import (
     finalize_native_transfer,
     move_empty_pdf_pivots,
     retire_evaporated_slots,
+    validate_bin_mass,
     validate_native_step_storage,
     validate_native_time_step,
 )
@@ -299,6 +300,9 @@ class CondensationStrategy(ABC):
     Concrete strategies require native containers and explicit process-owned
     activity, surface, vapor-pressure physics and species mapping. Scalar
     transport helpers may be evaluated independently of population execution.
+    Every occupied discrete bin or radius PDF node requires positive total
+    material mass. A step that would fully evaporate one raises ValueError
+    before publishing particle or gas changes.
 
     References:
     - Seinfeld, J. H. & Pandis, S. N. (2016). Atmospheric Chemistry and
@@ -384,6 +388,8 @@ class CondensationStrategy(ABC):
             pressure,
             self.skip_partitioning_indices,
         )
+        if particle.distribution_type != "particle_resolved":
+            validate_bin_mass(particle.masses, particle.population)
         validate_layout = getattr(
             self.activity_strategy, "validate_material_layout", None
         )
@@ -716,6 +722,12 @@ class CondensationStrategy(ABC):
             targets,
             residual=self._gas_roundoff,
         )
+        if particle.distribution_type != "particle_resolved" and not (
+            particle.distribution_type == "discrete"
+            and isinstance(self, CondensationIsothermal)
+            and self._allow_terminal_depletion
+        ):
+            validate_bin_mass(new_masses, particle.population[0])
         activity = self.activity_strategy
         if (
             activity is not None
@@ -1111,6 +1123,10 @@ class CondensationIsothermal(CondensationStrategy):
         - Seinfeld & Pandis, "Atmospheric Chemistry and Physics," 3rd Ed.,
           Wiley, 2016.
     """
+
+    # Only the v1 water recorder can consume a final dry observation.
+    # Input validation still forbids evaluating another rate on that state.
+    _allow_terminal_depletion = False
 
     # pylint: disable=R0913, R0917
     def __init__(
@@ -1626,6 +1642,8 @@ class CondensationIsothermalStaggered(CondensationStrategy):
                 working_masses[indices] = updated
                 if particle.distribution_type == "particle_resolved":
                     weights[indices[np.all(updated == 0, axis=1)]] = 0
+                else:
+                    validate_bin_mass(updated, weights[indices])
                 if self.update_gases:
                     working_gas.concentration[0] = remaining
         move_empty_pdf_pivots(particle, working_masses)
