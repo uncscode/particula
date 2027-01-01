@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "bulk.kessler", "kind": "family", "parents": ["particula"]},
+    {"id": "bulk.kessler.continuous", "kind": "method", "parents": ["bulk.kessler"]},
+    {"id": "bulk.kessler.wrf461", "kind": "method", "parents": ["bulk.kessler"]}
+  ],
+  "rules": [
+    {
+      "scope": "bulk.kessler",
+      "work": "WRF461",
+      "category": "Parameterization",
+      "priority": "P1",
+      "locator": "Registry/Registry.EM_COMMON lines 455–458 and 3015, phys/module_mp_kessler.F lines 23–26 and 205–207",
+      "evidence": "Option 1 uses a 0.001 kg/kg cloud threshold, a 1000 s conversion time and an accretion frequency of 2.2 times the initial rain mixing ratio to the power 0.875 in inverse seconds."
+    },
+    {
+      "scope": "bulk.kessler.continuous",
+      "work": "WRF461",
+      "category": "Definition",
+      "priority": "P1",
+      "locator": "phys/module_mp_kessler.F lines 205–207, limit of qrprod/dt as dt tends to zero",
+      "evidence": "Particula derives the instantaneous conversion and accretion rates from the small-step limit. WRF itself evaluates a finite increment."
+    },
+    {
+      "scope": "bulk.kessler.wrf461",
+      "work": "WRF461",
+      "category": "Implementation",
+      "priority": "P1",
+      "locator": "phys/module_mp_kessler.F lines 78, 111, 186–188 and 205–212",
+      "evidence": "Closed-box production uses the full interval and the initial rain in the denominator. Sedimentation is disabled. Particula rejects steps that would require WRF's cloud clipping and create liquid."
+    }
+  ]
+}
