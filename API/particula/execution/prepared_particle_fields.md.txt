@@ -16,7 +16,7 @@ def _wrap(context: BuiltinPreparationContext, plan, operation, before, fields)
 
 Prepare a single family's event launches against fixed buffers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_particle_fields.py#L165-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_particle_fields.py#L168-L274)
 
 ## particula.execution.prepared_particle_fields.attach_transport
 
@@ -28,7 +28,7 @@ def attach_transport(prepared, context: BuiltinPreparationContext)
 
 Retain sparse overlap records from the native resampling sweep.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_particle_fields.py#L48-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_particle_fields.py#L48-L106)
 
 ## particula.execution.prepared_particle_fields.validate_particle_fields
 
@@ -52,4 +52,4 @@ def wrap_particle_fields(context: BuiltinPreparationContext, plans, operations)
 
 Retain lifecycle operations without per-step allocations or readbacks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_particle_fields.py#L106-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_particle_fields.py#L109-L165)

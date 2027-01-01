@@ -135,6 +135,16 @@ _CHARGE_RTOL = wp.constant(wp.float64(1e-12))
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L70-L70)
 
+## particula.gpu.kernels.exhaustion._HALF_MAX
+
+*attribute* · *module attribute*
+
+```python
+_HALF_MAX = wp.constant(wp.float64(np.finfo(float).max / 2))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L73-L73)
+
 ## particula.gpu.kernels.exhaustion._PI
 
 *attribute* · *module attribute*
@@ -178,7 +188,7 @@ and scratch lane deterministically; zero-demand buffer lanes are unchanged.
 - `diversity_absolute_error` (`Any`) — ``float64`` array shaped ``(B,)`` of Riemer-diversity diagnostic errors.
 - `planning_status` (`Any`) — ``int32`` array shaped ``(B,)`` with ``0`` for success, ``1`` for inventory failure, ``2`` through ``5`` for radius-cubed, mean-radius, surface, and diversity failures, and ``6`` for non-finite planning results.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L75-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L76-L130)
 
 ### particula.gpu.kernels.exhaustion.ResamplingBuffers.diversity_absolute_error
 
@@ -188,7 +198,7 @@ and scratch lane deterministically; zero-demand buffer lanes are unchanged.
 diversity_absolute_error: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L128-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L129-L129)
 
 ### particula.gpu.kernels.exhaustion.ResamplingBuffers.mean_radius_relative_error
 
@@ -198,7 +208,7 @@ diversity_absolute_error: Any
 mean_radius_relative_error: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L126-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L127-L127)
 
 ### particula.gpu.kernels.exhaustion.ResamplingBuffers.planning_status
 
@@ -208,7 +218,7 @@ mean_radius_relative_error: Any
 planning_status: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L129-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L130-L130)
 
 ### particula.gpu.kernels.exhaustion.ResamplingBuffers.radius_cubed_relative_error
 
@@ -218,7 +228,7 @@ planning_status: Any
 radius_cubed_relative_error: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L125-L125)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L126-L126)
 
 ### particula.gpu.kernels.exhaustion.ResamplingBuffers.released_counts
 
@@ -228,7 +238,7 @@ radius_cubed_relative_error: Any
 released_counts: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L117-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L118-L118)
 
 ### particula.gpu.kernels.exhaustion.ResamplingBuffers.released_indices
 
@@ -238,7 +248,7 @@ released_counts: Any
 released_indices: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L119-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L120-L120)
 
 ### particula.gpu.kernels.exhaustion.ResamplingBuffers.replacement_charge
 
@@ -248,7 +258,7 @@ released_indices: Any
 replacement_charge: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L123-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L124-L124)
 
 ### particula.gpu.kernels.exhaustion.ResamplingBuffers.replacement_concentration
 
@@ -258,7 +268,7 @@ replacement_charge: Any
 replacement_concentration: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L122-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L123-L123)
 
 ### particula.gpu.kernels.exhaustion.ResamplingBuffers.replacement_masses
 
@@ -268,7 +278,7 @@ replacement_concentration: Any
 replacement_masses: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L121-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L122-L122)
 
 ### particula.gpu.kernels.exhaustion.ResamplingBuffers.retained_counts
 
@@ -278,7 +288,7 @@ replacement_masses: Any
 retained_counts: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L116-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L117-L117)
 
 ### particula.gpu.kernels.exhaustion.ResamplingBuffers.retained_indices
 
@@ -288,7 +298,7 @@ retained_counts: Any
 retained_indices: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L118-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L119-L119)
 
 ### particula.gpu.kernels.exhaustion.ResamplingBuffers.sorted_indices
 
@@ -298,7 +308,7 @@ retained_indices: Any
 sorted_indices: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L120-L120)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L121-L121)
 
 ### particula.gpu.kernels.exhaustion.ResamplingBuffers.source_radii
 
@@ -308,7 +318,7 @@ sorted_indices: Any
 source_radii: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L124-L124)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L125-L125)
 
 ### particula.gpu.kernels.exhaustion.ResamplingBuffers.surface_relative_error
 
@@ -318,7 +328,7 @@ source_radii: Any
 surface_relative_error: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L127-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L128-L128)
 
 ### particula.gpu.kernels.exhaustion.ResamplingBuffers.__init__
 
@@ -347,7 +357,7 @@ transfer, synchronization, lookup, rebinding, or recovery. This private
 record is concrete-module-only. Rejection before scaling is pre-writer;
 rollback is not promised after a scaling writer launches.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1194-L1222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1396-L1424)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.charge
 
@@ -357,7 +367,7 @@ rollback is not promised after a scaling writer launches.
 charge: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1209-L1209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1411-L1411)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.concentration
 
@@ -367,7 +377,7 @@ charge: Any
 concentration: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1208-L1208)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1410-L1410)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.density
 
@@ -377,7 +387,7 @@ concentration: Any
 density: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1210-L1210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1412-L1412)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.device
 
@@ -387,7 +397,7 @@ density: Any
 device: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1219-L1219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1421-L1421)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.dimensions
 
@@ -397,7 +407,7 @@ device: Any
 dimensions: tuple[int, int, int]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1218-L1218)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1420-L1420)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.masses
 
@@ -407,7 +417,7 @@ dimensions: tuple[int, int, int]
 masses: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1207-L1207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1409-L1409)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.minimum_scale
 
@@ -417,7 +427,7 @@ masses: Any
 minimum_scale: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1215-L1215)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1417-L1417)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.minimum_volume
 
@@ -427,7 +437,7 @@ minimum_scale: Any
 minimum_volume: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1216-L1216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1418-L1418)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.provisional_source_demand
 
@@ -437,7 +447,7 @@ minimum_volume: Any
 provisional_source_demand: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1212-L1212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1414-L1414)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.requested_scale
 
@@ -447,7 +457,7 @@ provisional_source_demand: Any
 requested_scale: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1214-L1214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1416-L1416)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.resolved_scale
 
@@ -457,7 +467,7 @@ requested_scale: Any
 resolved_scale: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1217-L1217)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1419-L1419)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.result
 
@@ -467,7 +477,7 @@ resolved_scale: Any
 result: tuple[Any, Any, Any]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1206-L1206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1408-L1408)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.scaling_required
 
@@ -477,7 +487,7 @@ result: tuple[Any, Any, Any]
 scaling_required: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1213-L1213)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1415-L1415)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.selected
 
@@ -487,7 +497,7 @@ scaling_required: Any
 selected: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1221-L1221)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1423-L1423)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.status
 
@@ -497,7 +507,7 @@ selected: Any
 status: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1220-L1220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1422-L1422)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.upstream_invalid
 
@@ -507,7 +517,7 @@ status: Any
 upstream_invalid: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1222-L1222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1424-L1424)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.volume
 
@@ -517,7 +527,7 @@ upstream_invalid: Any
 volume: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1211-L1211)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1413-L1413)
 
 ### particula.gpu.kernels.exhaustion._PreparedRepresentativeVolumeScalingCall.__init__
 
@@ -546,7 +556,7 @@ transfer, synchronization, lookup, rebinding, or recovery. This private
 record is concrete-module-only. Rejection before commit is pre-writer;
 rollback is not promised after a commit writer launches.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1163-L1191)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1365-L1393)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.bounds
 
@@ -556,7 +566,7 @@ rollback is not promised after a commit writer launches.
 bounds: tuple[float, float, float, float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1183-L1183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1385-L1385)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.buffer_arrays
 
@@ -566,7 +576,7 @@ bounds: tuple[float, float, float, float]
 buffer_arrays: tuple[Any, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1182-L1182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1384-L1384)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.charge
 
@@ -576,7 +586,7 @@ buffer_arrays: tuple[Any, ...]
 charge: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1178-L1178)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1380-L1380)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.concentration
 
@@ -586,7 +596,7 @@ charge: Any
 concentration: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1177-L1177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1379-L1379)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.density
 
@@ -596,7 +606,7 @@ concentration: Any
 density: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1179-L1179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1381-L1381)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.device
 
@@ -606,7 +616,7 @@ density: Any
 device: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1185-L1185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1387-L1387)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.dimensions
 
@@ -616,7 +626,7 @@ device: Any
 dimensions: tuple[int, int, int]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1184-L1184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1386-L1386)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.field_commits
 
@@ -626,7 +636,7 @@ dimensions: tuple[int, int, int]
 field_commits: tuple[tuple[Any, tuple[int, ...], tuple[Any, ...]], ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1191-L1191)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1393-L1393)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.field_plans
 
@@ -636,7 +646,7 @@ field_commits: tuple[tuple[Any, tuple[int, ...], tuple[Any, ...]], ...] = ()
 field_plans: tuple[tuple[Any, tuple[int, ...], tuple[Any, ...]], ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1190-L1190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1392-L1392)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.invalid
 
@@ -646,7 +656,7 @@ field_plans: tuple[tuple[Any, tuple[int, ...], tuple[Any, ...]], ...] = ()
 invalid: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1186-L1186)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1388-L1388)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.masses
 
@@ -656,7 +666,7 @@ invalid: Any
 masses: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1176-L1176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1378-L1378)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.planning_failed
 
@@ -666,7 +676,7 @@ masses: Any
 planning_failed: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1187-L1187)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1389-L1389)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.required_release_counts
 
@@ -676,7 +686,7 @@ planning_failed: Any
 required_release_counts: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1181-L1181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1383-L1383)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.result
 
@@ -686,7 +696,7 @@ required_release_counts: Any
 result: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1175-L1175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1377-L1377)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.transport
 
@@ -696,7 +706,7 @@ result: Any
 transport: tuple[Any, ...] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1189-L1189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1391-L1391)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.upstream_invalid
 
@@ -706,7 +716,7 @@ transport: tuple[Any, ...] | None = None
 upstream_invalid: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1188-L1188)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1390-L1390)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.volume
 
@@ -716,7 +726,7 @@ upstream_invalid: Any
 volume: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1180-L1180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1382-L1382)
 
 ### particula.gpu.kernels.exhaustion._PreparedResamplingCall.__init__
 
@@ -738,7 +748,7 @@ def _accumulate_charge(total: wp.float64, low: wp.float64, residual: wp.float64,
 
 Accumulate the signed charge, retaining unresolved rounding errors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L399-L419)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L499-L519)
 
 ## particula.gpu.kernels.exhaustion._accumulate_inventory
 
@@ -750,7 +760,19 @@ def _accumulate_inventory(total: wp.float64, correction: wp.float64, term: wp.fl
 
 Use Neumaier summation for long source and replacement ledgers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L386-L396)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L387-L397)
+
+## particula.gpu.kernels.exhaustion._accumulate_local_charge
+
+*function*
+
+```python
+def _accumulate_local_charge(total: wp.float64, low: wp.float64, residual: wp.float64, count: wp.float64, charge: wp.float64)
+```
+
+Return three signed parts and a remainder, all in scaled units.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L467-L496)
 
 ## particula.gpu.kernels.exhaustion._aggregate_planning_status
 
@@ -762,7 +784,7 @@ def _aggregate_planning_status(counts: wp.array(dtype=wp.int32), status: wp.arra
 
 Record whether any nonzero-demand box failed planning.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L877-L893)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1079-L1095)
 
 ## particula.gpu.kernels.exhaustion._apply_representative_volume_scaling
 
@@ -774,7 +796,19 @@ def _apply_representative_volume_scaling(concentration: wp.array2d(dtype=wp.floa
 
 Scale only selected volume, concentration, and demand storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1017-L1034)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1219-L1236)
+
+## particula.gpu.kernels.exhaustion._charge_mean
+
+*function*
+
+```python
+def _charge_mean(total: wp.float64, low: wp.float64, tail: wp.float64, scale: wp.float64, unscaled: wp.float64, count: wp.float64)
+```
+
+Round the local charge numerator without overflowing either fold.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L434-L464)
 
 ## particula.gpu.kernels.exhaustion._commit_resampling
 
@@ -786,7 +820,7 @@ def _commit_resampling(masses: wp.array3d(dtype=wp.float64), concentration: wp.a
 
 Commit all successful box plans in one fixed-shape launch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L834-L874)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1036-L1076)
 
 ## particula.gpu.kernels.exhaustion._enqueue_prepared_representative_volume_scaling_call
 
@@ -801,7 +835,7 @@ Enqueue one fixed scaling sequence using only pinned arrays.
 This phase performs no allocation, host readback, synchronization, or
 container lookup. Rollback is not promised after a writer launch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1685-L1735)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1887-L1937)
 
 ## particula.gpu.kernels.exhaustion._enqueue_prepared_resampling_call
 
@@ -816,7 +850,7 @@ Enqueue one fixed resampling sequence using only pinned arrays.
 This phase performs no allocation, host readback, synchronization, or
 container lookup. A writer launch has the primitive's no-rollback boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1429-L1496)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1631-L1698)
 
 ## particula.gpu.kernels.exhaustion._enqueue_resampling_validation
 
@@ -828,7 +862,7 @@ def _enqueue_resampling_validation(prepared: _PreparedResamplingCall) -> None
 
 Reset and enqueue the complete read-only resampling validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1243-L1309)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1445-L1511)
 
 ## particula.gpu.kernels.exhaustion._enqueue_scaling_validation
 
@@ -840,7 +874,7 @@ def _enqueue_scaling_validation(prepared: _PreparedRepresentativeVolumeScalingCa
 
 Reset and enqueue complete read-only representative validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1632-L1682)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1834-L1884)
 
 ## particula.gpu.kernels.exhaustion._field
 
@@ -852,7 +886,7 @@ def _field(container: Any, name: str) -> Any
 
 Return a required particle field with a stable validation error.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1065-L1070)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1267-L1272)
 
 ## particula.gpu.kernels.exhaustion._finish_charge
 
@@ -864,7 +898,19 @@ def _finish_charge(total: wp.float64, low: wp.float64, residual: wp.float64, unc
 
 Fold signed parts together before testing for a zero net.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L422-L433)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L522-L533)
+
+## particula.gpu.kernels.exhaustion._fold_sum
+
+*function*
+
+```python
+def _fold_sum(total: wp.float64, low: wp.float64, tail: wp.float64)
+```
+
+Combine overlapping parts while retaining both signed residuals.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L413-L424)
 
 ## particula.gpu.kernels.exhaustion._lane_read
 
@@ -876,7 +922,7 @@ def _lane_read(primary: wp.array2d(dtype=wp.int32), secondary: wp.array2d(dtype=
 
 Read one logical sort lane from the combined index workspace.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L276-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L277-L288)
 
 ## particula.gpu.kernels.exhaustion._lane_write
 
@@ -888,7 +934,7 @@ def _lane_write(primary: wp.array2d(dtype=wp.int32), secondary: wp.array2d(dtype
 
 Write one logical sort lane into the combined index workspace.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L290-L303)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L291-L304)
 
 ## particula.gpu.kernels.exhaustion._less_source
 
@@ -900,7 +946,7 @@ def _less_source(masses: wp.array3d(dtype=wp.float64), charge: wp.array2d(dtype=
 
 Compare the CPU resampling key, including original index tie breaking.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L149-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L150-L181)
 
 ## particula.gpu.kernels.exhaustion._observe_prepared_representative_volume_scaling_call
 
@@ -912,7 +958,7 @@ def _observe_prepared_representative_volume_scaling_call(prepared: _PreparedRepr
 
 Observe scaling status and return the original caller identities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1738-L1746)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1940-L1948)
 
 ## particula.gpu.kernels.exhaustion._observe_prepared_resampling_call
 
@@ -924,7 +970,7 @@ def _observe_prepared_resampling_call(prepared: _PreparedResamplingCall) -> Any
 
 Observe resampling status and return the original particle carrier.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1499-L1509)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1701-L1711)
 
 ## particula.gpu.kernels.exhaustion._plan_resampling
 
@@ -936,7 +982,7 @@ def _plan_resampling(masses: wp.array3d(dtype=wp.float64), concentration: wp.arr
 
 Plan one box sequentially; output rows remain caller-owned storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L436-L827)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L536-L1029)
 
 ## particula.gpu.kernels.exhaustion._prepare_representative_volume_scaling_step_gpu
 
@@ -951,7 +997,7 @@ Validate metadata, allocate, and pin one private scaling invocation.
 This private setup phase validates fixed schemas but leaves mutable payload
 validation to enqueue and bounded status observation to the observer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1538-L1629)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1740-L1831)
 
 ## particula.gpu.kernels.exhaustion._prepare_resampling_step_gpu
 
@@ -967,7 +1013,7 @@ This private setup phase validates fixed schemas and controls but does not
 inspect mutable payload values. Enqueue owns device validation and all
 writes; observation is the sole status readback.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1312-L1426)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1514-L1628)
 
 ## particula.gpu.kernels.exhaustion._radius
 
@@ -977,7 +1023,7 @@ writes; observation is the sole status readback.
 def _radius(masses: wp.array3d(dtype=wp.float64), density: wp.array(dtype=wp.float64), box: Any, particle: Any, species_count: Any) -> wp.float64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L132-L146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L133-L147)
 
 ## particula.gpu.kernels.exhaustion._ranges_overlap
 
@@ -989,7 +1035,7 @@ def _ranges_overlap(left: Any, right: Any) -> bool
 
 Return whether two caller allocations have overlapping byte ranges.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1110-L1121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1312-L1323)
 
 ## particula.gpu.kernels.exhaustion._require_contiguous_array
 
@@ -1001,7 +1047,7 @@ def _require_contiguous_array(value: Any, name: str) -> None
 
 Reject strided Warp views before pointer-range ownership checks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1095-L1107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1297-L1309)
 
 ## particula.gpu.kernels.exhaustion._require_exact_bound
 
@@ -1013,7 +1059,7 @@ def _require_exact_bound(name: str, value: Any) -> float
 
 Return a finite nonnegative exact Python-float diagnostic bound.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1056-L1062)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1258-L1264)
 
 ## particula.gpu.kernels.exhaustion._reset_prepared_scaling_status
 
@@ -1025,7 +1071,7 @@ def _reset_prepared_scaling_status(status: wp.array(dtype=wp.int32)) -> None
 
 Reset the invalid and selected scaling status lanes on device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1047-L1053)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1249-L1255)
 
 ## particula.gpu.kernels.exhaustion._reset_prepared_status
 
@@ -1037,7 +1083,19 @@ def _reset_prepared_status(first: wp.array(dtype=wp.int32), second: wp.array(dty
 
 Reset two preparation-owned scalar status arrays on device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1037-L1044)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1239-L1246)
+
+## particula.gpu.kernels.exhaustion._resolve_midpoint
+
+*function*
+
+```python
+def _resolve_midpoint(total: wp.float64, low: wp.float64, tail: wp.float64)
+```
+
+Break a rounded tie using only the sign of the remaining tail.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L400-L410)
 
 ## particula.gpu.kernels.exhaustion._resolve_representative_volume_selection
 
@@ -1049,7 +1107,7 @@ def _resolve_representative_volume_selection(demand: wp.array(dtype=wp.float64),
 
 Capture the immutable selected-row predicate before any writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L978-L996)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1180-L1198)
 
 ## particula.gpu.kernels.exhaustion._riemer_diversity_dense
 
@@ -1061,7 +1119,7 @@ def _riemer_diversity_dense(masses: wp.array3d(dtype=wp.float64), concentration:
 
 Compute Riemer diversity over a dense replacement prefix.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L231-L273)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L232-L274)
 
 ## particula.gpu.kernels.exhaustion._riemer_diversity_scattered
 
@@ -1073,7 +1131,19 @@ def _riemer_diversity_scattered(masses: wp.array3d(dtype=wp.float64), concentrat
 
 Compute Riemer diversity over an indexed active source sequence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L183-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L184-L229)
+
+## particula.gpu.kernels.exhaustion._rounded_sum
+
+*function*
+
+```python
+def _rounded_sum(total: wp.float64, low: wp.float64, tail: wp.float64)
+```
+
+Round a three-part sum once, including either side of a tie.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L427-L431)
 
 ## particula.gpu.kernels.exhaustion._scan_density
 
@@ -1085,7 +1155,7 @@ def _scan_density(density: wp.array(dtype=wp.float64), invalid: wp.array(dtype=w
 
 Validate global density when a batch has no particle rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L337-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L338-L346)
 
 ## particula.gpu.kernels.exhaustion._scan_density_p4
 
@@ -1097,7 +1167,7 @@ def _scan_density_p4(density: wp.array(dtype=wp.float64), status: wp.array(dtype
 
 Validate global density state, including empty particle-box inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L967-L975)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1169-L1177)
 
 ## particula.gpu.kernels.exhaustion._scan_particle_values
 
@@ -1109,7 +1179,7 @@ def _scan_particle_values(masses: wp.array3d(dtype=wp.float64), concentration: w
 
 Perform one read-only physical-state validation scan.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L306-L334)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L307-L335)
 
 ## particula.gpu.kernels.exhaustion._scan_representative_volume_scaling
 
@@ -1121,7 +1191,7 @@ def _scan_representative_volume_scaling(masses: wp.array3d(dtype=wp.float64), co
 
 Check physical and volume scaling sidecars in one read-only scan.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L896-L964)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1098-L1166)
 
 ## particula.gpu.kernels.exhaustion._scan_slot_state
 
@@ -1133,7 +1203,7 @@ def _scan_slot_state(masses: wp.array3d(dtype=wp.float64), concentration: wp.arr
 
 Validate inactive literal-zero state and active material volume.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L348-L367)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L349-L368)
 
 ## particula.gpu.kernels.exhaustion._validate_array
 
@@ -1145,7 +1215,7 @@ def _validate_array(value: Any, name: str, rank: int, shape: tuple[int, ...], dt
 
 Validate caller-owned Warp metadata without reading array values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1073-L1092)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1275-L1294)
 
 ## particula.gpu.kernels.exhaustion._validate_buffers
 
@@ -1157,7 +1227,7 @@ def _validate_buffers(buffers: ResamplingBuffers, b: int, n: int, s: int, device
 
 Validate buffer metadata and enforce distinct non-aliasing storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1124-L1160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1326-L1362)
 
 ## particula.gpu.kernels.exhaustion._validate_counts
 
@@ -1169,7 +1239,7 @@ def _validate_counts(concentration: wp.array2d(dtype=wp.float64), counts: wp.arr
 
 Validate each resolved nonzero release demand against active capacity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L370-L383)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L371-L384)
 
 ## particula.gpu.kernels.exhaustion._validate_prepared_upstream
 
@@ -1181,7 +1251,7 @@ def _validate_prepared_upstream(upstream_invalid: Any | None, device: Any) -> An
 
 Return a same-device scalar gate, allocating the standalone gate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1225-L1240)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1427-L1442)
 
 ## particula.gpu.kernels.exhaustion._write_resolved_representative_scale
 
@@ -1193,7 +1263,7 @@ def _write_resolved_representative_scale(selected: wp.array(dtype=wp.int32), req
 
 Write the volume scaling diagnostic after read-only preflight.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L999-L1014)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1201-L1216)
 
 ## particula.gpu.kernels.exhaustion.representative_volume_scaling_step_gpu
 
@@ -1205,7 +1275,7 @@ def representative_volume_scaling_step_gpu(particles: Any, provisional_source_de
 
 Scale selected Warp particle-container volumes in place.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1749-L1769)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1951-L1971)
 
 ## particula.gpu.kernels.exhaustion.resampling_step_gpu
 
@@ -1218,4 +1288,4 @@ def resampling_step_gpu(particles: Any, required_release_counts: Any, buffers: R
 Apply deterministic fixed-capacity resampling equal-weight remapping in
 place.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1512-L1535)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/exhaustion.py#L1714-L1737)
