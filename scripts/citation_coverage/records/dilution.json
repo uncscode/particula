@@ -4,7 +4,7 @@
   "catalog": "particula/citations/catalog",
   "topic": "chamber-loss/methods.json",
   "imports": [
-    "from decimal import Context, Decimal, localcontext",
+    "from decimal import ROUND_HALF_EVEN, Context, Decimal, localcontext",
     "from numbers import Number",
     "from numpy.typing import NDArray",
     "from particula._array_validation import validate_writable_arrays",
@@ -141,7 +141,7 @@
         {"branch": "zero rounding boundary", "status": "no-independent-claim", "reason": "Compare the initial amount with half the smallest subnormal times exp(αΔt). This resolves rounding of the existing dilution law."}
       ],
       "calls": {
-        "Context": {"status": "reviewed", "reason": "Set precision for the cutoff independently of caller arithmetic."},
+        "Context": {"status": "reviewed", "reason": "Set cutoff precision, rounding and exponent bounds independently of process defaults."},
         "Decimal": {"status": "reviewed", "reason": "Represent the binary rounding midpoint at higher precision."},
         "Decimal.from_float": {"status": "reviewed", "reason": "Convert the supplied float64 values exactly."},
         "depth.exp": {"status": "reviewed", "reason": "Invert the decay fraction to find the limiting initial amount."},

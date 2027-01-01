@@ -19,7 +19,7 @@ APIs and are not exported from ``particula.dynamics``. This module provides no
 GPU behavior.
 """
 
-from decimal import Context, Decimal, localcontext
+from decimal import ROUND_HALF_EVEN, Context, Decimal, localcontext
 from numbers import Number
 
 import numpy as np
@@ -321,7 +321,18 @@ def _midpoint_survivors(
             np.column_stack((rate, duration)), axis=0, return_inverse=True
         )
     cutoffs = np.empty(len(pairs))
-    with localcontext(Context(prec=80, traps=[])):
+    # Both 2**-1075 and exp(depth) must fit regardless of process defaults.
+    context = Context(
+        prec=80,
+        rounding=ROUND_HALF_EVEN,
+        Emin=-999999,
+        Emax=999999,
+        capitals=1,
+        clamp=0,
+        flags=[],
+        traps=[],
+    )
+    with localcontext(context):
         midpoint = Decimal(2) ** -1075
         for index, (alpha, dt) in enumerate(pairs):
             depth = Decimal.from_float(alpha) * Decimal.from_float(dt)
@@ -403,11 +414,12 @@ def get_dilution_step(
                 coefficient_array, concentration_array, time_step_array, deep
             )
             quarter = np.exp(-rate[deep] * duration[deep] * 0.25)
-            # Scale the last multiplication by 2**53 so the zero/positive
-            # rounding midpoint (2**-1075) becomes the smallest normal float.
             before_last = initial[deep] * quarter * quarter * quarter
+            survivors = before_last * quarter
+            # Scale only the midpoint test. Scaling the result back down
+            # would round twice and can change a subnormal by one unit.
+            # Multiplying by 2**53 maps 2**-1075 to the smallest normal float.
             scaled = before_last * (quarter * 2.0**53)
-            survivors = scaled * 2.0**-53
             # Rounding alpha * dt below 1455 can shift the exponent by up to
             # 2**-43. Include a margin for exp and the four multiplications.
             tiny = np.finfo(np.float64).tiny
