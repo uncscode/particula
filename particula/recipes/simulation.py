@@ -276,7 +276,9 @@ def _check_chamber_provenance(metadata, arrays):
     source = metadata["source_identity"]
     digest = source["aerosol_sha256"]
     if (
-        not re.fullmatch("[0-9a-f]{64}", digest)
+        "source_analysis_version" in metadata
+        or set(source) != {"aerosol_sha256", "simulation_sha256"}
+        or not re.fullmatch("[0-9a-f]{64}", digest)
         or source["simulation_sha256"] != hashlib.sha256(canonical).hexdigest()
     ):
         raise ValueError("invalid chamber identity")

@@ -266,9 +266,10 @@ a neutral, discrete, single-material aerosol in one box. The wall parameters
 use the same strings as `WallLossFactory`, including `"distribution_type":
 "discrete"`, `"chamber_radius": "0.5 m"` and
 `"wall_eddy_diffusivity": "0.001 1/s"`. Resolution checks that the
-wall coefficient times the step duration is at most one in every bin.
-Coagulation can populate initially empty bins. If this check fails,
-reduce the step and check convergence again. Native execution also
+wall coefficient times the step duration is strictly below one in every
+bin. At equality, rounding can make the calculated removal exceed the
+available count. Coagulation can populate initially empty bins. If this
+check fails, reduce the step and check convergence again. Native execution also
 rejects negative counts before publishing. Ordered v2 runs reject both
 `citations_path` and an enclosing `citations.collect()` context.
 

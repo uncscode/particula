@@ -462,17 +462,64 @@ def test_wall_preflight_includes_empty_bins(
 
 
 def test_wall_rate_limits(chamber):
-    """Require finite nonnegative coefficients and include the Euler limit."""
-    rates = np.full(150, 0.1)
+    """Accept the float below the Euler limit and reject equality or above."""
+    rates = np.full(150, np.nextafter(0.1, 0))
     with patch(
         "particula.recipes._chamber.get_spherical_wall_loss_coefficient_via_system_state",
         return_value=rates,
     ):
         resolve_simulation(SOURCE, aerosol=chamber)
-        for rate in (np.nan, np.inf, -1.0, np.nextafter(0.1, np.inf)):
+        for rate in (np.nan, np.inf, -1.0, 0.1, np.nextafter(0.1, np.inf)):
             rates[-1] = rate
             with pytest.raises(ValueError, match="wall-loss"):
                 resolve_simulation(SOURCE, aerosol=chamber)
+
+
+def test_rounded_wall_limit_preserves_output(chamber, tmp_path):
+    """At k dt = 1 the native (k N) dt can exceed N after coagulation."""
+    state = initial()
+    state.particles.population[0, -1] = 5
+    save_aerosol(state, chamber)
+    wall = par.dynamics.SphericalWallLossStrategy(
+        wall_eddy_diffusivity=0.001,
+        chamber_radius=0.3,
+        distribution_type="discrete",
+    )
+    rate = wall.loss_coefficient(state.particles, 298.15, 101325.0).max()
+    limit = 1 / rate
+    if rate * limit < 1:
+        limit = np.nextafter(limit, np.inf)
+    case = json.loads(SOURCE)
+    case["processes"][1]["parameters"]["chamber_radius"] = "0.3 m"
+    case["integration"].update(steps=1, time_step_s=np.nextafter(limit, 0))
+    resolve_simulation(json.dumps(case), aerosol=chamber)
+    output = tmp_path / "history"
+    output.write_bytes(b"prior")
+    for dt in (limit, np.nextafter(limit, np.inf)):
+        case["integration"]["time_step_s"] = dt
+        source = json.dumps(case)
+        with pytest.raises(ValueError, match="smaller integration.time_step_s"):
+            resolve_simulation(source, aerosol=chamber)
+        with pytest.raises(ValueError, match="smaller integration.time_step_s"):
+            run_simulation(source, aerosol=chamber, output=output)
+        assert output.read_bytes() == b"prior"
+
+
+@pytest.mark.parametrize(
+    "key", ["execution_id", "extra", "source_analysis_version"]
+)
+def test_chamber_source_identity_is_closed(short_history, key):
+    """V2 histories cannot claim citation capture or legacy conversion."""
+    metadata, arrays, _ = read_archive(short_history, kind="analysis")
+    if key == "source_analysis_version":
+        metadata[key] = 1
+    else:
+        metadata["source_identity"][key] = "unexpected"
+    write_archive(
+        short_history, kind="analysis", metadata=metadata, arrays=arrays
+    )
+    with pytest.raises(ValueError, match="chamber"):
+        load_analysis(short_history)
 
 
 def test_sample_volume_invariance(short_history, chamber, tmp_path):
