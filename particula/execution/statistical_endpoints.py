@@ -93,7 +93,10 @@ def _get_endpoint_packets(particles, intervals, collision, capacity):
             raise ValueError(
                 "statistical_capacity must accommodate all fitted flanks"
             ) from error
-    packets = tuple(_refine_flanks(packet, intervals) for packet in shapes)
+    packets = tuple(
+        _refine_flanks(packet, intervals, row_weights=box.weight)
+        for packet, box in zip(shapes, particles.boxes, strict=True)
+    )
     if capacity is None:
         capacity = (
             max(len(packet["edge_group"]) for packet in packets)
