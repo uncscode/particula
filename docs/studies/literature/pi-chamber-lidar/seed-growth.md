@@ -12,7 +12,11 @@ Two seed-growth simulations start from the same six-hour seeded background. Both
 | Dry air distributed through the upper layer | 456 | 363 | −93 | 35% |
 | Dry air concentrated in a patch | 456 | 529 | +73 | 33% |
 
-Both treatments remove about a third of the water. Spreading the dry air through the upper layer costs the model 93 cloud droplets/cm³. Concentrating it in one patch gives a gain of 73/cm³. Shrinking droplets that stay above 2 µm settle more slowly, which can help keep them in the counted population. Even the case that matches the gain sustains only 29% of the measured background count.
+Both treatments remove about a third of the water. Spreading the dry air through the upper layer costs the model 93 cloud droplets/cm³. Concentrating it in one patch gives a gain of 73/cm³. Shrinking droplets that stay above 2 µm settle more slowly, which can help keep them in the counted population.
+
+The apparent match depends on how we express the gain. The localized inlet adds **16.0%** to the simulated background (73 / 456). The counter records **4.6%** more droplets (72 / 1,562). The model starts with just 29% of the measured count, so nearly identical absolute gains imply very different responses relative to the starting clouds.
+
+To check the comparison in `maintained/matched-example.csv`, select the labels `Two layers` and `Local dry inlet`. Both have `polluted-B_cloud` near 455.67 cm⁻³. Divide `polluted_delta_cloud` by that background for each row. Selecting by `family=dry_patches` alone also picks up the finer size grid, whose background is about 427 cm⁻³.
 
 Across 2,304 four-state comparisons, none met the study’s tolerances for changes in water, haze and cloud droplets at both seed loadings. The two-layer curves in the main figure come from the case selected on the combined spectrum and lidar score. That case localized both the dry-air and vapor inputs. [Maintained chamber simulations (supporting ZIP)](../../../../website/public/study-data/pi-chamber-lidar/supporting-tables.zip)
 

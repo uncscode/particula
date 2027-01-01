@@ -30,7 +30,16 @@ In the idealized reference eddy, the interior roll had a vertical speed scale of
 
 *Animation 1. Blue arrows show prescribed airflow. Colored trails follow six simulated cores through a 1,600 m wide, 600 m high slice with one 1 m depth cell. The ring follows an incoming core that dried, formed another droplet and froze near 564 m. Liquid-water shading updates every ten simulated minutes and particle positions every 20 seconds.* [Trajectories and phase histories](reference-eddy.md#the-same-particle-can-dry-reactivate-and-then-freeze)
 
-In the reference eddy, fresh dust increased freezing relative to either baseline. The net gain over closing the top was **0.0635 events L⁻¹** (paired 95% interval 0.0565–0.0704). In rapid-exchange ISDAC, fresh inflow increased freezing relative to survivor-like inflow by 0.0235 events L⁻¹, yet opening the top **reduced total freezing by 0.032 L⁻¹** (0.029–0.036 fewer). Incoming particles supplied 0.027 events L⁻¹. Residents produced 0.059 fewer events L⁻¹ in the open cloud than in the closed one. In M-PACE, fresh inflow also increased freezing relative to survivor-like inflow (+0.041 L⁻¹), while the net change from opening the top was −0.012 L⁻¹ on the 100-cell grid. At 1,600 cells the paired interval for that net change spanned zero. The ISDAC loss persisted at 3,600 cells. [Refinement and uncertainty](cloud-sensitivity.md#spatial-refinement-preserved-the-isdac-loss)
+To read Figure 2, start with the middle row, rapid-exchange ISDAC. Over six hours the **same fresh inflow** gave 0.048830 freezes per litre of layer air. On the right, the triangle compares that result with survivor-like inflow and the square compares it with a closed top.
+
+| Question | Control (events L⁻¹) | Fresh minus control (events L⁻¹) |
+| --- | ---: | ---: |
+| What did fresh aerosol add at fixed air exchange? | Survivor-like inflow, 0.025365 | +0.0235 |
+| What changed when we opened the top? | Closed top, 0.081276 | −0.0324 |
+
+The two open clouds both received dry air. Fresh aerosol recovered some of the freezing lost when the top opened, but even the fresh case fell short of the closed cloud (paired 95% interval 0.029–0.036 fewer events L⁻¹). Arrivals supplied 0.027 events L⁻¹ while drying and export cost residents 0.059 events L⁻¹. The [baseline table](https://github.com/uncscode/particula/blob/main/docs/data/lund-freezing/entrainment-baselines.csv) gives the unrounded means used for the differences.
+
+In the reference eddy, fresh dust increased freezing relative to either baseline. The net gain over closing the top was **0.0635 events L⁻¹** (paired 95% interval 0.0565–0.0704). In M-PACE, fresh inflow also increased freezing relative to survivor-like inflow (+0.041 L⁻¹), while the net change from opening the top was −0.012 L⁻¹ on the 100-cell grid. At 1,600 cells the paired interval for that net change spanned zero. The ISDAC loss persisted at 3,600 cells. [Refinement and uncertainty](cloud-sensitivity.md#spatial-refinement-preserved-the-isdac-loss)
 
 ![Six-hour primary freezing for closed, survivor-like and fresh inflows, and the paired effect of fresh inflow against each baseline.](../../../images/lund-freezing/entrainment-baselines.png)
 

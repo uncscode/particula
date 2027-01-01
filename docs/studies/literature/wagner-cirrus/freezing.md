@@ -54,6 +54,8 @@ At a higher humidity, the re-compacted particles still supplied much less ice th
 | Freeze-dried | 1.31774 | 1.26355–1.36951 | 9.643 | ≥6.750 |
 | Re-compacted | 1.44307 | 1.37514–1.50524 | 0.380 | ≤0.494 |
 
-Dividing the last two bounds leaves at most 7.32% of the earlier population activity. For equal inventories of 100 mineral cores per litre at the freeze-dried peak, this implies at least 6.26 fewer active cores per litre. Selective loss between scans could contribute to the difference. Explaining all of it by loss alone would require at least 6.29% of all cores to disappear even if every lost core were active.
+Dividing 0.494 by 6.750 leaves at most **7.32% of the earlier activity**. For equal inventories of 100 mineral cores per litre, the difference is at least 6.26 active cores per litre.
+
+Could the most active cores simply have disappeared between scans? Start with 100 cores, including 6.750 active ones at the lower bound. Losing *x* active cores leaves 6.750 − *x* active among 100 − *x* remaining. To reach the re-compacted upper bound, the ratio (6.750 − *x*) / (100 − *x*) must fall to 0.00494 or less. That requires losing at least **6.29% of the starting population** even if every missing core was active. Any inactive cores lost along with them would raise the required total loss. A count of all mineral cores before and after processing would help test that explanation.
 
 A bare scan extending through the strongest freeze-dried setting would test the required 75.7% activation directly. Recovering wall-temperature histories and time-matched blanks would establish how much weight to give the two rare counts. Until then, the measured coating-specific curves can seed a cloud simulation, while a numerical estimate of the fraction of cores exposed remains model-dependent. [Cloud experiment](cloud-physics.md) · [Study overview](index.md) · [Data and replay](data.md)

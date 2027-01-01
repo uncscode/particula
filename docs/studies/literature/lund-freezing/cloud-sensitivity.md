@@ -18,6 +18,15 @@ This estimate assumes complete filter recovery and uniform mixing of the extract
 
 Opening the cloud top increases total freezing when incoming particles produce enough events to offset the decline in freezing on residents. Using the concentrations inferred from the filters, the reference eddy needed 2.85 freezing events per 100 admitted dust equivalents to offset lost resident production. The incoming dust delivered 10.28. In the ISDAC profile under rapid exchange, dust delivered 2.59 against 3.97 required. The open and closed simulations give the change in resident freezing. Dividing this change by the number of arrivals gives the threshold a source must exceed in that cloud.
 
+The same rapid ISDAC exchange appears twice in the [main study](index.md) because the aerosol loading changes. In the 100-cell runs, subtract the lost resident events from the events on arrivals. All three columns count six-hour events per litre of layer air.
+
+| Dust loading | On arrivals | Lost on residents | Net change from a closed top |
+| --- | ---: | ---: | ---: |
+| Inferred from filter volumes | 0.01315 | 0.02012 | −0.0070 |
+| One carrier per litre for both populations | 0.02680 | 0.05924 | −0.0324 |
+
+The filter estimate changes both sides of the balance. The dust filter supplied 375 liquid wells at entry but only 259 two-hour survivors. At 1.525 L per well, that gives 0.492 incoming and 0.340 initial resident equivalents per litre. Scaling the entire equal-loading deficit by 0.492 would miss the smaller resident population. The net column uses unrounded values from `resident-balance.csv` in the [supporting tables](https://github.com/uncscode/particula/blob/main/docs/data/lund-freezing/supporting-tables.zip).
+
 Source identity alone could also change the sign. In the vigorous, dry eddy, exchanging the same air with the same carrier loading produced 0.236 more events L⁻¹ than closing the top when the marine extract supplied the aerosol (0.231–0.241 more). The rural continental extract instead produced 0.013 fewer (0.008–0.017 fewer). Both labels refer to the air sampled on a particular date. Diluting that marine inflow with inactive carriers while keeping total carrier number fixed also moved the cloud across zero. With 25% carrying the marine spectrum, the change was −0.009 L⁻¹. At 100% it was +0.236 L⁻¹.
 
 The sign of the ISDAC response also depended on the resident aerosol. With the same fresh dust arriving in rapid-exchange ISDAC, the change relative to closing the top was +0.006 events L⁻¹ with rural continental survivors (paired interval +0.004 to +0.009), −0.050 with marine survivors (−0.055 to −0.044), and −0.032 with dust survivors. The two alternative resident populations each had six matched realizations. Incoming activity, initial carrier number and air motion stayed fixed.

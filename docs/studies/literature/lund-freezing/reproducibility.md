@@ -2,6 +2,17 @@
 
 The author observations are event times in repeated freeze–thaw assays. The cloud profiles come from published intercomparison specifications. The ice, particle tracks and water fields in the cloud figures are outputs of the prescribed-flow simulations. To inspect the main result, start with the three-row table. Each row gives the mean six-hour event concentrations for fresh inflow and both controls, followed by the paired differences and their 95% intervals in events per litre of cloud air. [Download the baseline table](https://github.com/uncscode/particula/blob/main/docs/data/lund-freezing/entrainment-baselines.csv) · [Return to the study](index.md)
 
+## Find the two M-PACE points in Figure 2
+
+Open `paired.csv` in the [figure tables](https://github.com/uncscode/particula/blob/main/docs/data/lund-freezing/figure-tables.zip). Select `sky=mpace`, `source=MineralDust` and `metric=primary`. Keep `grid=10` (10 × 10 cells) and `abundance=equal`. Both comparisons use eight pairs and the same fresh mean, 0.122244 events L⁻¹, in `value`.
+
+- For `comparison=old_dust`, the open top admits survivor-like aerosol. Subtracting `control` (0.081121) gives **+0.04112 events L⁻¹**.
+- For `comparison=closed`, the control rises to 0.134036. The difference becomes **−0.01179 events L⁻¹** using full precision.
+
+Plot `delta` at the center of each interval and use `lo` and `hi` as the endpoints. For the closed comparison these run from −0.01664 to −0.00694 events L⁻¹. The other `paired.csv` in the [supporting archive](https://github.com/uncscode/particula/blob/main/docs/data/lund-freezing/supporting-tables.zip) also includes the `grid=40` case. Its two-pair interval crosses zero on the [finer grid](cloud-sensitivity.md#spatial-refinement-preserved-the-isdac-loss).
+
+## Trace each figure to its inputs
+
 | Result | Observations or model | Files used to reproduce it |
 | --- | --- | --- |
 | Figure 1 and the short-hold supplement | Jakobsson et al.’s raw events and Tables 3 and 4, short-hold fits and overnight forecasts | `fetch_inputs.py` retrieves and verifies the four inputs. `study.py` reads the wells, fits the rates and scores the overnight records. `figures.py` draws the reference curves. |
