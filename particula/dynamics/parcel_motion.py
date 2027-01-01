@@ -361,6 +361,14 @@ def _flight_origins(positions, now):
     return origins
 
 
+def _needs_position_tracking(positions):
+    """Check whether a device start would lose a local coordinate."""
+    return any(
+        point.dtype == np.longdouble and any(x != float(x) for x in point)
+        for point in positions.values()
+    )
+
+
 def _face_time(origin, axis, face, speed):
     """Time an ordinary hit from the private start of this axis."""
     epoch, point = origin
@@ -1241,9 +1249,11 @@ def advance_motion(
     or the starting longdouble time cannot be represented in float64.
     Those extended checkpoints are for in-memory use. An ordinary step
     from an exactly representable start returns to the float64 clock.
-    A nonfinite endpoint raises ValueError before
-    motion begins. Recorded event times and individual displacements
-    remain subject to float64 rounding.
+    If a local restart coordinate needs more precision, the host uses
+    its full value for arrival times and patch selection even on that
+    clock. A nonfinite endpoint raises ValueError before motion begins.
+    Recorded event times and individual displacements remain subject to
+    float64 rounding.
     At a wider endpoint or in the largest float64 exponent range,
     flights and slides use their own starting positions to decide when
     and where a crossing occurs. Admitted ordinary arrivals share a
@@ -1318,7 +1328,13 @@ def advance_motion(
     near_limit = (
         not wide and max(abs(now), abs(finish)) > np.finfo(float).max / 2
     )
-    pending_impacts = None
+    # A float64 clock can accompany a position just off a shared rim.
+    # Track those origins from the start, even before the first slide.
+    pending_impacts = (
+        {}
+        if not (wide or near_limit) and _needs_position_tracking(positions)
+        else None
+    )
     flights = {}
     # Accepted right-endpoint crossings update cell membership before restart.
     while live:

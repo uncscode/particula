@@ -256,6 +256,16 @@
         "x.as_integer_ratio": {"status": "reviewed", "reason": "Read the stored coordinate without narrowing it to float64."}
       }
     },
+    "_needs_position_tracking": {
+      "decisions": [
+        {"branch": "checkpoint precision", "status": "no-independent-claim", "reason": "Detect local coordinates that would change when narrowed to device precision."}
+      ],
+      "calls": {
+        "any": {"status": "reviewed", "reason": "Stop at the first coordinate requiring extra precision."},
+        "float": {"status": "reviewed", "reason": "Compare the stored coordinate with its float64 representation."},
+        "positions.values": {"status": "reviewed", "reason": "Inspect the local restart positions after subtracting the mesh translation."}
+      }
+    },
     "_face_time": {
       "decisions": [
         {"branch": "event handling", "status": "unresolved", "reason": "Calculate a face arrival from the current flight origin without intermediate rounding."}
@@ -706,6 +716,7 @@
         "np.isfinite([state.time, duration, temperature, pressure]).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "_flight_origins": {"status": "reviewed", "reason": "Initialize each flight from its checkpoint position."},
+        "_needs_position_tracking": {"status": "reviewed", "reason": "Keep precise coordinates for timing and routing even when the clock fits in float64."},
         "abs": {"status": "reviewed", "reason": "Check both signs of the clock."},
         "max": {"status": "reviewed", "reason": "Check both endpoints of the interval."},
         "np.finfo": {"status": "reviewed", "reason": "Use the same largest-exponent test for timing and routing."},
