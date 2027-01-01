@@ -1077,10 +1077,12 @@ totals to check what each gust removed. [Two gusts over a dune](../../studies/ex
 `SurfaceEmission` integrates every wind segment at the precision of its
 accepted frame or higher. A later `longdouble` time leaves earlier bed
 withdrawals unchanged. If two frames share a time at different precisions,
-each samples wind on its own clock. The `friction_velocity` diagnostic
-shows the ending frame's sample there. Each positive release per interval,
+each samples wind on its own clock. The flux calculation combines wind
+samples at a common precision within each frame. The `friction_velocity`
+diagnostic uses each sample's own precision and shows the ending frame's
+sample at a shared time. Each positive release per interval,
 patch and class needs one resolved slot, even if only a trace of dust remains.
-If a corrected mixed-precision schedule no longer matches a checkpoint,
+If a corrected schedule or a wide wind diagnostic no longer matches a checkpoint,
 rebuild the source and rerun from the original forcing.
 
 When hopping sand drives [dust emission](../../theory/dynamics/surface-emission.md#theory-dust-from-sand),
