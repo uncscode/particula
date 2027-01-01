@@ -274,14 +274,53 @@ def _validate_wall_history(metadata, arrays):
         _check_chamber_provenance(metadata, arrays)
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError("malformed chamber provenance") from error
+    _validate_wall_airborne(arrays)
     for name in ("deposited_number_density", "deposited_mass_density"):
         data = arrays[name]
         if np.any(data[0] != 0) or np.any(data[1:] < data[:-1]):
             raise ValueError("invalid cumulative wall deposition")
     mass = arrays["particle_mass_density"]
-    residual = mass + arrays["deposited_mass_density"] - mass[0]
+    with np.errstate(over="ignore"):
+        residual = mass + arrays["deposited_mass_density"] - mass[0]
     if not np.array_equal(residual, arrays["mass_closure_residual"]):
         raise ValueError("inconsistent mass closure residual")
+
+
+def _validate_wall_airborne(arrays):
+    """Check bulk densities against each available discrete observation."""
+    number = arrays["number_density"][:, 0]
+    mass = arrays["particle_mass_density"][:, 0, 0]
+    if np.any(number < 0) or np.any(mass < 0):
+        raise ValueError("airborne densities must be nonnegative")
+    masses = arrays.get("particle_masses")
+    counts = arrays.get("particle_population")
+    if masses is not None:
+        grid = masses[0, 0, :, 0]
+        if np.any(grid <= 0) or np.any(grid[1:] <= grid[:-1]):
+            raise ValueError(
+                "chamber mass grid must be positive and increasing"
+            )
+    # Bound slot-density scratch to 256 rows of at most 1024 bins.
+    for start in range(0, len(number), 256):
+        rows = slice(start, start + 256)
+        if masses is not None and np.any(masses[rows] != masses[0]):
+            raise ValueError("chamber mass grid must remain fixed")
+        if counts is None:
+            continue
+        # Follow ParticleData's volume division before summation. Allow
+        # float64 reduction differences without an absolute floor in SI.
+        with np.errstate(over="ignore", invalid="ignore"):
+            slots = counts[rows, 0] / arrays["volume"][rows]
+            if not np.allclose(
+                number[rows], slots.sum(axis=1), rtol=1e-12, atol=0
+            ):
+                raise ValueError("slot data disagree with number_density")
+            if masses is not None:
+                total = np.einsum("tn,tn->t", slots, masses[rows, 0, :, 0])
+                if not np.allclose(mass[rows], total, rtol=1e-12, atol=0):
+                    raise ValueError(
+                        "slot data disagree with particle_mass_density"
+                    )
 
 
 def _validate_population_observations(version, science, arrays):

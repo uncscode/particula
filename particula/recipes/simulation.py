@@ -41,7 +41,7 @@ from particula.recipes._condensation import (
     inventory,
     validate_parameters,
 )
-from particula.recipes.aerosol import _UNITS, _read_input
+from particula.recipes.aerosol import _UNITS, _metadata, _read_input
 from particula.recipes.registry import (
     _FACTORIES,
     _FIELDS,
@@ -270,6 +270,8 @@ def _complete_config(config, indices, digest):
 
 def _check_chamber_provenance(metadata, arrays):
     """Rebind archived v2 controls without loading state or building solvers."""
+    science = metadata["science"]
+    _metadata(science["gas_names"], science["dimensions"]["slot"])
     canonical = _json_bytes(metadata["configuration"])
     source = metadata["source_identity"]
     digest = source["aerosol_sha256"]

@@ -151,8 +151,8 @@ a null seed. The operation is deterministic and has no forcing schedule.
 }
 ```
 
-- Use the string `"1"` for the simulation, operation and aerosol schema
-  versions. Unknown versions fail. An analysis history or a restart
+- For a v1 recipe use the string `"1"` for the simulation, operation and
+  aerosol schema versions. Unknown versions fail. An analysis history or a restart
   checkpoint cannot serve as the initial state.
 - Choose `optimized` or `reference` for `algorithm_mode`. Use a finite
   positive step in seconds, 1–1,000,000 steps and 1–10,000 equal substeps.
@@ -167,7 +167,7 @@ a null seed. The operation is deterministic and has no forcing schedule.
   Volume is always retained. Save both slot arrays for later size
   distributions. Totals alone cannot reconstruct them. Limits are
   100,000 observations and 64 MiB of retained numeric data.
-- Values such as `execution_mode: warp_prepared`, a second process,
+- In v1, values such as `execution_mode: warp_prepared`, a second process,
   a non-null seed, a nested strategy or an extra `time_step_units` key
   raise `ValueError` before the factory runs. The recipe contains data
   only. Paths are supplied by the caller. JSON text is limited to 65,536
@@ -269,12 +269,25 @@ use the same strings as `WallLossFactory`, including `"distribution_type":
 wall coefficient times the step duration is at most one in every bin.
 Coagulation can populate initially empty bins. If this check fails,
 reduce the step and check convergence again. Native execution also
-rejects negative counts before publishing.
+rejects negative counts before publishing. Ordered v2 runs reject both
+`citations_path` and an enclosing `citations.collect()` context.
 
-From the checkout root, bind the supplied recipe to your own neutral
-`initial.aerosol` and inspect the work before running. Keep both input
-files for replay. Resolved JSON contains native setter arguments and
-provenance and cannot replace the original recipe.
+From the checkout root, use your own neutral `initial.aerosol` or create
+the six-hour sample with `initial()` from
+[`particula/recipes/tests/chamber_convergence_test.py`](https://github.com/uncscode/particula/blob/main/particula/recipes/tests/chamber_convergence_test.py).
+The sample helper requires pytest. Run this once in a checkout without
+an existing `initial.aerosol` to keep your own inputs intact.
+
+```python
+from particula.recipes import save_aerosol
+from particula.recipes.tests.chamber_convergence_test import initial
+
+save_aerosol(initial(), "initial.aerosol")
+```
+
+Bind the supplied recipe and inspect the work before running. Keep both
+input files for replay. Resolved JSON contains native setter arguments
+and provenance and cannot replace the original recipe.
 
 ```python
 from pathlib import Path
@@ -336,6 +349,7 @@ for other populations or chambers.
 
 Run the comparison and the independent [wall-only](../processes/wall-loss.md)
 rate and decay checks from the source checkout with pytest installed.
+Allow several minutes for the full convergence calculation.
 
 ```bash
 python -m pytest -q -s particula/recipes/tests/chamber{,_convergence}_test.py
