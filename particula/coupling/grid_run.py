@@ -5,6 +5,7 @@ import json
 from copy import copy
 from dataclasses import asdict, dataclass
 from fractions import Fraction
+from math import fsum
 
 import numpy as np
 import warp as wp
@@ -774,9 +775,11 @@ class GridRun:
         if self.surface is not None:
             remaining = self.surface.remaining[self.index]
             result["surface_bed_kg"] = remaining.copy()
-            result["surface_emitted_kg"] = self.surface.emitted[
-                : self.index
-            ].sum(axis=0)
+            # Match the schedule's accurate sum at every prefix, including
+            # those where pairwise reduction would overflow.
+            result["surface_emitted_kg"] = np.apply_along_axis(
+                fsum, 0, self.surface.emitted[: self.index]
+            )
             # Future resolved slots are already represented in "pending".
             free = (
                 self.surface.remaining[-1]

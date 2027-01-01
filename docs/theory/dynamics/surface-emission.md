@@ -64,12 +64,16 @@ between successive balances funds the release. For example, two half-unit
 requests together fund one unit in the second interval. The stored release
 and remaining mass each have float64 precision.
 
-Near the largest finite float64 mass, adding a release can overflow even
-when the exact total fits. The schedule limits that release to the unissued
-stock and the amount that can still be added. It rejects a schedule if this
-would erase a positive release, fail to close the budget, or leave a detected
-overflow in the budget or material conversion. A changed release history
-can change the slot count and require a fresh run from the original forcing.
+The surface budget sums completed releases accurately for each patch and
+class. Appending an empty interval leaves every earlier total unchanged.
+Near the largest finite float64 mass, sequential addition can overflow even
+when the exact total fits. Only the release that empties a bed can be
+limited to the unissued stock and the amount that can still be added. If a
+single resolved material overflows after conversion to grain count and back,
+the schedule can try the adjacent smaller closing release. Both the emitted
+and delivered totals must still round to the initial stock. If a correction
+would erase a release, change an earlier interval, or fail these checks,
+construction raises `ValueError`.
 
 <a id="theory-dust-bed-budget"></a>
 ## Closing the dry-material budget
@@ -77,5 +81,15 @@ can change the slot count and require a fresh run from the original forcing.
 For a spherical emitted grain of diameter $d_i$ and density $\rho_i$, its dry mass is $m_i=\pi\rho_i d_i^3/6$. A release represents $\Delta N_{pi}=\Delta M_{pi}/m_i$ grains. Fractional weights are meaningful here. If material $s$ contributes fraction $f_{is}$ of the grain mass, its released inventory is $\Delta M_{pi} f_{is}$.
 
 In binned mode the bottom cell receives represented count and dry mass by material. The prescribed field flow then transports those inventories. In resolved mode the same dry mass funds a weighted record at a specified physical height above the bed, with a prescribed downward slip speed. Its subsequent fate can be airborne, deposited or escaped. Deposited grains remain in a separate reservoir. With no other sources, local mass exchange or imports, initial dry bed kg of each class equal current bed, airborne, deposited and exported kg summed together. [Fixed-grid and parcel guide](../../guide/processes/parcels.md)
+
+At the lower float64 limit, splitting a release between materials can lose
+a positive share. For example, two patches can each supply one minimum mass
+unit of a 50/50 mixture in the same interval. A shared bin receives one unit
+of each material because the calculation combines the class mass in that
+cell before splitting it. Separate resolved slots cannot each hold half
+a unit per material. The schedule rejects such a partition before reserving
+records. Conversion checks apply only to positive releases. Rebuild affected
+schedules from the original forcing if a changed release history or binned
+partition invalidates a checkpoint.
 
 Return to [the three soils in V.2.2](dust-emission.md#theory-12.2.2-p26). That calculation assumes the sand never runs out. What changes if the field [runs out of loose sand before it runs out of dust](dust-emission.md#theory-12.2.2-p6)?

@@ -7,6 +7,7 @@
     "from copy import copy",
     "from dataclasses import asdict, dataclass",
     "from fractions import Fraction",
+    "from math import fsum",
     "from particula.coupling import grid_warp as kernels",
     "from particula.coupling._citations import selected, staged",
     "from particula.coupling.flow_replay import GridReplay",
@@ -417,13 +418,13 @@
         "device_total.numpy": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
         "free.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
         "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "np.apply_along_axis": {"status": "reviewed", "reason": "Use fsum for each patch and class over the completed frames."},
         "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
         "np.zeros": {"status": "reviewed", "reason": "Allocate the required array shape."},
         "remaining.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
         "self._device_array": {"status": "reviewed", "reason": "Copy to the selected Warp device."},
         "self._field_total": {"status": "reviewed", "reason": "Reduce extensive lanes for budget checks."},
         "self._require_consistent": {"status": "reviewed", "reason": "Guard against partial numerical state."},
-        "self.surface.emitted[:self.index].sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
         "wp.launch": {"status": "reviewed", "reason": "Reduce payload by particle status."},
         "zip": {"status": "reviewed", "reason": "Iterate through ordered elements."}
       }

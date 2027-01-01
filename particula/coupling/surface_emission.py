@@ -268,7 +268,48 @@ def _frame_balance(stock):
     return (units + (2 * remainder >= _MASS_UNIT)) * _MASS_UNIT
 
 
-def _limit_frame_totals(releases, stock):
+def _cell_totals(cells, kg):
+    """Combine patch kg within a single frame and class before partition."""
+    occupied, indices = np.unique(cells, return_inverse=True)
+    return occupied, np.bincount(indices, weights=kg)
+
+
+def _check_partition(kg, dust, resolved):
+    """Check the actual represented mass shares and per-grain properties."""
+    kg = kg[kg > 0, None]
+    fractions = np.asarray(dust.fractions)
+    count = kg / dust.mass
+    material = count * (dust.mass * fractions) if resolved else kg * fractions
+    # Compare shares, since an absolute tolerance in kg could hide an
+    # entirely missing material. Use the class normalization tolerance.
+    if (
+        np.any(count == 0)
+        or not np.allclose(material / kg, fractions, rtol=1e-14, atol=0)
+        or np.any((fractions > 0) & (material / count == 0))
+    ):
+        raise ValueError("cannot represent surface material partition")
+
+
+def _partition_frames(kg, dust, cells, resolved):
+    """Check small payloads and return binned frames needing cell totals."""
+    # A positive release can round to zero in a material lane, in its
+    # count, or in a single grain. Check only affected frames.
+    tiny = float(np.finfo(float).tiny)
+    grain = float(dust.mass)
+    limit = tiny / min(float(f) for f in dust.fractions if f > 0)
+    small = (kg > 0) & ((kg < max(limit, tiny * grain)) | (grain < limit))
+    if resolved:
+        if small.any():
+            _check_partition(kg[small], dust, True)
+        return ()
+    frames = np.flatnonzero(small.any(axis=1))
+    for i in frames:
+        _, amounts = _cell_totals(cells, kg[i])
+        _check_partition(amounts, dust, False)
+    return frames
+
+
+def _limit_frame_totals(releases, stock, closing):
     """Keep both exact and sequential sums finite near float64 overflow."""
     largest = float(np.finfo(float).max)
     # The midpoint above the largest finite float rounds to infinity.
@@ -279,6 +320,8 @@ def _limit_frame_totals(releases, stock):
         kg = float(value)
         room = overflow - max(total, Fraction(running))
         if kg >= room:
+            if i != closing:
+                raise ValueError("cannot represent finite surface releases")
             # Preserve the earlier frames. Spend at most the unissued stock
             # and stay strictly below the overflow midpoint in both sums.
             kg = float(min(Fraction(stock) - total, room))
@@ -289,6 +332,37 @@ def _limit_frame_totals(releases, stock):
             releases[i] = kg
         total += Fraction(kg)
         running += kg
+
+
+def _check_ceiling(kg, bed, dust, resolved):
+    """Check one active patch and class near the float64 ceiling."""
+    stock = bed[0]
+    last = np.flatnonzero(kg)[-1]
+    closing = last if bed[last + 1] == 0 else None
+    _limit_frame_totals(kg, stock, closing)
+    fsum(kg)
+    count = kg / dust.mass
+    count.cumsum()
+    for fraction in dust.fractions:
+        material = count * (dust.mass * fraction) if resolved else kg * fraction
+        try:
+            material.cumsum()
+        except FloatingPointError:
+            # A single material can round up through count × grain mass.
+            # Try only the adjacent lower closing release, never a prefix.
+            if not resolved or closing is None or dust.fractions != (1.0,):
+                raise
+            kg[last] = nextafter(kg[last], 0.0)
+            payload = kg / dust.mass * dust.mass
+            if (
+                not kg[last]
+                or sum(map(Fraction, kg)) > stock
+                or fsum(kg) != stock
+                or kg.cumsum()[-1] != stock
+                or fsum(payload) != stock
+                or payload.cumsum()[-1] != stock
+            ):
+                raise
 
 
 def _linear_winds(knots, records, wind, p):
@@ -435,10 +509,12 @@ class SurfaceEmission:
     float64 mass, each boundary balance rounds to the nearest multiple of
     that unit, with ties kept on the bed. The frame releases the difference
     between those balances. Both outputs are stored as float64 kg.
-    At the float64 ceiling, a release that would overflow the accumulated
-    mass is limited to the unissued stock and finite addition range. If
-    this cannot preserve a positive release and close the budget, schedule
-    construction fails.
+    Near underflow, binned releases in the same interval, cell and class
+    are combined before partition by material. Each resolved slot must
+    carry its own material shares. At the float64 ceiling, only the
+    release that empties the bed can be reduced to avoid overflow. If
+    the partition or a positive closing release cannot be represented,
+    schedule construction fails before record allocation.
 
     For patches with a start threshold, moving[boundary, patch] records
     sand motion at accepted replay times. Other columns are False, and
@@ -548,6 +624,9 @@ class SurfaceEmission:
         digest = hashlib.sha256(
             json.dumps(config, sort_keys=True, allow_nan=False).encode()
         )
+        if self._grouped:
+            # Earlier checkpoints partitioned each patch separately.
+            digest.update(b"cell partition")
         if self.moving is not None:
             digest.update(self.moving.tobytes())
             self.moving.setflags(write=False)
@@ -739,31 +818,41 @@ class SurfaceEmission:
         selected("coupling.emission.excess")
 
     def _check_delivery(self, initial):
-        """Check delivery near the float64 ceiling before allocating slots."""
+        """Check both float64 limits before allocating slots."""
         largest = float(np.finfo(float).max)
         # A release and its addition can each round up by half a spacing.
         margin = len(self.emitted) * ulp(largest)
-        for p, j in np.argwhere(initial >= largest - margin):
-            kg = self.emitted[:, p, j]
-            _limit_frame_totals(kg, initial[p, j])
-            dust = self.classes[j]
-            try:
-                # The budget can reduce in a different order. Resolved
-                # records also round through grain count before delivery.
-                fsum(kg)
-                with np.errstate(over="raise"):
-                    kg.sum()
-                    count = kg / dust.mass
-                    for fraction in dust.fractions:
-                        if self.representation == "resolved":
-                            material = count * (dust.mass * fraction)
-                        else:
-                            material = kg * fraction
-                        material.cumsum()
-            except (OverflowError, FloatingPointError) as exc:
-                raise ValueError(
-                    "cannot represent finite surface releases"
-                ) from exc
+        grouped = set()
+        resolved = self.representation == "resolved"
+        try:
+            with np.errstate(
+                over="raise", divide="raise", invalid="raise", under="ignore"
+            ):
+                for j, dust in enumerate(self.classes):
+                    kg = self.emitted[:, :, j]
+                    if not kg.any():
+                        continue
+                    grain = float(dust.mass)
+                    if not 0 < grain < np.inf or not isfinite(kg.max() / grain):
+                        raise ValueError(
+                            "cannot represent finite surface releases"
+                        )
+                    for p in np.flatnonzero(initial[:, j] >= largest - margin):
+                        if kg[:, p].any():
+                            _check_ceiling(
+                                kg[:, p],
+                                self.remaining[:, p, j],
+                                dust,
+                                resolved,
+                            )
+
+                    frames = _partition_frames(kg, dust, self.cells, resolved)
+                    grouped.update((i, j) for i in frames)
+        except (OverflowError, FloatingPointError) as exc:
+            raise ValueError(
+                "cannot represent finite surface releases"
+            ) from exc
+        self._grouped = frozenset(grouped)
 
     def bind(self, forcing, layout):
         """Check compatibility and construct stable weighted resolved slots."""
@@ -800,9 +889,14 @@ class SurfaceEmission:
         for j, d in enumerate(self.classes):
             b = layout.bins.index(d.name)
             kg = self.emitted[index, :, j]
-            np.add.at(a[:, ng + b], self.cells, kg / d.mass)
+            if not kg.any():
+                continue
+            cells = self.cells
+            if (index, j) in self._grouped:
+                cells, kg = _cell_totals(cells, kg)
+            np.add.at(a[:, ng + b], cells, kg / d.mass)
             start = ng + nb + b * nm
             np.add.at(
-                a[:, start : start + nm], self.cells, kg[:, None] * d.fractions
+                a[:, start : start + nm], cells, kg[:, None] * d.fractions
             )
         return a

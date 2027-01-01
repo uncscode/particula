@@ -175,6 +175,41 @@
         "divmod": {"status": "reviewed", "reason": "Separate the whole units of kg from the fraction carried across frames."}
       }
     },
+    "_cell_totals": {
+      "decisions": [
+        {"branch": "binned delivery", "status": "no-independent-claim", "reason": "Group one class and interval by bottom cell before splitting minimum mass units."}
+      ],
+      "calls": {
+        "np.bincount": {"status": "reviewed", "reason": "Sum the delivered kg by cell."},
+        "np.unique": {"status": "reviewed", "reason": "Map patch cells to compact indices."}
+      }
+    },
+    "_check_partition": {
+      "decisions": [
+        {"branch": "material conversion", "status": "no-independent-claim", "reason": "Verify the represented dry mass shares, count and material occupancy at the float64 floor."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject a partition that cannot represent the mixture."},
+        "np.allclose": {"status": "reviewed", "reason": "Compare the represented shares without a mass cutoff."},
+        "np.any": {"status": "reviewed", "reason": "Detect lost counts or per-grain material."},
+        "np.asarray": {"status": "reviewed", "reason": "Read the prescribed grain fractions."}
+      }
+    },
+    "_partition_frames": {
+      "decisions": [
+        {"branch": "small releases", "status": "no-independent-claim", "reason": "Identify payloads at risk of underflow and check them at the granularity of their destination."}
+      ],
+      "calls": {
+        "_cell_totals": {"status": "reviewed", "reason": "Group only binned releases sharing a cell, frame and class."},
+        "_check_partition": {"status": "reviewed", "reason": "Verify individual slots or same-cell totals."},
+        "float": {"status": "reviewed", "reason": "Use float64 range limits."},
+        "max": {"status": "reviewed", "reason": "Include both material and count conversion limits."},
+        "min": {"status": "reviewed", "reason": "Find the smallest positive material fraction."},
+        "np.finfo": {"status": "reviewed", "reason": "Read the lower normal float64 limit."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Identify the frames needing cell sums."},
+        "small.any": {"status": "reviewed", "reason": "Select affected records or frames."}
+      }
+    },
     "_limit_frame_totals": {
       "decisions": [
         {"branch": "finite addition", "status": "no-independent-claim", "reason": "Constrain a release at the float64 overflow boundary while preserving earlier releases and checking mass closure."}
@@ -189,6 +224,23 @@
         "nextafter": {"status": "reviewed", "reason": "Step below the excluded overflow midpoint."},
         "np.finfo": {"status": "reviewed", "reason": "Read the largest finite float64."},
         "ulp": {"status": "reviewed", "reason": "Determine the overflow midpoint from float64 spacing."}
+      }
+    },
+    "_check_ceiling": {
+      "decisions": [
+        {"branch": "delivery range", "status": "no-independent-claim", "reason": "Check count and mass sums. For a single resolved material, try one lower closing release if it preserves both sums."}
+      ],
+      "calls": {
+        "_limit_frame_totals": {"status": "reviewed", "reason": "Restrict adjustments to the exhausting release."},
+        "count.cumsum": {"status": "reviewed", "reason": "Check the cumulative grain count."},
+        "fsum": {"status": "reviewed", "reason": "Check the accurately summed budget and corrected payload."},
+        "kg.cumsum": {"status": "reviewed", "reason": "Check sequential addition of corrected releases."},
+        "map": {"status": "reviewed", "reason": "Read exact binary masses."},
+        "material.cumsum": {"status": "reviewed", "reason": "Check chronological accumulation after conversion."},
+        "nextafter": {"status": "reviewed", "reason": "Try the adjacent smaller terminating release."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate the last positive release."},
+        "payload.cumsum": {"status": "reviewed", "reason": "Check delivered mass after count conversion."},
+        "sum": {"status": "reviewed", "reason": "Check exact kg against initial stock."}
       }
     },
     "_linear_winds": {
@@ -411,19 +463,25 @@
     },
     "SurfaceEmission._check_delivery": {
       "decisions": [
-        {"branch": "delivery range", "status": "no-independent-claim", "reason": "Check that a near-ceiling release schedule can supply the budget and material inventories."}
+        {"branch": "delivery range", "status": "no-independent-claim", "reason": "Check active releases at both float64 limits before publishing the schedule."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an overflow before publishing the schedule."},
-        "_limit_frame_totals": {"status": "reviewed", "reason": "Protect both accurate and sequential sums."},
+        "_check_ceiling": {"status": "reviewed", "reason": "Check active near-ceiling stocks."},
+        "_partition_frames": {"status": "reviewed", "reason": "Validate delivery at the lower range limit."},
+        "enumerate": {"status": "reviewed", "reason": "Validate each class independently."},
         "float": {"status": "reviewed", "reason": "Use the float64 upper limit."},
-        "fsum": {"status": "reviewed", "reason": "Check accurate summation of the published kg."},
-        "kg.sum": {"status": "reviewed", "reason": "Check the budget reduction."},
+        "frozenset": {"status": "reviewed", "reason": "Keep grouping decisions immutable."},
+        "grouped.update": {"status": "reviewed", "reason": "Remember binned frames that need cell totals."},
+        "isfinite": {"status": "reviewed", "reason": "Check the converted count."},
+        "kg.any": {"status": "reviewed", "reason": "Avoid conversion for an inactive class."},
+        "kg.max": {"status": "reviewed", "reason": "Check the largest count conversion."},
+        "kg[:, p].any": {"status": "reviewed", "reason": "Skip inactive patches."},
         "len": {"status": "reviewed", "reason": "Count possible rounding steps."},
-        "material.cumsum": {"status": "reviewed", "reason": "Check accumulated material after representation-specific conversion."},
-        "np.argwhere": {"status": "reviewed", "reason": "Select patch and class stocks close to overflow."},
-        "np.errstate": {"status": "reviewed", "reason": "Raise on overflow in published inventory calculations."},
+        "np.errstate": {"status": "reviewed", "reason": "Detect invalid or overflowing conversions and check small payloads explicitly."},
         "np.finfo": {"status": "reviewed", "reason": "Read the largest finite float64."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Identify near-ceiling stocks."},
+        "set": {"status": "reviewed", "reason": "Collect grouping decisions."},
         "ulp": {"status": "reviewed", "reason": "Bound cumulative rounding near the largest stock."}
       }
     },
@@ -448,7 +506,9 @@
         {"branch": "field increment", "status": "no-independent-claim", "reason": "Convert precomputed kg into bottom-cell count and material lanes using dry mass and fractions. Multiple patches may accumulate in one cell."}
       ],
       "calls": {
+        "_cell_totals": {"status": "reviewed", "reason": "Sum kg by occupied cell before partition for the selected frames."},
         "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "kg.any": {"status": "reviewed", "reason": "Avoid converting an inactive class."},
         "layout.bins.index": {"status": "reviewed", "reason": "Map a named inventory lane to its index."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "np.add.at": {"status": "reviewed", "reason": "Accumulate contributions from patches sharing a cell."},
