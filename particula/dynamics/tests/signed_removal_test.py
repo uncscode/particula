@@ -1,6 +1,7 @@
 """Signed additive inventory on native and prepared dilution paths."""
 
 from decimal import Decimal, localcontext
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -321,6 +322,45 @@ def test_subnormal_prior_with_fractional_losses(
         )
 
 
+@pytest.mark.parametrize(
+    "counts, multiples, prior",
+    [
+        ([1.0, 2.0**-54], [1, 1], 0),
+        ([1.0, 2.0**-54], [1, -1], 1),
+        ([1.0, 2.0**-54], [1, 1], 2),
+        ([2.0**-51 * (1 - 3 * 2.0**-53)], [2**51 + 1], 0),
+    ],
+)
+def test_subnormal_midpoint_direction(device, counts, multiples, prior):
+    """A sum or product tail decides which side of half a unit to keep."""
+    unit = 2.0**-1074
+    weights = np.array([counts])
+    labels = np.array([multiples]) * unit
+    if prior:
+        initial = np.zeros_like(labels)
+        initial[0, 0] = prior * unit
+        aerosol = _step(_state(2 * weights, initial), device)
+        aerosol.fields["lab.scalar"][:] = labels
+        aerosol.fields["lab.vector"][:] = np.stack(
+            (-labels, np.abs(labels)), axis=-1
+        )
+    else:
+        aerosol = _state(weights, labels)
+    result = _step(aerosol, device)
+    exact_units = prior + sum(
+        Fraction(count) * multiple / 2
+        for count, multiple in zip(counts, multiples, strict=True)
+    )
+    expected = float(exact_units * Fraction(unit))
+    assert_array_equal(
+        result.fields.inventory_changes("lab.scalar")["removal"], [expected]
+    )
+    assert_array_equal(
+        result.fields.inventory_changes("lab.vector")["removal"][:, 0],
+        [-expected],
+    )
+
+
 def test_prior_cancels_uniform_product(device):
     """The shared magnitude still needs its product tail against a prior."""
     x = 2.0**-27
@@ -349,7 +389,14 @@ def test_prior_removal_participates_in_cancellation(device):
 
 
 @pytest.mark.parametrize(
-    "fault", ["overflow", "underflow", "scaled_underflow", "lost_tail"]
+    "fault",
+    [
+        "overflow",
+        "underflow",
+        "scaled_underflow",
+        "below_midpoint",
+        "lost_tail",
+    ],
 )
 def test_unrepresentable_signed_removal(device, fault):
     """Reject a bad ledger, preserving native inputs and faulting device work."""
@@ -366,6 +413,9 @@ def test_unrepresentable_signed_removal(device, fault):
     elif fault == "scaled_underflow":
         # Even after scaling the products, the final half-unit cannot fit.
         aerosol = _state(np.ones((1, 1)), np.array([[2.0**-1074]]))
+    elif fault == "below_midpoint":
+        unit = 2.0**-1074
+        aerosol = _state(np.array([[1.0, 2.0**-54]]), np.array([[unit, -unit]]))
     else:
         # Both products are normal, but their net -2**-1104 is lost
         # even by an unscaled fused product residual.

@@ -548,7 +548,11 @@ General same-sign sums use ordinary float64 arithmetic. Both paths recheck
 zero and subnormal totals when there are new contributions. For a tiny
 sum of absolute losses and prior removal, Warp can scale the products
 and prior together so fractions of a subnormal unit add up before the
-final rounding. Subnormal values still have limited relative precision.
+final rounding. If the scaled sum lands halfway between two float64
+values, Warp uses the remaining partial sums to choose the nearer value.
+Exact ties round to even. Warp faults if product underflow has already
+lost bits at that midpoint. Subnormal values still have limited relative
+precision.
 Each weighted loss and the final ledger must be finite. A failed CPU
 substep leaves the box state unchanged.
 A [prepared failure](../gpu/prepared.md#evolving-compatibility-and-failure)
