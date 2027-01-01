@@ -107,7 +107,14 @@ class HostTransport:
     imports and exports are nonnegative per-cell boundary totals over the
     interval. Internal redistribution belongs to the host. GridRun rejects
     negative values in wider floating arrays before rounding inventories
-    and both ledgers to float64 for the lane totals.
+    and both ledgers to float64. Each lane must balance after this rounding,
+    before uptake. The previous total plus imports must match the supplied
+    inventory plus exports (relative tolerance 1e-11, absolute tolerance 0).
+
+    For a single cell with only an export, round the export to float64
+    first, then subtract it from the stored inventory to get the remainder.
+    Rounding both shares independently can cause a trace gas budget to fail
+    even when the shares sum exactly in higher precision.
     """
 
     start: float
@@ -151,7 +158,9 @@ class GridRun:
 
         inlet supplies kg or count per m³ for volume-based transport.
         inlet_mixing_ratio supplies kg or count per kg dry air for mass
-        forcing. Both broadcast to (cell, face, inventory lane).
+        forcing. Both broadcast to (cell, face, inventory lane). CPU, CUDA
+        and checkpoint signatures use the same float64 inlet values.
+        A nonzero inlet that would round to zero raises ValueError.
         """
         self.forcing = forcing
         self.grid = forcing.grid
@@ -213,9 +222,6 @@ class GridRun:
             digest.update(arr.tobytes())
         self.signature = digest.hexdigest()
         if self.gpu:
-            # Avoid repeating the inlet cast inside Warp under the caller's
-            # error policy. Keep the original bytes for the signature.
-            self.inlet = _host_field(inlet, "invalid grid inventories")
             for name in ("state", "imports", "exports", "inlet", "volume"):
                 setattr(self, name, self._device_array(getattr(self, name)))
             self.neighbor = self._device_array(self.neighbor, wp.int32)
@@ -238,9 +244,13 @@ class GridRun:
             measure, values = "mass", ratio
         elif volume is not None:
             measure, values = "volume", volume
-        table = np.broadcast_to(
-            np.array(values, copy=True), (n, 6, layout.width)
-        )
+        # Convert before broadcasting so the gather, substep products and
+        # restart signature all use the same detached numeric forcing.
+        source = np.array(values, copy=True)
+        stored = _host_field(source, "invalid grid inventories")
+        if stored is not source and np.any((source != 0) & (stored == 0)):
+            raise ValueError("unrepresentable inlet value")
+        table = np.broadcast_to(stored, (n, 6, layout.width))
         layout.validate(table.reshape(n * 6, -1), n * 6)
         return measure, table
 

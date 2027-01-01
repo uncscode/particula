@@ -1837,10 +1837,9 @@ def test_wide_trace_inventory(device, policy):
         assert np.geterr() == settings
     np.testing.assert_array_equal(validated, expected)
     assert native.concentration[0, 0] == retained
-    if run.gpu:
-        np.testing.assert_array_equal(run.inlet.numpy()[:, 0], expected)
-    else:
-        np.testing.assert_array_equal(run.inlet[:, 0], wide)
+    inlet = run.inlet.numpy() if run.gpu else run.inlet
+    assert inlet.dtype == np.float64
+    np.testing.assert_array_equal(inlet[:, 0], expected)
     np.testing.assert_array_equal(run.snapshot()["state"], expected)
 
 
@@ -1867,6 +1866,24 @@ def test_wide_trace_inventory_rejects_invalid_lanes():
         wide[0] = [3.016097934134e-311, 0, 1]
         with pytest.raises(ValueError, match="same bins"):
             layout.validate(wide, 1)
+
+
+@pytest.mark.skipif(
+    bool(np.finfo(np.longdouble).minexp >= np.finfo(float).minexp),
+    reason="requires a wider exponent range",
+)
+@pytest.mark.parametrize("policy", ["ignore", "warn", "raise"])
+def test_unpack_requires_representable_gas_mass(policy):
+    """Even a recoverable concentration requires a storable gas inventory."""
+    grid, layout, gas, particles = _trace_box(0.25)
+    step = np.longdouble(np.finfo(float).smallest_subnormal)
+    inventory = np.array([[step / 4, 1, 1, 0]], dtype=np.longdouble)
+    with np.errstate(under=policy):
+        with pytest.raises(ValueError, match="gas"):
+            layout.unpack(grid, inventory, gas, particles)
+        inventory[0, 0] = step
+        restored, _ = layout.unpack(grid, inventory, gas, particles)
+    assert restored.concentration[0, 0] == 4 * step
 
 
 def test_unpack_gas_concentration_range():

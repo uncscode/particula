@@ -823,6 +823,9 @@ gives counts in the physical cell. Per-particle masses times those counts
 give kg per cell, while gas density times cell volume gives kg per gas lane.
 `unpack` scales cell counts to the target sample volume, divides occupied-bin
 mass by cell counts, and retains the template mass coordinates in empty bins.
+For gas, both the stored mass in kg and the restored concentration in
+kg/m³ must fit in float64. If conversion would erase a nonzero gas mass,
+`pack` or `unpack` raises `ValueError`.
 [Air volumes in particle studies](../migration/v0.4.0/index.md)
 
 Supply `Uptake` for first-order transfer of a named gas into an occupied bin.
@@ -854,6 +857,14 @@ precision in the subnormal range, the calculation uses the full interval
 transfer and divides the donor fraction among substeps. This avoids
 losing a finite transfer when the intermediate concentration would round
 to zero or overflow.
+
+`GridRun` converts `inlet` and `inlet_mixing_ratio` to float64 before
+transport. A nonzero inlet value that would round to zero raises
+`ValueError` at construction, even if a large inflow could make the
+imported mass representable. CPU and CUDA use the same converted values
+for transport and checkpoint matching. Existing float64 inlet signatures
+are unchanged. If an older checkpoint used a different inlet dtype and
+its signature no longer matches, replay from the original forcing.
 
 Each substep still rounds its transfers to float64. For example, if
 each of two equal inlet contributions is just above half the smallest
@@ -984,6 +995,21 @@ For CUDA, pass `device="cuda:0"` to both recording and execution.
 Recording materializes forcing on the host. Transport state stays on device
 between observations. A host that owns field transport can supply accepted
 `HostTransport` inventories and boundary ledgers at each interval.
+
+Each lane must balance **after conversion to float64** and before uptake.
+Across all cells, the previous inventory plus imports must match the
+supplied inventory plus exports. The relative tolerance is `1e-11` and
+the absolute tolerance is zero. For a very small gas mass, rounding the
+export and remainder separately can change their sum by one float64
+spacing, enough for `GridRun` to reject the interval.
+
+For a single cell with only an export, round the exported mass to float64
+first. Subtract that value from the stored float64 mass to get the
+remainder. For example, if `gas_kg` is the stored mass and the host has
+computed `requested_kg` in higher precision, use
+`export_kg = float(requested_kg)` and `remaining_kg = gas_kg - export_kg`.
+Supply those values in `exports` and `inventories`, respectively. If the
+budget check fails, correct the split and retry the same interval.
 
 For an external driver, construct `LiveGrid(grid, start, source_id)` from
 `particula.coupling.flow_replay` and pass it to `GridRun`. The driver calls

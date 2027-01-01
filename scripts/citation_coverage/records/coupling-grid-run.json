@@ -88,7 +88,6 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
-        "_host_field": {"status": "reviewed", "reason": "Prepare validated inlet values at device precision before upload."},
         "a.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
         "arr.tobytes": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "asdict": {"status": "reviewed", "reason": "Read or copy dataclass fields."},
@@ -122,7 +121,9 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_host_field": {"status": "reviewed", "reason": "Use the same float64 values for transport and checkpoint identity."},
         "layout.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."},
+        "np.any": {"status": "reviewed", "reason": "Reject complete loss of an inlet value during conversion."},
         "np.array": {"status": "reviewed", "reason": "Detach the inlet forcing before broadcasting."},
         "np.broadcast_to": {"status": "reviewed", "reason": "Align values on common array axes."},
         "table.reshape": {"status": "reviewed", "reason": "Copy, index or reshape array values."}
