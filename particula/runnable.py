@@ -36,6 +36,10 @@ else:
 from particula import _cpu_batch
 from particula._citation_guard import observed_step, seen_marks, unqualified
 from particula.aerosol import Aerosol
+from particula.particles.statistical_particle_data import (
+    StatisticalParticleBox,
+    StatisticalParticleData,
+)
 
 if TYPE_CHECKING:
     from particula.execution import Backend
@@ -453,20 +457,6 @@ def _same_clock(current, accepted):
         return False
 
 
-def _statistical_view(cls, original):
-    """Share native data without calling subclass copy or assignment hooks."""
-    # The leaf validates its own inputs. Reconstructing the population here
-    # would repeat the full packet quadrature. Keep extra arrays on boxes
-    # visible to the native writer's alias checks, too.
-    view = cls.__new__(cls)
-    vars(view).update(vars(original))
-    if type(original) is not cls:
-        # Public fields may be backed by slots or subclass properties.
-        for field in fields(cls):
-            setattr(view, field.name, getattr(original, field.name))
-    return view
-
-
 def _clock_snapshot(clock):
     """Detach mutable zero-dimensional times without invoking copy hooks."""
     return (
@@ -474,28 +464,58 @@ def _clock_snapshot(clock):
     )
 
 
+def _cycle_box(box, previous):
+    """Reuse the interval only for a continuing box ID and clock."""
+    if previous is None or not _same_clock(box.clock, previous[1]):
+        return box
+    # Two IDs may share the same input box. Isolate the scalar clock
+    # while preserving array aliases for the native writer checks.
+    staged = StatisticalParticleBox.__new__(StatisticalParticleBox)
+    vars(staged).update(vars(box))
+    if type(box) is not StatisticalParticleBox:
+        # Public fields may be backed by slots or subclass properties.
+        for field in fields(StatisticalParticleBox):
+            setattr(staged, field.name, getattr(box, field.name))
+    staged.clock = previous[0]
+    return staged
+
+
+class _CycleParticles(StatisticalParticleData):
+    """Share the caller's arrays for writer checks and stage only box time."""
+
+    def __init__(self, original, boxes):
+        # Native leaves validate their inputs. Constructing a new population
+        # would also repeat the full packet quadrature.
+        self._original = original
+        self.boxes = boxes
+        self.species = original.species
+        self.volume = original.volume
+        self.capacity = original.capacity
+        self.buffer_capacity = original.buffer_capacity
+        self.box_ids = original.box_ids
+
+    def copy(self):
+        """Apply shared starts to the native layout's independent template."""
+        # Keep the caller's population and box validators on the proposed
+        # output, before the native leaf commits gas or particle changes.
+        template = self._original.copy()
+        for box, staged, original in zip(
+            template.boxes, self.boxes, self._original.boxes, strict=True
+        ):
+            if box is original:
+                raise ValueError("particle copy must own independent boxes")
+            if staged is not original:
+                box.clock = _clock_snapshot(staged.clock)
+        return template
+
+
 def _statistical_cycle_executor(execute_leaf):
     """Share one interval per physical box across native particle steps."""
     from particula.dynamics.chemistry.statistical import StatisticalChemistry
     from particula.execution.cpu_configuration import NATIVE_PROCESSES
-    from particula.particles.statistical_particle_data import (
-        StatisticalParticleBox,
-        StatisticalParticleData,
-    )
 
     native = (*NATIVE_PROCESSES, StatisticalChemistry)
     clocks = {}
-
-    def stage_box(key, box):
-        """Reuse the interval only for a continuing box ID and clock."""
-        previous = clocks.get(key)
-        if previous is None or not _same_clock(box.clock, previous[1]):
-            return box
-        # Two IDs may share the same input box. Isolate the scalar clock
-        # while preserving array aliases for the native writer checks.
-        staged = _statistical_view(StatisticalParticleBox, box)
-        staged.clock = previous[0]
-        return staged
 
     def execute(state, provider, process, interval, **options):
         particles = state.particles
@@ -524,14 +544,13 @@ def _statistical_cycle_executor(execute_leaf):
             candidate._gas = state.gas
             candidate._environment = state.environment
             candidate._fields = state.fields
-            staged = _statistical_view(StatisticalParticleData, particles)
-            candidate._particles = staged
-            staged.boxes = tuple(
-                stage_box(key, box)
+            boxes = tuple(
+                _cycle_box(box, clocks.get(key))
                 for key, box in zip(
                     particles.box_ids, particles.boxes, strict=True
                 )
             )
+            candidate._particles = _CycleParticles(particles, boxes)
         # Valid 0-D clocks can still be edited through detached input boxes.
         inputs = candidate.particles.boxes
         starts = tuple(_clock_snapshot(box.clock) for box in inputs)
@@ -651,9 +670,6 @@ class RunnableSequence:
             execute_sequence_leaf,
             nucleation_provider,
             refresh_saturation,
-        )
-        from particula.particles.statistical_particle_data import (
-            StatisticalParticleData,
         )
 
         time = validate_time(time)
