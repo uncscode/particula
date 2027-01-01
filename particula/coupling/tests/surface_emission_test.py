@@ -424,6 +424,74 @@ def test_narrow_wind_diagnostic_preserves_speed(dtype, east, north, kg):
     np.testing.assert_array_equal(surf.emitted, kg)
 
 
+@pytest.mark.parametrize(
+    ("dtype", "left", "right", "drag", "threshold", "first", "second"),
+    [
+        (np.float16, 300.0, 300.0, 1e-4, 1.0, 1.0, 1.0),
+        (np.float16, 32768.0, -32768.0, 2.0**-28, 1.0, 1 / 12, 3 / 8),
+        (np.float16, 128.0, -128.0, 2.0**-12, 1.0, 1 / 12, 3 / 8),
+        (np.float16, 2.0**-20, 2.0**-20, 1.0, 2.0**-21, 3 / 8, 3 / 8),
+        (np.float32, 0.0, 2.0**-80, 1.0, 2.0**-81, 1 / 12, 3 / 8),
+        (np.float16, 1.0, 2.0, 1.0, 1.0, float(np.float16(4 / 3)) / 8, 3 / 8),
+        # Preserve the float16 result even when a small tail correction
+        # underflows after the shear polynomial is already formed.
+        (np.float16, 2.0, -513 / 512, 1.0, 1.0, 909 / 16384, 1025 / 2**21),
+    ],
+)
+def test_narrow_frame_shear_range(
+    dtype, left, right, drag, threshold, first, second
+):
+    """Preserve narrow rounding unless wind differences or products lose range.
+
+    At unit area the coefficient is 1/8. For a normalized ramp from 0
+    to 2 or a reversal from 2 to -2, the mean positive excess is 2/3.
+    A 1 to 2 ramp has mean 4/3 and retains the ordinary float16 result.
+    """
+
+    class NarrowFrame(SpatialFlow):
+        def sample(self, xyz, time, *, device="cpu"):
+            row = np.array(
+                [left if time == 0 else right, 0, 0, 290, 5e4, 0.005],
+                dtype=dtype if time <= 1 else np.float64,
+            )
+            return np.tile(row, (len(xyz), 1))
+
+    wind = NarrowFrame()
+    dust = replace(CLASSES[0], threshold=threshold, coefficient=0.125)
+
+    def schedule(times, capacity):
+        forcing = GridReplay.record(GRID, wind, times, provenance="narrow")
+        return SurfaceEmission(
+            forcing,
+            wind,
+            [BedPatch("bed", 0, 1.0, (4.0,))],
+            [dust],
+            LAYOUT.materials,
+            reference_height=1.0,
+            ejection_height=0.25,
+            drag_coefficient=drag,
+            representation="resolved",
+            capacity=capacity,
+        )
+
+    times = [0.0, 1.0, np.longdouble(2)]
+    prefix = schedule(times[:2], 1)
+    surf = schedule(times, 2)
+    np.testing.assert_array_equal(surf.emitted[:1], prefix.emitted)
+    np.testing.assert_allclose(
+        surf.emitted[:, 0, 0], [first, second], rtol=1e-15, atol=0
+    )
+    np.testing.assert_allclose(
+        surf.remaining[:, 0, 0],
+        [4, 4 - first, 4 - first - second],
+        rtol=1e-15,
+        atol=0,
+    )
+    np.testing.assert_array_equal(surf.records[:, 0], [0, 1])
+    with pytest.raises(ValueError, match="capacity"):
+        schedule(times, 1)
+
+
 def test_reused_wind_buffer_does_not_overwrite_a_completed_frame():
     """A provider can reuse one array across all calls, including a new start."""
 
