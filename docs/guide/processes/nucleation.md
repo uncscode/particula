@@ -296,10 +296,12 @@ When subtraction rounds up, admission normally uses the next lower
 float64 value as the available inventory.
 
 A small event density times the mass per event can fall below the normal
-float64 range, even rounding to zero. For these species, a subdivided
-call keeps the unrounded product in a separate gas balance and uses that
-balance to limit subsequent births. Event densities, slot counts and
-published concentrations still use float64. A new call starts from the
+float64 range, even rounding to zero. For these species, the source
+computes the debit from the stored counts of the new particles, their
+mass per particle and the final volume without rounding intermediate
+products or quotients. A subdivided call uses the remaining balance to
+limit subsequent births. Event densities, slot counts and published
+concentrations still use float64. A new call starts from the
 stored gas alone, so a transfer below half a spacing can still leave that
 concentration unchanged. If a subnormal slot count or gas-limited event
 density cannot represent the transfer within the relative conservation
@@ -324,8 +326,9 @@ enable representative-volume scaling in a box without registered particle
 fields. This changes the represented sample size. Scaling multiplies existing
 counts, source counts and volume by the same factor, preserving pre-existing
 particle density and gas concentration. The source adds the new particles to
-that scaled inventory. If the new slots still do not fit, the substep fails
-without truncating demand.
+that scaled inventory. If scaling would change an existing slot’s number
+density beyond the relative conservation tolerance, or if the new slots
+still do not fit, the substep fails without truncating demand.
 
 ## Scope, dependencies, and example
 

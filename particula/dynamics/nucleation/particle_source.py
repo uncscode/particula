@@ -979,12 +979,33 @@ def _weighted_particle_mass(particles: ParticleData) -> NDArray[np.float64]:
     return _weighted_species_mass(particles.population, particles.masses)
 
 
+def _validate_scaled_counts(
+    original: ParticleData, scaled: ParticleData
+) -> None:
+    """Check density preservation before adding births to a scaled box."""
+    # Normal products preserve relative precision. A subnormal volume
+    # affects every active slot, even those with normal counts.
+    tiny = np.finfo(float).tiny
+    check = (original.population[0] > 0) & (
+        (scaled.population[0] < tiny) | (scaled.volume[0] < tiny)
+    )
+    for slot in np.flatnonzero(check):
+        expected = Fraction(original.population[0, slot]) * Fraction(
+            scaled.volume[0]
+        )
+        actual = Fraction(scaled.population[0, slot]) * Fraction(
+            original.volume[0]
+        )
+        if abs(actual - expected) > expected / 10**12:
+            raise ValueError("scaled particle count lost precision")
+
+
 def _stage_small_debits(
     carry: _GasCarry,
     gas: NDArray[np.float64],
     mass: NDArray[np.float64],
     diagnostics: SourceDiagnostics,
-    density: float,
+    density: Fraction,
     lanes: set[int],
     staged: NDArray[np.float64],
     next_roundoff: NDArray[np.float64],
@@ -1006,7 +1027,7 @@ def _stage_small_debits(
         # At the inventory limit, converting the common event density to
         # counts and back can leave a rounding remnant. Do not open another
         # slot for it. Otherwise debit the finalized density after scaling.
-        remaining = available - Fraction(density) * event_mass
+        remaining = available - density * event_mass
         limit = available / event_mass
         target = min(target, limit)
         if (
@@ -1185,6 +1206,8 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
         minimum_volume,
         resolved_scale,
     )
+    if native and scaling_required[0]:
+        _validate_scaled_counts(particles, staged_particles)
     reduction = admitted_events - represented_events
     if (
         not np.all(np.isfinite(represented_events))
@@ -1216,13 +1239,12 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
             request_charge[box_index, :prefix] = config.source_charge
         weight = request_concentration[box_index, 0]
         admitted = diagnostics.gas_admitted_event_count[box_index]
-        if native and min(weight, admitted) < np.finfo(float).tiny:
+        volume = staged_particles.volume[box_index]
+        if native and min(weight, admitted, volume) < np.finfo(float).tiny:
             # Dividing the rounded count by volume can round straight
             # back to the admitted density and conceal a large error.
             actual = Fraction(weight) * prefix
-            expected = Fraction(admitted) * Fraction(
-                staged_particles.volume[box_index]
-            )
+            expected = Fraction(admitted) * Fraction(volume)
             if abs(actual - expected) > expected / 10**12:
                 raise ValueError("represented source count lost precision")
     counts_before_birth = (
@@ -1288,12 +1310,19 @@ def commit_particle_source(  # noqa: C901, PLR0914, PLR0915
         staged_gas = corrected
         next_balances = carry.balances
         if lanes:
+            # All activated slots share one stored weight. Rounding the
+            # density before billing can flip a half-spacing gas debit.
+            exact_density = (
+                Fraction(request_concentration[0, 0])
+                * int(activated_counts[0])
+                / Fraction(staged_particles.volume[0])
+            )
             next_balances = _stage_small_debits(
                 carry,
                 gas_pre,
                 demand.per_event_mass,
                 diagnostics,
-                density_events[0],
+                exact_density,
                 lanes,
                 staged_gas,
                 next_roundoff,
