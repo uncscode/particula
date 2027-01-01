@@ -117,7 +117,7 @@
     },
     "GridRun._prepare_inlet": {
       "decisions": [
-        {"branch": "prepare inlet", "status": "no-independent-claim", "reason": "Check mutually exclusive volume concentrations and dry mixing ratios. Broadcast and validate the inlet without applying it."}
+        {"branch": "prepare inlet", "status": "no-independent-claim", "reason": "Check inlet measure and storage, retaining the original dtype compatibility for older checkpoints."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
@@ -382,7 +382,7 @@
         "float": {"status": "reviewed", "reason": "Supply the substep divisor as a Warp scalar."},
         "inputs.append": {"status": "reviewed", "reason": "Pass the divisor when the kernel receives full interval transfers."},
         "np.any": {"status": "reviewed", "reason": "Skip unused internal and boundary faces."},
-        "np.errstate": {"status": "reviewed", "reason": "Allow tiny outflow fractions, retained amounts and per-substep imports to round to float64."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow tiny outflow fractions, retained amounts and single or substepped inlet products to round to float64."},
         "outgoing.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
         "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},
@@ -462,7 +462,7 @@
     },
     "GridRun.checkpoint": {
       "decisions": [
-        {"branch": "checkpoint", "status": "no-independent-claim", "reason": "Save accepted state, particle identities, budgets and source phase. No method is reevaluated."}
+        {"branch": "checkpoint", "status": "no-independent-claim", "reason": "Save accepted state, particle identities, budgets, source phase and explicit inlet dtype. No method is reevaluated."}
       ],
       "calls": {
         "data.pop": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
@@ -477,7 +477,7 @@
     },
     "GridRun.restore": {
       "decisions": [
-        {"branch": "restore", "status": "no-independent-claim", "reason": "Check history, layouts, settings and arrays before restoring an accepted state. Stored values convey no citation observations."}
+        {"branch": "restore", "status": "no-independent-claim", "reason": "Check inlet schema, history, layouts, settings and arrays before restoring an accepted state. Stored values convey no citation observations."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},

@@ -155,14 +155,16 @@ class InventoryLayout:
     def unpack(self, grid, inventory, gas, particles):
         """Return detached native copies or raise ValueError on range loss.
 
-        A nonzero gas mass must survive both storage in float64 kg and
-        conversion to a concentration in kg/m³.
+        Nonzero gas masses, counts and material masses must survive
+        float64 storage before conversion to native quantities.
         """
         self._check_native(grid, gas, particles)
         n = len(grid.volume)
         gas, particles = gas.copy(), particles.copy()
         inventory = np.asarray(inventory)
         a = self._validate(inventory, n, particles.masses)
+        if inventory is not a and np.any((inventory != 0) & (a == 0)):
+            raise ValueError("unrepresentable gas or particle inventory")
         g, b = len(self.gases), len(self.bins)
         counts = a[:, g : g + b]
         with np.errstate(over="ignore", under="ignore"):
@@ -186,7 +188,7 @@ class InventoryLayout:
                     count_exp + (sample_exp - cell_exp)[:, None],
                 )
         if not np.isfinite(gas.concentration).all() or np.any(
-            (inventory[:, :g] != 0) & (gas.concentration == 0)
+            (a[:, :g] > 0) & (gas.concentration == 0)
         ):
             raise ValueError("unrepresentable gas concentration")
         if not np.isfinite(particles.population).all() or np.any(

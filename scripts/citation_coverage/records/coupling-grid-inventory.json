@@ -149,7 +149,7 @@
         "gas.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
-        "np.asarray": {"status": "reviewed", "reason": "Compare the final concentration with the original gas mass before float64 conversion."},
+        "np.asarray": {"status": "reviewed", "reason": "Check for loss of gas mass, count or material mass when converting to float64."},
         "np.errstate": {"status": "reviewed", "reason": "Check gas and population conversion results explicitly."},
         "np.finfo": {"status": "reviewed", "reason": "Find the smallest normal volume ratio."},
         "np.frexp": {"status": "reviewed", "reason": "Separate binary exponents only when the volume ratio overflows or becomes subnormal or zero."},

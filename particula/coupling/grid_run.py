@@ -186,7 +186,7 @@ class GridRun:
             self.releases += surface.bind(forcing, layout)
         n = len(self.grid.volume)
         a = layout.validate(inventory, n)
-        self.inlet_measure, inlet = self._prepare_inlet(
+        self.inlet_measure, inlet, self._legacy_inlet = self._prepare_inlet(
             inlet, inlet_mixing_ratio, layout, n
         )
         self.inlet = inlet if self.gpu else inlet.copy()
@@ -235,7 +235,7 @@ class GridRun:
 
     @staticmethod
     def _prepare_inlet(volume, ratio, layout, n):
-        """Bind the inlet values to their declared carrier measure."""
+        """Return the measure, float64 table and schema 1 compatibility."""
         if volume is not None and ratio is not None:
             raise ValueError("specify only one inlet measure")
         measure = None
@@ -252,7 +252,8 @@ class GridRun:
             raise ValueError("unrepresentable inlet value")
         table = np.broadcast_to(stored, (n, 6, layout.width))
         layout.validate(table.reshape(n * 6, -1), n * 6)
-        return measure, table
+        # Schema 1 hashed the original bytes without recording their dtype.
+        return measure, table, source.dtype == np.float64
 
     def _device_array(self, a, dtype=wp.float64):
         return wp.array(
@@ -755,10 +756,10 @@ class GridRun:
             if not np.any(external):
                 continue
             inflow = incoming[external, side, None]
-            if steps == 1:
-                added = inflow * inlet[external, side]
-            else:
-                with np.errstate(under="ignore"):
+            with np.errstate(under="ignore"):
+                if steps == 1:
+                    added = inflow * inlet[external, side]
+                else:
                     added = (inflow / steps) * inlet[external, side]
             new[external] += added
             self.imports[external] += added
@@ -855,7 +856,7 @@ class GridRun:
         return data
 
     def checkpoint(self, path):
-        """Write the state at a completed coupling boundary."""
+        """Write a completed boundary, recording explicit inlet precision."""
         data = self.snapshot()
         data["bed_mass"] = self.bed_residual.copy()
         if self.releases:
@@ -867,27 +868,44 @@ class GridRun:
             if self.surface.moving is not None:
                 data["surface_moving"] = self.surface.moving[self.index]
         data.pop("world", None)
+        inlet = {}
+        if self.inlet_measure is not None:
+            inlet["inlet_dtype"] = self._inlet_forcing.dtype.str
         save_archive(
             path,
             dict(
-                schema=1,
+                schema=2 if inlet else 1,
                 dispersion=self.dispersion.configuration()
                 if self.dispersion
                 else None,
                 index=self.index,
                 signature=self.signature,
                 history=self._history_id(self.index),
+                **inlet,
             ),
             **data,
         )
 
     def restore(self, path):
-        """Restore matching state at an accepted interval boundary."""
+        """Restore matching state at an accepted interval boundary.
+
+        Schema 1 did not record inlet dtype. Only use a legacy checkpoint
+        with the original native-order float64 inlet or no prescribed inlet.
+        Replay if the original dtype is unknown.
+        """
         with np.load(path, allow_pickle=False) as archive:
             meta = json.loads(str(archive["metadata"]))
             idx = meta["index"]
+            schema = meta["schema"]
+            compatible_inlet = (
+                schema == 1 and self._legacy_inlet and "inlet_dtype" not in meta
+            ) or (
+                schema == 2
+                and self.inlet_measure is not None
+                and meta.get("inlet_dtype") == self._inlet_forcing.dtype.str
+            )
             if (
-                meta["schema"] != 1
+                not compatible_inlet
                 or meta.get("dispersion")
                 != (
                     self.dispersion.configuration() if self.dispersion else None

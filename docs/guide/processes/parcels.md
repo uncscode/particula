@@ -825,7 +825,9 @@ give kg per cell, while gas density times cell volume gives kg per gas lane.
 mass by cell counts, and retains the template mass coordinates in empty bins.
 For gas, both the stored mass in kg and the restored concentration in
 kg/m³ must fit in float64. If conversion would erase a nonzero gas mass,
-`pack` or `unpack` raises `ValueError`.
+`pack` or `unpack` raises `ValueError`. Before rescaling to native quantities,
+`unpack` also rejects a count or material mass that would round to zero
+in the grid's float64 inventory.
 [Air volumes in particle studies](../migration/v0.4.0/index.md)
 
 Supply `Uptake` for first-order transfer of a named gas into an occupied bin.
@@ -862,9 +864,18 @@ to zero or overflow.
 transport. A nonzero inlet value that would round to zero raises
 `ValueError` at construction, even if a large inflow could make the
 imported mass representable. CPU and CUDA use the same converted values
-for transport and checkpoint matching. Signatures for native-byte-order
-float64 inlets are unchanged. If an older checkpoint used byte-swapped
-float64 or another inlet dtype and its signature no longer matches,
+for transport and checkpoint matching.
+
+With an explicit inlet, `GridRun.checkpoint` writes schema 2 and records
+the stored float64 dtype, including byte order. Use a reader that supports
+schema 2. Runs without an explicit inlet still write schema 1.
+
+Schema 1 recorded the original inlet bytes without their dtype. Different
+values can have identical bytes, so a matching signature alone cannot
+confirm the original inlet. Signatures for native-byte-order float64
+inlets are unchanged. Restore an older checkpoint only with its original
+native-byte-order float64 inlet or, if none was specified, without one.
+For byte-swapped float64, another dtype or an unknown original dtype,
 replay from the original forcing.
 
 Each substep still rounds its transfers to float64. For example, if
