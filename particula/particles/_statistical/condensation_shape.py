@@ -194,11 +194,17 @@ def _reserve_flank_counts(pair, required, minimum):
         before = max(required - flank[i], prefix[i - 1])
         if not _flank_sum_matches(before, flank[i], required):
             corrected[i] = max(floor[i], required - before)
-            # At a halfway tie the rounded prefix can leave less than
-            # the minimum. Take one spacing from it if there is room.
+            # At a halfway tie either adjacent prefix can give an exact
+            # complement. At the prefix floor only the larger one can.
             if not _flank_sum_matches(before, corrected[i], required):
-                before = max(np.nextafter(before, 0), prefix[i - 1])
-                corrected[i] = max(floor[i], required - before)
+                for bound in (prefix[i - 1], required):
+                    adjacent = np.nextafter(before, bound)
+                    amount = max(floor[i], required - adjacent)
+                    if _flank_sum_matches(adjacent, amount, required):
+                        before, corrected[i] = adjacent, amount
+                        break
+                else:
+                    return False
         required = before
     corrected[0] = required
     _split_corrected_flanks(pair, flank, corrected, minimum)

@@ -211,7 +211,10 @@ class StatisticalCoagulationLayout:
             )
         return cls(
             template,
-            tuple(_refine_flanks(packet, flank_intervals) for packet in shapes),
+            tuple(
+                _refine_flanks(packet, flank_intervals, row_weights=box.weight)
+                for packet, box in zip(shapes, template.boxes, strict=True)
+            ),
         )
 
     def box_arrays(self, index):

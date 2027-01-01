@@ -6,6 +6,8 @@ import numpy as np
 import pytest
 from particula import Aerosol
 from particula.dynamics import (
+    BrownianCoagulationStrategy,
+    Coagulation,
     CondensationIsothermal,
     Dilution,
     DilutionStrategy,
@@ -54,6 +56,7 @@ from particula.particles.activity_strategies import (
     ActivityIdealMolar,
 )
 from particula.particles.statistical_exchange import StatisticalExchange
+from particula.particles.statistical_transport import _close_floor_counts
 from particula.particles.surface_strategies import SurfaceStrategyVolume
 from particula.particles.tests.statistical_particle_data_test import (
     _build_test_aerosol,
@@ -1031,7 +1034,7 @@ def test_refinement_rejects_nonfinite_flank(invalid):
     np.testing.assert_array_equal(counts, [[0.0, invalid]])
 
 
-def _refinement_source(counts, masses, groups, weight=1.0):
+def _refinement_source(counts, masses, groups, weight=1.0, *, resolution=None):
     """Build one row with the specified flank order and subgroup identities."""
     n = max(groups) + 1
     packet = _get_shape_packet(
@@ -1043,6 +1046,7 @@ def _refinement_source(counts, masses, groups, weight=1.0):
         np.array(masses),
         np.array(counts),
         np.full(len(counts), 10),
+        resolution=resolution,
         exchange_origin=np.arange(100, 100 + n),
     )
     box = StatisticalParticleBox.from_packet(packet, weight=[weight])
@@ -1251,6 +1255,91 @@ def test_refinement_reserves_floor_across_smaller_trailing_flanks(
             rtol=3e-15,
             atol=0,
         )
+
+
+@pytest.fixture(params=[0.5, 0.559])
+def weighted_floor_source(request):
+    """A downward residual at half weight or a tie at the prefix floor."""
+    weight = request.param
+    if weight == 0.5:
+        base = 3 * np.finfo(float).tiny
+        values = (base + np.array([10, 9, 9, 9, 9]) * np.spacing(base)) / weight
+        resolution = None
+    else:
+        # The first flank already sits at the physical minimum. The next
+        # subtotal is attainable only by increasing that prefix one spacing.
+        values = [
+            float.fromhex("0x1.c9f5ecc401d4ep-1022"),
+            float.fromhex("0x1.57787193015f5p-1020"),
+            float.fromhex("0x1.5778719301600p-1020"),
+        ]
+        resolution = np.array([3, 3, 1])
+    return _refinement_source(
+        np.column_stack((values, values)),
+        [[[1.0, 0.2], [4.0, 0.4]]] * len(values),
+        [0] * len(values),
+        weight,
+        resolution=resolution,
+    )
+
+
+def test_weighted_floor_coagulation(weighted_floor_source):
+    """Retiring the final cohort must leave all surviving endpoints valid."""
+    layout = StatisticalCoagulationLayout.from_particles(
+        weighted_floor_source, flank_intervals=3
+    )
+    box = weighted_floor_source.boxes[0]
+    np.testing.assert_array_equal(
+        layout.packets[0]["count"], box.packet["count"]
+    )
+    mass, count, charge, _ = layout.box_arrays(0)
+    count[-1] = 0.0
+    restored = layout.restore_box(
+        0, mass, count, charge, np.arange(len(count)), elapsed=1.0
+    )
+    restored.validate(1, 1, 0)
+
+
+def test_weighted_floor_prepared_endpoints(weighted_floor_source):
+    """All physical endpoints must be normal before backend preparation."""
+    collision = Coagulation(
+        BrownianCoagulationStrategy("particle_resolved"),
+        statistical_flank_intervals=3,
+    )
+    state = _build_test_aerosol(weighted_floor_source)
+    nodes, labels = build_endpoints(state, None, collision, None)
+    size = np.count_nonzero(labels[0, :, 3])
+    assert size == (
+        15 if weighted_floor_source.boxes[0].weight[0] == 0.5 else 5
+    )
+    assert np.all(
+        nodes.particles.population[0, : 2 * size] >= np.finfo(float).tiny
+    )
+
+
+def test_weighted_floor_condensation(weighted_floor_source):
+    """Growth preserves the exact parent count despite the rounding tie."""
+    target = weighted_floor_source.population.copy()
+    layout, nodes = StatisticalCondensationLayout.from_particles(
+        weighted_floor_source, flank_intervals=3
+    )
+    nodes.masses *= 1.01
+    result = layout.restore(nodes, elapsed=1.0)
+    result.validate_representation()
+    np.testing.assert_array_equal(result.population, target)
+
+
+def test_weighted_floor_transport(weighted_floor_source):
+    """Reconcile independently rounded uniform endpoints at the trial scale."""
+    box = weighted_floor_source.boxes[0]
+    packet = box.packet
+    parts = 3 // packet["resolution"]
+    trial = np.repeat(packet["node_count"] / parts[:, None], parts, axis=0)
+    _close_floor_counts(
+        np.zeros(len(trial), dtype=int), trial, packet["count"], box.weight[0]
+    )
+    assert np.all(trial * box.weight[0] >= np.finfo(float).tiny)
+    assert np.cumsum(trial.sum(1))[-1] == packet["count"][0]
 
 
 @pytest.mark.parametrize("intervals,steps,ratio", [(6, 2, 2), (10, 7, 1)])
