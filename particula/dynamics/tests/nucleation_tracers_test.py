@@ -669,6 +669,31 @@ def test_charge_cancelled_slots_keep_residual(device, sign):
 
 @pytest.mark.parametrize("path", ["direct", "nucleation"])
 @pytest.mark.parametrize("sign", [1, -1])
+@pytest.mark.parametrize(
+    "high_first,offset", [(True, 0), (True, 4), (False, 0)]
+)
+def test_charge_final_tail(device, path, sign, high_first, offset):
+    """The last correction can survive full or partial cancellation."""
+    high = 2.0**161 if high_first else 2.0**162
+    low, tail = 2.0**108, 2.0**54
+    if high_first:
+        middle = [high, low, -high, tail, -low, -tail + offset, 1, 0]
+    else:
+        middle = [high, tail, -low, low, -high, -tail, 1, 0]
+    source = (
+        np.array([-high] + [0] * 7 + middle + [high, -1 - offset] + [0] * 6)
+        * sign
+    )
+    counts, means = _remap_unit_charges(source, 3, device, path)
+    expected = [
+        float(sum(map(Fraction, row)) / 8) for row in source.reshape(3, 8)
+    ]
+    np.testing.assert_array_equal(counts[:3], 8)
+    np.testing.assert_array_equal(means[:3], expected)
+
+
+@pytest.mark.parametrize("path", ["direct", "nucleation"])
+@pytest.mark.parametrize("sign", [1, -1])
 @pytest.mark.parametrize("terms", [8, 10, 12])
 @pytest.mark.parametrize(
     "unit,last", [(1.0, 2.0**163), (1.0, 2.0**185), (0.0, 2.0**185)]
