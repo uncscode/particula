@@ -51,6 +51,8 @@ from particula.recipes.registry import (
     _schema,
 )
 
+_MAX_HISTORY_BYTES = 64 * 1024**2
+
 
 @dataclass(frozen=True)
 class ResolvedSimulation:
@@ -250,8 +252,12 @@ def _history_bytes(state: Aerosol, obs: dict, indices: range) -> int:
         "gas_concentration": len(state.gas.name),
     }
     width = 1 + sum(widths.get(name, 1) for name in obs["fields"])
-    output_bytes = 8 * width * (len(indices) + 1)
-    if output_bytes > 64 * 1024 * 1024:
+    return _bounded_history_bytes(8 * width * (len(indices) + 1))
+
+
+def _bounded_history_bytes(output_bytes: int) -> int:
+    """Apply the same limit to planned and recorded numeric payloads."""
+    if output_bytes > _MAX_HISTORY_BYTES:
         raise ValueError("observations exceed 64 MiB numeric history limit")
     return output_bytes
 
@@ -270,6 +276,7 @@ def _complete_config(config, indices, digest):
 
 def _check_chamber_provenance(metadata, arrays):
     """Rebind archived v2 controls without loading state or building solvers."""
+    _bounded_history_bytes(sum(array.nbytes for array in arrays.values()))
     science = metadata["science"]
     _metadata(science["gas_names"], science["dimensions"]["slot"])
     canonical = _json_bytes(metadata["configuration"])
