@@ -7,6 +7,7 @@
     "from dataclasses import asdict, dataclass",
     "from fractions import Fraction",
     "from inspect import getattr_static",
+    "from itertools import pairwise",
     "from math import isfinite, sqrt",
     "from numbers import Real",
     "from particula._citation_guard import seen_marks",
@@ -242,9 +243,9 @@
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
+        "dict.fromkeys": {"status": "reviewed", "reason": "Keep accepted replay times at coincident sounding knots without promoting earlier samples."},
         "flow.reference_air": {"status": "unindexed", "reason": "Sample the supplied wind provider independently of the flux evaluation."},
         "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
-        "knots.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
         "max": {"status": "reviewed", "reason": "Select a bound or limiting value."},
         "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
         "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
@@ -253,9 +254,9 @@
         "np.linalg.norm": {"status": "reviewed", "reason": "Compute Euclidean magnitudes."},
         "np.searchsorted": {"status": "reviewed", "reason": "Locate a time or position in an ordered grid."},
         "np.sqrt": {"status": "reviewed", "reason": "Take the square root of the scalar or array expression."},
-        "np.union1d": {"status": "reviewed", "reason": "Merge ordered knot sets without duplicates."},
         "self._integrate": {"status": "reviewed", "reason": "Debit each patch and class by its integrated capped emission."},
-        "self._motion_schedules": {"status": "reviewed", "reason": "Set up motion histories only for patches with a start threshold."}
+        "self._motion_schedules": {"status": "reviewed", "reason": "Set up motion histories only for patches with a start threshold."},
+        "sorted": {"status": "reviewed", "reason": "Order replay and sounding knots chronologically."}
       }
     },
     "SurfaceEmission._motion_schedules": {
@@ -282,10 +283,9 @@
         "next": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
         "np.empty": {"status": "reviewed", "reason": "Allocate the required array shape."},
-        "np.searchsorted": {"status": "reviewed", "reason": "Locate a time or position in an ordered grid."},
         "np.zeros": {"status": "reviewed", "reason": "Allocate the required array shape."},
-        "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},
-        "zip": {"status": "reviewed", "reason": "Iterate through ordered elements."}
+        "pairwise": {"status": "reviewed", "reason": "Integrate consecutive wind segments within each accepted frame."},
+        "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."}
       }
     },
     "SurfaceEmission.bind": {

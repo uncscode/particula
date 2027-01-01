@@ -5,6 +5,7 @@ import json
 from dataclasses import asdict, dataclass
 from fractions import Fraction
 from inspect import getattr_static
+from itertools import pairwise
 from math import isfinite, sqrt
 from numbers import Real
 
@@ -392,13 +393,15 @@ class SurfaceEmission:
         return ref
 
     def _sample_and_integrate(self, forcing, flow, grid, ref, device, cd):
-        knots = records = forcing.times
+        # A shared array would let a later wide endpoint promote earlier
+        # wind interpolation and bed debits. Keep accepted scalars at ties.
+        knots = [forcing.frames[0].start, *(f.end for f in forcing.frames)]
+        records = knots
         sequence = getattr(flow, "sequence", None)
         if sequence is not None:
             times = np.asarray(sequence.times)
-            knots = np.union1d(
-                knots, times[(times > knots[0]) & (times < knots[-1])]
-            )
+            interior = times[(times > knots[0]) & (times < knots[-1])]
+            knots = sorted(dict.fromkeys([*knots, *interior]))
             records = knots
             if any(p.start_threshold is not None for p in self.patches):
                 # A partial replay still belongs to the original linear
@@ -408,7 +411,11 @@ class SurfaceEmission:
                 )
                 last = np.searchsorted(times, knots[-1])
                 records = times[first : last + 1]
-        sample_times = knots if records is knots else np.union1d(knots, records)
+        sample_times = (
+            knots
+            if records is knots
+            else sorted(dict.fromkeys([*knots, *records]))
+        )
         samples = np.array(
             [
                 flow.reference_air(grid, ref, t, device)[:, :2]
@@ -421,7 +428,7 @@ class SurfaceEmission:
         if records is not knots:
             wind = samples[np.searchsorted(sample_times, knots)]
             original = samples[np.searchsorted(sample_times, records)]
-        self.wind_times = knots.copy()
+        self.wind_times = np.array(knots)
         self.friction_velocity = np.sqrt(cd) * np.linalg.norm(wind, axis=2)
         schedules = self._motion_schedules(knots, records, original, cd)
         self._integrate(forcing, knots, wind, schedules, cd)
@@ -463,10 +470,12 @@ class SurfaceEmission:
                 (len(forcing.times), len(motion)), dtype=bool
             )
             self.moving[0] = motion
-        for k, (start, end) in enumerate(
-            zip(knots[:-1], knots[1:], strict=True)
-        ):
-            i = np.searchsorted(forcing.times, start, side="right") - 1
+        i = 0
+        for k, (start, end) in enumerate(pairwise(knots)):
+            # Adjacent frames can represent their shared boundary at
+            # different precisions. Subtract on this frame's own clock.
+            frame = forcing.frames[i]
+            duration = end - (frame.start if start == frame.start else start)
             for p, patch in enumerate(self.patches):
                 if patch.start_threshold is not None:
                     integral, motion[p] = next(schedules[p])
@@ -480,17 +489,15 @@ class SurfaceEmission:
                         )
                     dm = min(
                         mass[p, j],
-                        patch.area
-                        * dust.coefficient
-                        * (end - start)
-                        * integral,
+                        patch.area * dust.coefficient * duration * integral,
                     )
                     mass[p, j] -= dm
                     self.emitted[i, p, j] += dm
-            if end == forcing.times[i + 1]:
-                self.remaining[i + 1] = mass
+            if end == frame.end:
+                i += 1
+                self.remaining[i] = mass
                 if self.moving is not None:
-                    self.moving[i + 1] = motion
+                    self.moving[i] = motion
 
         # Capacity and identity checks can still reject this schedule.
         selected("coupling.emission.excess")
