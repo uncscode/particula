@@ -1,6 +1,6 @@
 """Atmospheric soundings on a common physical height datum."""
 
-from dataclasses import dataclass
+from dataclasses import InitVar, dataclass, fields
 from fractions import Fraction
 
 import numpy as np
@@ -30,7 +30,8 @@ class Sounding:
 
     def __post_init__(self):
         """Own a finite sorted column and reject invalid thermodynamics."""
-        for name in self.__dataclass_fields__:
+        for column in fields(self):
+            name = column.name
             a = np.array(getattr(self, name), dtype=float, copy=True)
             if (
                 a.ndim != 1
@@ -72,14 +73,35 @@ class Sounding:
 
 
 @dataclass(frozen=True)
+class _AlignedSounding(Sounding):
+    """Carry measured wind segments through edits to unrelated columns."""
+
+    # replace() forwards init variables. Keep a snapshot of the aligned
+    # arrays alongside each source, outside the six public data fields.
+    _segments: InitVar[dict | None] = None
+
+    def __post_init__(self, _segments):
+        """Discard only segments affected by an edit after alignment."""
+        super().__post_init__()
+        retained = {}
+        for name, (z, wind, source) in (_segments or {}).items():
+            if np.array_equal(z, self.height) and np.array_equal(
+                wind, getattr(self, name)
+            ):
+                retained[name] = (self.height, getattr(self, name), source)
+        object.__setattr__(self, "_segments", retained)
+
+
+@dataclass(frozen=True)
 class SoundingSequence:
     """Profiles on a common height datum, timed in seconds since time_origin.
 
     Profiles may have different vertical sampling. All queries use the
     intersection of their height ranges. The public profiles share a
-    height grid and retain the original wind measurements when reused
-    in another sequence. The caller supplies the common height datum
-    and measurement or synthetic origin in the provenance.
+    height grid and retain original measurements for each unchanged wind
+    component when reused. Editing heights replaces both wind segments.
+    The caller supplies the common height datum and measurement or
+    synthetic origin in the provenance.
     """
 
     times: tuple
@@ -115,21 +137,34 @@ class SoundingSequence:
         # The union of vertical knots preserves every piecewise linear segment.
         heights = np.unique(np.concatenate([p.height for p in profiles]))
         heights = heights[(heights >= lo) & (heights <= hi)]
-        # Reusing aligned profiles (including dataclasses.replace) must
-        # preserve the measured segments. A new column supplies new data.
-        sources = tuple(getattr(p, "_wind_source", p) for p in profiles)
-        object.__setattr__(self, "_sources", sources)
+        sources = []
+        for p in profiles:
+            segments = getattr(p, "_segments", {})
+            sources.append(
+                {
+                    name: segments[name][2]
+                    if name in segments
+                    else (p.height, getattr(p, name))
+                    for name in ("east", "north")
+                }
+            )
+        object.__setattr__(self, "_sources", tuple(sources))
         aligned = []
         for i, p in enumerate(profiles):
-            source = sources[i]
-            column = Sounding(
-                heights,
-                *p.thermodynamics(heights),
-                self._vertical_wind(i, source, "east", heights),
-                self._vertical_wind(i, source, "north", heights),
+            east = self._vertical_wind(i, "east", heights)
+            north = self._vertical_wind(i, "north", heights)
+            aligned.append(
+                _AlignedSounding(
+                    heights,
+                    *p.thermodynamics(heights),
+                    east,
+                    north,
+                    _segments={
+                        "east": (heights, east, sources[i]["east"]),
+                        "north": (heights, north, sources[i]["north"]),
+                    },
+                )
             )
-            object.__setattr__(column, "_wind_source", source)
-            aligned.append(column)
         object.__setattr__(self, "profiles", tuple(aligned))
         object.__setattr__(self, "times", tuple(times))
 
@@ -167,8 +202,7 @@ class SoundingSequence:
 
     def _wind_at(self, i, field, height):
         """Interpolate an original wind segment without rounding."""
-        p = self._sources[i]
-        z, wind = p.height, getattr(p, field)
+        z, wind = self._sources[i][field]
         j = np.searchsorted(z, height)
         if z[j] == height:
             return Fraction(wind[j])
@@ -177,19 +211,24 @@ class SoundingSequence:
         )
         return (1 - w) * Fraction(wind[j - 1]) + w * Fraction(wind[j])
 
-    def _mean_wind(self, i, field, height, weight):
-        """Round a linear wind once after vertical and time interpolation."""
+    def _mean_wind(self, i, field, height, weight, underflow=None):
+        """Round once, deferring underflow checks for intermediate knots."""
         x = self._wind_at(i, field, height)
         y = self._wind_at(i + 1, field, height)
         exact = (1 - weight) * x + weight * y
         value = float(exact)
         if not value and exact:
-            raise ValueError("float64 cannot represent the mean wind")
+            if underflow is None:
+                raise ValueError("float64 cannot represent the mean wind")
+            underflow.add(field)
         return value
 
-    def _vertical_wind(self, i, profile, field, heights, times=None):
+    def _vertical_wind(self, i, field, heights, profile=None, times=None):
         """Resolve small vertical residuals from the original measurements."""
-        z, wind = profile.height, getattr(profile, field)
+        if profile is None:
+            z, wind = self._sources[i][field]
+        else:
+            z, wind = profile.height, getattr(profile, field)
         if np.array_equal(z, heights):
             return wind
         upper = np.searchsorted(z, heights).clip(1, len(z) - 1)
@@ -229,15 +268,18 @@ class SoundingSequence:
         Preserve small residuals when opposing winds nearly cancel. Raise
         ValueError if a nonzero residual rounds to zero in the profile.
         """
+        return self._at(time)
+
+    def _at(self, time, levels=None):
+        """Require representable wind only at the requested sample heights."""
         i = self.bracket(time)
-        if time == self.times[i]:
-            return self.profiles[i]
-        if time == self.times[i + 1]:
-            return self.profiles[i + 1]
+        if time == self.times[i] or time == self.times[i + 1]:
+            profile = self.profiles[i if time == self.times[i] else i + 1]
+            return self._layer_profile(profile, i, levels, (time, time))
         scale = self._time_scale(i)
         a, b = self.times[i : i + 2]
         w = (time * scale - a * scale) / (b * scale - a * scale)
-        return self._interpolate(i, w, times=(time, time))
+        return self._interpolate(i, w, times=(time, time), levels=levels)
 
     def _exact_weight(self, i, times):
         """Return the fraction at a point or the exact midpoint of a frame."""
@@ -247,28 +289,66 @@ class SoundingSequence:
         )
         return (start + stop - 2 * a) / (2 * (b - a))
 
-    def _interpolate(self, i, w, *, from_right=False, times=None):
+    @staticmethod
+    def _blend_wind(left, right, w):
+        """Flag small means that a rounded time fraction could erase."""
+        constant = left == right
+        values = np.where(constant, left, left * (1 - w) + right * w)
+        scale = np.maximum(np.abs(left), np.abs(right))
+        limit = 2 * np.sqrt(np.finfo(float).eps) * scale
+        small = ~constant & (
+            (np.abs(values) <= limit) | (np.abs(values) < np.finfo(float).tiny)
+        )
+        return values, small
+
+    def _interpolate(self, i, w, *, times, from_right=False, levels=None):
         """Blend aligned columns, retaining small wind residuals at times."""
         a, b = self.profiles[i : i + 2]
         if from_right:
             a, b = b, a
+        underflow = set() if levels is not None else None
         columns = []
         for field in ("temperature", "pressure", "vapor", "east", "north"):
             left, right = getattr(a, field), getattr(b, field)
-            values = left * (1 - w) + right * w
-            if times is not None and field in ("east", "north"):
-                # A rounded time fraction can erase even a finite residual.
-                scale = np.maximum(np.abs(left), np.abs(right))
-                limit = 2 * np.sqrt(np.finfo(float).eps) * scale
-                small = (left != right) & (
-                    (np.abs(values) <= limit)
-                    | (np.abs(values) < np.finfo(float).tiny)
-                )
+            if field in ("east", "north"):
+                values, small = self._blend_wind(left, right, w)
                 if np.any(small):
                     exact = self._exact_weight(i, times)
                     for j in np.flatnonzero(small):
                         values[j] = self._mean_wind(
-                            i, field, a.height[j], exact
+                            i, field, a.height[j], exact, underflow
                         )
+            else:
+                values = left * (1 - w) + right * w
             columns.append(values)
-        return Sounding(a.height, *columns)
+        return self._layer_profile(
+            Sounding(a.height, *columns), i, levels, times, underflow
+        )
+
+    def _layer_profile(self, profile, i, levels, times, underflow=None):
+        """Resolve winds at the requested heights before spatial sampling."""
+        if levels is None:
+            return profile
+        if (
+            not underflow
+            and np.all(profile.east == profile.east[0])
+            and np.all(profile.north == profile.north[0])
+        ):
+            return profile
+        z = profile.height
+        levels = np.clip(levels, z[0], z[-1])
+        heights = np.union1d(z, levels)
+        if not underflow and len(heights) == len(z):
+            return profile
+        winds = []
+        for field in ("east", "north"):
+            values = self._vertical_wind(i, field, heights, profile, times)
+            if underflow and field in underflow:
+                # Even two rounded zeros can bracket a nonzero layer wind.
+                # Only the requested heights need representable values.
+                weight = self._exact_weight(i, times)
+                values = values.copy()
+                for j in np.flatnonzero(np.isin(heights, levels)):
+                    values[j] = self._mean_wind(i, field, heights[j], weight)
+            winds.append(values)
+        return Sounding(heights, *profile.thermodynamics(heights), *winds)

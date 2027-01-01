@@ -116,6 +116,10 @@ class FlowGrid:
     def world(self, coord):
         """Convert (...,3) reference metres into world xyz."""
         out = np.array(coord, dtype=float, copy=True)
+        if not self.bed:
+            # Flat coordinates already are world coordinates. Subtracting
+            # and restoring the lower bound can erase small center heights.
+            return out
         x = out[..., 0]
         out[..., 2] = self.ground(x) + (
             out[..., 2] - self.bounds[2][0]

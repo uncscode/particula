@@ -93,7 +93,7 @@
     },
     "FlowGrid.world": {
       "decisions": [
-        {"branch": "world", "status": "no-independent-claim", "reason": "Apply the local bed offset and thickness ratio to reference height."}
+        {"branch": "world", "status": "no-independent-claim", "reason": "Keep flat coordinates unchanged. Apply the local bed offset and thickness ratio only on mapped grids."}
       ],
       "calls": {
         "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},

@@ -682,6 +682,125 @@ def test_underflowing_height_weight(device):
         )
 
 
+@pytest.mark.parametrize("edit", ["temperature", "north"])
+def test_unrelated_column_edit_preserves_east_reversal(edit):
+    """The wind at 1 m is exactly -1/3 before time interpolation."""
+    if np.finfo(np.longdouble).nmant == np.finfo(float).nmant:
+        pytest.skip("The one-second offset needs an extended clock.")
+    end = 2.0**56
+    flow = changing(
+        (0, end),
+        (profile((0, 3), u=(-1, 1)), profile((0, 1, 3), u=1 / 3)),
+    )
+    a, b = flow.sequence.profiles
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1), (0, 1), (0.5, 1.5)),
+        ("open", "open", *("closed",) * 4),
+    )
+    start = np.longdouble(end) / 2
+    edited = replace(a, **{edit: getattr(a, edit) + 1})
+    for first in (a, edited):
+        provider = changing((0, end), (first, b))
+        replay = GridReplay.record(
+            grid, provider, [start, start + 4], provenance="thirds"
+        )
+        # float(1/3) = (1 - 2**-54) / 3. The offset rounds to 1 s
+        # on the extended x86 clock, with finer resolution on binary128.
+        offset = 1 / (1 - np.longdouble(2) ** -55)
+        np.testing.assert_array_equal(
+            replay.times, [start, start + offset, start + 4]
+        )
+        np.testing.assert_allclose(
+            [frame.transfer[0, 0] for frame in replay.frames],
+            np.array([1, -9]) / (3 * end),
+            rtol=2e-15,
+            atol=0,
+        )
+    moved = replace(edited, height=np.array([0, 2, 3]))
+    updated = changing((0, end), (moved, b))
+    assert updated.sample([[0, 0, 1]], 0)[0, 0] == -2 / 3
+
+
+def test_flat_grid_keeps_reversal_height(device):
+    """A flat grid preserves small heights across the zero datum."""
+    top = np.nextafter(1.0, np.inf)
+    h = 2.0**-53
+    z = (-1, 0, h, top)
+    end = 2.0**54
+    grid = FlowGrid(
+        (1, 1, 1),
+        ((0, 1), (0, 1), (-1, top)),
+        ("open", "open", *("closed",) * 4),
+    )
+    flow = changing((0, end), (profile(z, u=(0, 0, -h, -h)), profile(z, u=h)))
+    replay = GridReplay.record(
+        grid, flow, [0, end], provenance="flat datum", device=device
+    )
+    np.testing.assert_array_equal(replay.times, [0, end / 2, end])
+    np.testing.assert_array_equal(
+        [frame.transfer[0, 0] for frame in replay.frames], [1, -1]
+    )
+    assert grid.centers[0, 2] == h
+
+
+def test_only_requested_winds_need_representable_means(device):
+    """An unrepresentable mean at 2 m does not affect the lower layer."""
+    q = np.finfo(float).tiny
+    z = (0, 1, 2)
+    flow = changing(
+        (0, 1),
+        (
+            profile(z, u=(1, 1, q)),
+            profile(z, u=(1, 1, -np.nextafter(q, np.inf))),
+        ),
+    )
+    grid = FlowGrid(
+        (1, 1, 1), ((0, 1),) * 3, ("open", "open", *("closed",) * 4)
+    )
+    run = GridReplay.record(
+        grid, flow, [0, 1], provenance="lower layer", device=device
+    )
+    np.testing.assert_array_equal(run.frames[0].transfer[0, :2], [-1, 1])
+    assert flow.sample([[0, 0, 0.5]], 0.5, device=device)[0, 0] == 1
+    with pytest.raises(ValueError, match="mean wind"):
+        flow.sample([[0, 0, 2]], 0.5, device=device)
+    with pytest.raises(ValueError, match="mean wind"):
+        flow.sequence.at(0.5)
+
+
+def test_parcel_motion_at_vertical_cancellation():
+    """Integrate the two opposite triangles at the streamline height."""
+    end = 2.0**56
+    flow = changing(
+        (0, end),
+        (
+            profile((0, 2), u=(-1, np.nextafter(1.0, 0.0))),
+            profile((0, 2), u=2.0**-54),
+        ),
+    )
+    aerosol = ParcelInitialState(
+        np.array([7e-8]), np.array([1e7]), 0.5, 1e5, 290, 0.006
+    )
+    track, _ = flow.parcel_trace(
+        "parcel", [0, 0, 1], [0, end / 2, end], aerosol, provenance="weak"
+    )
+    np.testing.assert_array_equal(track.xyz[:, 0], [0, -1, 0])
+    # The adjacent float64 ticks span 4 and 8 seconds. Their midpoints
+    # cannot be represented on that clock.
+    turn = end / 2
+    track, _ = flow.parcel_trace(
+        "parcel",
+        [0, 0, 1],
+        [turn - 4, turn, turn + 8],
+        aerosol,
+        provenance="ticks",
+    )
+    np.testing.assert_array_equal(
+        track.xyz[:, 0], np.array([0, -1, 3]) * 2.0**-106
+    )
+
+
 def test_parcel_thermodynamics_ignore_unused_winds():
     """A tiny upper-level wind has no effect on a stationary parcel."""
     flow = changing(
