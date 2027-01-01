@@ -24,6 +24,7 @@ from typing import Any
 __all__ = [
     "adaptive_coagulation_step_gpu",
     "coagulation_step_gpu",
+    "sequential_resolved_step_gpu",
     "activate_slots_gpu",
     "condensation_step_gpu",
     "dilution_step_gpu",
@@ -36,6 +37,7 @@ __all__ = [
 _SYMBOL_TO_MODULE = {
     "adaptive_coagulation_step_gpu": "particula.gpu.kernels.coagulation",
     "coagulation_step_gpu": "particula.gpu.kernels.coagulation",
+    "sequential_resolved_step_gpu": "particula.gpu.kernels.sequential",
     "activate_slots_gpu": "particula.gpu.kernels.slot_management",
     "condensation_step_gpu": "particula.gpu.kernels.condensation",
     "dilution_step_gpu": "particula.gpu.kernels.dilution",

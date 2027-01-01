@@ -238,4 +238,9 @@ from particula.dynamics.coagulation.particle_resolved_step.particle_resolved_met
     get_particle_resolved_update_step,
 )
 
+from particula.dynamics.coagulation.particle_resolved_step.sequential import (
+    SequentialResolvedConfig,
+    sequential_resolved_step,
+)
+
 __all__ = [name for name in globals() if not name.startswith("_")]
