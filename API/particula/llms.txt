@@ -93455,7 +93455,7 @@ Validate nonzero-path domains and apply the lower saturation gate.
 **Parameters**
 
 - `validity_domain` (`NucleationValidityDomain`) — Inclusive concentration, temperature, and saturation constraints.
-- `concentration` (`float | None`) — Validated precursor number concentration [#/m³], or None during restart before an earlier gas writer runs.
+- `concentration` (`float | None`) — Validated precursor number concentration [#/m³], or None during CPU continuation checks before a gas writer runs.
 - `temperature` (`float`) — Validated temperature [K].
 - `saturation` (`float | None`) — Validated optional dimensionless saturation.
 
@@ -94922,13 +94922,13 @@ Check the formation-law domain and optionally evaluate its rates.
 - `environment` — Current box temperatures and saturation ratios.
 - `domain_only` — Skip rate arithmetic when it will run on the device.
 - `defer_saturation` — Check derived ratios only at the actual gate.
-- `defer_precursor` — Defer the interval only during restart preflight.
+- `defer_precursor` — Defer the interval only for retained gas during CPU continuation checks.
 
 **Returns**
 
 - Potential rates in m⁻³ s⁻¹, or zeros for domain-only admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L483-L547)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L483-L548)
 
 ## particula.dynamics.nucleation.statistical_source.emit_statistical_particles
 
@@ -94979,7 +94979,7 @@ Advance gas-limited formation and publish one atomic substep at a time.
 
 - The aerosol with actual gas debit and source multiplicity committed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L606-L700)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L607-L701)
 
 ## particula.dynamics.nucleation.statistical_source.get_depleted_source_gas
 
@@ -95006,7 +95006,7 @@ Calculate remaining gas concentration before updating the inventory.
 admitted amount. Increasing the source interval can resolve a
 small debit against a large gas inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L578-L603)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L579-L604)
 
 ## particula.dynamics.nucleation.statistical_source.get_source_inputs
 
@@ -95074,7 +95074,7 @@ Read the precursor-dependent potential formation rate for every box.
 
 - Potential rates (m⁻³ s⁻¹), before inventory limitation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L550-L575)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L551-L576)
 
 ## particula.dynamics.nucleation.statistical_source.validate_statistical_source
 
@@ -95094,7 +95094,7 @@ Check mappings, physical forcing and fixed-capacity source controls.
 - `environment` — Native air temperature, pressure and saturation ratios.
 - `domain_only` (default: `False`) — Validate support without duplicating device rate work.
 - `defer_saturation` (default: `False`) — In domain-only checks, leave the gate to the operation that reads the refreshed ratio after preceding writers.
-- `defer_precursor` (default: `False`) — On CPU restart, leave the concentration interval check to the source after earlier gas writers have run.
+- `defer_precursor` (default: `False`) — When retaining gas between CPU cycles, check the concentration interval at the source after earlier gas writers.
 
 **Returns**
 
@@ -137079,7 +137079,7 @@ times may shorten cycles; exact continuation assumes the same subsequent
 schedule and forcing. Native arrays/configuration supplied by the caller
 may subsequently change without mutating this owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L162-L596)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L162-L606)
 
 ### particula.execution.cpu_simulation.CPUSimulation._citations
 
@@ -137181,7 +137181,7 @@ ion_inventory
 
 Return detached free and neutral counts, or None without pools.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L461-L467)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L471-L477)
 
 ### particula.execution.cpu_simulation.CPUSimulation.time
 
@@ -137250,7 +137250,7 @@ def _auxiliary()
 
 Detach last-step latent energy as a diagnostic.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L490-L504)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L500-L514)
 
 ### particula.execution.cpu_simulation.CPUSimulation._restore_auxiliary
 
@@ -137262,7 +137262,7 @@ def _restore_auxiliary(auxiliary)
 
 Validate per-process diagnostic state before restore.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L506-L536)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L516-L546)
 
 ### particula.execution.cpu_simulation.CPUSimulation._step
 
@@ -137284,7 +137284,7 @@ def checkpoint()
 
 Detach native state and RNG bytes between accepted cycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L473-L488)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L483-L498)
 
 ### particula.execution.cpu_simulation.CPUSimulation.cite
 
@@ -137327,7 +137327,7 @@ before returning a different instance is unsupported. The first
 identical invocation cannot be distinguished from the intended
 restart. Use the owner only after resume returns successfully.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L538-L596)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L548-L606)
 
 ### particula.execution.cpu_simulation.CPUSimulation.snapshot
 
@@ -137339,7 +137339,7 @@ def snapshot()
 
 Return detached native accepted state with auxiliary fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L469-L471)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L479-L481)
 
 ### particula.execution.cpu_simulation.CPUSimulation.step
 
@@ -137363,6 +137363,11 @@ def update_statistical_forcing(temperature=None, pressure=None, saturation_ratio
 
 Replace statistical box forcing atomically between CPU cycles.
 
+After an accepted cycle, omit concentration to retain the gas.
+As on restart, a source checks its precursor interval at evaluation
+if an earlier process can change that gas. An explicit concentration
+is checked immediately, even if it matches the accepted value.
+
 **Parameters**
 
 - `temperature` (default: `None`) — Scalar or per-box absolute temperature in K.
@@ -137375,7 +137380,7 @@ Replace statistical box forcing atomically between CPU cycles.
 - `ValueError` — Missing, invalid or unsupported forcing. No fields
 are published when a coupled process rejects the update.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L393-L458)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L393-L468)
 
 ## particula.execution.cpu_simulation._bind_restart
 

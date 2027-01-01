@@ -159,7 +159,7 @@ times may shorten cycles; exact continuation assumes the same subsequent
 schedule and forcing. Native arrays/configuration supplied by the caller
 may subsequently change without mutating this owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L162-L596)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L162-L606)
 
 ### particula.execution.cpu_simulation.CPUSimulation._citations
 
@@ -261,7 +261,7 @@ ion_inventory
 
 Return detached free and neutral counts, or None without pools.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L461-L467)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L471-L477)
 
 ### particula.execution.cpu_simulation.CPUSimulation.time
 
@@ -330,7 +330,7 @@ def _auxiliary()
 
 Detach last-step latent energy as a diagnostic.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L490-L504)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L500-L514)
 
 ### particula.execution.cpu_simulation.CPUSimulation._restore_auxiliary
 
@@ -342,7 +342,7 @@ def _restore_auxiliary(auxiliary)
 
 Validate per-process diagnostic state before restore.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L506-L536)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L516-L546)
 
 ### particula.execution.cpu_simulation.CPUSimulation._step
 
@@ -364,7 +364,7 @@ def checkpoint()
 
 Detach native state and RNG bytes between accepted cycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L473-L488)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L483-L498)
 
 ### particula.execution.cpu_simulation.CPUSimulation.cite
 
@@ -407,7 +407,7 @@ before returning a different instance is unsupported. The first
 identical invocation cannot be distinguished from the intended
 restart. Use the owner only after resume returns successfully.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L538-L596)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L548-L606)
 
 ### particula.execution.cpu_simulation.CPUSimulation.snapshot
 
@@ -419,7 +419,7 @@ def snapshot()
 
 Return detached native accepted state with auxiliary fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L469-L471)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L479-L481)
 
 ### particula.execution.cpu_simulation.CPUSimulation.step
 
@@ -443,6 +443,11 @@ def update_statistical_forcing(temperature=None, pressure=None, saturation_ratio
 
 Replace statistical box forcing atomically between CPU cycles.
 
+After an accepted cycle, omit concentration to retain the gas.
+As on restart, a source checks its precursor interval at evaluation
+if an earlier process can change that gas. An explicit concentration
+is checked immediately, even if it matches the accepted value.
+
 **Parameters**
 
 - `temperature` (default: `None`) — Scalar or per-box absolute temperature in K.
@@ -455,7 +460,7 @@ Replace statistical box forcing atomically between CPU cycles.
 - `ValueError` — Missing, invalid or unsupported forcing. No fields
 are published when a coupled process rejects the update.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L393-L458)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L393-L468)
 
 ## particula.execution.cpu_simulation._bind_restart
 

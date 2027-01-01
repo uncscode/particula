@@ -887,7 +887,7 @@ Validate nonzero-path domains and apply the lower saturation gate.
 **Parameters**
 
 - `validity_domain` (`NucleationValidityDomain`) — Inclusive concentration, temperature, and saturation constraints.
-- `concentration` (`float | None`) — Validated precursor number concentration [#/m³], or None during restart before an earlier gas writer runs.
+- `concentration` (`float | None`) — Validated precursor number concentration [#/m³], or None during CPU continuation checks before a gas writer runs.
 - `temperature` (`float`) — Validated temperature [K].
 - `saturation` (`float | None`) — Validated optional dimensionless saturation.
 

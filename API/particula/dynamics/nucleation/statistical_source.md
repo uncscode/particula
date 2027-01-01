@@ -255,13 +255,13 @@ Check the formation-law domain and optionally evaluate its rates.
 - `environment` — Current box temperatures and saturation ratios.
 - `domain_only` — Skip rate arithmetic when it will run on the device.
 - `defer_saturation` — Check derived ratios only at the actual gate.
-- `defer_precursor` — Defer the interval only during restart preflight.
+- `defer_precursor` — Defer the interval only for retained gas during CPU continuation checks.
 
 **Returns**
 
 - Potential rates in m⁻³ s⁻¹, or zeros for domain-only admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L483-L547)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L483-L548)
 
 ## particula.dynamics.nucleation.statistical_source.emit_statistical_particles
 
@@ -312,7 +312,7 @@ Advance gas-limited formation and publish one atomic substep at a time.
 
 - The aerosol with actual gas debit and source multiplicity committed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L606-L700)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L607-L701)
 
 ## particula.dynamics.nucleation.statistical_source.get_depleted_source_gas
 
@@ -339,7 +339,7 @@ Calculate remaining gas concentration before updating the inventory.
 admitted amount. Increasing the source interval can resolve a
 small debit against a large gas inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L578-L603)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L579-L604)
 
 ## particula.dynamics.nucleation.statistical_source.get_source_inputs
 
@@ -407,7 +407,7 @@ Read the precursor-dependent potential formation rate for every box.
 
 - Potential rates (m⁻³ s⁻¹), before inventory limitation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L550-L575)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L551-L576)
 
 ## particula.dynamics.nucleation.statistical_source.validate_statistical_source
 
@@ -427,7 +427,7 @@ Check mappings, physical forcing and fixed-capacity source controls.
 - `environment` — Native air temperature, pressure and saturation ratios.
 - `domain_only` (default: `False`) — Validate support without duplicating device rate work.
 - `defer_saturation` (default: `False`) — In domain-only checks, leave the gate to the operation that reads the refreshed ratio after preceding writers.
-- `defer_precursor` (default: `False`) — On CPU restart, leave the concentration interval check to the source after earlier gas writers have run.
+- `defer_precursor` (default: `False`) — When retaining gas between CPU cycles, check the concentration interval at the source after earlier gas writers.
 
 **Returns**
 
