@@ -513,3 +513,86 @@ def test_staging_preserves_caller_validation_and_single_publication():
     assert state.particles.commits == 1
     assert state.particles.boxes[0].clock == 1
     np.testing.assert_array_equal(state.gas.concentration, initial)
+
+
+def test_shared_layout_template_cannot_rewind_accepted_boxes():
+    """A defective native copy must fail before staging a clock on the caller."""
+
+    class SharedTemplate(StatisticalParticleData):
+        def copy(self):
+            return self
+
+    class Boundary(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            aerosol.particles = SharedTemplate(**vars(aerosol.particles))
+            self.boxes = aerosol.particles.boxes
+            return aerosol
+
+    state, source, growth = _case(True)
+    state.particles.boxes[0].clock = 20.0
+    gas = state.gas.concentration.copy()
+    boundary = Boundary()
+    with pytest.raises(ValueError, match="independent boxes"):
+        (growth | boundary | source).execute(state, 1)
+    assert state.particles.boxes is boundary.boxes
+    assert state.particles.boxes[0].clock == 21
+    np.testing.assert_array_equal(state.gas.concentration, gas)
+
+
+@pytest.mark.parametrize("level", ["population", "box"])
+@pytest.mark.parametrize("limit", [3, 6])
+def test_source_validates_proposed_population_before_commit(level, limit):
+    """The four proposed births must pass the caller's native validators."""
+    proposals = []
+
+    def check(count, clock):
+        if count > 2:
+            proposals.append((count, clock))
+        if count > limit:
+            raise ValueError("population limit exceeded")
+
+    class LimitedParticles(StatisticalParticleData):
+        def validate_representation(self):
+            super().validate_representation()
+            check(self.population.sum(), self.boxes[0].clock)
+
+    class LimitedBox(StatisticalParticleBox):
+        def validate(self, species, capacity, buffer):
+            super().validate(species, capacity, buffer)
+            count = self.weight[self.packet["row"]] @ self.packet["count"]
+            check(count, self.clock)
+
+    class Boundary(RunnableABC):
+        def execute(self, aerosol, time_step, sub_steps=1):
+            particles = aerosol.particles
+            if level == "box":
+                particles.boxes = (LimitedBox(**vars(particles.boxes[0])),)
+            self.boxes = particles.boxes
+            return aerosol
+
+    state, source, growth = _case(True)
+    if level == "population":
+        state.particles = LimitedParticles(**vars(state.particles))
+    particles = state.particles
+    particles.boxes[0].clock = 20.0
+    gas = state.gas.concentration.copy()
+    ratios = state.environment.saturation_ratio.copy()
+    boundary = Boundary()
+    sequence = growth | boundary | source
+    if limit == 3:
+        with pytest.raises(ValueError, match="population limit exceeded"):
+            sequence.execute(state, 1)
+        assert particles.boxes is boundary.boxes
+        assert particles.population.sum() == 2
+        np.testing.assert_array_equal(state.gas.concentration, gas)
+        np.testing.assert_array_equal(
+            state.environment.saturation_ratio, ratios
+        )
+    else:
+        sequence.execute(state, 1)
+        assert particles.population.sum() == 6
+        assert state.gas.concentration[0, 2] / gas[0, 2] == pytest.approx(0.75)
+        assert state.environment.saturation_ratio[0, 2] == pytest.approx(1.5)
+    assert proposals == [(6, 21)]
+    assert state.particles is particles
+    assert particles.boxes[0].clock == 21
