@@ -179,7 +179,14 @@ with patch.object(
         export = await session.call_tool("export_experiment", review)
         assert not export.isError, export
         bundle = plan.directory / export.structuredContent["bundle"]
-        assert "replay.py" in export.structuredContent["artifacts"]
+        assert export.structuredContent["artifacts"] == [
+            "experiment.json",
+            "history.analysis",
+            "initial.aerosol",
+            "replay.py",
+            "review.json",
+            "simulation.json",
+        ]
         assert (bundle / "simulation.json").read_bytes() == recipe
         observed = load_analysis(bundle / "history.analysis")
         native = direct_history(load_aerosol(bundle / "initial.aerosol"))
@@ -212,9 +219,12 @@ def test_chamber_stdio(tmp_path, monkeypatch):
 
 
 async def _chamber_stdio():
+    from dataclasses import replace
+
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
+    import particula as par
     from particula.experiments.examples.chamber import chamber
     from particula.experiments.tests.paired_test import (
         DOCUMENT as PAIRED,
@@ -232,6 +242,33 @@ async def _chamber_stdio():
         ClientSession(*streams) as session,
     ):
         await session.initialize()
+        invalid_wall = json.loads(document.replace("0.5 m", "50 cm"))
+        python_invalid = replace(chamber(), duration="130 s")
+        collisions = par.BrownianCoagulation()
+        loss = par.SphericalWallLoss(
+            chamber_radius="50 cm", wall_eddy_diffusivity="0.001 1/s"
+        )
+        python_invalid.add_case("coagulation_only", [collisions])
+        python_invalid.add_case("with_wall_loss", [collisions, loss])
+
+        async def check_issues(*fields):
+            payload = {"document": json.dumps(invalid_wall)}
+            validation = await session.call_tool("validate_experiment", payload)
+            assert not validation.isError, validation
+            issues = python_invalid.validate()
+            assert validation.structuredContent == {"issues": issues}
+            assert all(field in " ".join(issues) for field in fields)
+            rejected = await session.call_tool("plan_experiment", payload)
+            assert rejected.isError
+            assert rejected.structuredContent["code"] == "invalid"
+
+        await check_issues("chamber_radius")
+        del invalid_wall["aerosol"]["parameters"]["median_diameter"]
+        del invalid_wall["aerosol"]["parameters"]["geometric_std"]
+        python_invalid.aerosol = replace(
+            python_invalid.aerosol, median_diameter=None, geometric_std=None
+        )
+        await check_issues("median_diameter", "geometric_std")
         for invalid in (
             document.replace('"0 %"', "0.5"),
             document.replace("0 %", "50 %"),
@@ -249,7 +286,8 @@ async def _chamber_stdio():
         experiment.duration = "130 s"
         python = experiment.plan()
         preview = await session.call_tool(
-            "plan_experiment", {"document": document}
+            "plan_experiment",
+            {"document": document.replace('"wall_loss"', '"loss"')},
         )
         assert not preview.isError, preview
         review = preview.structuredContent
@@ -288,6 +326,17 @@ async def _chamber_stdio():
         export = await session.call_tool("export_experiment", reference)
         assert not export.isError, export
         bundle = plan.directory / export.structuredContent["bundle"]
+        artifacts = ["experiment.json", "initial.aerosol", "replay.py"]
+        for case in ("coagulation_only", "with_wall_loss"):
+            for filename in (
+                "history.analysis",
+                "receipt.json",
+                "scientific_sha256.txt",
+                "simulation.json",
+            ):
+                artifacts.append(f"cases/{case}/{filename}")
+        assert export.structuredContent["artifacts"] == sorted(artifacts)
+        assert all((bundle / path).is_file() for path in artifacts)
         expected = python.run()
         assert (
             expected.summary()["comparison"]

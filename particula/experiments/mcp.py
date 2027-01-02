@@ -68,7 +68,11 @@ def _call(name: str, arguments: dict) -> dict:
         return {
             "handle": plan.handle,
             "bundle": bundle.name,
-            "artifacts": sorted(p.name for p in bundle.iterdir()),
+            "artifacts": sorted(
+                path.relative_to(bundle).as_posix()
+                for path in bundle.rglob("*")
+                if path.is_file()
+            ),
         }
     raise ValueError("unknown experiment tool")
 

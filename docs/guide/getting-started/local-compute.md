@@ -513,7 +513,8 @@ Use `list_processes` and `describe_process` for tutorial-v1 discovery.
 or raw JSON text as `document`. Prefer text to preserve duplicate-key and
 exact-number checks. Pass only the returned `handle` and `plan_sha256` to
 `run_experiment`, `inspect_results` or `export_experiment`. Export returns
-a bundle name and file names under the original case directory. No service
+a bundle name under the original workspace and a sorted list of all files
+relative to that bundle. Paths use `/` on every platform. No service
 registration, remote target, script or caller-supplied file path is needed.
 
 ## Compare dry chamber cases
@@ -560,8 +561,11 @@ Check these assumptions before running.
 - The well-mixed chamber has internal radius 0.5 m and wall eddy
   diffusivity 0.001 s⁻¹. Supply both explicitly in m and 1/s. To compare
   two radii, give each case its own `par.SphericalWallLoss` after
-  `par.BrownianCoagulation()`. Distinct normalized configurations get
-  `wall_loss_1` and `wall_loss_2` in canonical JSON order.
+  `par.BrownianCoagulation()`. In chamber JSON, a process key such as
+  `loss` can reference any one configuration. Use the same key in the
+  case's ordered list. On export, distinct normalized wall configurations
+  get `wall_loss_1` and `wall_loss_2` in canonical JSON order. This can
+  put `10 m` before `2 m` without changing either case's radius or order.
 - Each native CPU case takes 2,160 steps of 10 s. Every step has one
   optimized Brownian update and, where requested, one forward Euler wall
   update. Record every minute, giving 361 observations including both
@@ -622,16 +626,24 @@ the raw JSON to the same planner. Review the preview before answering
 
 If a reply is lost, call `plan.inspect()` or `inspect_results` in the
 original workspace. Cases run sequentially in name order. After the
-initial claim, calling `plan.run()` again only inspects. A case with neither
-a submission claim nor a reservation is unstarted. A claimed submission with a
-missing or unreadable reservation or status has an unknown outcome. A
-confirmed failure or a failed history, identity or budget check marks the
-case as failed. Check the state as well as the error code. For example,
-`integrity` can mean an unreadable status or a damaged history. Keep any
-available run and attempt IDs for diagnosis. Inspection starts no work.
-Comparison and export require two verified histories with matching starting state
-and times. Gaps are first minus second, relative to the initial value.
-The control comes first when present, otherwise use case name order.
+initial claim, calling `plan.run()` again only inspects. Inspection starts
+no work. Keep any available run and attempt IDs for diagnosis. Check the
+case state as well as the error code.
+
+- **Unstarted** means there is neither a submission claim nor a reservation.
+- **Unknown** means Compute cannot establish the outcome. The reservation
+  or status may be missing or unreadable. Compute also checks the original
+  `work/history.analysis` before confirming success. Damage there gives
+  `unknown` with code `integrity`.
+- **Failed** means Compute confirmed failure or the experiment rejected
+  the attempt identity, fetched history or budget. For example, if Compute
+  confirms success but the fetched `copies/<attempt>/history.analysis` is
+  damaged, inspection reports `failed` with code `integrity`.
+
+Comparison and export require two verified histories with matching
+starting state and times. Gaps are first minus second, relative to the
+initial value. The control comes first when present, otherwise use case
+name order.
 
 Keep local handles private. The export contains `experiment.json`, one
 `initial.aerosol` and `cases/<name>/` with the original `simulation.json`,

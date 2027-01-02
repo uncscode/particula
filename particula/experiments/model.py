@@ -368,8 +368,12 @@ class Experiment:
                 raise ValueError("dangling or invalid case process reference")
             used.update(refs)
             self.add_case(name, [_process(entries[ref]) for ref in refs])
-        if used != entries.keys() or entries != self._descriptions()[0]:
-            raise ValueError("unused or noncanonical process references")
+        if used != entries.keys():
+            raise ValueError("unused process references")
+        # Chamber aliases only link entries to cases. Binding wall quantities
+        # and deriving canonical names belong to validation and export.
+        for key in entries:
+            _label(key, "process")
 
     def _descriptions(self) -> tuple[dict, dict]:
         walls: dict[bytes, SphericalWallLoss] = {}
