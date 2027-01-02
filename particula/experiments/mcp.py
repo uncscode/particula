@@ -108,7 +108,17 @@ async def main() -> None:
         try:
             return await asyncio.to_thread(_call, name, arguments)
         except ExperimentError as error:
-            issue = {"code": error.code, "message": str(error), **error.ids}
+            issue: dict = {
+                "code": error.code,
+                "message": str(error),
+                **error.ids,
+            }
+            if error.state is not None:
+                issue["state"] = error.state
+            if error.operation is not None:
+                issue["operation"] = error.operation
+            if error.details is not None:
+                issue["details"] = error.details
         except (ValueError, RecursionError) as error:
             issue = {"code": "invalid", "message": str(error)[:512]}
         except OSError:

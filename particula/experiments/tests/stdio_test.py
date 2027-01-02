@@ -205,6 +205,7 @@ with patch.object(
         failed = await session.call_tool("inspect_results", review)
         assert failed.isError
         assert failed.structuredContent["code"] == "integrity"
+        assert failed.structuredContent["operation"] == "fetch"
         for field in ("run_id", "attempt"):
             assert (
                 failed.structuredContent[field] == run.structuredContent[field]
@@ -269,6 +270,38 @@ async def _chamber_stdio():
             python_invalid.aerosol, median_diameter=None, geometric_std=None
         )
         await check_issues("median_diameter", "geometric_std")
+        invalid_wall["aerosol"]["parameters"]["material"] = "other"
+        invalid_wall["environment"]["relative_humidity"] = "50 %"
+        invalid_wall["execution"]["backend"] = "cuda"
+        invalid_wall["integration"].update(
+            duration="bad", time_step="bad", record_every="bad"
+        )
+        python_invalid.aerosol = replace(
+            python_invalid.aerosol, material="other"
+        )
+        python_invalid.environment = replace(
+            python_invalid.environment, relative_humidity="50 %"
+        )
+        python_invalid.backend = "cuda"
+        python_invalid.duration = "bad"
+        python_invalid.time_step = "bad"
+        python_invalid.record_every = "bad"
+        await check_issues(
+            "median_diameter",
+            "geometric_std",
+            "chamber_radius",
+            "material",
+            "relative_humidity",
+            "backend",
+            "duration",
+            "time_step",
+            "record_every",
+        )
+        typo = await session.call_tool(
+            "validate_experiment",
+            {"document": document.replace("dry_chamber_v1", "dry_chamber_vl")},
+        )
+        assert typo.isError and "profile" in typo.structuredContent["message"]
         for invalid in (
             document.replace('"0 %"', "0.5"),
             document.replace("0 %", "50 %"),
@@ -347,3 +380,37 @@ async def _chamber_stdio():
                 bundle / "cases" / name / "history.analysis"
             )
             check_histories(history, observed)
+
+        await _check_mass_stop(session, document)
+
+
+async def _check_mass_stop(session, document):
+    """MCP must preserve the failed control and never retry the pair."""
+    dense = await session.call_tool(
+        "plan_experiment",
+        {"document": document.replace("10000 /cm^3", "2000000 /cm^3")},
+    )
+    assert dense.structuredContent["runnable"]
+    reference = {
+        key: dense.structuredContent[key] for key in ("handle", "plan_sha256")
+    }
+    stopped = await session.call_tool("run_experiment", reference)
+    assert stopped.isError
+    error = stopped.structuredContent
+    assert (error["state"], error["code"]) == ("failed", "budget")
+    details = error["details"]
+    assert details["case"] == "coagulation_only"
+    assert details["time_s"] == 120
+    assert details["max_relative_mass_residual_exclusive"] == 1.3e-4
+    assert details["relative_mass_residual"] < -1.3e-4
+    inspected = await session.call_tool("inspect_results", reference)
+    report = inspected.structuredContent
+    assert "comparison" not in report
+    assert report["cases"]["with_wall_loss"]["state"] == "unstarted"
+    failed = report["cases"]["coagulation_only"]
+    for key in ("code", "state", "details", "message", "run_id", "attempt"):
+        assert failed[key] == error[key]
+    retry = await session.call_tool("run_experiment", reference)
+    assert retry.structuredContent == report
+    refused = await session.call_tool("export_experiment", reference)
+    assert refused.isError and refused.structuredContent["code"] == "incomplete"

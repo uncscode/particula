@@ -261,6 +261,48 @@ def test_closed_profiles():
     assert not Path(".artifacts").exists()
 
 
+def test_chamber_input_issues():
+    """Report independent issues before attempting dependent checks."""
+    experiment = chamber()
+    experiment.aerosol = replace(
+        experiment.aerosol,
+        material="other",
+        median_diameter=None,
+        geometric_std=None,
+    )
+    experiment.environment = par.Environment(
+        temperature="25 C", pressure="1", relative_humidity="50 %"
+    )
+    experiment.backend = "cuda"
+    experiment.duration = "13 s"
+    experiment.record_every = "25 s"
+    issues = experiment.validate()
+    assert len(issues) == 9
+    for field in (
+        "median_diameter",
+        "geometric_std",
+        "material",
+        "temperature",
+        "pressure",
+        "relative_humidity",
+        "backend",
+        "duration",
+        "record_every",
+    ):
+        assert any(field in issue for issue in issues)
+    assert par.Experiment.from_json(experiment.to_json()).validate() == issues
+    with pytest.raises(ValueError) as caught:
+        experiment.plan()
+    assert str(caught.value).split("; ") == issues
+    experiment.profile = "dry_chamber_vl"
+    assert "profile" in experiment.validate()[0]
+    with pytest.raises(ValueError, match="profile"):
+        par.Experiment.from_json(
+            chamber().to_json().replace("dry_chamber_v1", "dry_chamber_vl")
+        )
+    assert not Path(".artifacts").exists()
+
+
 @pytest.mark.parametrize(
     ("duration", "stride", "key"),
     [
@@ -444,6 +486,59 @@ def test_short_replay(monkeypatch):
     report = result.plan.inspect().summary()
     assert "comparison" not in report
     assert report["cases"][WALL]["code"] == "budget"
+
+
+def test_mass_guard_stops_pair():
+    """A runnable dense control fails the unchanged guard before its partner."""
+    experiment = _short()
+    experiment.aerosol = replace(
+        experiment.aerosol, number_density="2000000 /cm^3"
+    )
+    plan = experiment.plan()
+    assert plan.summary["runnable"]
+    assert any(
+        "0.013%" in w and "refinement" in w for w in plan.summary["warnings"]
+    )
+    with pytest.raises(ExperimentError, match=CONTROL) as caught:
+        plan.run()
+    error = caught.value
+    assert error.code == "budget"
+    assert error.state == "failed"
+    ids = error.ids
+    runs = plan.directory / "runs"
+    source = (
+        runs / ids["run_id"] / "copies" / ids["attempt"] / "history.analysis"
+    )
+    history = load_analysis(source)
+    mass = history.arrays["particle_mass_density"][:, 0, 0]
+    relative = (mass - mass[0]) / mass[0]
+    assert np.all(abs(relative[:2]) < 1.3e-4)
+    assert relative[-1] < relative[2] < -1.3e-4
+    assert error.details == {
+        "case": CONTROL,
+        "check": "mass_residual",
+        "time_s": 120.0,
+        "relative_mass_residual": relative[2],
+        "max_relative_mass_residual_exclusive": 1.3e-4,
+        "peak_relative_mass_residual": relative[-1],
+        "peak_time_s": 130.0,
+    }
+    recovered = ExperimentPlan(plan.handle, plan.plan_sha256)
+    with patch.object(_local, "submit", side_effect=AssertionError):
+        results = recovered.inspect()
+        report = results.summary()
+        assert recovered.run().summary() == report
+        assert "comparison" not in report
+        assert report["cases"][WALL]["state"] == "unstarted"
+        failed = report["cases"][CONTROL]
+        assert failed["details"] == error.details
+        assert failed["message"] == str(error)
+        assert failed["state"] == "failed" and failed["code"] == "budget"
+        assert {k: failed[k] for k in ids} == ids
+        with pytest.raises(ExperimentError, match="Both verified"):
+            results.save("partial")
+    assert not Path("partial").exists()
+    assert not (plan.directory / "cases" / WALL / "submitted").exists()
 
 
 @pytest.mark.slow

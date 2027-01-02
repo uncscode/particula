@@ -45,7 +45,11 @@ _WARNINGS = [
     "Illustrative dry spheres. Check grid, tails, step and process order "
     "for convergence before scientific use.",
     "Admission checks resources only. Dense populations can fail or lose "
-    "accuracy. CPU and memory are advisory. Numeric bytes exclude overhead.",
+    "accuracy. CPU and memory are advisory. "
+    "Numeric bytes exclude overhead.",
+    f"The exclusive {_MASS_LIMIT:.3%} mass residual limit is calibrated on "
+    "the six-hour example. Other inputs can fail even when runnable. "
+    "Check grid and time-step refinement before interpreting results.",
     "The airborne gap includes altered coagulation. Use cumulative deposition "
     "for wall removal per air volume.",
 ]
@@ -110,7 +114,7 @@ def prepare_pair(
             "every_steps": obs["every_steps"],
             "records": len(obs["times_s"]),
             "time_s": [obs["times_s"][0], obs["times_s"][-1]],
-            "warnings": list(_WARNINGS[:2]),
+            "warnings": list(_WARNINGS[:-1]),
         }
         if config["schema_version"] == "2":
             cases[name]["wall_integration"] = "forward_euler"
@@ -210,11 +214,11 @@ def submit_pair(plan: ExperimentPlan, review: dict) -> "PairedResults":
             plan_sha256=case["compute_plan_sha256"],
         )
         result = plan._read_result(client, ref, case)
-        _metrics(result, case)
+        _metrics(result, case, name)
     return inspect_pair(plan, review)
 
 
-def _metrics(result: ExperimentResults, case: dict) -> dict:
+def _metrics(result: ExperimentResults, case: dict, name: str) -> dict:
     """Check both bin sums and the signed residual at every saved time."""
     data = result.history.arrays
     number = data["number_density"][:, 0]
@@ -244,10 +248,37 @@ def _metrics(result: ExperimentResults, case: dict) -> dict:
         or number[0] <= 0
         or mass[0] <= 0
         or np.any(number + removed > number[0] * (1 + 1e-12))
-        or not np.all(abs(residual) < _MASS_LIMIT * mass[0])
+        or not np.all(np.isfinite(residual))
     ):
         raise ExperimentError(
-            "budget", "Inconsistent bin or mass budget", **result.ids
+            "budget",
+            f"{name} has inconsistent bin or population totals",
+            state="failed",
+            details={"case": name, "check": "bookkeeping"},
+            **result.ids,
+        )
+    violations = np.flatnonzero(~(abs(residual) < _MASS_LIMIT * mass[0]))
+    if violations.size:
+        first = violations[0]
+        peak = np.argmax(abs(residual))
+        time = float(data["time"][first])
+        relative = float(residual[first] / mass[0])
+        raise ExperimentError(
+            "budget",
+            f"{name} has signed relative mass residual {relative:+.10g} "
+            f"at {time:g} s. Its magnitude must be below {_MASS_LIMIT:g} "
+            f"({_MASS_LIMIT:.3%}). Check grid and time-step refinement.",
+            state="failed",
+            details={
+                "case": name,
+                "check": "mass_residual",
+                "relative_mass_residual": relative,
+                "time_s": time,
+                "max_relative_mass_residual_exclusive": _MASS_LIMIT,
+                "peak_relative_mass_residual": float(residual[peak] / mass[0]),
+                "peak_time_s": float(data["time"][peak]),
+            },
+            **result.ids,
         )
     return {
         **result.ids,
@@ -284,7 +315,7 @@ def inspect_pair(plan: ExperimentPlan, review: dict) -> "PairedResults":
                 client, "lookup", submission_id=case["job"]["submission_id"]
             )
             result = plan._read_result(client, ref, case)
-            reports[name].update(_metrics(result, case))
+            reports[name].update(_metrics(result, case, name))
             verified[name] = result
         except ExperimentError as error:
             state = error.state or "unknown"
@@ -302,6 +333,8 @@ def inspect_pair(plan: ExperimentPlan, review: dict) -> "PairedResults":
             ):
                 state = "failed"
             reports[name].update(state=state, code=error.code, **error.ids)
+            if error.details is not None:
+                reports[name].update(message=str(error), details=error.details)
     summary = {
         "handle": plan.handle,
         "aerosol_sha256": review["aerosol_sha256"],
