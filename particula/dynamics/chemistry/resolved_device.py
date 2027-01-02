@@ -16,6 +16,8 @@ THIRD = wp.constant(wp.float64(1 / 3))
 NEGATIVE_THIRD = wp.constant(wp.float64(-1 / 3))
 SAFETY = wp.constant(wp.float64(0.9))
 _FUCHS_SUTUGIN = wp.constant(wp.float64(0.283))
+_MAX_RATE = wp.constant(wp.float64(1.7976931348623157e308))
+_HALF_SPACING = wp.constant(wp.float64(2.0**970))
 
 
 @wp.struct
@@ -27,6 +29,9 @@ class Network:
     density: wp.array(dtype=wp.float64)
     offsets: wp.array(dtype=int)
     columns: wp.array(dtype=int)
+    gas_offsets: wp.array(dtype=int)
+    gas_rows: wp.array(dtype=int)
+    gas_net: wp.array(dtype=int)
     coefficients_net: wp.array(dtype=int)
     orders: wp.array2d(dtype=int)
     params: wp.array2d(dtype=wp.float64)
@@ -47,6 +52,8 @@ class Stages:
 
     v: wp.array3d(dtype=wp.float64)
     carry_start: int
+    carry: wp.array3d(dtype=wp.float64)
+    gas_work: wp.array3d(dtype=wp.float64)
     reference: wp.array2d(dtype=wp.float64)
     weights: wp.array2d(dtype=wp.float64)
     rates: wp.array2d(dtype=wp.float64)
@@ -74,6 +81,189 @@ def _uptake_velocity(
     return rate
 
 
+@no_type_check
+@wp.func
+def _int_pow(x: wp.float64, order: int) -> wp.float64:
+    """Fast exact power for small positive integer reaction orders."""
+    if order == 1:
+        return x
+    if order == 2:
+        return x * x
+    if order == 3:
+        return x * x * x
+    return wp.pow(x, wp.float64(order))
+
+
+@no_type_check
+@wp.func
+def _gas_rates(m: Network, w: Stages, b: int, target: int, optimized: bool):
+    """Sum signed homogeneous rates in mol/m³ air/s before uptake."""
+    if w.gas_work.shape[2] == 0:
+        return
+    ng = m.gm.shape[0]
+    row = int(0)
+    for r in range(m.kinds.shape[0]):
+        if m.kinds[r] == 0:
+            flux = w.rates[b, r]
+            for i in range(ng):
+                order = m.orders[r, i]
+                if order > 0:
+                    x = w.v[b, 1, i]
+                    if optimized:
+                        flux *= _int_pow(x, order)
+                    else:
+                        flux *= wp.pow(x, wp.float64(order))
+            w.gas_work[b, 0, row] = flux
+            row += 1
+
+    for i in range(ng):
+        w.v[b, target, i] = _sum_gas_lane(m, w, b, i)
+
+
+@no_type_check
+@wp.func
+def _gas_partial(x: wp.float64, y: wp.float64):
+    """Retain the distance past the finite limit if a partial overflows."""
+    high, low = _sum_with_error(x, y)
+    if wp.isinf(high):
+        # At overflow the larger operand is at least half the limit, so
+        # its distance from the limit is exact (Sterbenz's lemma). The
+        # smaller operand has at least as fine a spacing, so subtracting
+        # that distance from its magnitude is also exact.
+        limit = wp.sign(high) * _MAX_RATE
+        if wp.abs(x) >= wp.abs(y):
+            excess = (x - limit) + y
+        else:
+            excess = (y - limit) + x
+        if wp.abs(excess) == _HALF_SPACING:
+            return limit, excess
+        return high, excess
+    return high, low
+
+
+@no_type_check
+@wp.func
+def _gas_overflow(
+    m: Network,
+    w: Stages,
+    b: int,
+    left: int,
+    right: int,
+    size: int,
+    excess: wp.float64,
+    overflow: wp.float64,
+):
+    """Compare the exact remaining sum to the signed overflow midpoint."""
+    # Only a leading partial can overshoot the midpoint: each lower
+    # partial is at most half a spacing. Opposing terms are exhausted.
+    # The lower partials together span less than one spacing, so the
+    # only possible finite result is the signed limit.
+    direction = wp.sign(overflow)
+    # Replace the two overflowing operands by their excess over the
+    # limit and the offset to the midpoint. This fits the original row
+    # budget and preserves even a least-subnormal tiebreaker.
+    count = size
+    for k in range(right - left + 2):
+        value = excess
+        if k == 1:
+            value = -direction * _HALF_SPACING
+        elif k > 1:
+            term = left + (k - 2)
+            value = (
+                wp.float64(m.gas_net[term]) * w.gas_work[b, 0, m.gas_rows[term]]
+            )
+        # At an exact midpoint count can be zero. Reject a nonfinite
+        # term even when there are no partials to add it to.
+        if not wp.isfinite(value):
+            return overflow
+        used = int(0)
+        for j in range(count):
+            value, low = _sum_with_error(value, w.gas_work[b, 1, j])
+            if not wp.isfinite(value):
+                return overflow
+            if low != wp.float64(0):
+                w.gas_work[b, 1, used] = low
+                used += 1
+        if value != wp.float64(0):
+            w.gas_work[b, 1, used] = value
+            used += 1
+        count = used
+    if count == 0:
+        return overflow  # Exact midpoint rounds out of range.
+    leading = w.gas_work[b, 1, count - 1]
+    return wp.where(
+        wp.sign(leading) == -direction, direction * _MAX_RATE, overflow
+    )
+
+
+@no_type_check
+@wp.func
+def _round_gas_rate(w: Stages, b: int, size: int):
+    """Fold largest first so a lower residual can break a rounding tie."""
+    total = wp.float64(0)
+    for j in range(size - 1, -1, -1):
+        total, low = _gas_partial(total, w.gas_work[b, 1, j])
+        if low != wp.float64(0):
+            tail_sign = wp.float64(0)
+            if j > 0:
+                tail_sign = wp.sign(w.gas_work[b, 1, j - 1])
+            # An exact tie at the upper limit rounds out of range.
+            if (
+                wp.abs(total) == _MAX_RATE
+                and low == wp.sign(total) * _HALF_SPACING
+            ):
+                if tail_sign == -wp.sign(low):
+                    return total
+                return total + low
+            # As in math.fsum, move to the adjacent float only if the
+            # discarded part is exactly half a spacing and the remaining
+            # nonoverlapping terms push in the same direction.
+            if tail_sign == wp.sign(low):
+                step = low + low
+                adjacent = total + step
+                if adjacent - total == step:
+                    return adjacent
+            return total
+    return total
+
+
+@no_type_check
+@wp.func
+def _sum_gas_lane(m: Network, w: Stages, b: int, i: int):
+    """Accumulate one gas derivative without losing weak conversions."""
+    left = m.gas_offsets[i]
+    right = m.gas_offsets[i + 1]
+    size = int(0)
+    # Take a term opposite to the leading partial whenever possible.
+    # This avoids overflowing a subtotal before cancellation.
+    for _ in range(right - left):
+        leading = wp.float64(0)
+        if size > 0:
+            leading = w.gas_work[b, 1, size - 1]
+        if leading > wp.float64(0):
+            term = left
+            left += 1
+        else:
+            right -= 1
+            term = right
+        value = wp.float64(m.gas_net[term]) * w.gas_work[b, 0, m.gas_rows[term]]
+        # As in math.fsum, keep nonzero residuals smallest first.
+        # At most one partial per contributing reaction is needed.
+        used = int(0)
+        for j in range(size):
+            value, low = _gas_partial(value, w.gas_work[b, 1, j])
+            if not wp.isfinite(value):
+                return _gas_overflow(m, w, b, left, right, used, low, value)
+            if low != wp.float64(0):
+                w.gas_work[b, 1, used] = low
+                used += 1
+        if value != wp.float64(0):
+            w.gas_work[b, 1, used] = value
+            used += 1
+        size = used
+    return _round_gas_rate(w, b, size)
+
+
 @wp.func
 def _evaluate(m: Network, w: Stages, b: int, target: int):  # noqa: C901
     ng = m.gm.shape[0]
@@ -83,16 +273,7 @@ def _evaluate(m: Network, w: Stages, b: int, target: int):  # noqa: C901
         if not wp.isfinite(x) or x < 0:
             return False
         w.v[b, target, i] = wp.float64(0)
-    for r in range(m.kinds.shape[0]):
-        if m.kinds[r] == 0:
-            flux = w.rates[b, r]
-            for i in range(ng):
-                if m.orders[r, i] > 0:
-                    flux *= wp.pow(w.v[b, 1, i], wp.float64(m.orders[r, i]))
-            for term in range(m.offsets[r], m.offsets[r + 1]):
-                w.v[b, target, m.columns[term]] += (
-                    wp.float64(m.coefficients_net[term]) * flux
-                )
+    _gas_rates(m, w, b, target, False)
     for slot in range(w.reference.shape[1]):
         ref = w.reference[b, slot]
         if ref > 0:
@@ -138,9 +319,9 @@ def _evaluate(m: Network, w: Stages, b: int, target: int):  # noqa: C901
 def _candidate(w: Stages, b: int, i: int, increment: wp.float64):
     """Keep signed roundoff separate until the whole box accepts the trial."""
     y = w.v[b, 0, i]
-    if w.v.shape[1] > 6 and i >= w.carry_start:
-        value, error = _sum_with_error(y, increment + w.v[b, 6, i])
-        w.v[b, 7, i] = error
+    if i >= w.carry_start and i < w.carry.shape[2]:
+        value, error = _sum_with_error(y, increment + w.carry[b, 0, i])
+        w.carry[b, 1, i] = error
         return value
     return y + increment
 
@@ -150,8 +331,8 @@ def _candidate(w: Stages, b: int, i: int, increment: wp.float64):
 def _accept(w: Stages, b: int, i: int):
     """Commit a component and its roundoff together."""
     w.v[b, 0, i] = w.v[b, 1, i]
-    if w.v.shape[1] > 6 and i >= w.carry_start:
-        w.v[b, 6, i] = w.v[b, 7, i]
+    if i >= w.carry_start and i < w.carry.shape[2]:
+        w.carry[b, 0, i] = w.carry[b, 1, i]
 
 
 @wp.func
@@ -293,8 +474,8 @@ def publish(
     if failure[0] != 0:
         return
     # Carry is zero on allocation and belongs only to this interval.
-    if w.v.shape[1] > 6:
-        w.v[b, 6, i] = wp.float64(0.0)
+    if i < w.carry.shape[2]:
+        w.carry[b, 0, i] = wp.float64(0.0)
     ng = m.gm.shape[0]
     if i < ng:
         if gas[b, i] / m.gm[i] != w.v[b, 0, i]:

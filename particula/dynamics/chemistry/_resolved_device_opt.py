@@ -30,6 +30,8 @@ from particula.dynamics.chemistry.resolved_device import (
     Stages,
     _accept,
     _candidate,
+    _gas_rates,
+    _int_pow,
     _uptake_velocity,
 )
 from particula.gpu.kernels._tiled_status import block_status
@@ -61,19 +63,6 @@ def _trial_error(w: Stages, b: int, i: int, h: wp.float64):
 
 @no_type_check
 @wp.func
-def _int_pow(x: wp.float64, order: int) -> wp.float64:
-    """Fast exact power for small positive integer reaction orders."""
-    if order == 1:
-        return x
-    if order == 2:
-        return x * x
-    if order == 3:
-        return x * x * x
-    return wp.pow(x, wp.float64(order))
-
-
-@no_type_check
-@wp.func
 def _evaluate_fast_serial(  # noqa: C901
     m: Network, w: Stages, b: int, target: int
 ) -> bool:
@@ -88,17 +77,7 @@ def _evaluate_fast_serial(  # noqa: C901
             return False
         w.v[b, target, i] = zero
     n_rxn = m.kinds.shape[0]
-    for r in range(n_rxn):
-        if m.kinds[r] == 0:
-            flux = w.rates[b, r]
-            for i in range(ng):
-                ord_i = m.orders[r, i]
-                if ord_i > 0:
-                    flux *= _int_pow(w.v[b, 1, i], ord_i)
-            for term in range(m.offsets[r], m.offsets[r + 1]):
-                w.v[b, target, m.columns[term]] += (
-                    wp.float64(m.coefficients_net[term]) * flux
-                )
+    _gas_rates(m, w, b, target, True)
     for slot in range(w.reference.shape[1]):
         ref = w.reference[b, slot]
         if ref > zero:
@@ -311,17 +290,7 @@ def _stage_and_evaluate_tiled(  # noqa: C901
             if not wp.isfinite(gv) or gv < zero:
                 bad = wp.int32(1)
         if bad == 0:
-            for r in range(n_rxn):
-                if m.kinds[r] == 0:
-                    flux = w.rates[b, r]
-                    for gi in range(ng):
-                        ord_i = m.orders[r, gi]
-                        if ord_i > 0:
-                            flux *= _int_pow(w.v[b, 1, gi], ord_i)
-                    for term in range(m.offsets[r], m.offsets[r + 1]):
-                        w.v[b, target, m.columns[term]] += (
-                            wp.float64(m.coefficients_net[term]) * flux
-                        )
+            _gas_rates(m, w, b, target, True)
     if has_uptake != 0:
         for g in range(ng):
             gas_scratch[b, tid, g] = zero
@@ -637,17 +606,7 @@ def chem_mb_init_box(  # noqa: C901
             wp.atomic_max(failure, 0, 110)
             active_arr[b] = 0
             return
-    for r in range(m.kinds.shape[0]):
-        if m.kinds[r] == 0:
-            flux = w.rates[b, r]
-            for gi in range(ng):
-                oi = m.orders[r, gi]
-                if oi > 0:
-                    flux *= _int_pow(w.v[b, 1, gi], oi)
-            for term in range(m.offsets[r], m.offsets[r + 1]):
-                w.v[b, 2, m.columns[term]] += (
-                    wp.float64(m.coefficients_net[term]) * flux
-                )
+    _gas_rates(m, w, b, 2, True)
     elapsed[b] = wp.float64(0.0)
     step_arr[b] = m.first
     h0 = wp.min(m.first, dt)
@@ -841,17 +800,7 @@ def chem_mb_gas_stage(  # noqa: C901
         if not wp.isfinite(gv) or gv < zero:
             valid_arr[b] = 0
             return
-    for r in range(m.kinds.shape[0]):
-        if m.kinds[r] == 0:
-            flux = w.rates[b, r]
-            for gi in range(ng):
-                oi = m.orders[r, gi]
-                if oi > 0:
-                    flux *= _int_pow(w.v[b, 1, gi], oi)
-            for term in range(m.offsets[r], m.offsets[r + 1]):
-                w.v[b, target, m.columns[term]] += (
-                    wp.float64(m.coefficients_net[term]) * flux
-                )
+    _gas_rates(m, w, b, target, True)
 
 
 @no_type_check

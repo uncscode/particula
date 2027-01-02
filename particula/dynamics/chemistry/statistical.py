@@ -144,7 +144,7 @@ class StatisticalChemistry(RunnableABC):
         self._process = ResolvedChemistry(
             bound.reactions, solver, algorithm_mode=algorithm_mode
         )
-        # Keep the statistical endpoint solver's uptake-only compensation.
+        # Only uptake carries rounding errors for particle endpoints.
         self._process._compensate_bulk = False
 
     def execute(

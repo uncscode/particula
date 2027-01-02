@@ -7,7 +7,8 @@ import warp as wp
 
 from particula.dynamics.chemistry import resolved_device as kernels
 from particula.dynamics.chemistry.binding import _sparse_stoichiometry
-from particula.dynamics.chemistry.resolved_binding import BULK, UPTAKE
+from particula.dynamics.chemistry.resolved import _carry_range
+from particula.dynamics.chemistry.resolved_binding import BULK, GAS, UPTAKE
 from particula.execution.extension_registry import (
     PreparedOperation,
     ProcessCapabilities,
@@ -30,12 +31,6 @@ class ResolvedChemistryAdapter:
     independent_bulk: bool = False
     _compensate_bulk = True
 
-    def _stage_count(self, kinds):
-        """Reserve both accepted and trial roundoff when needed."""
-        if UPTAKE in kinds or (self._compensate_bulk and BULK in kinds):
-            return 8
-        return 6
-
     def plan(self, process, aerosol):
         """Validate metadata, index limits and scratch demand before upload."""
         process.validate(aerosol)
@@ -52,10 +47,12 @@ class ResolvedChemistryAdapter:
             boxes, slots = boxes * slots, 1
             extra = 8 * boxes * (len(b.gas_names) + 2)
         width = len(b.gas_names) + slots * ns
-        stages = self._stage_count(b.kinds)
-        required = extra + 8 * boxes * (
-            stages * width + 2 * slots + len(b.kinds)
+        _, carry_width = _carry_range(
+            b.kinds, len(b.gas_names), width, self._compensate_bulk
         )
+        # Six RK vectors, accepted/trial carry, gas fluxes and partials.
+        vectors = 6 * width + 2 * carry_width + 2 * b.kinds.count(GAS)
+        required = extra + 8 * boxes * (vectors + 2 * slots + len(b.kinds))
         algorithm_mode = getattr(process, "algorithm_mode", "optimized")
         if algorithm_mode == "optimized" and slots > 1:
             block_dim = 256
@@ -80,7 +77,7 @@ class ResolvedChemistryAdapter:
                 f"resolved chemistry requires {required} scratch bytes"
             )
         limit = np.iinfo(np.int32).max
-        if max(width, solver.max_trials, boxes * width * stages) > limit or any(
+        if max(width, solver.max_trials, boxes * vectors) > limit or any(
             abs(n) > limit
             for table in (b.net, b.orders)
             for row in table
@@ -171,11 +168,26 @@ class ResolvedChemistryAdapter:
             boxes, slots = members, 1
         width = gas.shape[1] + slots * ns
         w = kernels.Stages()
-        w.carry_start = 0 if UPTAKE in data["kinds"] else gas.shape[1]
-        w.v = wp.zeros(
-            (boxes, self._stage_count(data["kinds"]), width),
-            dtype=wp.float64,
-            device=target,
+        ng = gas.shape[1]
+        kinds = data["kinds"]
+        w.carry_start, carry_width = _carry_range(
+            kinds, ng, width, self._compensate_bulk
+        )
+        w.v = wp.zeros((boxes, 6, width), dtype=wp.float64, device=target)
+        w.carry = wp.zeros(
+            (boxes, 2, carry_width), dtype=wp.float64, device=target
+        )
+        # Transpose just the homogeneous gas rows. Within each gas lane,
+        # put losses first so the evaluator can select either sign.
+        net = np.asarray(data["net"])[np.asarray(kinds) == GAS, :ng]
+        offsets, rows, coefficients = _sparse_stoichiometry(net.T)
+        lanes = np.repeat(np.arange(ng), np.diff(offsets))
+        order = np.lexsort((coefficients, lanes))
+        m.gas_offsets = wp.array(offsets, dtype=int, device=target)
+        m.gas_rows = wp.array(rows[order], dtype=int, device=target)
+        m.gas_net = wp.array(coefficients[order], dtype=int, device=target)
+        w.gas_work = wp.zeros(
+            (boxes, 2, len(net)), dtype=wp.float64, device=target
         )
         w.reference = wp.zeros((boxes, slots), dtype=wp.float64, device=target)
         w.weights = wp.zeros_like(w.reference)
