@@ -4,7 +4,7 @@ import numpy as np
 from numpy.testing import assert_allclose, assert_array_equal
 from particula.coupling.flows import DirectionalMixing, SpatialFlow
 from particula.coupling.grid import FlowGrid
-from particula.dynamics.parcel import ParcelInitialState
+from particula.dynamics.parcel import RD, RV, ParcelInitialState
 
 
 def _ridge():
@@ -113,10 +113,13 @@ def test_downslope_face_vectors_and_reference_sampling_points():
     https://github.com/uncscode/particula/blob/445d58149a8ff04ac2803f7d4b391fe05fbb0aa6/docs/theory/dynamics/prescribed-transport.md#well-mixed-concentration-over-terrain
     The upper layer thickens from 4 to 10 m across 2 m. Its floor drops
     6 m, so the outward bottom vector is (0,3,0) cross (2,0,-6) m².
+    At mid-height the three bed rises halve to 4, 2 and -6 m. Multiply
+    by the 3 m span to get each upper cell's bottom x component.
     Sample the reference faces before applying the terrain transform.
     """
     grid = _ridge()
     points, areas = zip(*(grid.face_geometry(i) for i in range(6)), strict=True)
+    assert_array_equal(areas[4][1::2, 0], [12, 12, 6, 6, -18, -18])
     assert_array_equal(
         np.stack(points)[:, 11],
         [
@@ -160,10 +163,17 @@ def test_interval_balances_strain_and_directional_exchange():
     Mean normal components at t=3 s on the x, y and z planes are
     (3,5,7), (0,-8,-16) and (1,9,17) m/s in positive axis directions.
     Multiply by oriented areas of magnitude 32, 16 and 8 m² and 0.5 s.
+    Center velocities average the opposing plane velocities.
     Diffusion exchanges K A dt / spacing only at shared faces.
     """
     grid = FlowGrid((2, 2, 2), ((0, 4), (0, 8), (0, 16)), ("open",) * 6)
     frame = _Strain().interval(grid, 2.75, 3.25, DirectionalMixing((0.5, 1, 3)))
+    assert (frame.start, frame.end) == (2.75, 3.25)
+    speed = [[u, v, w] for u in (4, 6) for v in (-4, -12) for w in (5, 13)]
+    assert_array_equal(frame.speed, speed)
+    assert_array_equal(frame.air[:, :3], speed)
+    assert_array_equal(frame.air[:, 3:], [[290, 1e5, 0.005]] * 8)
+    assert_array_equal(frame.diffusivity, [[0.5, 1, 3]] * 8)
     assert_array_equal(
         frame.transfer,
         [
@@ -203,9 +213,20 @@ def test_parcel_trace_samples_air_along_the_accelerating_path():
     Direct integration gives x=t²/2-1, y=5+(t-2)-(t³-8)/6 and z=96+2t.
     The fourth-degree dense interpolant can represent this cubic path.
     Allow roundoff in the Runge-Kutta stages and sampling.
+
+    Particula (2026), specific volume in m³ per kg of dry air
+    https://github.com/uncscode/particula/blob/445d58149a8ff04ac2803f7d4b391fe05fbb0aa6/docs/theory/dynamics/parcel-wind-histories.md#vertical-work-in-a-closed-parcel
+    Divide each prescribed volume by the moist gas specific volume.
+    All three samples must recover the same 0.375 kg of dry air.
     """
     initial = ParcelInitialState(
-        np.array([5e-8]), np.array([1e7]), 0.5, 1e5, 290, 0.005
+        np.array([5e-8]),
+        np.array([1e7]),
+        0.5,
+        1e5,
+        290,
+        0.005,
+        dry_air_mass=0.375,
     )
     track, trace = _Shear().parcel_trace(
         "air", [1, 5, 100], [2, 3, 5], initial, provenance="shear"
@@ -222,3 +243,15 @@ def test_parcel_trace_samples_air_along_the_accelerating_path():
     assert_allclose(trace.temperature, [281, 283.5, 291.5], rtol=5e-14, atol=0)
     assert_allclose(trace.pressure, [99000, 98980, 98940], rtol=5e-14, atol=0)
     assert_allclose(trace.vapor, [0.002, 0.003, 0.005], rtol=5e-14, atol=0)
+    assert trace.initial.height == 100
+    assert trace.initial.temperature == 281
+    assert trace.initial.pressure == 99000
+    assert trace.initial.vapor == 0.002
+    assert trace.initial.dry_air_mass == 0.375
+    dry_mass = (
+        trace.volume
+        * trace.pressure
+        / trace.temperature
+        / (RD + RV * trace.vapor)
+    )
+    assert_allclose(dry_mass, [0.375] * 3, rtol=5e-14, atol=0)
