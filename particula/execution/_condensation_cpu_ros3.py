@@ -24,6 +24,7 @@ from particula.dynamics.condensation._optimized_cpu import (
     _INV_SPHERE,
     _MAX_KELVIN,
     FastCPUPlan,
+    _mapped_partial_pressure,
 )
 from particula.dynamics.condensation.condensation_strategies import (
     MIN_PARTICLE_RADIUS_M,
@@ -142,7 +143,6 @@ def _analytic_box_blocks(  # noqa: C901
     rt = GAS_CONSTANT * temp
     inv_rt = 1.0 / rt
     targets = bp.targets
-    sources = bp.sources
     mm = bp.vol_molar  # (V,)
     mm_inv_rt = mm * inv_rt  # (V,)
     vol_diff = bp.vol_diff  # (V,)
@@ -280,7 +280,7 @@ def _analytic_box_blocks(  # noqa: C901
     # Pressure delta
     vap = pure_vp[None, :]  # (1, V)
     equilibrium = acts * vap * kel
-    partial_gas = gas_conc[sources] * (rt / mm)
+    partial_gas = _mapped_partial_pressure(gas_conc, bp, temp)
     delta = partial_gas[None, :] - equilibrium
     if not np.all(np.isfinite(delta)):
         delta = np.nan_to_num(delta, nan=0.0, posinf=0.0, neginf=0.0)

@@ -1044,6 +1044,13 @@ def test_finite_pressure_upper_neighbor_rejected(mode):
             ValueError, match="partial gas pressure must be finite"
         ):
             process.execute(state, 1e-307)
+        if mode != "mixed_precision":
+            strategy.update_gases = False
+            for method in ("ros2", "ros3"):
+                with pytest.raises(ValueError, match="partial gas pressure"):
+                    CondensationODE(
+                        state, strategy, method=method, algorithm_mode=mode
+                    )
     for name, value in arrays(state).items():
         np.testing.assert_array_equal(value, before[name], err_msg=name)
 
@@ -1059,6 +1066,68 @@ def test_finite_pressure_ode_rate(boxes):
         rates.append(ode.problem.rate(0.0, ode.solver.state))
     assert np.all(np.isfinite(rates[1]) & (rates[1] != 0))
     np.testing.assert_allclose(rates[1], rates[0], rtol=1e-13, atol=0)
+
+
+@pytest.fixture(
+    params=[np.nextafter(_BOUNDARY_CONCENTRATION, 0.0), _BOUNDARY_CONCENTRATION]
+)
+def fixed_pressure_state(request):
+    """Keep gas fixed so numerical mass derivatives stay in pressure range."""
+    state, strategy = _pressure_limit_state(1)
+    state.gas.concentration[:] = request.param
+    state.particles.masses[:] = 1e-6
+    strategy.update_gases = False
+    return state, strategy
+
+
+def test_finite_pressure_particle_jacobian(fixed_pressure_state):
+    """Compare the shared ROS particle block to centered reference rates."""
+    state, strategy = fixed_pressure_state
+    ref = CondensationODE(
+        state, strategy, method="ros3", algorithm_mode="reference"
+    )
+    fast = CondensationODE(state, strategy, method="ros3")
+    x = ref.solver.state
+    # The only coordinate is scaled particle mass, initially one. Balance
+    # O(h²) truncation and O(eps/h) subtraction error in the difference.
+    h = np.cbrt(np.finfo(float).eps)
+    slope = (ref.problem.rate(0, x + h) - ref.problem.rate(0, x - h)) / (2 * h)
+    assert np.all(np.isfinite(slope) & (slope > 0))
+    # h_step * gamma = 1 makes the linear operator I - J.
+    _, matvec = fast.problem.linear_solver(0, x, 2.0, 0.5)
+    unit = np.ones_like(x)
+    np.testing.assert_allclose(unit - matvec(unit), slope, rtol=1e-9, atol=0)
+
+
+@pytest.mark.parametrize("method", ["ros2", "ros3"])
+@pytest.mark.parametrize("end", [1e-304, 1e-303])
+def test_finite_pressure_fixed_gas_ros(fixed_pressure_state, method, end):
+    """Both Rosenbrock methods must reach the bound with positive growth."""
+    state, strategy = fixed_pressure_state
+    gains = []
+    for mode in ("reference", "optimized"):
+        ode = CondensationODE(
+            state,
+            strategy,
+            method=method,
+            algorithm_mode=mode,
+            first_step=end / 100,
+            min_step=end * 1e-9,
+            max_step=end,
+        )
+        while ode.time < end:
+            ode.step(end)
+        assert ode.time == end
+        result = ode.snapshot()
+        np.testing.assert_array_equal(
+            result.gas.concentration, state.gas.concentration
+        )
+        gain = result.particles.masses - state.particles.masses
+        assert np.all(np.isfinite(gain) & (gain > 0))
+        gains.append(gain)
+    # Allow finite-difference versus analytic linearization error, well
+    # below the controller's default 1e-5 relative tolerance.
+    np.testing.assert_allclose(gains[1], gains[0], rtol=1e-9, atol=0)
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])

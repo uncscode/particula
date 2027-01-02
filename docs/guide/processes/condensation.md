@@ -531,14 +531,15 @@ the ambient partial pressure of every gas species, including unmapped
 species. The ideal gas law uses each box's current concentration and
 temperature in cRT/M (Pa). Optimized and mixed-precision CPU rates multiply
 the concentration by R and then by T before dividing by M, just as the
-pressure check does. Near the float64 limit, multiplying by a rounded RT/M
-can overflow and suppress a finite transfer.
+pressure check does. The optimized CPU Jacobian for ROS2 and ROS3 uses
+the same order. Multiplying by a rounded RT/M instead could overflow near
+the float64 limit and suppress a finite transfer or its derivative.
 
-Evaporation can leave a finite concentration
-whose pressure overflows on the next evaluation. In that case, a direct
-`execute` call retains completed substeps and rejects the next substep
-in all boxes. `CPUSimulation.step` rejects the entire failing cycle without
-changing the state, time or completed step count.
+Evaporation can leave a finite concentration whose pressure overflows on
+the next evaluation. In that case, a direct `execute` call retains completed
+substeps and rejects the next substep in all boxes. `CPUSimulation.step`
+rejects the entire failing cycle without changing the state, time or
+completed step count.
 
 The calculation fills zero radii and enforces a minimum radius of `1e-10 m`.
 If a pressure difference (Δp) becomes nonfinite after the input pressures
