@@ -9,9 +9,6 @@ from particula import Aerosol, ProcessRegistry
 from particula.dynamics.chemistry import ReactionMechanism
 from particula.dynamics.chemistry.process import ChemistrySolver
 from particula.dynamics.chemistry.resolved import ResolvedChemistry
-from particula.dynamics.chemistry.resolved_adapter import (
-    ResolvedChemistryAdapter,
-)
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.gas import EnvironmentData, GasData
 from particula.particles import ParticleData
@@ -198,10 +195,13 @@ def reference(state, case, duration):
 
 def owner_for(state, process, device, dt, *, independent_bulk=False):
     """Create the requested backend without a device fallback."""
-    import warp as wp
-
     if device == "numpy":
         return nullcontext(CPUSimulation(state, process, time_step=dt)), None
+    wp = pytest.importorskip("warp")
+    from particula.dynamics.chemistry.resolved_adapter import (
+        ResolvedChemistryAdapter,
+    )
+
     if device.startswith("cuda") and not wp.is_cuda_available():
         pytest.skip("CUDA device unavailable")
     registry = ProcessRegistry()
@@ -506,12 +506,19 @@ def test_capture_and_configuration_identity():
     _same_state(state, before)
 
 
-def test_failed_trials_and_preflight_budget():
-    """A failure in the second box leaves the input intact."""
+@pytest.fixture
+def failed_trial_case():
+    """Use the same two-box state for rollback and device preflight."""
     state, process, _ = experiment(
         "uptake", solver=ChemistrySolver(first_step=1.0, max_trials=1)
     )
     state.gas.concentration[0, 1] = 1e-30
+    return state, process
+
+
+def test_failed_trials_and_preflight_budget(failed_trial_case):
+    """A failure in the second box leaves the input intact."""
+    state, process = failed_trial_case
     original_gas = state.gas.concentration.copy()
     original = state.particles.masses.copy()
     with pytest.raises(RuntimeError, match="maximum trial count"):
@@ -522,11 +529,21 @@ def test_failed_trials_and_preflight_budget():
     with pytest.raises(RuntimeError, match="maximum trial count"):
         sim.step(1.0)
     _same_state(_snapshot(sim, 0, 0.0), state)
-    with pytest.raises(ValueError, match="scratch bytes"):
-        ResolvedChemistryAdapter(workspace_bytes=1).plan(process, state)
     state.particles.population[1, 2] = 1
     with pytest.raises(ValueError, match="slot"):
         process.validate(state)
+
+
+def test_resolved_device_preflight_budget(failed_trial_case):
+    """Reject insufficient workspace before preparing a device solve."""
+    pytest.importorskip("warp")
+    from particula.dynamics.chemistry.resolved_adapter import (
+        ResolvedChemistryAdapter,
+    )
+
+    state, process = failed_trial_case
+    with pytest.raises(ValueError, match="scratch bytes"):
+        ResolvedChemistryAdapter(workspace_bytes=1).plan(process, state)
 
 
 def _condensation(state):
@@ -835,6 +852,10 @@ def test_rebind_reordered_materials(device):
 def test_optimized_chemistry_subnormal_volume_and_workspace_cap(device):
     """Subnormal parcel volume preserves parity and workspace_bytes is enforced."""
     wp = pytest.importorskip("warp")
+    from particula.dynamics.chemistry.resolved_adapter import (
+        ResolvedChemistryAdapter,
+    )
+
     if device == "cuda:0" and not wp.is_cuda_available():
         pytest.skip("CUDA device unavailable")
 

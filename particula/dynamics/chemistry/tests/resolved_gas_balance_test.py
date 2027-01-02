@@ -6,7 +6,6 @@ from itertools import permutations
 
 import numpy as np
 import pytest
-import warp as wp
 from numpy.testing import assert_allclose, assert_array_equal
 from particula import Aerosol
 from particula.dynamics.chemistry import ReactionMechanism
@@ -14,14 +13,6 @@ from particula.dynamics.chemistry.process import ChemistrySolver
 from particula.dynamics.chemistry.resolved import (
     ResolvedChemistry,
     _BoxKinetics,
-)
-from particula.dynamics.chemistry.resolved_adapter import (
-    ResolvedChemistryAdapter,
-)
-from particula.dynamics.chemistry.resolved_device import (
-    Network,
-    Stages,
-    _sum_gas_lane,
 )
 from particula.dynamics.chemistry.statistical import StatisticalChemistry
 from particula.dynamics.chemistry.tests.resolved_roundoff_test import (
@@ -238,6 +229,11 @@ def test_gas_retry_and_restart(device, mode, slots):
 
 def test_gas_workspace():
     """Only gas lanes need carry in a gas-only solve, even with many slots."""
+    pytest.importorskip("warp")
+    from particula.dynamics.chemistry.resolved_adapter import (
+        ResolvedChemistryAdapter,
+    )
+
     state, bound = _case((0, 1, 2), 4096.0, slots=64)
     process = ResolvedChemistry(bound, algorithm_mode="reference")
     # Six RK vectors, two gas carries, reference volumes, weights,
@@ -253,8 +249,10 @@ def test_gas_workspace():
 @pytest.mark.parametrize("device", ["numpy", "cpu", "cuda:0"])
 def test_statistical_gas_transfer(device):
     """The shared gas solve also serves weighted statistical endpoints."""
-    if device.startswith("cuda") and not wp.is_cuda_available():
-        pytest.skip("CUDA device unavailable")
+    if device != "numpy":
+        wp = pytest.importorskip("warp")
+        if device.startswith("cuda") and not wp.is_cuda_available():
+            pytest.skip("CUDA device unavailable")
     state, bound = _case((0, 1, 2), 4096.0)
     state.particles = StatisticalParticleData.from_resolved(
         state.particles, species=("core", "other"), capacity=1
@@ -281,13 +279,6 @@ def test_statistical_gas_transfer(device):
     assert_array_equal(result.particles.population, state.particles.population)
 
 
-@wp.kernel
-def _read_rate(m: Network, w: Stages):
-    """Read a gas derivative independently of RK23 and mass publication."""
-    b = wp.tid()
-    w.v[b, 0, 0] = _sum_gas_lane(m, w, b, 0)
-
-
 _LIMIT = float(np.finfo(float).max)
 _EDGE = (_LIMIT, 2.0**969, 2.0**969, -(2.0**900))
 
@@ -307,8 +298,22 @@ _EDGE = (_LIMIT, 2.0**969, 2.0**969, -(2.0**900))
 )
 def test_gas_midpoint(device, terms):
     """The least partial can decide a half-spacing tie, including overflow."""
+    wp = pytest.importorskip("warp")
+    from particula.dynamics.chemistry.resolved_device import (
+        Network,
+        Stages,
+        _sum_gas_lane,
+    )
+
     if device.startswith("cuda") and not wp.is_cuda_available():
         pytest.skip("CUDA device unavailable")
+
+    @wp.kernel
+    def _read_rate(m: Network, w: Stages):
+        """Read a gas derivative independently of RK23 and mass publication."""
+        b = wp.tid()
+        w.v[b, 0, 0] = _sum_gas_lane(m, w, b, 0)
+
     orders = sorted(set(permutations(terms)))
     n = len(terms)
     for sign in (1, -1):
