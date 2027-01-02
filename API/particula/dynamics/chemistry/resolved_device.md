@@ -258,7 +258,17 @@ class Stages
 
 State, trial, four rates and optional accepted and trial roundoff.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L44-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L44-L53)
+
+### particula.dynamics.chemistry.resolved_device.Stages.carry_start
+
+*attribute* · *instance attribute*
+
+```python
+carry_start: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L49-L49)
 
 ### particula.dynamics.chemistry.resolved_device.Stages.counts
 
@@ -268,7 +278,7 @@ State, trial, four rates and optional accepted and trial roundoff.
 counts: wp.array2d(dtype=wp.int64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L53-L53)
 
 ### particula.dynamics.chemistry.resolved_device.Stages.rates
 
@@ -278,7 +288,7 @@ counts: wp.array2d(dtype=wp.int64)
 rates: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L52-L52)
 
 ### particula.dynamics.chemistry.resolved_device.Stages.reference
 
@@ -288,7 +298,7 @@ rates: wp.array2d(dtype=wp.float64)
 reference: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L50-L50)
 
 ### particula.dynamics.chemistry.resolved_device.Stages.v
 
@@ -308,7 +318,7 @@ v: wp.array3d(dtype=wp.float64)
 weights: wp.array2d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L51-L51)
 
 ## particula.dynamics.chemistry.resolved_device._accept
 
@@ -320,7 +330,7 @@ def _accept(w: Stages, b: int, i: int)
 
 Commit a component and its roundoff together.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L147-L153)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L148-L154)
 
 ## particula.dynamics.chemistry.resolved_device._candidate
 
@@ -332,7 +342,7 @@ def _candidate(w: Stages, b: int, i: int, increment: wp.float64)
 
 Keep signed roundoff separate until the whole box accepts the trial.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L135-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L136-L145)
 
 ## particula.dynamics.chemistry.resolved_device._evaluate
 
@@ -342,7 +352,7 @@ Keep signed roundoff separate until the whole box accepts the trial.
 def _evaluate(m: Network, w: Stages, b: int, target: int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L76-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L77-L133)
 
 ## particula.dynamics.chemistry.resolved_device._integrate
 
@@ -352,7 +362,7 @@ def _evaluate(m: Network, w: Stages, b: int, target: int)
 def _integrate(m: Network, w: Stages, b: int, dt: wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L181-L225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L182-L226)
 
 ## particula.dynamics.chemistry.resolved_device._trial
 
@@ -364,7 +374,7 @@ def _trial(m: Network, w: Stages, b: int, h: wp.float64)
 
 Bogacki–Shampine stages with a common step for both reservoirs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L156-L178)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L157-L179)
 
 ## particula.dynamics.chemistry.resolved_device._uptake_velocity
 
@@ -376,7 +386,7 @@ def _uptake_velocity(m: Network, r: int, rate: wp.float64, radius: wp.float64) -
 
 Apply the shared Fuchs–Sutugin correction to gamma_i c / 4 (m/s).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L55-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L56-L74)
 
 ## particula.dynamics.chemistry.resolved_device.broadcast_forcing
 
@@ -388,7 +398,7 @@ def broadcast_forcing(temperature: wp.array(dtype=wp.float64), volume: wp.array(
 
 Copy current temperature (K) and air volume (m³) to each bulk solve.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L309-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L310-L323)
 
 ## particula.dynamics.chemistry.resolved_device.publish
 
@@ -400,7 +410,7 @@ def publish(m: Network, w: Stages, gas: wp.array2d(dtype=wp.float64), particles:
 
 Commit each changed lane only after all boxes succeeded.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L281-L306)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L282-L307)
 
 ## particula.dynamics.chemistry.resolved_device.stage
 
@@ -412,4 +422,4 @@ def stage(m: Network, w: Stages, gas: wp.array2d(dtype=wp.float64), particles: w
 
 Advance one thread per box into unpublished scratch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L228-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L229-L279)

@@ -18,7 +18,17 @@ Bases: `particula.dynamics.chemistry.resolved_adapter.ResolvedChemistryAdapter`
 
 Use the resolved ODE kernels with statistical material identities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical_adapter.py#L22-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical_adapter.py#L22-L46)
+
+### particula.dynamics.chemistry.statistical_adapter._StatisticalAdapter._compensate_bulk
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_compensate_bulk = False
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical_adapter.py#L25-L25)
 
 ### particula.dynamics.chemistry.statistical_adapter._StatisticalAdapter.independent_bulk
 
@@ -30,7 +40,7 @@ independent_bulk: bool = False
 
 Inherited from: `particula.dynamics.chemistry.resolved_adapter.ResolvedChemistryAdapter`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L30-L30)
 
 ### particula.dynamics.chemistry.statistical_adapter._StatisticalAdapter.workspace_bytes
 
@@ -42,7 +52,7 @@ workspace_bytes: int = 256 * 1024 ** 2
 
 Inherited from: `particula.dynamics.chemistry.resolved_adapter.ResolvedChemistryAdapter`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L29-L29)
 
 ### particula.dynamics.chemistry.statistical_adapter._StatisticalAdapter.plan
 
@@ -63,7 +73,7 @@ Include dry species order and identifiers in the restart identity.
 
 - Frozen device plan including the validated scratch requirement.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical_adapter.py#L25-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical_adapter.py#L27-L46)
 
 ### particula.dynamics.chemistry.statistical_adapter._StatisticalAdapter.__init__
 
@@ -77,6 +87,20 @@ Inherited from: `particula.dynamics.chemistry.resolved_adapter.ResolvedChemistry
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L0-L0)
 
+### particula.dynamics.chemistry.statistical_adapter._StatisticalAdapter._stage_count
+
+*method*
+
+```python
+def _stage_count(kinds)
+```
+
+Inherited from: `particula.dynamics.chemistry.resolved_adapter.ResolvedChemistryAdapter`
+
+Reserve both accepted and trial roundoff when needed.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L33-L37)
+
 ### particula.dynamics.chemistry.statistical_adapter._StatisticalAdapter.prepare
 
 *method*
@@ -89,7 +113,7 @@ Inherited from: `particula.dynamics.chemistry.resolved_adapter.ResolvedChemistry
 
 Bind native storage and allocate per-box trial workspace.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L120-L500)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L122-L503)
 
 ## particula.dynamics.chemistry.statistical_adapter.get_chemistry_nodes
 
@@ -112,7 +136,7 @@ Detach the weighted state before a resident upload.
 - subgroup inventories solely for diagnostics and leave the original
 - fitted packet intact.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical_adapter.py#L78-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical_adapter.py#L80-L105)
 
 ## particula.dynamics.chemistry.statistical_adapter.get_chemistry_registry
 
@@ -133,4 +157,4 @@ Bind the requested chemistry operations to their resident kernels.
 
 - Internal registry for preparing or restoring the requested process.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical_adapter.py#L47-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical_adapter.py#L49-L77)

@@ -125,7 +125,7 @@ Storage grows linearly with the distinct positive endpoints. All fitted
 ranks participate, including ranks with identical size but different
 reactant concentrations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical.py#L106-L201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical.py#L106-L203)
 
 ### particula.dynamics.chemistry.statistical.StatisticalChemistry._namespace
 
@@ -183,7 +183,7 @@ Configure weighted chemistry with prescribed parcel temperature.
 - `solver` (default: `_DEFAULT_SOLVER`) — RK23 controls with a scalar molar absolute tolerance.
 - `algorithm_mode` (default: `'optimized'`) — ``"optimized"`` (default, block-cooperative FSAL RK23 on GPU) or ``"reference"`` (single-thread-per-box RK23).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical.py#L118-L146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical.py#L118-L148)
 
 ### particula.dynamics.chemistry.statistical.StatisticalChemistry.execute
 
@@ -208,7 +208,7 @@ Advance the gas and particle inventories together across all boxes.
 - Original aerosol with all successful substeps committed. A failed
 - substep leaves every box at the previous accepted boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical.py#L148-L201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical.py#L150-L203)
 
 ### particula.dynamics.chemistry.statistical.StatisticalChemistry.__or__
 

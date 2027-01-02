@@ -24,7 +24,17 @@ diffusivity (m²/s) limits the combined uptake at each current radius.
 RK23 absolute tolerances use mol/m³ of air for gas
 and mol/m³ of the initial particle volume for each process interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L170-L259)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L170-L265)
+
+### particula.dynamics.chemistry.resolved.ResolvedChemistry._compensate_bulk
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_compensate_bulk = True
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L181-L181)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry._namespace
 
@@ -44,7 +54,7 @@ _namespace = 'resolved_chemistry'
 algorithm_mode = algorithm_mode
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L208-L208)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L209-L209)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.bound
 
@@ -54,7 +64,7 @@ algorithm_mode = algorithm_mode
 bound = bound
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L206-L206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L207-L207)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.solver
 
@@ -64,7 +74,7 @@ bound = bound
 solver = solver
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L207-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L208-L208)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.extension_id
 
@@ -172,7 +182,7 @@ def __init__(bound: ResolvedBinding, solver=_DEFAULT_SOLVER, *, name='resolved_c
 
 Select the immutable layout and per-box adaptive controls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L182-L225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L183-L226)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.advance
 
@@ -184,7 +194,7 @@ def advance(aerosol, *, time, time_step, context)
 
 Integrate one simultaneous closed material balance within a box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L248-L259)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L249-L265)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.configuration
 
@@ -196,7 +206,7 @@ def configuration()
 
 Return restart identity including densities, mappings and solver.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L227-L242)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L228-L243)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.validate
 
@@ -208,7 +218,7 @@ def validate(aerosol)
 
 Validate current representation, layout and inventories.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L244-L246)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L245-L247)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry._box_substep_observations
 
