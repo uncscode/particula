@@ -1,6 +1,7 @@
 """Independent checks for the instantaneous SB2001 scalar reference."""
 
 import math
+from itertools import combinations
 
 import numpy as np
 import pytest
@@ -10,6 +11,8 @@ from particula.dynamics.sb2001 import (
     collection_kernel,
     collection_rates,
 )
+from particula.particles.cloud_moments import project_cloud_moments
+from particula.particles.particle_data import ParticleData
 
 _MIXED = dict(qc=8e-4, nc=1e8, qr=2e-4, nr=2e4, dry_air_density=1.25, nu=1)
 _EMPTY = dict(qc=0, nc=0, qr=0, nr=0, dry_air_density=1, nu=0)
@@ -80,9 +83,8 @@ def test_mixed(density, water, births, swept, collected, cloud_loss, rain_loss):
         rtol=3e-15,
         atol=0,
     )
-    # Independent count budget from the integrated gamma second moment
-    # Zc = 1.5 n_c m², with m = 8e-12 kg. Account for two losses per
-    # crossing and one per non-crossing pair.
+    # Closure identity from the untruncated gamma second moment
+    # Zc = 1.5 n_c m², with m = 8e-12 kg. (A.9) leaves a residual.
     number_density = density * 1e8
     second = 1.5 * number_density * (8e-12) ** 2
     combined = 9.44e9 * number_density * second / density
@@ -192,12 +194,10 @@ def test_moment_cutoff():
     for mass in (_BELOW, _EDGE, _ABOVE):
         cloud = {**_EMPTY, "qc": mass * number, "nc": number}
         rain = {**_EMPTY, "qr": mass * number, "nr": number}
+        assert collection_rates(**rain).rain_self_collection.nr < 0
         if mass < _EDGE:
             assert collection_rates(**cloud).autoconversion.nr > 0
-            with pytest.raises(ValueError, match="Rain mean"):
-                collection_rates(**rain)
         else:
-            assert collection_rates(**rain).rain_self_collection.nr < 0
             with pytest.raises(ValueError, match="Cloud mean"):
                 collection_rates(**cloud)
 
@@ -233,7 +233,7 @@ def test_reject_invalid(changes):
 
 
 def test_reject_unphysical_split_and_range_errors():
-    """No negative event counts, clipping, nonfinite results or false credit."""
+    """No positive (A.9) residual, clipping, nonfinite rates or false credit."""
     with citations.collect() as run:
         with pytest.raises(ValueError, match="exceeds"):
             collection_rates(**{**_MIXED, "nc": 8e6, "nu": 0})
@@ -273,3 +273,95 @@ def test_citation_selection(inputs, branches):
     assert pair.cite().snapshots()[0].data()["observed"] == [
         "coagulation.sb2001.kernel"
     ]
+
+
+def test_direct_cloud_pair_accounting():
+    """Count physical mergers independently of the Appendix A closure."""
+    # In 1 m³ each distinct pair has rate K / 1 m³. The two small
+    # droplets stay cloud together. Either small plus large becomes rain.
+    small, large = 2**-34, 2**-32
+    masses = (small, small, large)
+    assert max(masses) < _EDGE
+    changes = []
+    for a, b in combinations(masses, 2):
+        product = a + b
+        cloud_loss = 2 - int(product < _EDGE)
+        rain_gain = int(product >= _EDGE)
+        changes.append((collection_kernel(a, b), cloud_loss, rain_gain))
+
+    assert [(c, r) for _, c, r in changes] == [(1, 0), (2, 1), (2, 1)]
+    same = 9.44e9 * 2 * small**2
+    mixed = 9.44e9 * (small**2 + large**2)
+    mergers, crossings = same + 2 * mixed, 2 * mixed
+    cloud = math.fsum(k * c for k, c, _ in changes)
+    rain = math.fsum(k * r for k, _, r in changes)
+    assert cloud == pytest.approx(mergers + crossings, rel=1e-15, abs=0)
+    assert rain == pytest.approx(crossings, rel=1e-15, abs=0)
+    assert cloud - rain == pytest.approx(mergers, rel=1e-15, abs=0)
+    # Merely substituting C = E and J = H into the modeled residual
+    # would miss H cloud losses. No bulk fit is assumed for these drops.
+    assert cloud - mergers == pytest.approx(crossings, rel=1e-15, abs=0)
+
+
+@pytest.mark.parametrize("seconds", [1.0, 0.1, 0.3, 3.7, 9.1])
+def test_first_rain_increment(seconds):
+    """Two separately rounded moments can represent threshold drops."""
+    state = dict(qc=0.0006, nc=1e8, dry_air_density=1.25, nu=1)
+    conversion = collection_rates(**state, qr=0, nr=0).autoconversion
+    water = seconds * conversion.qr
+    number = seconds * conversion.nr
+    if seconds == 1:
+        assert water == math.nextafter(_EDGE * number, 0)
+    rates = collection_rates(**state, qr=water, nr=number)
+    assert rates.rain_self_collection.nr < 0
+    assert rates.accretion.qr > 0
+
+
+@pytest.mark.parametrize("count,dry_mass", [(1, 1.1), (7, 1.0)])
+def test_projected_threshold_drops(count, dry_mass):
+    """Admit the native projection of exact rain drops without adjustment."""
+    particles = ParticleData(
+        masses=np.full((1, count, 1), _EDGE),
+        population=np.ones((1, count)),
+        charge=np.zeros((1, count)),
+        density=np.array([1000.0]),
+        volume=np.ones(1),
+        distribution_type="particle_resolved",
+    )
+    fields = project_cloud_moments(
+        particles,
+        water_index=0,
+        materials=(("water", 1000.0),),
+        dry_air_mass=np.array([dry_mass]),
+        liquid_mass_cutoff=_EDGE,
+    ).values
+    assert fields["mass", "cloud"][0] == fields["number", "cloud"][0] == 0
+    water, number = fields["mass", "rain"][0], fields["number", "rain"][0]
+    assert number == count / dry_mass
+    assert math.nextafter(_EDGE * number, 0) <= water <= _EDGE * number
+    rates = collection_rates(
+        qc=0, nc=0, qr=water, nr=number, dry_air_density=dry_mass, nu=1
+    )
+    assert rates.rain_self_collection.nr == -5.78 * dry_mass * water * number
+
+
+@pytest.mark.parametrize("number", [0.75, 7.0, 1 / _EDGE, 1.1e-135, 1.1e140])
+def test_rain_rounding_window(number):
+    """Count neighbors across a power of two and at extreme scales."""
+    boundary = _EDGE * number
+    state = {**_EMPTY, "nr": number}
+    water = math.nextafter(boundary, math.inf)
+    for _ in range(6):  # above, equal, then predecessors one through four
+        result = collection_rates(**{**state, "qr": water})
+        assert result.rain_self_collection.nr == -5.78 * water * number
+        water = math.nextafter(water, 0)
+    for invalid in (water, boundary * 0.99):
+        with pytest.raises(ValueError, match="Rain mean"):
+            collection_rates(**{**state, "qr": invalid})
+
+
+@pytest.mark.parametrize("number", [1e-310, 1e-170, 1e170])
+def test_rain_arithmetic_range(number):
+    """Preserve underflow and overflow failures even at the boundary."""
+    with pytest.raises(FloatingPointError):
+        collection_rates(**{**_EMPTY, "nr": number, "qr": _EDGE * number})

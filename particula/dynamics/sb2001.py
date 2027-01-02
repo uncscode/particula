@@ -5,6 +5,7 @@ Eqs. (24)–(29) and Appendix A. See scripts/citation_coverage/sb2001.md
 for the method table, calibration range and counting conventions.
 """
 
+import math
 from typing import NamedTuple
 
 import numpy as np
@@ -103,8 +104,9 @@ def _cloud_rates(
     """Resolve cloud pair losses and sweep-up for a populated cloud."""
     mean = cloud / drops
     enhancement, efficiency = _similarity(cloud, rain)
-    # Eq. (14) includes all cloud-cloud number loss. Factor it
-    # out of (A.1) and remove the crossing loss from (A.9).
+    # Eq. (14) uses the untruncated gamma collision rate as the combined
+    # cloud sink. Eq. (A.9) leaves a modeled residual after conversion,
+    # distinct from the count of actual non-crossing pairs.
     combined = (
         _CLOUD_COEFFICIENT * density * cloud * cloud * (shape + 2) / (shape + 1)
     )
@@ -141,9 +143,15 @@ def collection_rates(
 ) -> CollectionRates:
     """Evaluate Appendix A at one state, without advancing time.
 
-    Each category must have paired zeros or positive moments. Compare
-    water against the rounded product of threshold mass and number.
-    Equality belongs to rain. Only initially rain-free spectra with
+    Each category must have paired zeros or positive moments. Cloud water
+    must be strictly below the rounded product of threshold mass and
+    number. Rain water at or above its product qualifies directly. The
+    four preceding binary64 values are ambiguous after rounding a new
+    rain increment and are accepted unchanged. Larger deficits fail.
+    Individual drop comparisons remain exact.
+
+    The cloud self-collection term is the signed residual in (A.9).
+    Only initially rain-free spectra with
     0.1–3 g/m³ and 8–20 µm mean radii informed the fits (p. 272).
 
     Args:
@@ -175,7 +183,12 @@ def collection_rates(
     conversion = accretion = cloud_self = rain_self = _ZERO
     with np.errstate(all="raise"):
         if rain:
-            if rain < THRESHOLD_MASS * falling:
+            boundary = THRESHOLD_MASS * falling
+            # A first increment rounds water once and the reconstructed
+            # boundary three times. See the method table for the bound.
+            if rain < boundary and rain < math.nextafter(
+                boundary, 0.0, steps=4
+            ):
                 raise ValueError("Rain mean mass is below the threshold")
             loss = _RAIN_COEFFICIENT * density * rain * falling
             rain_self = Tendency(0.0, 0.0, 0.0, -loss)
