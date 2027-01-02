@@ -48,6 +48,7 @@ helpers remain concrete-only.
 - `particula.dynamics._parcel_warp`
 - `particula.dynamics._settling`
 - `particula.dynamics.breakup`
+- `particula.dynamics.bulk`
 - `particula.dynamics.chemistry`
 - `particula.dynamics.coagulation`
 - `particula.dynamics.condensation`
