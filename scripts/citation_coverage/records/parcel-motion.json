@@ -489,7 +489,9 @@
         "destinations.get": {"status": "reviewed", "reason": "Collect receiving cells across shared faces and periodic gaps before an incoming wind becomes active."},
         "set": {"status": "reviewed", "reason": "Collect source cells on periodic paths."},
         "residents.setdefault": {"status": "reviewed", "reason": "Include each immediate receiving cell, including transverse neighbors."},
-        "residents.setdefault(dst, set()).add": {"status": "reviewed", "reason": "Link a receiver to the path cells that can feed it."}
+        "residents.setdefault(dst, set()).add": {"status": "reviewed", "reason": "Link a receiver to the path cells that can feed it."},
+        "downstream.setdefault": {"status": "reviewed", "reason": "Index onward routes by the source cell of a periodic face."},
+        "downstream.setdefault(face[0], set()).update": {"status": "reviewed", "reason": "Include each destination along the path to a seam."}
       }
     },
     "_extend_periodic_paths": {
@@ -509,7 +511,8 @@
         "_activate_approaches": {"status": "reviewed", "reason": "Follow active slot dependencies in both directions."},
         "destinations.items": {"status": "reviewed", "reason": "Match directed transfers to the current mesh."},
         "outgoing.setdefault": {"status": "reviewed", "reason": "Group possible transfers by source cell."},
-        "outgoing.setdefault(face[0], []).append": {"status": "reviewed", "reason": "Keep the possible departure faces of a resident."}
+        "outgoing.setdefault(face[0], []).append": {"status": "reviewed", "reason": "Keep the possible departure faces of a resident."},
+        "residents.keys": {"status": "reviewed", "reason": "Include active transfers from the first receiving cells before a turn."}
       }
     },
     "_activate_approaches": {
@@ -963,9 +966,39 @@
         "set": {"status": "reviewed", "reason": "Track sources whose late releases were ruled out."},
         "dependents.keys": {"status": "reviewed", "reason": "Identify sources needing an arrival."},
         "incoming.keys": {"status": "reviewed", "reason": "Exclude cells with tentative arrivals."},
-        "dependents.values": {"status": "reviewed", "reason": "Check whether a remaining alternative could supply an entrant."},
         "excluded.add": {"status": "reviewed", "reason": "Discard unsupported lateral releases in this source."},
-        "dependents.pop": {"status": "reviewed", "reason": "Replace unsupported releases with their exposed alternatives once."}
+        "dependents.pop": {"status": "reviewed", "reason": "Replace unsupported releases with their exposed alternatives once."},
+        "_slide_drops": {"status": "reviewed", "reason": "Exclude only releases whose potential support has been resolved."}
+      }
+    },
+    "_slide_drops": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Distinguish guaranteed transfers from possible alternative entrances at a retained slide."}
+      ],
+      "calls": {
+        "incoming.copy": {"status": "reviewed", "reason": "Track entrants that remain even if unresolved releases fail."},
+        "list": {"status": "reviewed", "reason": "Start from sources with no entrants."},
+        "pending.pop": {"status": "reviewed", "reason": "Trace a possible loss of support."},
+        "dependents.get": {"status": "reviewed", "reason": "Inspect the releases from this source."},
+        "upstream.setdefault": {"status": "reviewed", "reason": "Collect potential dependencies of both choices."},
+        "set": {"status": "reviewed", "reason": "Keep distinct potential sources."},
+        "upstream.setdefault(other, set()).add": {"status": "reviewed", "reason": "Track the source that could expose this alternative."},
+        "upstream.setdefault(dst, set()).add": {"status": "reviewed", "reason": "Track which release could remove this arrival."},
+        "pending.append": {"status": "reviewed", "reason": "Recheck the destination when no confirmed entrants remain."},
+        "upstream.keys": {"status": "reviewed", "reason": "Find sources without any potential support."},
+        "_independent_groups": {"status": "reviewed", "reason": "Resolve mutually excluded alternatives before downstream releases."}
+      }
+    },
+    "_independent_groups": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Select groups whose route decisions do not depend on any other candidate."}
+      ],
+      "calls": {
+        "links.get": {"status": "reviewed", "reason": "Follow the dependencies of this node."},
+        "pending.pop": {"status": "reviewed", "reason": "Visit the next pending dependency."},
+        "seen.add": {"status": "reviewed", "reason": "Avoid repeated visits along closed paths."},
+        "pending.append": {"status": "reviewed", "reason": "Follow indirect links through intermediate cells or transfers."},
+        "all": {"status": "reviewed", "reason": "Resolve a group only when all its candidate dependencies are mutual."}
       }
     },
     "_slide_entries": {
@@ -1028,7 +1061,6 @@
         "waiting.get": {"status": "reviewed", "reason": "Check later transfers against the current limit."},
         "waiting.keys": {"status": "reviewed", "reason": "Locate the particles with deferred transfers."},
         "active.keys": {"status": "reviewed", "reason": "Remember the earlier transfer exposed by deferral."},
-        "switches.keys": {"status": "reviewed", "reason": "Recompute the release chain after the first direct change of route."},
         "_downstream_switches": {"status": "reviewed", "reason": "Check downstream alternatives before forcing upstream route changes."}
       }
     },
@@ -1044,7 +1076,12 @@
         "upstream.get": {"status": "reviewed", "reason": "Follow transfers into a blocked cell."},
         "pending.pop": {"status": "reviewed", "reason": "Visit a cell whose release can change."},
         "sources.add": {"status": "reviewed", "reason": "Mark an upstream source once, even in cycles."},
-        "pending.append": {"status": "reviewed", "reason": "Trace the next upstream dependency."}
+        "pending.append": {"status": "reviewed", "reason": "Trace the next upstream dependency."},
+        "active.items": {"status": "reviewed", "reason": "Associate each transfer with its own source and destination."},
+        "downstream.setdefault": {"status": "reviewed", "reason": "Collect all outgoing transfers in a cell."},
+        "downstream.setdefault(cell, []).append": {"status": "reviewed", "reason": "Distinguish transfers originating in the same cell."},
+        "_independent_groups": {"status": "reviewed", "reason": "Find mutually dependent switches before changing upstream routes."},
+        "switches.keys": {"status": "reviewed", "reason": "Restrict the decision to transfers with alternatives."}
       }
     },
     "_order_transfers": {
@@ -1077,9 +1114,28 @@
       ],
       "calls": {
         "departures.keys": {"status": "reviewed", "reason": "Find receivers with departing residents."},
-        "receivers.keys": {"status": "reviewed", "reason": "Restrict the timing check to potential receiving cells."},
         "entries.keys": {"status": "reviewed", "reason": "Distinguish actual arrivals from turns toward a receiver."},
-        "min": {"status": "reviewed", "reason": "Find the first arrival at a possible feeding cell."}
+        "min": {"status": "reviewed", "reason": "Find the first arrival at a possible feeding cell."},
+        "residents.keys": {"status": "reviewed", "reason": "Restrict the immediate check to possible receiving cells."},
+        "_downstream_turns": {"status": "reviewed", "reason": "Find unresolved approaches along the periodic path."},
+        "departures.get": {"status": "reviewed", "reason": "Inspect later releases in each receiving cell."},
+        "entries.get": {"status": "reviewed", "reason": "Inspect competitors for the same slot."}
+      }
+    },
+    "_downstream_turns": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Track an earlier approach through intermediate cells before a competing transfer takes a slot."}
+      ],
+      "calls": {
+        "set": {"status": "reviewed", "reason": "Visit each receiving cell once even on a periodic ring."},
+        "sorted": {"status": "reviewed", "reason": "Process unresolved approaches from the earliest turn."},
+        "min": {"status": "reviewed", "reason": "Find the earliest entrance to each source."},
+        "downstream.keys": {"status": "reviewed", "reason": "Restrict propagation to directed periodic routes."},
+        "entries.keys": {"status": "reviewed", "reason": "Start with cells that have actual incoming transfers."},
+        "downstream.get": {"status": "reviewed", "reason": "Follow possible periodic destinations."},
+        "pending.pop": {"status": "reviewed", "reason": "Continue along this branch of the periodic path."},
+        "visited.add": {"status": "reviewed", "reason": "Keep the first turn reaching this cell."},
+        "pending.append": {"status": "reviewed", "reason": "Follow the next leg from this cell."}
       }
     },
     "_earlier_releases": {

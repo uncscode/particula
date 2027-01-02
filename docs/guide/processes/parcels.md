@@ -802,8 +802,13 @@ The solver checks residents of the first cells reachable from a
 periodic path, including through a side opening or across a gap.
 Their outlets keep the same cutoff after a restart, even if the
 possible entrant has already left the domain. If an incoming parcel
-turns onto the path, the solver checks its new wind before releasing
-a slot that the parcel might need first.
+turns onto the path, the solver checks the wind at each intermediate
+cell before a later transfer can take or free a slot. For example,
+if a parcel arrives at +0.5 s and leaves at +0.5625 s, a competitor
+at +0.625 s can use the same slot. A resident leaving at +0.5625 s
+cannot free that slot for the arrival at +0.5 s. An active transfer
+from a side cell also depends on its destination's release, even
+before the incoming parcel turns.
 
 If two x transfers need an earlier z exit, the pair waits for that
 exit. Measure the window from the first of the three arrivals, even
@@ -873,10 +878,16 @@ face or a particle still approaching the cell cannot supply the
 allowance. If the incoming parcel leaves through an outlet, wraps
 or changes cells first, its old trajectory cannot supply a slot.
 A retained contact can still allow travel along the other axes.
-When one transfer drops out, any releases that depended on it alone
-drop out too. A closed exchange can supply its own slots. This
-cutoff applies even when adding the flight duration to the start
-time rounds the late hit onto the checkpoint.
+When one transfer drops out, check the next eligible axis before
+rejecting releases farther along the chain. Only the route taken
+can supply a slot. For example, if a y transfer is confirmed, a
+fallback z transfer from that particle cannot support another
+release. Within a batch, a closed exchange can supply its own
+slots when those transfers are each particle's first eligible
+choice. Resolve any changes in that exchange before rerouting
+particles that depend on it. The cutoff applies even when adding
+the flight duration to the start time rounds the late hit onto
+the checkpoint.
 
 Where a shared patch covers part of a periodic face,
 the patch takes precedence at the crossing point. Outside the patch,
