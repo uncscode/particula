@@ -810,6 +810,15 @@ cannot free that slot for the arrival at +0.5 s. An active transfer
 from a side cell also depends on its destination's release, even
 before the incoming parcel turns.
 
+The path continues in the same direction through shared faces
+after a wrap, even if the landing cell is empty. The next occupied
+cell may lie along that path or through a side opening at its end.
+In both cases, the resident must reach its outlet in time. Moving
+the seam across an empty cell does not change the order of arrivals.
+The receiving wind and the remaining travel time determine whether
+an approach can compete for a slot. If the parcel cannot arrive
+before an eligible entry, that entry keeps its usual axis order.
+
 If two x transfers need an earlier z exit, the pair waits for that
 exit. Measure the window from the first of the three arrivals, even
 when the last cell has spare capacity. For example, an exit four
@@ -825,8 +834,10 @@ in that group.
 
 For ordinary float64 motion, allow 16 float64 spacings of the individual
 flight duration (minimum scale 1 s) only when the allowance is shorter
-than the flight. A large clock value cannot widen the allowance, and a
-chain of near ties cannot extend it. A restart begins a new flight. For
+than the flight. Even a modest change in the start time can change
+the spacing of the absolute clock and which hits share a batch.
+Neither a coarse clock nor a chain of near ties can extend the local
+allowance. A restart begins a new flight. For
 example, two arrivals about 512 s into a flight and about 9 × 10⁻¹³ s
 apart can exchange slots. An exact checkpoint at 500 s leaves about 12 s
 of travel. Its smaller allowance can make the same exchange fail a
@@ -888,6 +899,14 @@ choice. Resolve any changes in that exchange before rerouting
 particles that depend on it. The cutoff applies even when adding
 the flight duration to the start time rounds the late hit onto
 the checkpoint.
+
+Each pass commits one axis and then checks the remaining contacts
+again. During a slide, a y arrival has already committed by the time
+a late z transfer could release its slot. That y arrival cannot keep
+the late z transfer eligible, so the proposed z transfer cannot justify
+a late x release. An on-time z transfer can still support x. This
+restriction can change which cell a parcel wraps into compared with
+ordinary grouping, where the side contacts can go first.
 
 Where a shared patch covers part of a periodic face,
 the patch takes precedence at the crossing point. Outside the patch,

@@ -743,7 +743,7 @@ def _periodic_paths(cluster, policies, boxes, patches):
     """Index paths to seams and openings on potential self-wrap faces.
 
     Return upstream faces, entries, possible destinations, immediate
-    feeders of receiving cells and onward links along periodic paths.
+    receiving cells and onward links along periodic paths.
     None marks a transfer between cells.
     A sequence lists shared patches on a face that otherwise wraps
     back into the same cell.
@@ -792,30 +792,45 @@ def _periodic_paths(cluster, policies, boxes, patches):
     return ()
 
 
+def _periodic_routes(paths, destinations):
+    """Follow the directed path through shared cells after a wrap."""
+    # A wrap may land in an empty cell. Its next shared face still
+    # leads to a slot that an earlier turn can need. Keep the last
+    # cell for side outlets without treating its faces as seams.
+    routes = set(paths)
+    pending = list(routes)
+    while pending:
+        face = pending.pop()
+        for cell in destinations.get(face, ()):
+            onward = cell, face[1], face[2]
+            if onward not in routes:
+                routes.add(onward)
+                pending.append(onward)
+    return routes
+
+
 def _diagonal_faces(paths, destinations):
     """Index turns into periodic paths and entries into receiving cells."""
     # The cell also needs a slot for an entrant moving against the
     # periodic direction, including upstream of a seam or a self-wrap.
-    targets = {dst for face in paths for dst in destinations.get(face, ())}
+    routes = _periodic_routes(paths, destinations)
+    targets = {dst for face in routes for dst in destinations.get(face, ())}
     # A peer can turn onto the path later or disappear before
     # restart. Time residents of its first possible destinations
     # even when their own outlet has no neighboring cell.
-    residents = {}
+    residents = set()
     downstream = {}
-    path_cells = {cell for cell, _, _ in paths}
+    path_cells = {cell for cell, _, _ in routes}
     for face, cells in destinations.items():
-        if face in paths:
-            downstream.setdefault(face[0], set()).update(cells)
         if face[0] in path_cells:
-            for dst in cells:
-                residents.setdefault(dst, set()).add(face[0])
-    receivers = targets | path_cells
+            downstream.setdefault(face[0], {})[face] = face in routes
+            residents.update(cells)
     # A resident can already be leaving a target before a turn
     # exposes the incoming wind, including across a periodic gap.
     diagonal = {
         face
         for face, cells in destinations.items()
-        if face[0] in targets or any(dst in receivers for dst in cells)
+        if face[0] in targets or any(dst in path_cells for dst in cells)
     }
     return diagonal, residents, downstream
 
@@ -849,7 +864,7 @@ def _extend_periodic_paths(periodic, live, velocity, mesh, speed, events):
     # a transverse chain of occupied cells.
     # An occupied side cell can already be transferring into the
     # next slot before the turn that would expose this approach.
-    path_cells = {cell for cell, _, _ in periodic[0]} | residents.keys()
+    path_cells = {cell for cell, _, _ in periodic[0]} | residents
     links = incoming, outgoing, destinations, residents, path_cells
     _activate_approaches(diagonal, links, active, active)
     return links, active
@@ -879,7 +894,7 @@ def _activate_approaches(diagonal, links, active, faces):
                 incoming[dst] = [entry]
             # An outlet on a different axis has no destination to
             # index. Its resident must still reach it before release.
-            residents.setdefault(dst, set())
+            residents.add(dst)
             neighbors.extend(outgoing.pop(dst, ()))
         for face in neighbors:
             if face not in diagonal:
@@ -1666,6 +1681,7 @@ def _advance_to_face(
     policies=None,
     held=None,
     periodic=(),
+    winds=None,
     travel=None,
     timed_slots=None,
     window=None,
@@ -1860,7 +1876,7 @@ def _advance_to_face(
                     wide_starts,
                     travel=travel,
                     anchors=reaches_endpoint if secondary else None,
-                    receivers=periodic[3:] if periodic else ({}, {}),
+                    receivers=(periodic[4], winds) if periodic else ({}, None),
                 )
                 window = _EndpointWindow() if window is None else window
                 window.secondary = secondary
@@ -1979,7 +1995,7 @@ def _advance_to_face(
         None if wide or near_limit else wide_starts,
         deferred=deferred,
         travel=travel,
-        receivers=periodic[3:] if periodic else ({}, {}),
+        receivers=(periodic[4], winds) if periodic else ({}, None),
     )
 
 
@@ -2003,8 +2019,7 @@ def _slide_partners(
     # Record the first choice with and without a late lateral
     # release. All such releases need an entrant in the same cell.
     entries = {}
-    lateral = {}
-    releases = set()
+    releases = {}
     for i, a in sorted(hits):
         key = keys[i]
         cell = live[key].cell
@@ -2020,20 +2035,34 @@ def _slide_partners(
             if face in periodic[0]:
                 late.remove((i, a))
             else:
-                releases.add((i, a))
                 if i not in entries:
-                    lateral.setdefault(i, dst)
+                    releases[i, a] = dst
                 continue
         if kind != "retain":
-            entries.setdefault(i, dst if dst != cell else None)
-    incoming = _slide_destinations(entries, lateral, live, keys)
-    # A turn away from the periodic path can free a slot for an
-    # incoming transfer in this batch. A wind pointing into the cell
-    # is insufficient if that entrant hasn't reached the patch.
-    for i, a in releases:
-        if live[keys[i]].cell in incoming:
-            late.remove((i, a))
+            entries.setdefault(i, (a, dst if dst != cell else None))
+    late.difference_update(_slide_releases(entries, releases, live, keys))
     return [(i, a) for i, a in hits if (i, a) not in late]
+
+
+def _slide_releases(entries, releases, live, keys):
+    """Keep late releases with partners still present at their axis."""
+    # Each launch commits only its lowest axis. A y arrival is
+    # consumed before a z release can be considered, so that release
+    # cannot in turn justify an earlier x hit. Work backwards from
+    # z to keep only partners that can survive until their own turn.
+    for axis in sorted({a for _, a in releases}, reverse=True):
+        ordinary = {i: dst for i, (a, dst) in entries.items() if a >= axis}
+        lateral = {}
+        for (i, a), dst in releases.items():
+            if a >= axis:
+                lateral.setdefault(i, dst)
+        incoming = _slide_destinations(ordinary, lateral, live, keys)
+        releases = {
+            (i, a): dst
+            for (i, a), dst in releases.items()
+            if a < axis or live[keys[i]].cell in incoming
+        }
+    return releases
 
 
 def _slide_destinations(entries, lateral, live, keys):
@@ -2236,6 +2265,8 @@ def _dependent_entries(
         )
         if kind in ("open", "deposit") or (dst is not None and dst != cell):
             releases.append((arrival, False, cell))
+    downstream, winds = receivers
+    routes = {}
     transfers = {}
     changes = set()
     times = {}
@@ -2265,7 +2296,7 @@ def _dependent_entries(
             boxes[cell],
             deferred is not None or tracked,
         )
-        dst, _, kind = _face_rule(
+        dst, landing, kind = _face_rule(
             cluster,
             cell,
             a,
@@ -2284,6 +2315,29 @@ def _dependent_entries(
             )
             normal = tracked or entry - endpoint <= window
             transfers[i, a] = cell, dst, entry, timed, normal
+            if dst in downstream:
+                start = _transfer_position(
+                    point,
+                    a,
+                    velocity[i],
+                    origins[key],
+                    entry,
+                    boxes[cell],
+                    boxes[dst],
+                )
+                start[a] = landing
+                routes[i, a] = _turn_targets(
+                    key,
+                    dst,
+                    start,
+                    entry,
+                    endpoint,
+                    downstream,
+                    winds,
+                    cluster,
+                    boxes,
+                    policies,
+                )
     waiting = _slot_deferrals(
         transfers,
         releases,
@@ -2292,9 +2346,68 @@ def _dependent_entries(
         keys,
         origins,
         endpoint,
-        receivers,
+        routes,
     )
     return _admitted_slots(hits, deferred, times, waiting, changes, anchors)
+
+
+def _turn_targets(
+    key,
+    cell,
+    start,
+    entry,
+    endpoint,
+    downstream,
+    winds,
+    cluster,
+    boxes,
+    policies,
+):
+    """Find arrival times along the directed approach to a competing slot."""
+    air, mesh, settling = winds
+    # A topological link alone cannot displace a competing hit.
+    # Follow this landing's wind and private impact time. Include
+    # the first side receiver and stop on a repeated destination.
+    reached = {}
+    while cell in downstream:
+        relative = _relative_velocity(air[cell], mesh, settling[key])
+        origin = [entry] * 3, start
+        move = _next_turn(
+            cluster, policies, boxes, cell, relative, origin, endpoint
+        )
+        if move is None:
+            break
+        face, dst, entry, start = move
+        if dst is None or dst == cell or dst in reached:
+            break
+        reached[dst] = entry
+        if not downstream[cell].get(face):
+            break
+        cell = dst
+    return reached
+
+
+def _next_turn(cluster, policies, boxes, cell, relative, origin, endpoint):
+    """Locate the first change of cell from a proposed landing."""
+    contacts = []
+    for axis, face in _moving_faces(cell, relative).items():
+        side = int(face[2] > 0)
+        hit = _face_time(origin, axis, boxes[cell][side, axis], relative[axis])
+        if hit <= endpoint:
+            contacts.append((hit, axis, face))
+    # A retained normal leaves motion along the other axes intact.
+    # An outlet or an intervening transfer ends this approach.
+    for hit, axis, face in sorted(contacts):
+        start = _impact_position(
+            origin[1], axis, relative, origin, hit, boxes[cell], True
+        )
+        dst, landing, kind = _face_rule(
+            cluster, cell, axis, face[2], start, boxes, policies, validate=False
+        )
+        if kind != "retain":
+            start[axis] = landing
+            return face, dst, hit, start
+    return None
 
 
 def _slot_deferrals(
@@ -2305,7 +2418,7 @@ def _slot_deferrals(
     keys,
     origins,
     endpoint,
-    receivers,
+    routes,
 ):
     """Recheck the first transfer when deferral exposes another axis."""
     waiting = {}
@@ -2339,7 +2452,7 @@ def _slot_deferrals(
             keys,
             origins,
             endpoint,
-            receivers,
+            routes,
         )
         # A switch can free the slot needed by another blocked entry.
         # Each retry drops at least one transfer. Recompute the other
@@ -2397,7 +2510,7 @@ def _order_transfers(
     keys,
     origins,
     endpoint,
-    receivers,
+    routes,
 ):
     """Order the first remaining cell change of each participant."""
     departures = {}
@@ -2427,7 +2540,8 @@ def _order_transfers(
     _earlier_releases(
         transfers, entries, departures, waiting, endpoint, releases, starts
     )
-    _turn_releases(departures, entries, receivers, windows, waiting, endpoint)
+    turns = _downstream_turns(routes, transfers)
+    _turn_releases(departures, entries, turns, windows, waiting)
     # An ordered entry still occupies its upstream slot, just like
     # a transfer that depends on an intervening contact.
     releases.extend((at, False, transfers[i][1]) for i, at in waiting.items())
@@ -2436,49 +2550,31 @@ def _order_transfers(
     return waiting, direct
 
 
-def _turn_releases(departures, entries, receivers, windows, waiting, endpoint):
+def _turn_releases(departures, entries, turns, windows, waiting):
     """Resolve a turn before a future receiver gives up its slot."""
-    residents, downstream = receivers
-    # Check immediate transverse outlets even off the onward path.
-    # With an actual entrant the slot already has an exchange window.
-    for cell in (departures.keys() & residents.keys()) - entries.keys():
-        sources = residents[cell] & entries.keys()
-        if sources:
-            turn = min(min(entries[src])[0] for src in sources)
-            for at, i in departures[cell]:
-                if at - turn > (windows[at, i] or 0):
-                    waiting[i] = at
     # A turn can lead through several cells before the next slot
-    # is needed. Hold competing entries as well as departures while
-    # the earlier parcel takes those steps. Keep ordinary grouping
-    # for entries admitted only by rounding beyond the checkpoint.
-    for turn, cell in _downstream_turns(downstream, entries):
+    # is needed. Only an arrival that can reach the slot in time
+    # can delay a competing entry, even when ordinary rounding
+    # admits that entry just beyond the checkpoint.
+    for cell, (arrival, turn) in turns.items():
         for at, i in departures.get(cell, ()):
             if at - turn > (windows[at, i] or 0):
                 waiting[i] = at
         for at, _, i in entries.get(cell, ()):
-            if at <= endpoint and at - turn > (windows[at, i] or 0):
+            if arrival <= at and at - turn > (windows[at, i] or 0):
                 waiting[i] = at
 
 
-def _downstream_turns(downstream, entries):
-    """Follow periodic routes from the earliest unresolved turn."""
-    # Processing turns in time order visits each destination only
-    # once, even on a ring. Only directed periodic paths continue
-    # this search. A side opening alone cannot extend the chain.
-    visited = set()
-    starts = sorted(
-        (min(entries[src])[0], src)
-        for src in downstream.keys() & entries.keys()
-    )
-    for turn, source in starts:
-        pending = [source]
-        while pending:
-            for cell in downstream.get(pending.pop(), ()):
-                if cell not in visited:
-                    visited.add(cell)
-                    pending.append(cell)
-                    yield turn, cell
+def _downstream_turns(routes, transfers):
+    """Match the first reachable arrival to the turn that exposes it."""
+    # Recompute from the selected axes when a blocked transfer
+    # exposes a different route. An unused alternative cannot compete.
+    turns = {}
+    for i, (axis, _, _, turn, _, _) in transfers.items():
+        for cell, arrival in routes.get((i, axis), {}).items():
+            timing = arrival, turn
+            turns[cell] = min(timing, turns.get(cell, timing))
+    return turns
 
 
 def _earlier_releases(
@@ -3480,6 +3576,7 @@ def advance_motion(
             policies=policies,
             held=held,
             periodic=periodic,
+            winds=(velocity, mesh, speed),
             travel=travel,
             timed_slots=timed_slots,
             window=window,

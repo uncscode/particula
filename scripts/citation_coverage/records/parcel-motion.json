@@ -479,6 +479,19 @@
         "destinations.setdefault((cell, axis, sign), []).append": {"status": "reviewed", "reason": "Remember receiving cells for each active direction."}
       }
     },
+    "_periodic_routes": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Follow shared legs beyond a wrap when indexing slot dependencies without adding any new periodic boundaries."}
+      ],
+      "calls": {
+        "set": {"status": "reviewed", "reason": "Seed the search with known approaches and seams."},
+        "list": {"status": "reviewed", "reason": "Visit each directed face at most once."},
+        "pending.pop": {"status": "reviewed", "reason": "Expand the next face on the path."},
+        "destinations.get": {"status": "reviewed", "reason": "Include both periodic landings and shared continuations."},
+        "routes.add": {"status": "reviewed", "reason": "Keep the next cell with the same axis and direction, even if it is empty."},
+        "pending.append": {"status": "reviewed", "reason": "Continue to the next unvisited face."}
+      }
+    },
     "_diagonal_faces": {
       "decisions": [
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Index shared faces for travel checks independent of drift orientation."}
@@ -487,11 +500,10 @@
         "any": {"status": "reviewed", "reason": "Include opposite and transverse approaches to periodic cells."},
         "destinations.items": {"status": "reviewed", "reason": "Consider possible shared and wrapped entries."},
         "destinations.get": {"status": "reviewed", "reason": "Collect receiving cells across shared faces and periodic gaps before an incoming wind becomes active."},
-        "set": {"status": "reviewed", "reason": "Collect source cells on periodic paths."},
-        "residents.setdefault": {"status": "reviewed", "reason": "Include each immediate receiving cell, including transverse neighbors."},
-        "residents.setdefault(dst, set()).add": {"status": "reviewed", "reason": "Link a receiver to the path cells that can feed it."},
-        "downstream.setdefault": {"status": "reviewed", "reason": "Index onward routes by the source cell of a periodic face."},
-        "downstream.setdefault(face[0], set()).update": {"status": "reviewed", "reason": "Include each destination along the path to a seam."}
+        "set": {"status": "reviewed", "reason": "Collect possible receiving cells."},
+        "downstream.setdefault": {"status": "reviewed", "reason": "Mark the faces where a directed path can continue beyond the next cell."},
+        "_periodic_routes": {"status": "reviewed", "reason": "Include shared legs after a wrap and immediate side receivers at the end of the path."},
+        "residents.update": {"status": "reviewed", "reason": "Time residents of both onward and immediate side destinations."}
       }
     },
     "_extend_periodic_paths": {
@@ -511,8 +523,7 @@
         "_activate_approaches": {"status": "reviewed", "reason": "Follow active slot dependencies in both directions."},
         "destinations.items": {"status": "reviewed", "reason": "Match directed transfers to the current mesh."},
         "outgoing.setdefault": {"status": "reviewed", "reason": "Group possible transfers by source cell."},
-        "outgoing.setdefault(face[0], []).append": {"status": "reviewed", "reason": "Keep the possible departure faces of a resident."},
-        "residents.keys": {"status": "reviewed", "reason": "Include active transfers from the first receiving cells before a turn."}
+        "outgoing.setdefault(face[0], []).append": {"status": "reviewed", "reason": "Keep the possible departure faces of a resident."}
       }
     },
     "_activate_approaches": {
@@ -526,8 +537,7 @@
         "pending.pop": {"status": "reviewed", "reason": "Process the next connected receiving cell."},
         "neighbors.extend": {"status": "reviewed", "reason": "Follow both occupants and other entrants to the receiving slot."},
         "outgoing.pop": {"status": "reviewed", "reason": "Follow each receiving cell once, including cycles."},
-        "set": {"status": "reviewed", "reason": "Start a newly active receiver without a dormant feeder."},
-        "residents.setdefault": {"status": "reviewed", "reason": "Time the active destination while retaining any previous approaches."}
+        "residents.add": {"status": "reviewed", "reason": "Time the destination of an active approach."}
       }
     },
     "_receiving_approaches": {
@@ -942,14 +952,24 @@
       ],
       "calls": {
         "grouped.get": {"status": "reviewed", "reason": "Examine only grouped arrivals beyond the exact cutoff."},
-        "set": {"status": "reviewed", "reason": "Collect candidate receiving cells and transverse releases."},
         "_pending_face": {"status": "reviewed", "reason": "Locate each transfer at its own impact before assigning a slot."},
         "late.remove": {"status": "reviewed", "reason": "Keep a transfer on a periodic route or a release for a current entrant."},
-        "releases.add": {"status": "reviewed", "reason": "Check transverse transfers against actual incoming hits."},
         "sorted": {"status": "reviewed", "reason": "Inspect each flight in axis order."},
         "entries.setdefault": {"status": "reviewed", "reason": "Keep the first contact that replaces this flight without a lateral release."},
-        "lateral.setdefault": {"status": "reviewed", "reason": "Remember the first candidate lateral release in axis order."},
-        "_slide_destinations": {"status": "reviewed", "reason": "Find surviving incoming transfers before allowing lateral releases."}
+        "late.difference_update": {"status": "reviewed", "reason": "Admit supported releases within the local allowance."},
+        "_slide_releases": {"status": "reviewed", "reason": "Check which partners survive until their release axis."}
+      }
+    },
+    "_slide_releases": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Apply the existing launch order to the slide allowance for transverse exchanges."}
+      ],
+      "calls": {
+        "sorted": {"status": "reviewed", "reason": "Test later axes first because an earlier launch consumes its own incoming transfers."},
+        "entries.items": {"status": "reviewed", "reason": "Check the axes of unconditional transfers."},
+        "releases.items": {"status": "reviewed", "reason": "Check candidate axes and keep only supported releases for the next pass."},
+        "lateral.setdefault": {"status": "reviewed", "reason": "Select the first remaining conditional transfer per particle."},
+        "_slide_destinations": {"status": "reviewed", "reason": "Find cells with a surviving incoming transfer at this axis."}
       }
     },
     "_slide_destinations": {
@@ -1042,7 +1062,34 @@
         "sorted": {"status": "reviewed", "reason": "Evaluate departures in the same axis order as the crossing commit."},
         "_slot_deferrals": {"status": "reviewed", "reason": "Check all destinations exposed by deferring an earlier axis."},
         "set": {"status": "reviewed", "reason": "Collect candidates that end the current flight."},
-        "changes.add": {"status": "reviewed", "reason": "Mark the last eligible axis for this flight."}
+        "changes.add": {"status": "reviewed", "reason": "Mark the last eligible axis for this flight."},
+        "_transfer_position": {"status": "reviewed", "reason": "Recover the private landing point before computing the receiving flight."},
+        "_turn_targets": {"status": "reviewed", "reason": "Project possible slot competition using the actual receiving wind and remaining time."}
+      }
+    },
+    "_turn_targets": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Limit projected competition to slots reachable along a directed periodic path."}
+      ],
+      "calls": {
+        "_relative_velocity": {"status": "reviewed", "reason": "Include mesh motion and this particle\u2019s settling at each landing."},
+        "_next_turn": {"status": "reviewed", "reason": "Find the next transfer from this landing before the checkpoint."},
+        "downstream[cell].get": {"status": "reviewed", "reason": "Stop at a contact outside the directed route."}
+      }
+    },
+    "_next_turn": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Use the current flight and face rules to locate an intervening contact without committing a transfer."}
+      ],
+      "calls": {
+        "_moving_faces": {"status": "reviewed", "reason": "Consider the directed faces approached by this wind."},
+        "int": {"status": "reviewed", "reason": "Select the face in the direction of travel."},
+        "_face_time": {"status": "reviewed", "reason": "Time the projected hit from the private landing point."},
+        "contacts.append": {"status": "reviewed", "reason": "Keep only contacts inside the remaining flight."},
+        "sorted": {"status": "reviewed", "reason": "Visit hits in arrival order and break exact ties by axis."},
+        "_impact_position": {"status": "reviewed", "reason": "Locate the transverse coordinates at this projected contact."},
+        "_face_rule": {"status": "reviewed", "reason": "Distinguish a retained normal from a change of cell or an outlet."},
+        "_moving_faces(cell, relative).items": {"status": "reviewed", "reason": "Pair each moving axis with its directed face."}
       }
     },
     "_slot_deferrals": {
@@ -1105,7 +1152,8 @@
         "late.add": {"status": "reviewed", "reason": "Identify position-rounded entrants into perpendicular exchanges."},
         "_earlier_releases": {"status": "reviewed", "reason": "Hold coupled entries until an earlier release on a higher axis."},
         "transfers.values": {"status": "reviewed", "reason": "Include the releasing residents of targeted cells even without drift toward the periodic axis."},
-        "_turn_releases": {"status": "reviewed", "reason": "Keep a later release pending until the incoming wind becomes known."}
+        "_turn_releases": {"status": "reviewed", "reason": "Keep a later release pending until the incoming wind becomes known."},
+        "_downstream_turns": {"status": "reviewed", "reason": "Match possible arrivals to the currently selected transfers."}
       }
     },
     "_turn_releases": {
@@ -1113,13 +1161,9 @@
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Order a turn and a subsequent release without anticipating the next wind."}
       ],
       "calls": {
-        "departures.keys": {"status": "reviewed", "reason": "Find receivers with departing residents."},
-        "entries.keys": {"status": "reviewed", "reason": "Distinguish actual arrivals from turns toward a receiver."},
-        "min": {"status": "reviewed", "reason": "Find the first arrival at a possible feeding cell."},
-        "residents.keys": {"status": "reviewed", "reason": "Restrict the immediate check to possible receiving cells."},
-        "_downstream_turns": {"status": "reviewed", "reason": "Find unresolved approaches along the periodic path."},
         "departures.get": {"status": "reviewed", "reason": "Inspect later releases in each receiving cell."},
-        "entries.get": {"status": "reviewed", "reason": "Inspect competitors for the same slot."}
+        "entries.get": {"status": "reviewed", "reason": "Inspect competitors for the same slot."},
+        "turns.items": {"status": "reviewed", "reason": "Check each later release and competing entry after its earliest unresolved approach."}
       }
     },
     "_downstream_turns": {
@@ -1127,15 +1171,11 @@
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Track an earlier approach through intermediate cells before a competing transfer takes a slot."}
       ],
       "calls": {
-        "set": {"status": "reviewed", "reason": "Visit each receiving cell once even on a periodic ring."},
-        "sorted": {"status": "reviewed", "reason": "Process unresolved approaches from the earliest turn."},
-        "min": {"status": "reviewed", "reason": "Find the earliest entrance to each source."},
-        "downstream.keys": {"status": "reviewed", "reason": "Restrict propagation to directed periodic routes."},
-        "entries.keys": {"status": "reviewed", "reason": "Start with cells that have actual incoming transfers."},
-        "downstream.get": {"status": "reviewed", "reason": "Follow possible periodic destinations."},
-        "pending.pop": {"status": "reviewed", "reason": "Continue along this branch of the periodic path."},
-        "visited.add": {"status": "reviewed", "reason": "Keep the first turn reaching this cell."},
-        "pending.append": {"status": "reviewed", "reason": "Follow the next leg from this cell."}
+        "min": {"status": "reviewed", "reason": "Keep the first arrival and its starting turn."},
+        "transfers.items": {"status": "reviewed", "reason": "Check the active axis for each transferring particle."},
+        "routes.get": {"status": "reviewed", "reason": "Find reachable destinations for that axis."},
+        "routes.get((i, axis), {}).items": {"status": "reviewed", "reason": "Compare projected arrival instants at each destination."},
+        "turns.get": {"status": "reviewed", "reason": "Check the earliest approach seen so far."}
       }
     },
     "_earlier_releases": {
