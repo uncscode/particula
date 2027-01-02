@@ -1,0 +1,50 @@
+{
+  "schema_version": "1",
+  "kind": "experiment",
+  "name": "ammonium_sulfate_study",
+  "profile": "dry_chamber_v1",
+  "aerosol": {
+    "type": "lognormal",
+    "parameters": {
+      "median_diameter": "100 nm",
+      "geometric_std": 1.5,
+      "number_density": "10000 /cm^3",
+      "material": "ammonium_sulfate"
+    }
+  },
+  "processes": {
+    "coagulation": {
+      "type": "coagulation.brownian",
+      "parameters": {}
+    },
+    "wall_loss": {
+      "type": "wall_loss.spherical",
+      "parameters": {
+        "chamber_radius": "0.5 m",
+        "wall_eddy_diffusivity": "0.001 1/s"
+      }
+    }
+  },
+  "cases": {
+    "coagulation_only": [
+      "coagulation"
+    ],
+    "with_wall_loss": [
+      "coagulation",
+      "wall_loss"
+    ]
+  },
+  "integration": {
+    "duration": "6 hours",
+    "time_step": "10 s",
+    "record_every": "1 min"
+  },
+  "environment": {
+    "temperature": "298.15 K",
+    "pressure": "1 atm",
+    "relative_humidity": "0 %"
+  },
+  "execution": {
+    "backend": "cpu"
+  }
+}

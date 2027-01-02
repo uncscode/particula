@@ -1,10 +1,11 @@
-"""Bind a reviewed experiment to one recoverable Local Compute submission."""
+"""Bind a reviewed experiment to recoverable Local Compute submissions."""
 
 import hashlib
 import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import numpy as np
@@ -15,6 +16,9 @@ from particula.execution.archive import _json_bytes
 from particula.experiments.model import Experiment
 from particula.recipes import save_aerosol
 from particula.remote import ComputeClient
+
+if TYPE_CHECKING:
+    from particula.experiments.paired import PairedResults
 
 _LIMITS = {"slot_pair_steps": 2_250_000, "output_bytes": 26_752}
 _RESOURCES = {
@@ -28,11 +32,14 @@ _RESOURCES = {
 class ExperimentError(ValueError):
     """Retain Compute's error code and known run and attempt identifiers."""
 
-    def __init__(self, code: str, message: str, **ids: str):
+    def __init__(
+        self, code: str, message: str, *, state: str | None = None, **ids: str
+    ):
         """Bind a failed operation to the available identifiers."""
         super().__init__(message)
         self.code = code
         self.ids = ids
+        self.state = state
 
 
 def _request(client: ComputeClient, action: str, **options) -> dict:
@@ -40,7 +47,9 @@ def _request(client: ComputeClient, action: str, **options) -> dict:
     if not response["ok"]:
         reference = {**options, **response.get("result", {})}
         ids = {k: reference[k] for k in ("run_id", "attempt") if k in reference}
-        raise ExperimentError(**response["error"], **ids)
+        raise ExperimentError(
+            **response["error"], state=reference.get("state"), **ids
+        )
     return response["result"]
 
 
@@ -72,6 +81,25 @@ def _allowed(estimates: dict) -> bool:
     return all(estimates[key] <= bound for key, bound in _LIMITS.items())
 
 
+def _stage(
+    client: ComputeClient, case: Path, submission_id: str, resources: dict
+) -> dict:
+    """Declare exactly two inputs and resolve the local Compute job."""
+    files = case / "files"
+    job = {
+        "schema_version": "1",
+        "kind": "recipe",
+        "submission_id": submission_id,
+        "recipe": _declare(files / "simulation.json", "simulation"),
+        "inputs": {"aerosol": _declare(files / "initial.aerosol", "aerosol")},
+        "resources": resources,
+        "outputs": ["history.analysis"],
+    }
+    source = case / "job.json"
+    source.write_bytes(_json_bytes(job))
+    return _request(client, "plan", job=source)
+
+
 def prepare(
     experiment: Experiment, state: Aerosol, recipe: dict, assumptions: dict
 ) -> "ExperimentPlan":
@@ -85,19 +113,9 @@ def prepare(
     (case / "experiment.json").write_bytes(request)
     (files / "simulation.json").write_bytes(_json_bytes(recipe))
     save_aerosol(state, files / "initial.aerosol")
-    job = {
-        "schema_version": "1",
-        "kind": "recipe",
-        "submission_id": handle,
-        "recipe": _declare(files / "simulation.json", "simulation"),
-        "inputs": {"aerosol": _declare(files / "initial.aerosol", "aerosol")},
-        "resources": _RESOURCES,
-        "outputs": ["history.analysis"],
-    }
-    source = case / "job.json"
-    source.write_bytes(_json_bytes(job))
     client = ComputeClient(_ordinary(case / "runs"))
-    plan = _request(client, "plan", job=source)
+    plan = _stage(client, case, handle, _RESOURCES)
+    job = plan["job"]
     estimates = plan["estimates"]
     warnings = [
         "The runnable flag checks resource limits only. Dense populations "
@@ -145,7 +163,10 @@ class ExperimentPlan:
 
     def _review(self) -> tuple[bytes, dict]:
         """Keep the verified source bytes separate from the public summary."""
-        data = _ordinary(self.directory / "review.json").read_bytes()
+        source = _ordinary(self.directory / "experiment_plan.json")
+        if not source.exists():
+            source = _ordinary(self.directory / "review.json")
+        data = source.read_bytes()
         if _sha(data) != self.plan_sha256:
             raise ExperimentError("stale_plan", "Experiment plan changed")
         review = json.loads(data)
@@ -178,7 +199,7 @@ class ExperimentPlan:
             inputs[name] = data
         return inputs
 
-    def run(self) -> "ExperimentResults":
+    def run(self) -> "ExperimentResults | PairedResults":
         """Submit once and reopen the verified local history.
 
         The first call checks the inputs and budget, then writes a claim in
@@ -186,11 +207,15 @@ class ExperimentPlan:
         calls only inspect that submission. ExperimentError carries the
         failure code and any known run and attempt IDs.
         """
+        review = self.summary
+        if "cases" in review:
+            from particula.experiments.paired import submit_pair
+
+            return submit_pair(self, review)
         case = self.directory
         marker = case / "submitted"
         if marker.exists():
             return self.inspect()
-        review = self.summary
         if not review["runnable"] or not _allowed(review["estimates"]):
             raise ExperimentError(
                 "limit", "Interactive experiment limit exceeded"
@@ -211,13 +236,18 @@ class ExperimentPlan:
         )
         return self._read_result(client, ref, review)
 
-    def inspect(self) -> "ExperimentResults":
+    def inspect(self) -> "ExperimentResults | PairedResults":
         """Look up the submission and fetch a verified copy into the case.
 
-        Raises ExperimentError for a missing or unsuccessful attempt, a
-        changed review or a mismatch between the job and the returned data.
+        Single-case failures raise ExperimentError. Paired inspection
+        reports each outcome, including failed, unknown and unstarted cases.
+        Changed reviews raise ExperimentError for both profiles.
         """
         review = self.summary
+        if "cases" in review:
+            from particula.experiments.paired import inspect_pair
+
+            return inspect_pair(self, review)
         client = ComputeClient(_ordinary(self.directory / "runs"))
         try:
             ref = _request(client, "lookup", submission_id=self.handle)
@@ -240,7 +270,7 @@ class ExperimentPlan:
     ) -> "ExperimentResults":
         ids = {k: ref[k] for k in ("run_id", "attempt")}
         if (
-            ref.get("submission_id") != self.handle
+            ref.get("submission_id") != review["job"]["submission_id"]
             or ref.get("plan_sha256") != review["compute_plan_sha256"]
             or ref.get("scientific_sha256") != review["scientific_sha256"]
         ):
@@ -252,6 +282,7 @@ class ExperimentPlan:
             raise ExperimentError(
                 status.get("error") or status["state"],
                 "No verified successful attempt",
+                state=status["state"],
                 **ids,
             )
         _request(client, "fetch", **ids)
@@ -324,6 +355,8 @@ class ExperimentResults:
         review_bytes, review = self.plan._review()
         inputs = self.plan._inputs(review)
         verified = self.plan.inspect()
+        if not isinstance(verified, ExperimentResults):
+            raise ExperimentError("integrity", "Expected one case")
         script = Path(__file__).with_name("examples") / "replay.py"
         files = {
             **inputs,

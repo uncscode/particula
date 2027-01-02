@@ -17,14 +17,17 @@ For version 1 choose [Brownian coagulation](#run-the-example-offline) or
 independently offline. You can [expand a sweep](#expand-a-sweep-before-running-cases)
 or [rebin a saved history](#rebin-an-existing-history).
 The [personal worker](worker-compute.md) schedules both recipes on Linux.
-Foreground [Local Compute](local-compute.md) accepts only the Brownian recipe. It
+For v1, foreground [Local Compute](local-compute.md) accepts only Brownian. It
 uses `resolve_simulation(..., required_operation="coagulation.brownian")`
 to reject an unsupported operation before interpreting the aerosol,
 even if the supplied aerosol would also be incompatible.
 
 The development checkout also runs [an ordered chamber recipe](#measure-wall-deposition)
-offline with the native CPU solver. The catalog, Compute targets, sweeps,
-histogram recipes and observed recipe citations still support v1 only.
+with the native CPU solver, offline or through foreground Local Compute.
+Use a [paired experiment](local-compute.md#compare-dry-chamber-cases)
+to share the initial aerosol with a Brownian control. The catalog,
+nonlocal targets, sweeps, histogram recipes and observed recipe citations
+still support v1 only.
 
 ## Run the example offline
 

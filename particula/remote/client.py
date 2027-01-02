@@ -9,8 +9,8 @@ from particula.remote._plan import (
     BACKENDS,
     RECIPE_OPERATION,
     check_store,
+    local_plan,
     pins,
-    plan,
     resolve_store,
 )
 from particula.remote._records import (
@@ -93,7 +93,8 @@ def _dispatch(
     if operation in ("plan", "estimate"):
         path = Path(args["job"])
         return _analysis.bind(
-            plan(read(path), path.parent / "files", root), parent
+            local_plan(read(path), path.parent / "files", root),
+            parent,
         )
     if operation in ("submit", "analyze"):
         return _local.submit(

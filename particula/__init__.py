@@ -67,7 +67,13 @@ logger.addHandler(logging.NullHandler())
 
 def __getattr__(name: str):
     """Expose prepared simulation types without loading optional runtimes."""
-    if name in ("Experiment", "Lognormal", "BrownianCoagulation"):
+    if name in (
+        "Experiment",
+        "Lognormal",
+        "BrownianCoagulation",
+        "SphericalWallLoss",
+        "Environment",
+    ):
         from particula import experiments
 
         return getattr(experiments, name)
