@@ -3,6 +3,7 @@
 import math
 from dataclasses import replace
 from decimal import Decimal, localcontext
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -310,7 +311,10 @@ def test_weak_uptake_product(device, clock, rate, seconds, gas):
         # Normal masses at linear ties on either side of a spacing change.
         (1.5 * 2.0**-600, 2.0**-500, float.fromhex("0x1.0000000000001p+100")),
         (1.5 * 2.0**-600, 2.0**-500, float.fromhex("0x1.8000000000002p+100")),
-        (2.0**-600, 2.0**-422, 2.0**1023),  # Largest exposure scale.
+        (2.0**-600, 2.0**-422, 2.0**1023),
+        # Absorb the extra exposure scale into the gas or rounding unit.
+        (2.0**-100, 2.0**-120, 1.0),
+        (2.0**-100, 2.0**-120, 2.0**1023),
         (2.0**-600, 1.2 * 2.0**-500, float.fromhex("0x1.4p+26")),
         (2.0**-600, 1.2 * 2.0**-500, float.fromhex("0x1.0aaaaaaaaaaabp+27")),
         # An intermediate rounds up to the first change in mass spacing.
@@ -466,9 +470,309 @@ def test_weak_uptake_per_particle_underflow_rolls_back(
     assert run.snapshot()["state"][1, 3] == 0
 
 
+def _bounded_masses(gas, rate, seconds):
+    """Enclose both remaining and transferred kg with exact Taylor sums."""
+    x = Fraction(rate) * Fraction(*seconds.as_integer_ratio())
+    assert 0 < x < 41
+    mass = term = remaining = Fraction(gas)
+    for order in range(1, 221):
+        term *= -x / order
+        remaining += term
+        if order % 2 and order > x:
+            # Once terms decrease, consecutive sums bound exp(-x).
+            low, high = remaining, remaining - term
+            if float(low) == float(high) and float(mass - high) == float(
+                mass - low
+            ):
+                return float(low), float(mass - low)
+    raise AssertionError("Taylor bounds straddle a cell mass midpoint")
+
+
+@pytest.mark.parametrize("clock", [float, np.longdouble])
+@pytest.mark.parametrize(
+    "rate, seconds, gas, count",
+    [
+        # M*x = 1.5 units exactly. The exponential transfers slightly less.
+        (1.5 * 2.0**-500, 2.0**-522, 2.0**-52, 3),
+        # Rounding x first moves the transfer above half a unit.
+        (
+            1.2134590953915524e-116,
+            2.3172401996822246e-192,
+            float.fromhex("0x1.9526f64f21b71p-54"),
+            2,
+        ),
+        (1.5 * 2.0**-100, 2.0**-100, 2.0**-874, 3),
+        (0.1, 1.0, float.fromhex("0x0.4000000000013p-1022"), 214287084336436),
+        (math.log(2), 1.0, 3 * 2.0**-1074, 3),
+    ],
+)
+def test_normal_exposure_tiny_transfer(
+    device, clock, rate, seconds, gas, count
+):
+    """Check cell rounding, then acceptance using the stored product."""
+    seconds = clock(seconds)
+    masses = [math.nextafter(gas, 0), gas, math.nextafter(gas, math.inf)]
+    unit = 2.0**-1074
+    initial = np.array(
+        [[m, 1, 1, 0] for m in masses] + [[gas, 1, 1, unit], [gas, 0, 0, 0]]
+    )
+    expected = initial.copy()
+    for row in expected[:-1]:
+        _, amount = _bounded_masses(float(row[0]), rate, seconds)
+        row[0] -= amount
+        row[3] += amount
+    grid = FlowGrid((5, 1, 1), ((0, 5), (0, 1), (0, 1)), ("closed",) * 6)
+    layout = InventoryLayout(("gas",), ("fine",), ("seed", "product"))
+    sink = Uptake("gas", "fine", "product", rate)
+    frame = replace(_still_interval(grid), end=seconds)
+    direct = _array(initial.copy(), device)
+    wp.launch(
+        grid_warp._uptake_occupied,
+        len(initial),
+        [direct, 0, 1, 3, *_uptake_factors(rate, seconds), 2, 4],
+        device=device,
+    )
+    np.testing.assert_array_equal(direct.numpy(), expected)
+    for number in (1, count):
+        initial[1, 1] = expected[1, 1] = number
+        live = LiveGrid(grid, 0, "normal exposure")
+        run = GridRun(live, layout, initial, uptake=sink, device=device)
+        before = run.snapshot()
+        product = float(expected[1, 3])
+        with np.errstate(all="raise"):
+            if product and product / number == 0:
+                with pytest.raises(
+                    ValueError, match="unrepresentable per-particle"
+                ):
+                    run.advance_interval(frame)
+                assert run.index == 0 and not live.frames and live.times == [0]
+                after = run.snapshot()
+                for key, value in before.items():
+                    np.testing.assert_array_equal(after[key], value)
+                # Retry from the same boundary with no resolved transfer.
+                run.advance_interval(replace(frame, end=seconds / 8))
+                expected = initial
+            else:
+                run.advance_interval(frame)
+        assert run.index == len(live.frames) == 1
+        np.testing.assert_array_equal(run.snapshot()["state"], expected)
+
+
+@pytest.mark.parametrize(
+    "gas, rate, seconds",
+    [
+        (
+            float.fromhex("0x1.931e3b9283dabp-822"),
+            float.fromhex("0x1.7337c5884b4c1p-200"),
+            np.longdouble("0.87588839325025578573"),
+        ),
+        (
+            float.fromhex("0x1.40086244e9d50p-1020"),
+            float.fromhex("0x1.45802090d8d6fp-1"),
+            0.803402126405802,
+        ),
+    ],
+)
+def test_transfer_estimate_guard(device, gas, rate, seconds):
+    """An estimate one spacing above twice tiny still needs refinement."""
+    _, product = _bounded_masses(gas, rate, seconds)
+    assert product == 2.0**-1021
+    grid = _two_cells()
+    initial = np.array([[gas, 1, 1, 0], [gas, 2.0**54, 1, 0]])
+    direct = _array(initial.copy(), device)
+    wp.launch(
+        grid_warp._uptake_occupied,
+        2,
+        [direct, 0, 1, 3, *_uptake_factors(rate, seconds), 2, 4],
+        device=device,
+    )
+    np.testing.assert_array_equal(direct.numpy()[:, 3], product)
+    run = GridRun(
+        LiveGrid(grid, 0, "refinement threshold"),
+        InventoryLayout(("gas",), ("fine",), ("seed", "product")),
+        initial,
+        uptake=Uptake("gas", "fine", "product", rate),
+        device=device,
+    )
+    with pytest.raises(ValueError, match="unrepresentable per-particle"):
+        run.advance_interval(replace(_still_interval(grid), end=seconds))
+    assert run.index == 0 and not run.forcing.frames
+    np.testing.assert_array_equal(run.snapshot()["state"], initial)
+
+
+def test_uptake_wide_ratio_projection(device):
+    """A 110-bit input fits binary128 even on hosts with narrower clocks."""
+    gas = float.fromhex("0x1.1dd1440477451p-874")
+    rate = float.fromhex("0x1.0632910713010p-101")
+    seconds = Fraction(1135173211342109708107505098764721, 1 << 210)
+    # M*x just exceeds q/2. The nonlinear correction reverses the sign
+    # of that difference and must survive packing the shared factor.
+    assert Fraction(gas) * Fraction(rate) * seconds > Fraction(1, 1 << 1075)
+    assert _bounded_masses(gas, rate, seconds) == (gas, 0.0)
+    initial = np.array([[gas, 2, 1, 0]], dtype=float)
+    direct = _array(initial.copy(), device)
+    wp.launch(
+        grid_warp._uptake_occupied,
+        1,
+        [direct, 0, 1, 3, *_uptake_factors(rate, seconds), 2, 4],
+        device=device,
+    )
+    np.testing.assert_array_equal(direct.numpy(), initial)
+    # Pass the exact ratio only to the arithmetic, not the public clock API.
+    run = GridRun(
+        LiveGrid(_two_cells(), 0, "wide input ratio"),
+        InventoryLayout(("gas",), ("fine",), ("seed", "product")),
+        np.repeat(initial, 2, axis=0),
+        uptake=Uptake("gas", "fine", "product", rate),
+        device=device,
+    )
+    run._apply_uptake(seconds)
+    np.testing.assert_array_equal(run.snapshot()["state"][:, 3], 0.0)
+
+
+_WIDE_ONE = np.longdouble(1)
+_LOG_TWO = np.longdouble(np.log(2.0))
+
+
+@pytest.mark.parametrize(
+    "rate, gas, count, rejected, accepted",
+    [
+        # The next 64-bit tick moves the nonlinear product from q to 2q.
+        # A 113-bit clock needs more than one tick to cross the midpoint.
+        pytest.param(
+            2.0**-100,
+            1.5 * 2.0**-974,
+            3,
+            _WIDE_ONE,
+            max(
+                np.nextafter(_WIDE_ONE, np.longdouble(2)), _WIDE_ONE + 2.0**-63
+            ),
+            marks=pytest.mark.skipif(
+                np.finfo(np.longdouble).nmant <= 52, reason="needs wider clock"
+            ),
+        ),
+        # The transfer branch includes the computed float64 cutoff.
+        (1.0, 5 * 2.0**-1074, 4, np.nextafter(_LOG_TWO, np.longdouble(0)), 1.0),
+        (1.0, 5 * 2.0**-1074, 4, _LOG_TWO, 1.0),
+        # Just above float64 log(2), the true survivor still exceeds 2.5q.
+        pytest.param(
+            1.0,
+            5 * 2.0**-1074,
+            4,
+            np.nextafter(_LOG_TWO, _WIDE_ONE),
+            _WIDE_ONE,
+            marks=pytest.mark.skipif(
+                np.finfo(np.longdouble).nmant < 56, reason="needs wider clock"
+            ),
+        ),
+        (1.0, 2.0**-1074, 2, 1.0, np.longdouble("0.6931471805599453")),
+        (1.0, 5 * 2.0**-1074, 5, np.longdouble("0.6931471805599453"), 1.0),
+        # Rounding the survival fraction first reverses the decisions at 1 s.
+        (float.fromhex("0x1.62e42fefa39efp+0"), 2 * 2.0**-1074, 3, 1.0, 2.0),
+        (float.fromhex("0x1.ac89b834770d4p+0"), 8 * 2.0**-1074, 12, 0.5, 1.0),
+    ],
+)
+def test_tiny_uptake_live_decisions(
+    device, rate, gas, count, rejected, accepted
+):
+    """Check survivor, product, prior material and retry at the same boundary."""
+    grid = FlowGrid((3, 1, 1), ((0, 3), (0, 1), (0, 1)), ("closed",) * 6)
+    live = LiveGrid(grid, 0, "tiny uptake")
+    initial = np.array(
+        [[gas, 1, 1, 0], [gas, count, 1, 0], [gas, count, 1, 8 * 2.0**-1074]]
+    )
+    run = GridRun(
+        live,
+        InventoryLayout(("gas",), ("fine",), ("seed", "product")),
+        initial,
+        uptake=Uptake("gas", "fine", "product", rate),
+        device=device,
+    )
+    if rate == 2.0**-100:
+        assert rejected < accepted and float(accepted) == float(rejected)
+    before = run.snapshot()
+    for seconds in (rejected, accepted):
+        remaining, product = _bounded_masses(gas, rate, seconds)
+        assert (product > 0 and product / count == 0) == (seconds == rejected)
+        expected = initial.copy()
+        expected[:, 0] = remaining
+        expected[:, 3] += product
+        direct = _array(initial.copy(), device)
+        wp.launch(
+            grid_warp._uptake_occupied,
+            len(initial),
+            [direct, 0, 1, 3, *_uptake_factors(rate, seconds), 2, 4],
+            device=device,
+        )
+        np.testing.assert_array_equal(direct.numpy(), expected)
+        frame = replace(_still_interval(grid), end=seconds)
+        with np.errstate(all="raise"):
+            if seconds == rejected:
+                with pytest.raises(
+                    ValueError, match="unrepresentable per-particle"
+                ):
+                    run.advance_interval(frame)
+                assert run.index == 0 and not live.frames and live.times == [0]
+                after = run.snapshot()
+                for key, value in before.items():
+                    np.testing.assert_array_equal(after[key], value)
+            else:
+                run.advance_interval(frame)
+                assert run.index == len(live.frames) == 1
+                np.testing.assert_array_equal(run.snapshot()["state"], expected)
+
+
+@pytest.mark.parametrize(
+    "seconds",
+    [
+        1.75,
+        math.nextafter(40.0, 0.0),
+        40.0,
+        math.nextafter(40.0, math.inf),
+    ],
+)
+def test_tiny_survival_limits(device, seconds):
+    """Straddle the initial kg and exposure limits for survivor refinement."""
+    limit = 2.0**-1021
+    masses = [math.nextafter(limit, 0), limit, math.nextafter(limit, math.inf)]
+    grid = FlowGrid((3, 1, 1), ((0, 3), (0, 1), (0, 1)), ("closed",) * 6)
+    initial = np.array([[m, 1, 1, 0] for m in masses])
+    expected = initial.copy()
+    for i, gas in enumerate(masses):
+        expected[i, 0], expected[i, 3] = _bounded_masses(gas, 1.0, seconds)
+    frame = replace(_still_interval(grid), end=seconds)
+    run = GridRun(
+        GridReplay(grid, [frame], "tiny survival"),
+        InventoryLayout(("gas",), ("fine",), ("seed", "product")),
+        initial,
+        uptake=Uptake("gas", "fine", "product", 1.0),
+        device=device,
+    )
+    with np.errstate(all="raise"):
+        run.advance()
+    np.testing.assert_array_equal(run.snapshot()["state"], expected)
+    direct = _array(initial.copy(), device)
+    factors = _uptake_factors(1.0, seconds)
+    assert (factors[3][0] > 0) == (seconds < 40)
+    wp.launch(
+        grid_warp._uptake_occupied,
+        len(initial),
+        [direct, 0, 1, 3, *factors, 2, 4],
+        device=device,
+    )
+    np.testing.assert_array_equal(direct.numpy(), expected)
+
+
 @pytest.mark.parametrize(
     "gas, rate, seconds, count",
     [
+        # A wider clock puts a normal cell mass at the count threshold.
+        (
+            float.fromhex("0x1.d8836beb0aff2p+920"),
+            float.fromhex("0x1.8fa09facca787p-649"),
+            np.longdouble("3.3296323741784626384e-113"),
+            float.fromhex("0x1.d8836beb0b000p+973"),
+        ),
         # A one-ulp error in cell kg flips per-particle validity in
         # opposite directions for these two ordinary-clock cases.
         (
@@ -503,6 +807,7 @@ def test_weak_uptake_normal_product_gate(device, gas, rate, seconds, count):
         n, d = seconds.as_integer_ratio()
         exposure = Decimal(rate) * n / d
         product = float(Decimal(gas) * (1 - (-exposure).exp()))
+    assert product == _bounded_masses(gas, rate, seconds)[1]
     assert product > 2 * np.finfo(float).tiny
     grid = _two_cells()
     frame = replace(_still_interval(grid), end=seconds)
@@ -551,7 +856,8 @@ def test_weak_uptake_normal_product_gate(device, gas, rate, seconds, count):
     np.testing.assert_array_equal(direct.numpy()[:, 3], product)
 
 
-def test_weak_uptake_mixed_clock_restart(device, tmp_path):
+@pytest.mark.parametrize("normal_exposure", [False, True])
+def test_weak_uptake_mixed_clock_restart(device, tmp_path, normal_exposure):
     """Recover both product increments across a float64 clock boundary."""
     grid = _two_cells()
     # Keep rate * dt = 2**-1100. Where possible, use a duration that
@@ -559,6 +865,13 @@ def test_weak_uptake_mixed_clock_restart(device, tmp_path):
     wide = np.finfo(np.longdouble).minexp <= -1600
     seconds = np.ldexp(np.longdouble(1), -1600 if wide else -600)
     sink = Uptake("gas", "fine", "product", 2.0 ** (500 if wide else -500))
+    gas = 2.0**900
+    increment = 2.0**-200
+    if normal_exposure:
+        seconds = np.longdouble(2.0**-522)
+        sink = replace(sink, rate=1.5 * 2.0**-500)
+        gas = 2.0**-52
+        increment = 2.0**-1074
     still = _still_interval(grid)
     frames = [
         replace(still, start=-seconds, end=0.0),
@@ -566,10 +879,10 @@ def test_weak_uptake_mixed_clock_restart(device, tmp_path):
     ]
     replay = GridReplay(grid, frames, "mixed clocks")
     layout = InventoryLayout(("gas",), ("fine",), ("seed", "product"))
-    initial = [[2.0**900, 1, 1, 0], [1, 0, 0, 0]]
+    initial = [[gas, 1, 1, 0], [1, 0, 0, 0]]
     run = GridRun(replay, layout, initial, uptake=sink, device=device)
     run.advance()
-    assert run.snapshot()["state"][0, 3] == 2.0**-200
+    assert run.snapshot()["state"][0, 3] == increment
     direct = _array(np.array(initial), device)
     wp.launch(
         grid_warp._uptake_occupied,
@@ -588,7 +901,7 @@ def test_weak_uptake_mixed_clock_restart(device, tmp_path):
             current.advance()
         np.testing.assert_array_equal(
             current.snapshot()["state"],
-            [[2.0**900, 1, 1, 2.0**-199], initial[1]],
+            [[gas, 1, 1, 2 * increment], initial[1]],
         )
 
 

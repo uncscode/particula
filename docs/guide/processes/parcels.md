@@ -913,14 +913,35 @@ transport undergo uptake.
 For weak uptake, check the receiving material in `run.snapshot()["state"]`
 in kg per cell. If that material starts at zero, its mass shows the
 transfer even when the gas loss is too small to change the stored gas.
-When the exposure (rate times duration) rounds to the smallest normal float64
-value or below, `GridRun` uses the original rate, duration and gas mass
-to round the transfer once in kg per cell. In this exposure range,
-transfers at or below half the smallest positive float64 mass round
-to zero. Above this exposure cutoff, intermediate rounding near the
-storage limit can change whether an interval passes the per-particle
-mass check. A positive transfer can still be too small to change an
-existing material inventory.
+
+The per-particle check uses the stored material mass. Let $q = 2^{-1074}$
+kg be the smallest positive float64 mass. A transfer of at most $q/2$
+rounds to zero. If a new product gains just under $1.5q$, the cell stores
+$q$. Dividing that mass among three particles gives zero at float64
+precision, so the interval fails.
+
+When the computed exposure (rate times duration) is at or below
+$2^{-220}$, `GridRun` uses the original rate, duration and gas mass to
+round the transfer once in kg per cell. For larger computed exposures
+up to and including the float64 value of `np.log(2.0)`, it refines the
+transfer when the preliminary float64 estimate is zero or near the
+subnormal range. The upper limit is twice the smallest normal float64
+mass plus $8q$ (four float64 steps there). This margin allows for
+rounding in the estimate. The estimate determines whether refinement
+runs, so an exact transfer below the limit can still miss refinement.
+
+Above the float64 cutoff, `GridRun` computes the surviving gas first.
+A wider clock can select this calculation even just below $\ln 2$.
+For computed exposures below 40, it refines the survivor when the gas
+mass **before uptake** is at most twice the smallest normal float64 mass.
+Every multiple of $q$ up to this limit is representable, so subtracting
+the stored survivor from the initial mass is exact. At an exposure of
+40 or more, less than $0.039q$ of that initial gas survives and rounds to
+zero.
+
+Outside the very weak exposure range, intermediate rounding can still
+affect a borderline decision. A positive transfer can also be too small
+to change an existing material inventory.
 
 Even a normal cell mass can round to zero when divided among many
 particles. If a newly resolved product would vanish per particle,
