@@ -572,12 +572,13 @@ Check these assumptions before running.
   endpoints. All three time inputs take s, min or hours. Duration and
   record interval must span whole steps. A final partial interval is saved.
 
-The plan counts all work even with sparse output. The combined work cap
-fits the example and also permits two wall cases at the same resolution.
-Per-case caps allow up to 2,400 steps on this grid. Storage allows a small
-margin above two full histories. Each foreground deadline allows for
-startup and verification in addition to stepping. Neither CPU nor memory
-requests guarantee available resources.
+The plan counts all work even with sparse output. The individual work cap
+allows 2,400 steps on this grid. Both cases share the same schedule, so
+the combined Brownian cap allows **at most 2,160 steps per case**
+(97,200,000 divided by 2 × 150²). Two wall cases fit at this resolution.
+More frequent records can hit the storage cap sooner. Each foreground
+deadline allows for startup and verification in addition to stepping.
+Neither CPU nor memory requests guarantee available resources.
 
 | Quantity | Example pair | Per-case limit | Combined limit |
 | --- | ---: | ---: | ---: |
@@ -593,6 +594,12 @@ recipe identities, independent of case labels and insertion order.
 and unit choices. The private `plan_sha256` binds the bytes of
 `experiment_plan.json`, including both named cases, file hashes, submission
 IDs and Compute plans. Keep the handle and this digest for recovery.
+
+Check `experiment.validate()` or `validate_experiment` for independent
+input issues before planning. A runnable plan fits the resource limits.
+The strict **0.013%** mass residual limit was calibrated on the six-hour
+example. Other inputs can fail even when the plan is runnable. Check
+time-step and grid refinement before drawing conclusions.
 
 After review, run the pinned plan. Admission rechecks both jobs before
 reserving either. `experiment.run()` makes a **new** plan each time.
@@ -640,16 +647,33 @@ case state as well as the error code.
   confirms success but the fetched `copies/<attempt>/history.analysis` is
   damaged, inspection reports `failed` with code `integrity`.
 
+For a mass residual failure, `plan.run()` raises `ExperimentError` with
+code `budget`. Its `details` give the case, first offending saved time
+(`time_s`), signed `relative_mass_residual`, exclusive magnitude limit,
+and signed peak residual and time. The MCP error and recovered case report
+carry the same details and available IDs. For example, changing only the
+initial density to 11,000 particles/cm³ gives a control residual of
+−0.013007% at 21,300 s. This stops the pair before the wall case starts.
+
+If one case is verified and the other unstarted, inspect the original plan
+before deciding whether to repeat the calculation. There is no automatic
+resume. Running a new plan starts again with the first case and reruns
+both cases if the first succeeds.
+
 Comparison and export require two verified histories with matching
 starting state and times. Gaps are first minus second, relative to the
 initial value. The control comes first when present, otherwise use case
 name order.
 
-Keep local handles private. The export contains `experiment.json`, one
+Keep local handles private. The resolved assumptions stay in
+`plan.summary` and the pair comparison in `results.summary()`. Neither
+summary is bundled. The 11-file export contains `experiment.json`, one
 `initial.aerosol` and `cases/<name>/` with the original `simulation.json`,
 `scientific_sha256.txt`, `receipt.json` and `history.analysis`. Follow
-[the replay steps](#replay-the-exported-result) twice, using separate
-empty directories, the bundle's replay script and shared aerosol, and
-each case's own recipe and scientific digest. Check every array, axis
+[the replay steps](#replay-the-exported-result) twice. In each empty
+directory use the bundle's `replay.py`, shared aerosol and one case's
+recipe. Pass the digest from that case's `scientific_sha256.txt` as
+`SCIENTIFIC_SHA256`. The top-level digest identifies the pair and cannot
+verify a single recipe. Check every array, axis
 and unit against its exported history, including the three wall
 diagnostics in the ordered case.

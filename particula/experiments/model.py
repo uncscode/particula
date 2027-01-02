@@ -4,6 +4,7 @@ import json
 import math
 import re
 import sys
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from decimal import Context, Decimal, DecimalException, localcontext
 from fractions import Fraction
@@ -287,6 +288,12 @@ class Experiment:
     def from_json(cls, document: str | bytes) -> "Experiment":
         """Parse strict experiment v1 JSON. Use validate for physical checks."""
         data = _document(document, "experiment")
+        if (
+            isinstance(data, dict)
+            and "profile" in data
+            and data["profile"] not in ("tutorial-v1", CHAMBER)
+        ):
+            raise ValueError("profile must be tutorial-v1 or dry_chamber_v1")
         chamber = isinstance(data, dict) and data.get("profile") == CHAMBER
         extra = ("environment", "execution") if chamber else ()
         _keys(
@@ -455,7 +462,7 @@ class Experiment:
             )
 
     def validate(self) -> list[str]:
-        """Return input issues together without writing files or launching."""
+        """Report independent input issues before staging or launching."""
         try:
             self._prepare()
         except ValueError as error:
@@ -463,14 +470,16 @@ class Experiment:
         return []
 
     def _prepare(self) -> tuple[Aerosol, dict, dict]:
-        _label(self.name, "name")
+        if self.profile not in ("tutorial-v1", CHAMBER):
+            raise ValueError("profile must be tutorial-v1 or dry_chamber_v1")
         if type(self.aerosol) is not Lognormal:
             raise ValueError("expected a Lognormal aerosol")
+        if self.profile == CHAMBER:
+            return self._chamber()
+        _label(self.name, "name")
         parameters = _normalize(self.aerosol)
         seconds = _quantity(self.duration, _TIME, "integration.duration")
         parameters["duration_s"] = float(seconds)
-        if self.profile == CHAMBER:
-            return self._chamber(parameters, seconds)
         self._tutorial()
         steps = _steps(seconds, Decimal("0.1"), "duration")
         state = _initial(parameters, _PROFILE)
@@ -489,51 +498,72 @@ class Experiment:
             },
         )
 
-    def _chamber(
-        self, parameters: dict, seconds: Decimal
-    ) -> tuple[Aerosol, dict, dict]:
+    def _chamber(self) -> tuple[Aerosol, dict, dict]:
+        """Check independent inputs before deriving the common state."""
+        issues: list[str] = []
+
+        _collect(issues, _label, self.name, "name")
+        parameters = _collect(issues, _normalize, self.aerosol)
         if self.aerosol.material != "ammonium_sulfate":
-            raise ValueError("material must be ammonium_sulfate")
+            issues.append("material must be ammonium_sulfate")
         env = self.environment
         if type(env) is not Environment:
-            raise ValueError(
+            issues.append(
                 "environment requires temperature, pressure "
                 "and relative_humidity"
             )
-        rh = env.relative_humidity
-        if (
-            not isinstance(rh, str)
-            or len(rh) > 80
-            or not re.fullmatch(r"(?:0+(?:\.0+)?|\.0+)[ \t]*%", rh)
-        ):
-            raise ValueError(
-                "environment.relative_humidity requires explicit 0 % "
-                "for dry_chamber_v1"
+        else:
+            temperature = _collect(
+                issues,
+                _quantity,
+                env.temperature,
+                {"K": "1"},
+                "environment.temperature",
             )
-        if self.backend != "cpu":
-            raise ValueError("execution.backend requires cpu")
-        if len(self._cases) != 2 or not any(self._cases.values()):
-            raise ValueError(
-                "dry_chamber_v1 needs two cases including spherical wall loss"
-            )
-        entries, cases = self._descriptions()
-        temperature = float(
-            _quantity(env.temperature, {"K": "1"}, "environment.temperature")
-        )
-        pressure = float(
-            _quantity(
+            pressure = _collect(
+                issues,
+                _quantity,
                 env.pressure,
                 {"Pa": "1", "atm": "101325"},
                 "environment.pressure",
             )
+            rh = env.relative_humidity
+            if (
+                not isinstance(rh, str)
+                or len(rh) > 80
+                or not re.fullmatch(r"(?:0+(?:\.0+)?|\.0+)[ \t]*%", rh)
+            ):
+                issues.append(
+                    "environment.relative_humidity requires explicit 0 % "
+                    "for dry_chamber_v1"
+                )
+        if self.backend != "cpu":
+            issues.append("execution.backend requires cpu")
+        if len(self._cases) != 2 or not any(self._cases.values()):
+            issues.append(
+                "dry_chamber_v1 needs two cases including spherical wall loss"
+            )
+        descriptions = _collect(issues, self._descriptions)
+        dt = _collect(
+            issues, _quantity, self.time_step, _TIME, "integration.time_step"
         )
-        dt = _quantity(self.time_step, _TIME, "integration.time_step")
-        interval = _quantity(
-            self.record_every, _TIME, "integration.record_every"
+
+        def schedule(value: str | None, field: str):
+            seconds = _collect(issues, _quantity, value, _TIME, field)
+            if seconds is not None and dt is not None:
+                return seconds, _collect(issues, _steps, seconds, dt, field)
+            return seconds, None
+
+        duration, steps = schedule(self.duration, "integration.duration")
+        interval, stride = schedule(
+            self.record_every, "integration.record_every"
         )
-        steps = _steps(seconds, dt, "duration")
-        stride = _steps(interval, dt, "record_every")
+        if issues:
+            raise ValueError("; ".join(issues))
+        entries, cases = descriptions
+        temperature, pressure = float(temperature), float(pressure)
         parameters.update(
+            duration_s=float(duration),
             material=self.aerosol.material,
             temperature_K=temperature,
             pressure_Pa=pressure,
@@ -577,6 +607,15 @@ class Experiment:
     def run(self) -> "ExperimentResults | PairedResults":
         """Plan the current definition and submit under its local limits."""
         return self.plan().run()
+
+
+def _collect(issues: list[str], check: Callable, *args):
+    """Record one independent input error and defer dependent checks."""
+    try:
+        return check(*args)
+    except ValueError as error:
+        issues.append(str(error))
+        return None
 
 
 def _label(value: object, path: str) -> None:

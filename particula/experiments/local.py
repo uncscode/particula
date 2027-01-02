@@ -30,7 +30,7 @@ _RESOURCES = {
 
 
 class ExperimentError(ValueError):
-    """Retain Compute's error code and known run and attempt identifiers."""
+    """Expose the error code, known IDs and any case budget details."""
 
     def __init__(
         self,
@@ -39,6 +39,7 @@ class ExperimentError(ValueError):
         *,
         state: str | None = None,
         operation: str | None = None,
+        details: dict | None = None,
         **ids: str,
     ):
         """Bind a failed operation to the available identifiers."""
@@ -47,6 +48,7 @@ class ExperimentError(ValueError):
         self.ids = ids
         self.state = state
         self.operation = operation
+        self.details = details
 
 
 def _request(client: ComputeClient, action: str, **options) -> dict:
@@ -210,12 +212,14 @@ class ExperimentPlan:
         return inputs
 
     def run(self) -> "ExperimentResults | PairedResults":
-        """Submit once and reopen the verified local history.
+        """Submit once and reopen the verified local histories.
 
         The first call checks the inputs and budget, then writes a claim in
         the case directory before submission. Even after interruption, later
         calls only inspect that submission. ExperimentError carries the
-        failure code and any known run and attempt IDs.
+        failure code and any known run and attempt IDs. For a paired mass
+        budget failure, its details include the case, signed relative
+        residuals, record times in seconds and exclusive limit.
         """
         review = self.summary
         if "cases" in review:
@@ -270,6 +274,9 @@ class ExperimentPlan:
                     error.code,
                     "Submission outcome is unknown. Inspect this plan later "
                     "and do not resubmit.",
+                    operation=error.operation,
+                    state=error.state,
+                    details=error.details,
                     **error.ids,
                 ) from error
             raise
