@@ -52,7 +52,8 @@ object. For physical chamber volume <code dir="auto">V</code> [m³] and dilution
 the scalar coefficient is <code dir="auto">alpha = Q / V</code> [s⁻¹]. The represented particle
 sample can occupy a different air volume. Every supported concentration follows
 the exact exponential update</p>
-<p><code dir="auto">c_new = c * exp(-alpha * time_step)</code>.</p>
+<p><code dir="auto">c_new = c * exp(-alpha * time_step)</code>
+(<a href="https://www.govinfo.gov/content/pkg/GOVPUB-C13-57559f5109827545165a12a9e8d13414/pdf/GOVPUB-C13-57559f5109827545165a12a9e8d13414.pdf">Persily, 1988, §3.1, Eq. 5</a>).</p>
 <p>After 600 s, about 36.8% of each initial population and
 each gas concentration remains. The two 300-second updates each retain
 <code dir="auto">exp(-0.5)</code> of the amount present at the start of that substep. Multiplying
@@ -165,6 +166,19 @@ reuse it, including after checkpoint restart. Even the smallest positive
 float64 count retains its individual properties. Dilution leaves previously
 empty slots and fixed-grid pivots alone. Checkpoints saved with stale mass
 or charge in an empty slot still require a rerun from an earlier valid state.</p>
+<p>For very long flushes on native CPU, check the <strong>remaining count</strong>.
+For example, at 0.25 s⁻¹ for 2,984 s, the fraction <code dir="auto">exp(-746)</code> rounds
+to zero in float64. Starting with 10¹⁸ represented particles still leaves
+about 1.0383 × 10⁻³⁰⁶. When the fraction is subnormal or zero, native
+CPU dilution uses higher precision to retain representable counts and gas
+concentrations. Even with a normal fraction, rounding a tiny survivor
+down by one float64 spacing can free a slot on the next step. The CPU
+update rechecks small subnormal products near rounding midpoints,
+including the boundary with zero. Each step uses the values stored by the
+previous step. In the example, a 3,200 s step leaves zero particles and
+frees the slot. The Warp kernel computes the fraction first, so it can
+clear the slot earlier.
+This occurred at 2,984 s on Warp CPU. CUDA was not tested for this case.</p>
 <p>Dilution preserves density, represented volume, gas names, molar masses,
 partitioning metadata, temperature, pressure and saturation ratios.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="compose-dilution-with-custom-cpu-processes">Compose dilution with custom CPU processes</h3><a class="sl-anchor-link" href="#compose-dilution-with-custom-cpu-processes"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Compose dilution with custom CPU processes”</span></a></div>
