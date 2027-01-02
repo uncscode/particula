@@ -37,7 +37,7 @@ The staggered implementation draws on established numerical methods:
 MIN_PARTICLE_RADIUS_M = 1e-10
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L105-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L107-L107)
 
 ## particula.dynamics.condensation.condensation_strategies._GROWTH_METHODS
 
@@ -47,17 +47,17 @@ MIN_PARTICLE_RADIUS_M = 1e-10
 _GROWTH_METHODS = _citations._bindings((CondensationIsothermal, CondensationIsothermalStaggered, CondensationLatentHeat), 'rate', 'mass_transfer_rate', 'step', '_native_parameters', '_native_pressure_terms', '_native_mass_transfer_rate', '_native_rate_from_parameters', '_native_latent_heat_values', '_native_heat_factors', '_resolve_strategies', '_native_single_step')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L2057-L2074)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L2097-L2114)
 
 ## particula.dynamics.condensation.condensation_strategies._RATE_BINDINGS
 
 *attribute* · *module attribute*
 
 ```python
-_RATE_BINDINGS = {name: globals()[name] for name in ('_vapor_path', 'finalize_native_transfer', 'move_empty_pdf_pivots', '_viscosity_path', 'get_vapor_transition_correction', 'get_first_order_mass_transport_k', 'get_mass_transfer_rate', 'get_mass_transfer_rate_latent_heat', 'get_thermal_conductivity', '_native_gas_pressures', '_native_pure_pressures', '_native_neutral_activities')}
+_RATE_BINDINGS = {name: globals()[name] for name in ('_vapor_path', 'finalize_native_transfer', 'UnderflowTransfer', 'move_empty_pdf_pivots', '_viscosity_path', 'get_vapor_transition_correction', 'get_first_order_mass_transport_k', 'get_mass_transfer_rate', 'get_mass_transfer_rate_latent_heat', 'get_thermal_conductivity', '_native_gas_pressures', '_native_pure_pressures', '_native_neutral_activities')}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L2081-L2097)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L2121-L2138)
 
 ## particula.dynamics.condensation.condensation_strategies._VAPOR_PATH_MODEL
 
@@ -67,7 +67,7 @@ _RATE_BINDINGS = {name: globals()[name] for name in ('_vapor_path', 'finalize_na
 _VAPOR_PATH_MODEL = 'diffusion-3D-over-mean-speed'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L81-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L83-L83)
 
 ## particula.dynamics.condensation.condensation_strategies._viscosity_path
 
@@ -77,7 +77,7 @@ _VAPOR_PATH_MODEL = 'diffusion-3D-over-mean-speed'
 _viscosity_path = unqualified(get_molecule_mean_free_path)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L84-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L86-L86)
 
 ## particula.dynamics.condensation.condensation_strategies.logger
 
@@ -87,7 +87,7 @@ _viscosity_path = unqualified(get_molecule_mean_free_path)
 logger = logging.getLogger('particula')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L78-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L80-L80)
 
 ## particula.dynamics.condensation.condensation_strategies.CondensationIsothermal
 
@@ -141,7 +141,7 @@ rate_array = iso_cond.rate(particle, gas_species, 298.15, 101325)
 > - Seinfeld & Pandis, "Atmospheric Chemistry and Physics," 3rd Ed.,
 >   Wiley, 2016.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1087-L1295)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1107-L1315)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal._allow_terminal_depletion
 
@@ -151,7 +151,7 @@ rate_array = iso_cond.rate(particle, gas_species, 298.15, 101325)
 _allow_terminal_depletion = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1130-L1130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1150-L1150)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal._gas_roundoff
 
@@ -163,7 +163,19 @@ _gas_roundoff: NDArray[np.float64] | None = None
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L313-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L315-L315)
+
+### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal._underflow_carry
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_underflow_carry: UnderflowCarry | None = None
+```
+
+Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L316-L316)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal.accommodation_coefficient
 
@@ -175,7 +187,7 @@ accommodation_coefficient = accommodation_coefficient
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L361-L361)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L364-L364)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal.activity_strategy
 
@@ -187,7 +199,7 @@ activity_strategy = activity_strategy
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L364-L364)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L367-L367)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal.diffusion_coefficient
 
@@ -199,7 +211,7 @@ diffusion_coefficient = diffusion_coefficient
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L360-L360)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L363-L363)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal.molar_mass
 
@@ -211,7 +223,7 @@ molar_mass = molar_mass
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L359-L359)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L362-L362)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal.skip_partitioning_indices
 
@@ -223,7 +235,7 @@ skip_partitioning_indices = skip_partitioning_indices
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L363-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L366-L366)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal.species_map
 
@@ -235,7 +247,7 @@ species_map = species_map
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L367-L367)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L370-L370)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal.surface_strategy
 
@@ -247,7 +259,7 @@ surface_strategy = surface_strategy
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L365-L365)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L368-L368)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal.update_gases
 
@@ -259,7 +271,7 @@ update_gases = update_gases
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L362-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L365-L365)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal.vapor_pressure_strategy
 
@@ -271,7 +283,7 @@ vapor_pressure_strategy = vapor_pressure_strategy
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L366-L366)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L369-L369)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal.__init__
 
@@ -295,7 +307,7 @@ Initialize the CondensationIsothermal strategy.
 - `vapor_pressure_strategy` (`VaporPressureStrategy | Sequence[VaporPressureStrategy] | None`) (default: `None`) — Vapor pressure strategy used for GasData inputs. Native parameters use the complete gas ordering.
 - `species_map` (`CondensationSpeciesMap | None`) (default: `None`) — Explicit gas-name provenance and gas-to-particle pairs required for tagged native data. Unmapped lanes do not transfer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1133-L1174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1153-L1194)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal.mass_transfer_rate
 
@@ -333,7 +345,7 @@ missing.
 - `ValueError` — If state, species mapping or physical inputs are
 invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1176-L1214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1196-L1234)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal.rate
 
@@ -368,7 +380,7 @@ missing.
 - `ValueError` — If state, species mapping or physical inputs are
 invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1216-L1249)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1236-L1269)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal.step
 
@@ -405,7 +417,7 @@ missing.
 - `ValueError` — If state, storage, configuration or a proposal is
 invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1253-L1295)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1273-L1315)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal._native_heat_factors
 
@@ -419,7 +431,7 @@ Inherited from: `particula.dynamics.condensation.condensation_strategies.Condens
 
 Resolve prescribed heat conductance factors in full gas order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L653-L663)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L656-L666)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal._native_latent_heat_values
 
@@ -433,7 +445,7 @@ Inherited from: `particula.dynamics.condensation.condensation_strategies.Condens
 
 Validate optional latent heat in the complete gas ordering.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L665-L680)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L668-L683)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal._native_mass_transfer_rate
 
@@ -451,7 +463,7 @@ Transport and vapor parameters follow the full gas ordering. Activity
 and surface strategies see the full particle composition. Pair-specific
 scalar transport calls avoid accidental particle/species broadcasting.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L490-L530)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L493-L533)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal._native_parameters
 
@@ -465,7 +477,7 @@ Inherited from: `particula.dynamics.condensation.condensation_strategies.Condens
 
 Admit current state and full-gas transport parameters.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L369-L418)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L372-L421)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal._native_pressure_terms
 
@@ -479,7 +491,7 @@ Inherited from: `particula.dynamics.condensation.condensation_strategies.Condens
 
 Evaluate full composition and mapped pressure lanes in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L420-L488)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L423-L491)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal._native_rate_from_parameters
 
@@ -498,7 +510,7 @@ have already been admitted on the complete grid and are passed to the
 inventory finalizer separately. This helper never interprets their
 concentration as density or performs public process admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L532-L651)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L535-L654)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal._native_single_step
 
@@ -517,7 +529,7 @@ finite-stage inventory limiter still bounds the particle proposal.
 Latent energy is extensive J, including resolved volume or PDF
 quadrature, and follows actual representable particle mass changes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L682-L765)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L685-L785)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal._resolve_strategies
 
@@ -531,7 +543,7 @@ Inherited from: `particula.dynamics.condensation.condensation_strategies.Condens
 
 Require explicit process-owned activity, surface and vapor laws.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L767-L789)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L787-L809)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal.calculate_pressure_delta
 
@@ -568,7 +580,7 @@ delta_p = cond.calculate_pressure_delta(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L932-L978)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L952-L998)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal.first_order_mass_transport
 
@@ -614,7 +626,7 @@ k = cond.first_order_mass_transport(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L877-L930)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L897-L950)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal.knudsen_number
 
@@ -654,7 +666,7 @@ kn = cond.knudsen_number(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L836-L875)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L856-L895)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermal.mean_free_path
 
@@ -691,7 +703,7 @@ lam = cond.mean_free_path(temperature=298.15, pressure=101325)
 print(f"{lam:.2e} m")
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L791-L834)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L811-L854)
 
 ## particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered
 
@@ -749,7 +761,7 @@ theta_mode controls how the first-pass fraction (theta) is selected:
 > CondensationIsothermalStaggeredBuilder: Fluent builder for this
 >     strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1298-L1778)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1318-L1818)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.VALID_THETA_MODES
 
@@ -759,7 +771,7 @@ theta_mode controls how the first-pass fraction (theta) is selected:
 VALID_THETA_MODES = ('half', 'random', 'batch')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1348-L1348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1368-L1368)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.num_batches
 
@@ -769,7 +781,7 @@ VALID_THETA_MODES = ('half', 'random', 'batch')
 num_batches = num_batches
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1424-L1424)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1444-L1444)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.random_state
 
@@ -779,7 +791,7 @@ num_batches = num_batches
 random_state = random_state
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1426-L1426)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1446-L1446)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.shuffle_each_step
 
@@ -789,7 +801,7 @@ random_state = random_state
 shuffle_each_step = shuffle_each_step
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1425-L1425)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1445-L1445)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.theta_mode
 
@@ -799,7 +811,7 @@ shuffle_each_step = shuffle_each_step
 theta_mode = theta_mode
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1423-L1423)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1443-L1443)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered._gas_roundoff
 
@@ -811,7 +823,19 @@ _gas_roundoff: NDArray[np.float64] | None = None
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L313-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L315-L315)
+
+### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered._underflow_carry
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_underflow_carry: UnderflowCarry | None = None
+```
+
+Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L316-L316)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.accommodation_coefficient
 
@@ -823,7 +847,7 @@ accommodation_coefficient = accommodation_coefficient
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L361-L361)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L364-L364)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.activity_strategy
 
@@ -835,7 +859,7 @@ activity_strategy = activity_strategy
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L364-L364)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L367-L367)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.diffusion_coefficient
 
@@ -847,7 +871,7 @@ diffusion_coefficient = diffusion_coefficient
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L360-L360)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L363-L363)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.molar_mass
 
@@ -859,7 +883,7 @@ molar_mass = molar_mass
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L359-L359)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L362-L362)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.skip_partitioning_indices
 
@@ -871,7 +895,7 @@ skip_partitioning_indices = skip_partitioning_indices
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L363-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L366-L366)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.species_map
 
@@ -883,7 +907,7 @@ species_map = species_map
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L367-L367)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L370-L370)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.surface_strategy
 
@@ -895,7 +919,7 @@ surface_strategy = surface_strategy
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L365-L365)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L368-L368)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.update_gases
 
@@ -907,7 +931,7 @@ update_gases = update_gases
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L362-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L365-L365)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.vapor_pressure_strategy
 
@@ -919,7 +943,7 @@ vapor_pressure_strategy = vapor_pressure_strategy
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L366-L366)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L369-L369)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.__init__
 
@@ -957,7 +981,7 @@ empty Gauss-Seidel sweeps.
 - `ValueError` — If ``theta_mode`` is unsupported or ``num_batches`` is
 less than 1.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1351-L1426)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1371-L1446)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered._get_theta_values
 
@@ -986,7 +1010,7 @@ configured RNG determines theta draws when ``theta_mode`` is
 
 - `ValueError` — When ``theta_mode`` is unsupported.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1428-L1468)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1448-L1488)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered._make_batches
 
@@ -1014,7 +1038,7 @@ Partition particle indices into Gauss-Seidel batches.
 > configured seed, ``Generator``, or ``RandomState`` when
 > ``shuffle_each_step`` is True; order is preserved otherwise.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1502-L1536)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1522-L1556)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered._native_staggered_step
 
@@ -1033,7 +1057,7 @@ Local theta durations are applied per node, including mixed durations
 in a vectorized batch. PDF weights come from the entire original grid.
 A disabled gas update retains fixed reservoir pressure between batches.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1564-L1655)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1584-L1695)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered._validate_native_staggered_controls
 
@@ -1045,7 +1069,7 @@ def _validate_native_staggered_controls() -> None
 
 Revalidate mutable controls before drawing randomness or writing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1538-L1562)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1558-L1582)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered._validate_num_batches
 
@@ -1076,7 +1100,7 @@ Ensure batch count respects available particles.
 > The caller skips this helper when ``n_particles`` is zero, so no
 > logging occurs for the empty case.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1470-L1500)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1490-L1520)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.mass_transfer_rate
 
@@ -1114,7 +1138,7 @@ missing.
 - `ValueError` — If state, species mapping or physical inputs are
 invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1658-L1695)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1698-L1735)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.rate
 
@@ -1149,7 +1173,7 @@ missing.
 - `ValueError` — If state, species mapping or physical inputs are
 invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1697-L1730)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1737-L1770)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.step
 
@@ -1188,7 +1212,7 @@ missing.
 - `ValueError` — If state, storage, configuration or a proposal is
 invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1734-L1778)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1774-L1818)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered._native_heat_factors
 
@@ -1202,7 +1226,7 @@ Inherited from: `particula.dynamics.condensation.condensation_strategies.Condens
 
 Resolve prescribed heat conductance factors in full gas order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L653-L663)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L656-L666)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered._native_latent_heat_values
 
@@ -1216,7 +1240,7 @@ Inherited from: `particula.dynamics.condensation.condensation_strategies.Condens
 
 Validate optional latent heat in the complete gas ordering.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L665-L680)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L668-L683)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered._native_mass_transfer_rate
 
@@ -1234,7 +1258,7 @@ Transport and vapor parameters follow the full gas ordering. Activity
 and surface strategies see the full particle composition. Pair-specific
 scalar transport calls avoid accidental particle/species broadcasting.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L490-L530)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L493-L533)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered._native_parameters
 
@@ -1248,7 +1272,7 @@ Inherited from: `particula.dynamics.condensation.condensation_strategies.Condens
 
 Admit current state and full-gas transport parameters.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L369-L418)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L372-L421)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered._native_pressure_terms
 
@@ -1262,7 +1286,7 @@ Inherited from: `particula.dynamics.condensation.condensation_strategies.Condens
 
 Evaluate full composition and mapped pressure lanes in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L420-L488)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L423-L491)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered._native_rate_from_parameters
 
@@ -1281,7 +1305,7 @@ have already been admitted on the complete grid and are passed to the
 inventory finalizer separately. This helper never interprets their
 concentration as density or performs public process admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L532-L651)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L535-L654)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered._native_single_step
 
@@ -1300,7 +1324,7 @@ finite-stage inventory limiter still bounds the particle proposal.
 Latent energy is extensive J, including resolved volume or PDF
 quadrature, and follows actual representable particle mass changes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L682-L765)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L685-L785)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered._resolve_strategies
 
@@ -1314,7 +1338,7 @@ Inherited from: `particula.dynamics.condensation.condensation_strategies.Condens
 
 Require explicit process-owned activity, surface and vapor laws.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L767-L789)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L787-L809)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.calculate_pressure_delta
 
@@ -1351,7 +1375,7 @@ delta_p = cond.calculate_pressure_delta(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L932-L978)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L952-L998)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.first_order_mass_transport
 
@@ -1397,7 +1421,7 @@ k = cond.first_order_mass_transport(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L877-L930)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L897-L950)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.knudsen_number
 
@@ -1437,7 +1461,7 @@ kn = cond.knudsen_number(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L836-L875)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L856-L895)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationIsothermalStaggered.mean_free_path
 
@@ -1474,7 +1498,7 @@ lam = cond.mean_free_path(temperature=298.15, pressure=101325)
 print(f"{lam:.2e} m")
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L791-L834)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L811-L854)
 
 ## particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat
 
@@ -1501,7 +1525,7 @@ log warnings and fall back to the isothermal path.
 - `latent_heat_input` — Raw latent heat value provided at initialization.
 - `last_latent_heat_energy` — Total latent heat energy released in the most recent step [J]. Positive values indicate condensation and negative values indicate evaporation. Overwritten each call.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1781-L2054)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1821-L2094)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat._latent_heat_strategy
 
@@ -1511,7 +1535,7 @@ log warnings and fall back to the isothermal path.
 _latent_heat_strategy = self._resolve_latent_heat_strategy(latent_heat_strategy=latent_heat_strategy, latent_heat=latent_heat)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1881-L1884)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1921-L1924)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.heat_transition_factor
 
@@ -1521,7 +1545,7 @@ _latent_heat_strategy = self._resolve_latent_heat_strategy(latent_heat_strategy=
 heat_transition_factor = heat_transition_factor
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1872-L1872)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1912-L1912)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.heat_ventilation_factor
 
@@ -1531,7 +1555,7 @@ heat_transition_factor = heat_transition_factor
 heat_ventilation_factor = _ventilation_factor(heat_ventilation_factor, 'heat_ventilation_factor')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1876-L1878)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1916-L1918)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.last_latent_heat_energy
 
@@ -1541,7 +1565,7 @@ heat_ventilation_factor = _ventilation_factor(heat_ventilation_factor, 'heat_ven
 last_latent_heat_energy = 0.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1885-L1885)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1925-L1925)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.latent_heat_input
 
@@ -1551,7 +1575,7 @@ last_latent_heat_energy = 0.0
 latent_heat_input = latent_heat
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1880-L1880)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1920-L1920)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.latent_heat_strategy_input
 
@@ -1561,7 +1585,7 @@ latent_heat_input = latent_heat
 latent_heat_strategy_input = latent_heat_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1879-L1879)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1919-L1919)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.vapor_ventilation_factor
 
@@ -1571,7 +1595,7 @@ latent_heat_strategy_input = latent_heat_strategy
 vapor_ventilation_factor = _ventilation_factor(vapor_ventilation_factor, 'vapor_ventilation_factor')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1873-L1875)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1913-L1915)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat._gas_roundoff
 
@@ -1583,7 +1607,19 @@ _gas_roundoff: NDArray[np.float64] | None = None
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L313-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L315-L315)
+
+### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat._underflow_carry
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_underflow_carry: UnderflowCarry | None = None
+```
+
+Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L316-L316)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.accommodation_coefficient
 
@@ -1595,7 +1631,7 @@ accommodation_coefficient = accommodation_coefficient
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L361-L361)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L364-L364)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.activity_strategy
 
@@ -1607,7 +1643,7 @@ activity_strategy = activity_strategy
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L364-L364)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L367-L367)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.diffusion_coefficient
 
@@ -1619,7 +1655,7 @@ diffusion_coefficient = diffusion_coefficient
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L360-L360)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L363-L363)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.molar_mass
 
@@ -1631,7 +1667,7 @@ molar_mass = molar_mass
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L359-L359)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L362-L362)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.skip_partitioning_indices
 
@@ -1643,7 +1679,7 @@ skip_partitioning_indices = skip_partitioning_indices
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L363-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L366-L366)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.species_map
 
@@ -1655,7 +1691,7 @@ species_map = species_map
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L367-L367)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L370-L370)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.surface_strategy
 
@@ -1667,7 +1703,7 @@ surface_strategy = surface_strategy
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L365-L365)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L368-L368)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.update_gases
 
@@ -1679,7 +1715,7 @@ update_gases = update_gases
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L362-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L365-L365)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.vapor_pressure_strategy
 
@@ -1691,7 +1727,7 @@ vapor_pressure_strategy = vapor_pressure_strategy
 
 Inherited from: `particula.dynamics.condensation.condensation_strategies.CondensationStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L366-L366)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L369-L369)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat._has_ventilation
 
@@ -1703,7 +1739,7 @@ _has_ventilation: bool
 
 Whether execution must account for prescribed slot factors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1888-L1893)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1928-L1933)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.__init__
 
@@ -1732,7 +1768,7 @@ Initialize the CondensationLatentHeat strategy.
 - `vapor_ventilation_factor` (`float | NDArray[np.float64] | None`) (default: `None`) — Dimensionless airflow enhancement of vapor transport, finite and at least 1. Give a scalar or one value per particle slot (including inactive slots), shared across gases and boxes. None gives still air. Fixed-step NumPy CPU only. Update between steps as radii change.
 - `heat_ventilation_factor` (`float | NDArray[np.float64] | None`) (default: `None`) — Airflow enhancement of heat conduction, with the same domain and shape. Defaults independently to 1. Enhancement requires latent heat.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1800-L1885)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1840-L1925)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat._resolve_latent_heat_strategy
 
@@ -1757,7 +1793,7 @@ values log a warning and fall back to isothermal behavior.
 
 - (`LatentHeatStrategy | None`) — Resolved latent heat strategy, or None for isothermal fallback.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1895-L1932)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1935-L1972)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.mass_transfer_rate
 
@@ -1795,7 +1831,7 @@ missing.
 - `ValueError` — If state, species mapping or physical inputs are
 invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1934-L1971)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1974-L2011)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.rate
 
@@ -1830,7 +1866,7 @@ missing.
 - `ValueError` — If state, species mapping or physical inputs are
 invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1973-L2006)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L2013-L2046)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.step
 
@@ -1869,7 +1905,7 @@ missing.
 - `ValueError` — If state, storage, configuration or a proposal is
 invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L2010-L2054)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L2050-L2094)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat._native_heat_factors
 
@@ -1883,7 +1919,7 @@ Inherited from: `particula.dynamics.condensation.condensation_strategies.Condens
 
 Resolve prescribed heat conductance factors in full gas order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L653-L663)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L656-L666)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat._native_latent_heat_values
 
@@ -1897,7 +1933,7 @@ Inherited from: `particula.dynamics.condensation.condensation_strategies.Condens
 
 Validate optional latent heat in the complete gas ordering.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L665-L680)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L668-L683)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat._native_mass_transfer_rate
 
@@ -1915,7 +1951,7 @@ Transport and vapor parameters follow the full gas ordering. Activity
 and surface strategies see the full particle composition. Pair-specific
 scalar transport calls avoid accidental particle/species broadcasting.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L490-L530)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L493-L533)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat._native_parameters
 
@@ -1929,7 +1965,7 @@ Inherited from: `particula.dynamics.condensation.condensation_strategies.Condens
 
 Admit current state and full-gas transport parameters.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L369-L418)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L372-L421)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat._native_pressure_terms
 
@@ -1943,7 +1979,7 @@ Inherited from: `particula.dynamics.condensation.condensation_strategies.Condens
 
 Evaluate full composition and mapped pressure lanes in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L420-L488)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L423-L491)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat._native_rate_from_parameters
 
@@ -1962,7 +1998,7 @@ have already been admitted on the complete grid and are passed to the
 inventory finalizer separately. This helper never interprets their
 concentration as density or performs public process admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L532-L651)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L535-L654)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat._native_single_step
 
@@ -1981,7 +2017,7 @@ finite-stage inventory limiter still bounds the particle proposal.
 Latent energy is extensive J, including resolved volume or PDF
 quadrature, and follows actual representable particle mass changes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L682-L765)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L685-L785)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat._resolve_strategies
 
@@ -1995,7 +2031,7 @@ Inherited from: `particula.dynamics.condensation.condensation_strategies.Condens
 
 Require explicit process-owned activity, surface and vapor laws.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L767-L789)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L787-L809)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.calculate_pressure_delta
 
@@ -2032,7 +2068,7 @@ delta_p = cond.calculate_pressure_delta(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L932-L978)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L952-L998)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.first_order_mass_transport
 
@@ -2078,7 +2114,7 @@ k = cond.first_order_mass_transport(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L877-L930)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L897-L950)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.knudsen_number
 
@@ -2118,7 +2154,7 @@ kn = cond.knudsen_number(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L836-L875)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L856-L895)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationLatentHeat.mean_free_path
 
@@ -2155,7 +2191,7 @@ lam = cond.mean_free_path(temperature=298.15, pressure=101325)
 print(f"{lam:.2e} m")
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L791-L834)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L811-L854)
 
 ## particula.dynamics.condensation.condensation_strategies.CondensationStrategy
 
@@ -2202,7 +2238,7 @@ References:
 - Seinfeld, J. H. & Pandis, S. N. (2016). Atmospheric Chemistry and
   Physics: From Air Pollution to Climate Change (3rd ed.). Wiley.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L272-L1083)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L274-L1103)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy._gas_roundoff
 
@@ -2212,7 +2248,17 @@ References:
 _gas_roundoff: NDArray[np.float64] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L313-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L315-L315)
+
+### particula.dynamics.condensation.condensation_strategies.CondensationStrategy._underflow_carry
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_underflow_carry: UnderflowCarry | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L316-L316)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy.accommodation_coefficient
 
@@ -2222,7 +2268,7 @@ _gas_roundoff: NDArray[np.float64] | None = None
 accommodation_coefficient = accommodation_coefficient
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L361-L361)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L364-L364)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy.activity_strategy
 
@@ -2232,7 +2278,7 @@ accommodation_coefficient = accommodation_coefficient
 activity_strategy = activity_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L364-L364)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L367-L367)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy.diffusion_coefficient
 
@@ -2242,7 +2288,7 @@ activity_strategy = activity_strategy
 diffusion_coefficient = diffusion_coefficient
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L360-L360)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L363-L363)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy.molar_mass
 
@@ -2252,7 +2298,7 @@ diffusion_coefficient = diffusion_coefficient
 molar_mass = molar_mass
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L359-L359)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L362-L362)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy.skip_partitioning_indices
 
@@ -2262,7 +2308,7 @@ molar_mass = molar_mass
 skip_partitioning_indices = skip_partitioning_indices
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L363-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L366-L366)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy.species_map
 
@@ -2272,7 +2318,7 @@ skip_partitioning_indices = skip_partitioning_indices
 species_map = species_map
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L367-L367)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L370-L370)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy.surface_strategy
 
@@ -2282,7 +2328,7 @@ species_map = species_map
 surface_strategy = surface_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L365-L365)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L368-L368)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy.update_gases
 
@@ -2292,7 +2338,7 @@ surface_strategy = surface_strategy
 update_gases = update_gases
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L362-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L365-L365)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy.vapor_pressure_strategy
 
@@ -2302,7 +2348,7 @@ update_gases = update_gases
 vapor_pressure_strategy = vapor_pressure_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L366-L366)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L369-L369)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy.__init__
 
@@ -2326,7 +2372,7 @@ Initialize the CondensationStrategy instance.
 - `vapor_pressure_strategy` (`VaporPressureStrategy | Sequence[VaporPressureStrategy] | None`) (default: `None`) — Vapor pressure strategy or per-species strategies in complete gas order for native inputs.
 - `species_map` (`CondensationSpeciesMap | None`) (default: `None`) — Explicit gas-name provenance and gas-to-particle pairs required for tagged native data. Unmapped lanes do not transfer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L316-L367)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L319-L370)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy._native_heat_factors
 
@@ -2338,7 +2384,7 @@ def _native_heat_factors(gas: GasData) -> NDArray[np.float64] | None
 
 Resolve prescribed heat conductance factors in full gas order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L653-L663)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L656-L666)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy._native_latent_heat_values
 
@@ -2350,7 +2396,7 @@ def _native_latent_heat_values(gas: GasData, temperature: float) -> NDArray[np.f
 
 Validate optional latent heat in the complete gas ordering.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L665-L680)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L668-L683)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy._native_mass_transfer_rate
 
@@ -2366,7 +2412,7 @@ Transport and vapor parameters follow the full gas ordering. Activity
 and surface strategies see the full particle composition. Pair-specific
 scalar transport calls avoid accidental particle/species broadcasting.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L490-L530)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L493-L533)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy._native_parameters
 
@@ -2378,7 +2424,7 @@ def _native_parameters(particle: ParticleData, gas: GasData, temperature: float,
 
 Admit current state and full-gas transport parameters.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L369-L418)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L372-L421)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy._native_pressure_terms
 
@@ -2390,7 +2436,7 @@ def _native_pressure_terms(particle: ParticleData, gas: GasData, temperature: fl
 
 Evaluate full composition and mapped pressure lanes in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L420-L488)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L423-L491)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy._native_rate_from_parameters
 
@@ -2407,7 +2453,7 @@ have already been admitted on the complete grid and are passed to the
 inventory finalizer separately. This helper never interprets their
 concentration as density or performs public process admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L532-L651)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L535-L654)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy._native_single_step
 
@@ -2424,7 +2470,7 @@ finite-stage inventory limiter still bounds the particle proposal.
 Latent energy is extensive J, including resolved volume or PDF
 quadrature, and follows actual representable particle mass changes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L682-L765)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L685-L785)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy._resolve_strategies
 
@@ -2436,7 +2482,7 @@ def _resolve_strategies() -> tuple[ActivityStrategy, SurfaceStrategy, VaporPress
 
 Require explicit process-owned activity, surface and vapor laws.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L767-L789)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L787-L809)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy.calculate_pressure_delta
 
@@ -2471,7 +2517,7 @@ delta_p = cond.calculate_pressure_delta(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L932-L978)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L952-L998)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy.first_order_mass_transport
 
@@ -2515,7 +2561,7 @@ k = cond.first_order_mass_transport(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L877-L930)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L897-L950)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy.knudsen_number
 
@@ -2553,7 +2599,7 @@ kn = cond.knudsen_number(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L836-L875)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L856-L895)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy.mass_transfer_rate
 
@@ -2591,7 +2637,7 @@ missing.
 - `ValueError` — If state, species mapping or physical inputs are
 invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L980-L1015)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1000-L1035)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy.mean_free_path
 
@@ -2626,7 +2672,7 @@ lam = cond.mean_free_path(temperature=298.15, pressure=101325)
 print(f"{lam:.2e} m")
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L791-L834)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L811-L854)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy.rate
 
@@ -2661,7 +2707,7 @@ missing.
 - `ValueError` — If state, species mapping or physical inputs are
 invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1017-L1046)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1037-L1066)
 
 ### particula.dynamics.condensation.condensation_strategies.CondensationStrategy.step
 
@@ -2698,7 +2744,7 @@ missing.
 - `ValueError` — If state, storage, configuration or a proposal is
 invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1049-L1083)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L1069-L1103)
 
 ## particula.dynamics.condensation.condensation_strategies._native_gas_pressures
 
@@ -2710,7 +2756,7 @@ def _native_gas_pressures(vapor, gas, temperature)
 
 Validate and return pure and ambient pressures in gas order (Pa).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L210-L221)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L212-L223)
 
 ## particula.dynamics.condensation.condensation_strategies._native_kelvin_lane
 
@@ -2722,7 +2768,7 @@ def _native_kelvin_lane(kelvin: NDArray[np.float64], particle: ParticleData, tar
 
 Select a declared particle lane from scalar or resolved Kelvin terms.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L252-L268)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L254-L270)
 
 ## particula.dynamics.condensation.condensation_strategies._native_neutral_activities
 
@@ -2734,7 +2780,7 @@ def _native_neutral_activities(activity, particle, temperature, targets)
 
 Evaluate full material composition and verify the selected lanes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L164-L188)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L166-L190)
 
 ## particula.dynamics.condensation.condensation_strategies._native_pure_pressures
 
@@ -2746,7 +2792,7 @@ def _native_pure_pressures(vapor, n_gas, temperature)
 
 Validate pure pressures (Pa) in full gas order before species mapping.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L191-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L193-L209)
 
 ## particula.dynamics.condensation.condensation_strategies._partial_pressure_from_strategy
 
@@ -2758,7 +2804,7 @@ def _partial_pressure_from_strategy(vapor_pressure_strategy: VaporPressureStrate
 
 Compute partial pressure for single or per-species strategies.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L134-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L136-L163)
 
 ## particula.dynamics.condensation.condensation_strategies._pure_vapor_pressure_from_strategy
 
@@ -2770,7 +2816,7 @@ def _pure_vapor_pressure_from_strategy(vapor_pressure_strategy: VaporPressureStr
 
 Evaluate pure pressures in Pa, with the gas axis first for sequences.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L108-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L110-L133)
 
 ## particula.dynamics.condensation.condensation_strategies._refine_pressure_terms
 
@@ -2782,7 +2828,7 @@ def _refine_pressure_terms(activity, particle, temperature, targets, partial_gas
 
 Re-evaluate a row if its activity interval can reverse a mapped flux.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L224-L249)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L226-L251)
 
 ## particula.dynamics.condensation.condensation_strategies._vapor_path
 
@@ -2797,4 +2843,4 @@ Vapor path [m] in gas order, or the explicit CPU viscosity override.
 Shiraiwa & Pöschl (2021), following Eq. (2), doi:10.5194/acp-21-1565-2021.
 For batched evaluation broadcast box columns against the gas vector.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L87-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_strategies.py#L89-L102)

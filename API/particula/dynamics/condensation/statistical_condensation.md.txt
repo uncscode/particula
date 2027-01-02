@@ -14,7 +14,7 @@ Bind fitted statistical shapes to native condensation solvers.
 _ENTRY_POINTS = {'_get_node_aerosol': _get_node_aerosol, '_execute_statistical': _execute_statistical}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L735-L738)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L747-L750)
 
 ## particula.dynamics.condensation.statistical_condensation.StatisticalCondensationLayout
 
@@ -265,7 +265,7 @@ runnable and strategy diagnostics at their previous values.
 
 - The original aerosol with accepted substeps committed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L669-L732)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L681-L744)
 
 ## particula.dynamics.condensation.statistical_condensation._get_distinct_nodes
 
@@ -335,7 +335,7 @@ def _stage_latent_heat(process)
 
 Return a native runner and a callback to publish its latest energy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L645-L666)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L645-L678)
 
 ## particula.dynamics.condensation.statistical_condensation._staggered_nodes_coincide
 

@@ -696,6 +696,34 @@ substep. Staggered transfer also rebinds if nodes in a subgroup become
 identical, so batch order and random draws follow the live population. Each
 new call reads the current parcel, including changes from regrouping and
 exchange. If a later substep fails, the completed substeps remain visible.</p>
+<p>Fixed-step CPU condensation uses the represented count to decide whether
+a node is occupied. In a very large box, a positive count divided by the
+air volume can round to zero in float64. The member can still grow or
+evaporate in kg per particle. Its contribution to the bulk rate (kg/m³/s)
+and gas change (kg/m³) can be zero. Check <code dir="auto">water_mass_inventory</code> (kg per
+box) for changes too small to resolve in the gas concentration.</p>
+<p>The CPU solver raises <code dir="auto">ValueError</code> before publishing a substep if the
+omitted gain or loss for one material is representable in kg/m³. Even a
+smaller transfer can change how the gas concentration rounds when combined
+with the initial vapor and other members. The solver also rejects a missed
+change to that stored concentration. With gas updates enabled, the solver
+tracks gains and losses separately across batches and substeps of one
+<code dir="auto">MassCondensation.execute</code> call. It stops before the first update that
+would miss a representable transfer. Earlier successful substeps remain
+visible. A new call starts from the supplied gas concentration.</p>
+<p>This accounting across substeps applies to the built-in fixed steps and
+subclasses that inherit their execution and copy hooks. If you override
+<code dir="auto">execute</code>, a batch execution hook, the strategy’s <code dir="auto">step</code> or <code dir="auto">__copy__</code>,
+your implementation is responsible for carrying rounding errors between
+substeps, even if it calls <code dir="auto">super()</code>.</p>
+<p>In an affected box, the latent heat diagnostic sums signed changes for all
+represented members before rounding the total to float64 joules. Opposing
+contributions can cancel even when each exceeds the float64 range. An
+out-of-range total raises <code dir="auto">ValueError</code> before the substep is published.
+The diagnostic covers only the last accepted substep. Exact checks include
+ordinary members of an affected box because their contributions can change
+how the gas rounds. Boxes with varied counts and masses therefore require
+more work than boxes with identical members.</p>
 <p>The solver’s default material order is the fitted dry species followed by
 water. Set <code dir="auto">statistical_water_index</code> to insert water at a different position.
 Use the same order in the activity, surface and gas-to-particle material
