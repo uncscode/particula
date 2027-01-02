@@ -149,10 +149,11 @@ class SphericalWallLoss:
         return {"distribution_type": "discrete", **asdict(self)}
 
     def _key(self) -> bytes:
-        if any(
-            isinstance(v, str) and len(v) > 80 for v in asdict(self).values()
-        ):
-            raise ValueError("wall_loss quantities exceed 80 characters")
+        for field_name, value in asdict(self).items():
+            if isinstance(value, str) and len(value) > 80:
+                raise ValueError(
+                    f"parameters.{field_name} exceeds 80 characters"
+                )
         return _json_bytes(
             {
                 "type": SPHERICAL_V1.operation,
@@ -383,16 +384,26 @@ class Experiment:
             _label(key, "process")
 
     def _descriptions(self) -> tuple[dict, dict]:
-        walls: dict[bytes, SphericalWallLoss] = {}
-        for wall in self._cases.values():
+        """Bind each case before assigning names to distinct wall settings."""
+        bound = {}
+        issues = []
+        for name, wall in sorted(self._cases.items()):
             if wall is not None:
-                key = wall._key()
-                # Equivalent SI spellings share one entry regardless of the
-                # order of add_case calls. Keep an actual author spelling.
-                if key not in walls or _json_bytes(asdict(wall)) < _json_bytes(
-                    asdict(walls[key])
-                ):
-                    walls[key] = wall
+                try:
+                    bound[name] = (wall._key(), wall)
+                except ValueError as error:
+                    issues.append(f"cases.{name}.wall_loss.{error}")
+        if issues:
+            raise ValueError("; ".join(issues))
+
+        walls: dict[bytes, SphericalWallLoss] = {}
+        for key, wall in bound.values():
+            # Equivalent SI spellings share one entry regardless of the
+            # order of add_case calls. Keep an actual author spelling.
+            if key not in walls or _json_bytes(asdict(wall)) < _json_bytes(
+                asdict(walls[key])
+            ):
+                walls[key] = wall
         entries: dict = {"coagulation": _PROCESS}
         names = {}
         for i, key in enumerate(sorted(walls), 1):
@@ -402,10 +413,9 @@ class Experiment:
                 "parameters": asdict(walls[key]),
             }
             names[key] = name
-        cases = {
-            name: ["coagulation"] + ([names[wall._key()]] if wall else [])
-            for name, wall in sorted(self._cases.items())
-        }
+        cases = {name: ["coagulation"] for name in sorted(self._cases)}
+        for name, (key, _) in bound.items():
+            cases[name].append(names[key])
         return entries, cases
 
     def to_json(self) -> str:

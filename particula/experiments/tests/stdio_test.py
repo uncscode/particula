@@ -243,6 +243,7 @@ async def _chamber_stdio():
         ClientSession(*streams) as session,
     ):
         await session.initialize()
+        await _check_wall_issues(session)
         invalid_wall = json.loads(document.replace("0.5 m", "50 cm"))
         python_invalid = replace(chamber(), duration="130 s")
         collisions = par.BrownianCoagulation()
@@ -382,6 +383,24 @@ async def _chamber_stdio():
             check_histories(history, observed)
 
         await _check_mass_stop(session, document)
+
+
+async def _check_wall_issues(session):
+    """Real stdio validation matches Python in both case orders."""
+    from particula.experiments.tests.paired_test import invalid_walls
+
+    for reverse in (False, True):
+        experiment, document = invalid_walls(reverse)
+        payload = {"document": document}
+        result = await session.call_tool("validate_experiment", payload)
+        assert not result.isError
+        issues = experiment.validate()
+        assert len(issues) == 2
+        assert result.structuredContent == {"issues": issues}
+        rejected = await session.call_tool("plan_experiment", payload)
+        assert rejected.isError
+        assert rejected.structuredContent["message"].split("; ") == issues
+    assert not Path(".artifacts").exists()
 
 
 async def _check_mass_stop(session, document):
