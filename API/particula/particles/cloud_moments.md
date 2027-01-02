@@ -14,6 +14,8 @@ Reductions use float64. If a positive product or normalized inventory falls
 below the normal range, that field and box are recomputed from the binary
 inputs as exact fractions, rounding only after division by dry air mass.
 This preserves representable subnormals and lets tiny contributions combine.
+If independent reductions put rain water below the cutoff times rain
+number, both rain fields in that box use the same exact reduction.
 Overflow, invalid arithmetic and positive inventories that would round to
 zero raise ValueError. No lower cutoff is applied to the population.
 
@@ -51,7 +53,7 @@ array([1.])
 _Field = tuple[str, str]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L52-L52)
 
 ## particula.particles.cloud_moments._FloatArray
 
@@ -61,7 +63,7 @@ _Field = tuple[str, str]
 _FloatArray = NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L51-L51)
 
 ## particula.particles.cloud_moments._Materials
 
@@ -71,7 +73,7 @@ _FloatArray = NDArray[np.float64]
 _Materials = tuple[tuple[str, float], ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L53-L53)
 
 ## particula.particles.cloud_moments.CloudMoments
 
@@ -101,7 +103,7 @@ Detached particle projection with one float64 value per box.
 - `excluded_water` (`_FloatArray`) — Unselected liquid (kg/kg dry air).
 - `excluded_dry_mass` (`Mapping[str, _FloatArray]`) — Unselected dry material by name (kg/kg dry air).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L54-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L56-L102)
 
 ### particula.particles.cloud_moments.CloudMoments.distribution_type
 
@@ -111,7 +113,7 @@ Detached particle projection with one float64 value per box.
 distribution_type: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L79-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L81-L81)
 
 ### particula.particles.cloud_moments.CloudMoments.dry_air_mass
 
@@ -121,7 +123,7 @@ distribution_type: str
 dry_air_mass: _FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L81-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L83-L83)
 
 ### particula.particles.cloud_moments.CloudMoments.dry_mass
 
@@ -131,7 +133,7 @@ dry_air_mass: _FloatArray
 dry_mass: Mapping[str, _FloatArray]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L86-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L88-L88)
 
 ### particula.particles.cloud_moments.CloudMoments.eligibility
 
@@ -141,7 +143,7 @@ dry_mass: Mapping[str, _FloatArray]
 eligibility: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L85-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L87-L87)
 
 ### particula.particles.cloud_moments.CloudMoments.equality_category
 
@@ -151,7 +153,7 @@ eligibility: str
 equality_category: str = 'rain'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L92-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L94-L94)
 
 ### particula.particles.cloud_moments.CloudMoments.excluded_dry_mass
 
@@ -161,7 +163,7 @@ equality_category: str = 'rain'
 excluded_dry_mass: Mapping[str, _FloatArray]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L89-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L91-L91)
 
 ### particula.particles.cloud_moments.CloudMoments.excluded_number
 
@@ -171,7 +173,7 @@ excluded_dry_mass: Mapping[str, _FloatArray]
 excluded_number: _FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L87-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L89-L89)
 
 ### particula.particles.cloud_moments.CloudMoments.excluded_water
 
@@ -181,7 +183,7 @@ excluded_number: _FloatArray
 excluded_water: _FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L88-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L90-L90)
 
 ### particula.particles.cloud_moments.CloudMoments.liquid_mass_cutoff
 
@@ -191,7 +193,7 @@ excluded_water: _FloatArray
 liquid_mass_cutoff: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L84-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L86-L86)
 
 ### particula.particles.cloud_moments.CloudMoments.materials
 
@@ -201,7 +203,7 @@ liquid_mass_cutoff: float
 materials: _Materials
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L82-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L84-L84)
 
 ### particula.particles.cloud_moments.CloudMoments.origin
 
@@ -211,7 +213,7 @@ materials: _Materials
 origin: str = 'projected_from_particles'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L91-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L93-L93)
 
 ### particula.particles.cloud_moments.CloudMoments.units
 
@@ -221,7 +223,7 @@ origin: str = 'projected_from_particles'
 units: Mapping[_Field, str] = MappingProxyType({('mass', 'cloud'): 'kg/kg', ('mass', 'rain'): 'kg/kg', ('number', 'cloud'): '#/kg', ('number', 'rain'): '#/kg'})
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L93-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L95-L102)
 
 ### particula.particles.cloud_moments.CloudMoments.values
 
@@ -231,7 +233,7 @@ units: Mapping[_Field, str] = MappingProxyType({('mass', 'cloud'): 'kg/kg', ('ma
 values: Mapping[_Field, _FloatArray]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L78-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L80-L80)
 
 ### particula.particles.cloud_moments.CloudMoments.volume
 
@@ -241,7 +243,7 @@ values: Mapping[_Field, _FloatArray]
 volume: _FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L80-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L82-L82)
 
 ### particula.particles.cloud_moments.CloudMoments.water_index
 
@@ -251,7 +253,7 @@ volume: _FloatArray
 water_index: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L83-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L85-L85)
 
 ### particula.particles.cloud_moments.CloudMoments.__init__
 
@@ -263,6 +265,30 @@ def __init__(values: Mapping[_Field, _FloatArray], distribution_type: str, volum
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L0-L0)
 
+## particula.particles.cloud_moments._rain_inventories
+
+*function*
+
+```python
+def _rain_inventories(count: _FloatArray, rain: NDArray[np.bool_], dry_air_mass: _FloatArray, water: _FloatArray, cutoff: float) -> tuple[_FloatArray, _FloatArray]
+```
+
+Recover both rain moments if masked sums violate the mass bound.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L219-L236)
+
+## particula.particles.cloud_moments._recompute_inventory
+
+*function*
+
+```python
+def _recompute_inventory(result: _FloatArray, retry: NDArray[np.bool_], count: _FloatArray, mask: NDArray[np.bool_], dry_air_mass: _FloatArray, mass: _FloatArray | None = None) -> None
+```
+
+Replace flagged box totals with one rounding after normalization.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L198-L216)
+
 ## particula.particles.cloud_moments._select_drops
 
 *function*
@@ -273,7 +299,7 @@ def _select_drops(particles: ParticleData, water_index: int, eligible: NDArray[n
 
 Validate occupancy independently of the caller's activation choice.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L140-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L142-L173)
 
 ## particula.particles.cloud_moments._specific_inventory
 
@@ -285,7 +311,7 @@ def _specific_inventory(count: _FloatArray, mask: NDArray[np.bool_], dry_air_mas
 
 Recover underflowed products before rounding a per-box inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L174-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L176-L195)
 
 ## particula.particles.cloud_moments._validate_materials
 
@@ -297,7 +323,7 @@ def _validate_materials(particles: ParticleData, materials: _Materials, water_in
 
 Check the caller's lane assignment against the native density vector.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L103-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L105-L139)
 
 ## particula.particles.cloud_moments.project_cloud_moments
 
@@ -311,6 +337,9 @@ Reduce a count distribution without modifying inputs or sampling.
 
 Supply complete NumPy arrays. Masked values cannot establish a closed
 inventory. The returned arrays are writable copies with fixed field keys.
+If the reduced rain moments suggest a mean below the cutoff, recompute
+both from the selected inputs, rounding each only after division by dry
+mass. The two final roundings can still differ at the category boundary.
 
 **Parameters**
 
@@ -331,4 +360,4 @@ inventory. The returned arrays are writable copies with fixed field keys.
 - `ValueError` — Unsupported representation, invalid storage, material
 binding, geometry, cutoff, selection or arithmetic range.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L205-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L239-L362)

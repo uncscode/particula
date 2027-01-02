@@ -1,0 +1,266 @@
+# particula.dynamics.sb2001
+
+*module*
+
+Instantaneous warm collection for a single box on NumPy CPU.
+
+Seifert and Beheng (2001), doi:10.1016/S0169-8095(01)00126-0, Eq. (4),
+Eqs. (24)–(29) and Appendix A. See scripts/citation_coverage/sb2001.md
+for the method table, calibration range and counting conventions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L1-L1)
+
+## particula.dynamics.sb2001.THRESHOLD_MASS
+
+*attribute* · *module attribute*
+
+```python
+THRESHOLD_MASS = 2.6e-10
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L17-L17)
+
+## particula.dynamics.sb2001._CLOUD_COEFFICIENT
+
+*attribute* · *module attribute*
+
+```python
+_CLOUD_COEFFICIENT = 9440000000.0
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L18-L18)
+
+## particula.dynamics.sb2001._RAIN_COEFFICIENT
+
+*attribute* · *module attribute*
+
+```python
+_RAIN_COEFFICIENT = 5.78
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L19-L19)
+
+## particula.dynamics.sb2001._ZERO
+
+*attribute* · *module attribute*
+
+```python
+_ZERO = Tendency(0.0, 0.0, 0.0, 0.0)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L40-L40)
+
+## particula.dynamics.sb2001.CollectionRates
+
+*class*
+
+```python
+class CollectionRates(NamedTuple)
+```
+
+Bases: `NamedTuple`
+
+Disjoint contributions to the four moment tendencies.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L31-L37)
+
+### particula.dynamics.sb2001.CollectionRates.accretion
+
+*attribute* · *instance attribute*
+
+```python
+accretion: Tendency
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L35-L35)
+
+### particula.dynamics.sb2001.CollectionRates.autoconversion
+
+*attribute* · *instance attribute*
+
+```python
+autoconversion: Tendency
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L34-L34)
+
+### particula.dynamics.sb2001.CollectionRates.cloud_self_collection
+
+*attribute* · *instance attribute*
+
+```python
+cloud_self_collection: Tendency
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L36-L36)
+
+### particula.dynamics.sb2001.CollectionRates.rain_self_collection
+
+*attribute* · *instance attribute*
+
+```python
+rain_self_collection: Tendency
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L37-L37)
+
+## particula.dynamics.sb2001.Tendency
+
+*class*
+
+```python
+class Tendency(NamedTuple)
+```
+
+Bases: `NamedTuple`
+
+Signed water [kg] and drop counts per kg dry air per second.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L22-L28)
+
+### particula.dynamics.sb2001.Tendency.nc
+
+*attribute* · *instance attribute*
+
+```python
+nc: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L26-L26)
+
+### particula.dynamics.sb2001.Tendency.nr
+
+*attribute* · *instance attribute*
+
+```python
+nr: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L28-L28)
+
+### particula.dynamics.sb2001.Tendency.qc
+
+*attribute* · *instance attribute*
+
+```python
+qc: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L25-L25)
+
+### particula.dynamics.sb2001.Tendency.qr
+
+*attribute* · *instance attribute*
+
+```python
+qr: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L27-L27)
+
+## particula.dynamics.sb2001._cloud_rates
+
+*function*
+
+```python
+def _cloud_rates(cloud: np.float64, drops: np.float64, rain: np.float64, density: np.float64, shape: np.float64) -> tuple[Tendency, Tendency, Tendency]
+```
+
+Resolve cloud pair losses and sweep-up for a populated cloud.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L97-L132)
+
+## particula.dynamics.sb2001._scalar
+
+*function*
+
+```python
+def _scalar(value: float) -> np.float64
+```
+
+Admit finite nonnegative real scalars representable in binary64.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L43-L53)
+
+## particula.dynamics.sb2001._similarity
+
+*function*
+
+```python
+def _similarity(cloud: np.float64, rain: np.float64) -> tuple[float, float]
+```
+
+Return the full Eq. (25) multiplier and Eq. (29) accretion fit.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L83-L94)
+
+## particula.dynamics.sb2001.collection_kernel
+
+*function*
+
+```python
+def collection_kernel(x: float, y: float) -> float
+```
+
+Evaluate the symmetric Long polynomial in SB2001 Eq. (4).
+
+**Parameters**
+
+- `x` (`float`) — First drop mass [kg], positive.
+- `y` (`float`) — Second drop mass [kg], positive.
+
+**Returns**
+
+- (`float`) — Pair collection kernel [m³/s]. Either drop at the separating mass
+- (`float`) — selects the linear rain branch, regardless of their combined mass.
+
+**Raises**
+
+- `ValueError` — For invalid masses.
+- `FloatingPointError` — For arithmetic outside binary64 range.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L56-L80)
+
+## particula.dynamics.sb2001.collection_rates
+
+*function*
+
+```python
+def collection_rates(qc: float, nc: float, qr: float, nr: float, dry_air_density: float, nu: float) -> CollectionRates
+```
+
+Evaluate Appendix A at one state, without advancing time.
+
+Each category must have paired zeros or positive moments. Cloud water
+must be strictly below the rounded product of threshold mass and
+number. Rain water at or above its product qualifies directly. The
+four preceding binary64 values are ambiguous after rounding a new
+rain increment and are accepted unchanged. Larger deficits fail.
+Individual drop comparisons remain exact.
+
+The cloud self-collection term is the signed residual in (A.9).
+Only initially rain-free spectra with
+0.1–3 g/m³ and 8–20 µm mean radii informed the fits (p. 272).
+
+**Parameters**
+
+- `qc` (`float`) — Cloud liquid water [kg/kg dry air].
+- `nc` (`float`) — Cloud drop count [1/kg dry air].
+- `qr` (`float`) — Rain liquid water [kg/kg dry air].
+- `nr` (`float`) — Rain drop count [1/kg dry air].
+- `dry_air_density` (`float`) — Positive dry mass per air volume [kg/m³].
+- `nu` (`float`) — Constant gamma exponent in cloud mass space [0, 3].
+
+**Returns**
+
+- (`CollectionRates`) — Four signed process contributions in (qc, nc, qr, nr) order
+- (`CollectionRates`) — per second. Sum each component once. No density correction
+- (`CollectionRates`) — beyond the volume-to-dry-mass change of units is applied.
+
+**Raises**
+
+- `ValueError` — For invalid scalars, inconsistent categories or
+conversion exceeding the combined cloud number sink.
+- `FloatingPointError` — For arithmetic outside binary64 range.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L135-L209)

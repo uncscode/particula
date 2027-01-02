@@ -33832,6 +33832,7 @@ helpers remain concrete-only.
 - `particula.dynamics.parcel_trace`
 - `particula.dynamics.particle_process`
 - `particula.dynamics.properties`
+- `particula.dynamics.sb2001`
 - `particula.dynamics.statistical_heating`
 - `particula.dynamics.statistical_loss`
 - `particula.dynamics.statistical_parcel`
@@ -106144,6 +106145,275 @@ References:
   https://doi.org/10.1080/02786828308958636
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L286-L379)
+
+---
+
+# particula.dynamics.sb2001
+
+*module*
+
+Instantaneous warm collection for a single box on NumPy CPU.
+
+Seifert and Beheng (2001), doi:10.1016/S0169-8095(01)00126-0, Eq. (4),
+Eqs. (24)–(29) and Appendix A. See scripts/citation_coverage/sb2001.md
+for the method table, calibration range and counting conventions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L1-L1)
+
+## particula.dynamics.sb2001.THRESHOLD_MASS
+
+*attribute* · *module attribute*
+
+```python
+THRESHOLD_MASS = 2.6e-10
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L17-L17)
+
+## particula.dynamics.sb2001._CLOUD_COEFFICIENT
+
+*attribute* · *module attribute*
+
+```python
+_CLOUD_COEFFICIENT = 9440000000.0
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L18-L18)
+
+## particula.dynamics.sb2001._RAIN_COEFFICIENT
+
+*attribute* · *module attribute*
+
+```python
+_RAIN_COEFFICIENT = 5.78
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L19-L19)
+
+## particula.dynamics.sb2001._ZERO
+
+*attribute* · *module attribute*
+
+```python
+_ZERO = Tendency(0.0, 0.0, 0.0, 0.0)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L40-L40)
+
+## particula.dynamics.sb2001.CollectionRates
+
+*class*
+
+```python
+class CollectionRates(NamedTuple)
+```
+
+Bases: `NamedTuple`
+
+Disjoint contributions to the four moment tendencies.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L31-L37)
+
+### particula.dynamics.sb2001.CollectionRates.accretion
+
+*attribute* · *instance attribute*
+
+```python
+accretion: Tendency
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L35-L35)
+
+### particula.dynamics.sb2001.CollectionRates.autoconversion
+
+*attribute* · *instance attribute*
+
+```python
+autoconversion: Tendency
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L34-L34)
+
+### particula.dynamics.sb2001.CollectionRates.cloud_self_collection
+
+*attribute* · *instance attribute*
+
+```python
+cloud_self_collection: Tendency
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L36-L36)
+
+### particula.dynamics.sb2001.CollectionRates.rain_self_collection
+
+*attribute* · *instance attribute*
+
+```python
+rain_self_collection: Tendency
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L37-L37)
+
+## particula.dynamics.sb2001.Tendency
+
+*class*
+
+```python
+class Tendency(NamedTuple)
+```
+
+Bases: `NamedTuple`
+
+Signed water [kg] and drop counts per kg dry air per second.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L22-L28)
+
+### particula.dynamics.sb2001.Tendency.nc
+
+*attribute* · *instance attribute*
+
+```python
+nc: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L26-L26)
+
+### particula.dynamics.sb2001.Tendency.nr
+
+*attribute* · *instance attribute*
+
+```python
+nr: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L28-L28)
+
+### particula.dynamics.sb2001.Tendency.qc
+
+*attribute* · *instance attribute*
+
+```python
+qc: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L25-L25)
+
+### particula.dynamics.sb2001.Tendency.qr
+
+*attribute* · *instance attribute*
+
+```python
+qr: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L27-L27)
+
+## particula.dynamics.sb2001._cloud_rates
+
+*function*
+
+```python
+def _cloud_rates(cloud: np.float64, drops: np.float64, rain: np.float64, density: np.float64, shape: np.float64) -> tuple[Tendency, Tendency, Tendency]
+```
+
+Resolve cloud pair losses and sweep-up for a populated cloud.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L97-L132)
+
+## particula.dynamics.sb2001._scalar
+
+*function*
+
+```python
+def _scalar(value: float) -> np.float64
+```
+
+Admit finite nonnegative real scalars representable in binary64.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L43-L53)
+
+## particula.dynamics.sb2001._similarity
+
+*function*
+
+```python
+def _similarity(cloud: np.float64, rain: np.float64) -> tuple[float, float]
+```
+
+Return the full Eq. (25) multiplier and Eq. (29) accretion fit.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L83-L94)
+
+## particula.dynamics.sb2001.collection_kernel
+
+*function*
+
+```python
+def collection_kernel(x: float, y: float) -> float
+```
+
+Evaluate the symmetric Long polynomial in SB2001 Eq. (4).
+
+**Parameters**
+
+- `x` (`float`) — First drop mass [kg], positive.
+- `y` (`float`) — Second drop mass [kg], positive.
+
+**Returns**
+
+- (`float`) — Pair collection kernel [m³/s]. Either drop at the separating mass
+- (`float`) — selects the linear rain branch, regardless of their combined mass.
+
+**Raises**
+
+- `ValueError` — For invalid masses.
+- `FloatingPointError` — For arithmetic outside binary64 range.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L56-L80)
+
+## particula.dynamics.sb2001.collection_rates
+
+*function*
+
+```python
+def collection_rates(qc: float, nc: float, qr: float, nr: float, dry_air_density: float, nu: float) -> CollectionRates
+```
+
+Evaluate Appendix A at one state, without advancing time.
+
+Each category must have paired zeros or positive moments. Cloud water
+must be strictly below the rounded product of threshold mass and
+number. Rain water at or above its product qualifies directly. The
+four preceding binary64 values are ambiguous after rounding a new
+rain increment and are accepted unchanged. Larger deficits fail.
+Individual drop comparisons remain exact.
+
+The cloud self-collection term is the signed residual in (A.9).
+Only initially rain-free spectra with
+0.1–3 g/m³ and 8–20 µm mean radii informed the fits (p. 272).
+
+**Parameters**
+
+- `qc` (`float`) — Cloud liquid water [kg/kg dry air].
+- `nc` (`float`) — Cloud drop count [1/kg dry air].
+- `qr` (`float`) — Rain liquid water [kg/kg dry air].
+- `nr` (`float`) — Rain drop count [1/kg dry air].
+- `dry_air_density` (`float`) — Positive dry mass per air volume [kg/m³].
+- `nu` (`float`) — Constant gamma exponent in cloud mass space [0, 3].
+
+**Returns**
+
+- (`CollectionRates`) — Four signed process contributions in (qc, nc, qr, nr) order
+- (`CollectionRates`) — per second. Sum each component once. No density correction
+- (`CollectionRates`) — beyond the volume-to-dry-mass change of units is applied.
+
+**Raises**
+
+- `ValueError` — For invalid scalars, inconsistent categories or
+conversion exceeding the combined cloud number sink.
+- `FloatingPointError` — For arithmetic outside binary64 range.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/sb2001.py#L135-L209)
 
 ---
 
@@ -250989,6 +251259,8 @@ Reductions use float64. If a positive product or normalized inventory falls
 below the normal range, that field and box are recomputed from the binary
 inputs as exact fractions, rounding only after division by dry air mass.
 This preserves representable subnormals and lets tiny contributions combine.
+If independent reductions put rain water below the cutoff times rain
+number, both rain fields in that box use the same exact reduction.
 Overflow, invalid arithmetic and positive inventories that would round to
 zero raise ValueError. No lower cutoff is applied to the population.
 
@@ -251026,7 +251298,7 @@ array([1.])
 _Field = tuple[str, str]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L52-L52)
 
 ## particula.particles.cloud_moments._FloatArray
 
@@ -251036,7 +251308,7 @@ _Field = tuple[str, str]
 _FloatArray = NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L51-L51)
 
 ## particula.particles.cloud_moments._Materials
 
@@ -251046,7 +251318,7 @@ _FloatArray = NDArray[np.float64]
 _Materials = tuple[tuple[str, float], ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L53-L53)
 
 ## particula.particles.cloud_moments.CloudMoments
 
@@ -251076,7 +251348,7 @@ Detached particle projection with one float64 value per box.
 - `excluded_water` (`_FloatArray`) — Unselected liquid (kg/kg dry air).
 - `excluded_dry_mass` (`Mapping[str, _FloatArray]`) — Unselected dry material by name (kg/kg dry air).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L54-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L56-L102)
 
 ### particula.particles.cloud_moments.CloudMoments.distribution_type
 
@@ -251086,7 +251358,7 @@ Detached particle projection with one float64 value per box.
 distribution_type: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L79-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L81-L81)
 
 ### particula.particles.cloud_moments.CloudMoments.dry_air_mass
 
@@ -251096,7 +251368,7 @@ distribution_type: str
 dry_air_mass: _FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L81-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L83-L83)
 
 ### particula.particles.cloud_moments.CloudMoments.dry_mass
 
@@ -251106,7 +251378,7 @@ dry_air_mass: _FloatArray
 dry_mass: Mapping[str, _FloatArray]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L86-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L88-L88)
 
 ### particula.particles.cloud_moments.CloudMoments.eligibility
 
@@ -251116,7 +251388,7 @@ dry_mass: Mapping[str, _FloatArray]
 eligibility: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L85-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L87-L87)
 
 ### particula.particles.cloud_moments.CloudMoments.equality_category
 
@@ -251126,7 +251398,7 @@ eligibility: str
 equality_category: str = 'rain'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L92-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L94-L94)
 
 ### particula.particles.cloud_moments.CloudMoments.excluded_dry_mass
 
@@ -251136,7 +251408,7 @@ equality_category: str = 'rain'
 excluded_dry_mass: Mapping[str, _FloatArray]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L89-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L91-L91)
 
 ### particula.particles.cloud_moments.CloudMoments.excluded_number
 
@@ -251146,7 +251418,7 @@ excluded_dry_mass: Mapping[str, _FloatArray]
 excluded_number: _FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L87-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L89-L89)
 
 ### particula.particles.cloud_moments.CloudMoments.excluded_water
 
@@ -251156,7 +251428,7 @@ excluded_number: _FloatArray
 excluded_water: _FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L88-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L90-L90)
 
 ### particula.particles.cloud_moments.CloudMoments.liquid_mass_cutoff
 
@@ -251166,7 +251438,7 @@ excluded_water: _FloatArray
 liquid_mass_cutoff: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L84-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L86-L86)
 
 ### particula.particles.cloud_moments.CloudMoments.materials
 
@@ -251176,7 +251448,7 @@ liquid_mass_cutoff: float
 materials: _Materials
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L82-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L84-L84)
 
 ### particula.particles.cloud_moments.CloudMoments.origin
 
@@ -251186,7 +251458,7 @@ materials: _Materials
 origin: str = 'projected_from_particles'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L91-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L93-L93)
 
 ### particula.particles.cloud_moments.CloudMoments.units
 
@@ -251196,7 +251468,7 @@ origin: str = 'projected_from_particles'
 units: Mapping[_Field, str] = MappingProxyType({('mass', 'cloud'): 'kg/kg', ('mass', 'rain'): 'kg/kg', ('number', 'cloud'): '#/kg', ('number', 'rain'): '#/kg'})
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L93-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L95-L102)
 
 ### particula.particles.cloud_moments.CloudMoments.values
 
@@ -251206,7 +251478,7 @@ units: Mapping[_Field, str] = MappingProxyType({('mass', 'cloud'): 'kg/kg', ('ma
 values: Mapping[_Field, _FloatArray]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L78-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L80-L80)
 
 ### particula.particles.cloud_moments.CloudMoments.volume
 
@@ -251216,7 +251488,7 @@ values: Mapping[_Field, _FloatArray]
 volume: _FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L80-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L82-L82)
 
 ### particula.particles.cloud_moments.CloudMoments.water_index
 
@@ -251226,7 +251498,7 @@ volume: _FloatArray
 water_index: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L83-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L85-L85)
 
 ### particula.particles.cloud_moments.CloudMoments.__init__
 
@@ -251238,6 +251510,30 @@ def __init__(values: Mapping[_Field, _FloatArray], distribution_type: str, volum
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L0-L0)
 
+## particula.particles.cloud_moments._rain_inventories
+
+*function*
+
+```python
+def _rain_inventories(count: _FloatArray, rain: NDArray[np.bool_], dry_air_mass: _FloatArray, water: _FloatArray, cutoff: float) -> tuple[_FloatArray, _FloatArray]
+```
+
+Recover both rain moments if masked sums violate the mass bound.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L219-L236)
+
+## particula.particles.cloud_moments._recompute_inventory
+
+*function*
+
+```python
+def _recompute_inventory(result: _FloatArray, retry: NDArray[np.bool_], count: _FloatArray, mask: NDArray[np.bool_], dry_air_mass: _FloatArray, mass: _FloatArray | None = None) -> None
+```
+
+Replace flagged box totals with one rounding after normalization.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L198-L216)
+
 ## particula.particles.cloud_moments._select_drops
 
 *function*
@@ -251248,7 +251544,7 @@ def _select_drops(particles: ParticleData, water_index: int, eligible: NDArray[n
 
 Validate occupancy independently of the caller's activation choice.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L140-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L142-L173)
 
 ## particula.particles.cloud_moments._specific_inventory
 
@@ -251260,7 +251556,7 @@ def _specific_inventory(count: _FloatArray, mask: NDArray[np.bool_], dry_air_mas
 
 Recover underflowed products before rounding a per-box inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L174-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L176-L195)
 
 ## particula.particles.cloud_moments._validate_materials
 
@@ -251272,7 +251568,7 @@ def _validate_materials(particles: ParticleData, materials: _Materials, water_in
 
 Check the caller's lane assignment against the native density vector.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L103-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L105-L139)
 
 ## particula.particles.cloud_moments.project_cloud_moments
 
@@ -251286,6 +251582,9 @@ Reduce a count distribution without modifying inputs or sampling.
 
 Supply complete NumPy arrays. Masked values cannot establish a closed
 inventory. The returned arrays are writable copies with fixed field keys.
+If the reduced rain moments suggest a mean below the cutoff, recompute
+both from the selected inputs, rounding each only after division by dry
+mass. The two final roundings can still differ at the category boundary.
 
 **Parameters**
 
@@ -251306,7 +251605,7 @@ inventory. The returned arrays are writable copies with fixed field keys.
 - `ValueError` — Unsupported representation, invalid storage, material
 binding, geometry, cutoff, selection or arithmetic range.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L205-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/cloud_moments.py#L239-L362)
 
 ---
 

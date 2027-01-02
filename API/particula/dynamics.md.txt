@@ -69,6 +69,7 @@ helpers remain concrete-only.
 - `particula.dynamics.parcel_trace`
 - `particula.dynamics.particle_process`
 - `particula.dynamics.properties`
+- `particula.dynamics.sb2001`
 - `particula.dynamics.statistical_heating`
 - `particula.dynamics.statistical_loss`
 - `particula.dynamics.statistical_parcel`
