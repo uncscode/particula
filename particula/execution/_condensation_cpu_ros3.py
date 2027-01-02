@@ -116,11 +116,11 @@ def _recover_mass_derivative(transport, equilibrium):
         second = _scaled_derivative_term(*equilibrium)
         result = first - second
 
-    # Finite rounded terms can hide overflow or overflow on subtraction.
-    # At the boundary check both exact products, then round only their
-    # difference. Cancellation cannot rescue an out-of-range term.
+    # Only the signed difference enters the Jacobian. Even two overflowing
+    # products can cancel, so subtract exactly before checking its range.
     near_limit = (
-        (np.abs(first) >= _RECHECK_LIMIT)
+        ~np.isfinite(result)
+        | (np.abs(first) >= _RECHECK_LIMIT)
         | (np.abs(second) >= _RECHECK_LIMIT)
         | (np.abs(result) >= _RECHECK_LIMIT)
     )
@@ -133,7 +133,7 @@ def _recover_mass_derivative(transport, equilibrium):
                 "nonfinite analytic condensation Jacobian"
             ) from error
         difference = a - b
-        if max(abs(a), abs(b), abs(difference)) > float_info.max:
+        if abs(difference) > float_info.max:
             raise TrialDomainError("nonfinite analytic condensation Jacobian")
         result[i] = float(difference)
     return result
