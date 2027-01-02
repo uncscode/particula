@@ -111,6 +111,15 @@ def get_kessler_collection_rates(
     return conversion, accretion
 
 
+def _time_step_seconds(time_step: float) -> float:
+    """Validate one shared collection interval for either integration rule."""
+    if type(time_step) not in (float, int, np.float64):
+        raise TypeError("time_step requires a scalar number of seconds")
+    if not 0 <= time_step <= sys.float_info.max:
+        raise ValueError("time_step must be finite and nonnegative")
+    return float(time_step)
+
+
 def get_wrf_kessler_transfer(
     qc: _Vector, qr: _Vector, time_step: float
 ) -> _Vector:
@@ -135,11 +144,7 @@ def get_wrf_kessler_transfer(
         FloatingPointError: Production or the updated rain overflows float64.
     """
     excess, frequency = _collection_inputs(qc, qr)
-    if type(time_step) not in (float, int, np.float64):
-        raise TypeError("time_step requires a scalar number of seconds")
-    if not 0 <= time_step <= sys.float_info.max:
-        raise ValueError("time_step must be finite and nonnegative")
-    dt = float(time_step)
+    dt = _time_step_seconds(time_step)
     if dt == 0:
         return np.zeros_like(qc)
 

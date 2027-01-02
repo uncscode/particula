@@ -207,6 +207,56 @@ have their own operation list and require an explicit version. They accept
 `coagulation.brownian` and `condensation.isothermal` in v1. Spherical wall
 loss is available here only as a standalone strategy.
 
+## Transfer cloud water to rain in a closed box
+
+Use the standalone CPU strategy on the development branch to compare
+instantaneous rain production with the amount produced over a finite interval.
+Each box stores cloud water and rainwater in kg per kg of dry air. With zero
+initial rain, autoconversion starts only above 0.001 kg/kg. Existing rain
+also collects cloud water by accretion, even below that threshold.
+
+These concrete imports run two independent boxes. Only the second starts
+with rain. Both calls return new arrays and leave the input state unchanged.
+
+```python
+import numpy as np
+from particula.dynamics.bulk.factory import BulkMicrophysicsFactory, KesslerBuilder
+from particula.dynamics.bulk.strategy import KesslerStrategy
+from particula.particles.bulk_particle_data import BulkLayout, BulkParticleData
+
+cloud, rain = ("mass", "cloud"), ("mass", "rain")
+water = BulkParticleData(
+    layout=BulkLayout.for_profile("kessler1969"),
+    volume=np.array([0.5, 2.0]),       # m³
+    dry_air_mass=np.array([0.6, 1.8]), # kg
+    values={cloud: np.array([0.002, 0.0009]), rain: np.array([0.0, 0.0005])},
+)
+bulk = BulkMicrophysicsFactory()
+scheme = bulk.from_json('{"type":"kessler1969","parameters":{}}')
+assert scheme == KesslerStrategy() == KesslerBuilder().build()
+tendency = scheme.rate(water)                  # kg/kg/s
+change = scheme.transfer(water, time_step=60)  # kg/kg
+qc = water.values[cloud] + change[cloud]
+qr = water.values[rain] + change[rain]
+np.testing.assert_allclose(qc + qr, water.values[cloud] + water.values[rain],
+                           rtol=2e-15, atol=0)
+assert 0 < change[rain][1] < 60 * tendency[rain][1]
+```
+
+The default `"integration": "wrf461"` uses the
+[WRF v4.6.1 collection step](https://github.com/wrf-model/WRF/blob/d66e442fccc04111067e29274c9f9eaccc3cef28/phys/module_mp_kessler.F#L205-L212).
+Its timestep-dependent denominator reduces production in the rainy box.
+For a sensitivity calculation, set `"integration": "forward_euler"` inside
+`parameters` to multiply the initial rate by the step in seconds. Both
+choices use the same continuous law for `rate()`. The coefficients are fixed.
+The WRF map rejects autoconversion alone above the available cloud water.
+Forward Euler rejects a total transfer above that amount. Shorten the step
+if any box fails this check. Zero seconds returns zero changes.
+
+The strategy predicts no drop numbers and excludes vapor exchange, heat
+and fallout. It operates directly on the Kessler layout, outside the
+`Aerosol` runnable sequence, recipes and prepared GPU execution.
+
 ## Direct/prepared Warp boundary
 
 Transfers are explicit and preserve raw values and supported representation
