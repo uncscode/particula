@@ -100,7 +100,7 @@ class _BoxFastPlan:
     vol_acc: NDArray[np.float64]
     a_num: NDArray[np.float64]
     a_lin: NDArray[np.float64]
-    pure_vp: NDArray[np.float64]
+    cached_pure_vp: NDArray[np.float64] | None
     latent_heat: NDArray[np.float64] | None
     heat_transition_factor: NDArray[np.float64] | None
     thermal_conductivity: float
@@ -109,6 +109,13 @@ class _BoxFastPlan:
     vapor_paths: NDArray[np.float64]
     weights: NDArray[np.float64]
     volume: float
+
+    @property
+    def pure_vp(self) -> NDArray[np.float64]:
+        """Return cached pressures (Pa) only for a fixed environment."""
+        if self.cached_pure_vp is None:
+            raise ValueError("forced rates require a stage temperature")
+        return self.cached_pure_vp
 
 
 @dataclass(frozen=True)
@@ -447,12 +454,18 @@ def build_fast_cpu_plan(  # noqa: C901
     dynamic_viscosity: NDArray[np.float64] | None = None,
     *,
     fixed_step: bool = False,
+    forced: bool = False,
 ) -> FastCPUPlan:
     """Prepare transport for fixed steps or the adaptive solver.
 
     With fixed_step=True, validate ambient pressures for a rate query or
     first fixed step here. Adaptive rates check the full gas at each stage.
+    Forced adaptive rates also evaluate pure pressures there, starting
+    with the initial rate. The stored temperature may be outside the law's
+    domain even when every forced temperature is valid.
     """
+    if forced and fixed_step:
+        raise ValueError("forced plans require the adaptive solver")
     particles = aerosol.particles
     # Shared transport can skip per-box admission. Adaptive trials have
     # their own mass domain check in CondensationODE._admissible.
@@ -644,16 +657,22 @@ def build_fast_cpu_plan(  # noqa: C901
         )
         weights_all = particles.population / particles.volume[:, None]
         temp_cache: dict[
-            float, tuple[NDArray[np.float64], NDArray[np.float64] | None, float]
+            float,
+            tuple[
+                NDArray[np.float64] | None, NDArray[np.float64] | None, float
+            ],
         ] = {}
         for box in range(n_boxes):
             temp = float(temps_all[box])
             cached = temp_cache.get(temp)
             if cached is None:
-                # Only pure pressures are shared across boxes at the same T.
-                pure_vp_full = _native_pure_pressures(
-                    strategy.vapor_pressure_strategy, len(view0.gas.name), temp
-                )
+                pure_vp_vol = None
+                if not forced:
+                    pure_vp_vol = _native_pure_pressures(
+                        strategy.vapor_pressure_strategy,
+                        len(view0.gas.name),
+                        temp,
+                    )[sources].astype(np.float64, copy=True)
                 heat_full = strategy._native_latent_heat_values(view0.gas, temp)
                 heat_vol = (
                     None if heat_full is None else heat_full[sources].copy()
@@ -663,11 +682,7 @@ def build_fast_cpu_plan(  # noqa: C901
                     if heat_vol is not None
                     else 0.0
                 )
-                cached = (
-                    pure_vp_full[sources].astype(np.float64, copy=True),
-                    heat_vol,
-                    tk,
-                )
+                cached = (pure_vp_vol, heat_vol, tk)
                 temp_cache[temp] = cached
             pure_vp_vol, heat_vol, tk = cached
             box_plans.append(
@@ -679,7 +694,7 @@ def build_fast_cpu_plan(  # noqa: C901
                     vol_acc=vol_acc,
                     a_num=a_num,
                     a_lin=a_lin,
-                    pure_vp=pure_vp_vol,
+                    cached_pure_vp=pure_vp_vol,
                     latent_heat=heat_vol,
                     heat_transition_factor=heat_factors,
                     thermal_conductivity=tk,
@@ -701,14 +716,20 @@ def build_fast_cpu_plan(  # noqa: C901
                 )
             )
             strategy._resolve_strategies()
+            pure_vp_full = None
             if fixed_step:
                 pure_vp_full, _ = _native_gas_pressures(
                     strategy.vapor_pressure_strategy, view.gas, temp
                 )
-            else:
+            elif not forced:
                 pure_vp_full = _native_pure_pressures(
                     strategy.vapor_pressure_strategy, len(view.gas.name), temp
                 )
+            pure_vp_vol = (
+                None
+                if pure_vp_full is None
+                else pure_vp_full[sources].astype(np.float64, copy=True)
+            )
             factors = strategy._native_heat_factors(view.gas)
             heat_factors = None if factors is None else factors[sources]
             heat_full = strategy._native_latent_heat_values(view.gas, temp)
@@ -730,7 +751,7 @@ def build_fast_cpu_plan(  # noqa: C901
                     vol_acc=vol_acc,
                     a_num=_FS_NUM * vol_acc,
                     a_lin=1.0 + _FS_DEN * vol_acc,
-                    pure_vp=pure_vp_full[sources].astype(np.float64, copy=True),
+                    cached_pure_vp=pure_vp_vol,
                     latent_heat=heat_vol,
                     heat_transition_factor=heat_factors,
                     thermal_conductivity=(
@@ -1476,10 +1497,10 @@ def _batched_box_thermo(
     base_temps: NDArray[np.float64],
     base_press: NDArray[np.float64],
     base_mfps: NDArray[np.float64],
-    base_vp: NDArray[np.float64],
+    base_vp: NDArray[np.float64] | None,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
     """Compute per-box (temps, mfps, pure_vp) arrays for 3D batched ODE RHS."""
-    if temps is None and press is None:
+    if temps is None and press is None and base_vp is not None:
         return base_temps, base_mfps, base_vp
     b_temps = (
         base_temps if temps is None else np.asarray(temps, dtype=np.float64)
@@ -1492,6 +1513,8 @@ def _batched_box_thermo(
         bp0.vol_molar, bp0.vol_diff, b_temps, b_press, viscosity
     )
     if temps is None:
+        if base_vp is None:
+            raise ValueError("forced rates require a stage temperature")
         return b_temps, b_mfps, base_vp
     b_vp = _batched_pure_pressures(
         plan.strategy.vapor_pressure_strategy, plan.n_gas, b_temps

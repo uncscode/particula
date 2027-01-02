@@ -51,6 +51,14 @@
         "dataclass": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
       }
     },
+    "_BoxFastPlan.pure_vp": {
+      "decisions": [
+        {"branch": "cache access", "reason": "Return stored pressures or reject a missing stage temperature. Reading the cache performs no pressure calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject use of the fixed environment cache in a forced plan."}
+      }
+    },
     "FastCPUPlan": {
       "decisions": [
         {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
@@ -218,6 +226,7 @@
         "_cpu_batch.box_view": {"status": "reviewed", "reason": "Delegate to _cpu_batch.box_view within the enclosing branch. No additional independent selection."},
         "_native_gas_pressures": {"status": "reviewed", "reason": "Delegate to _native_gas_pressures within the enclosing branch. No additional independent selection."},
         "_native_pure_pressures": {"status": "reviewed", "reason": "Validate full pure pressures per box or cached temperature. Adaptive ambient pressures depend on stage concentrations and temperatures."},
+        "_native_pure_pressures(strategy.vapor_pressure_strategy, len(view0.gas.name), temp)[sources].astype": {"status": "reviewed", "reason": "Copy mapped pressures to the float64 cache for a fixed environment."},
         "_region_tuple": {"status": "reviewed", "reason": "Delegate to _region_tuple within the enclosing branch. No additional independent selection."},
         "_validate_ambient_pressures": {"status": "reviewed", "reason": "Check initial gas for batched rate queries and fixed steps. Adaptive forcing can supply different temperatures."},
         "_vapor_path": {"status": "reviewed", "reason": "Delegate to _vapor_path within the enclosing branch. No additional independent selection."},
@@ -502,6 +511,7 @@
         {"branch": "adaptive forcing", "reason": "Forcing and pressure cache refresh for adaptive callbacks do not establish accepted physics.", "status": "outside-scope"}
       ],
       "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject missing stage temperatures when no pressure cache exists."},
         "_batched_pure_pressures": {"status": "reviewed", "reason": "Validate all gases before mapped source selection."},
         "_batched_vapor_paths": {"status": "reviewed", "reason": "Delegate to _batched_vapor_paths within the enclosing branch. No additional independent selection."},
         "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
