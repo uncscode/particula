@@ -43,7 +43,7 @@ Lazily resolve a supported public direct-kernel entry point.
 
 - `AttributeError` — If ``name`` is not a supported public entry point.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/__init__.py#L47-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/__init__.py#L49-L68)
 
 **Modules**
 
@@ -67,6 +67,7 @@ Lazily resolve a supported public direct-kernel entry point.
 - `particula.gpu.kernels._statistical_loss_opt`
 - `particula.gpu.kernels._statistical_pipeline`
 - `particula.gpu.kernels._statistical_size_first`
+- `particula.gpu.kernels._super_droplet_reference`
 - `particula.gpu.kernels._super_droplet_resident`
 - `particula.gpu.kernels._super_droplet_window`
 - `particula.gpu.kernels._tiled_status`
@@ -93,5 +94,6 @@ Lazily resolve a supported public direct-kernel entry point.
 - `particula.gpu.kernels.parcel_ros3`
 - `particula.gpu.kernels.slot_management`
 - `particula.gpu.kernels.statistical_transport`
+- `particula.gpu.kernels.super_droplet`
 - `particula.gpu.kernels.thermodynamics`
 - `particula.gpu.kernels.wall_loss`
