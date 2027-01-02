@@ -108,6 +108,40 @@ def test_profile():
             )
 
 
+def test_chamber_process_aliases():
+    """Resolve input references before assigning canonical export names."""
+    data = json.loads(DOCUMENT.read_bytes())
+    entries = data["processes"]
+    entries["collisions"] = entries.pop("coagulation")
+    wall = entries.pop("wall_loss")
+    data["cases"] = {}
+    for index, radius in enumerate(("2 m", "10 m"), 1):
+        key = f"wall_loss_{index}"
+        entries[key] = {
+            "type": wall["type"],
+            "parameters": {**wall["parameters"], "chamber_radius": radius},
+        }
+        data["cases"][f"case_{index}"] = ["collisions", key]
+    experiment = par.Experiment.from_json(json.dumps(data))
+    assert experiment.validate() == []
+    canonical = experiment.to_json()
+    assert json.loads(canonical)["cases"] == {
+        "case_1": ["coagulation", "wall_loss_2"],
+        "case_2": ["coagulation", "wall_loss_1"],
+    }
+    restored = par.Experiment.from_json(canonical)
+    assert restored.to_json() == canonical
+    before, after = experiment.plan().summary, restored.plan().summary
+    assert before["scientific_sha256"] == after["scientific_sha256"]
+    for name, radius in (("case_1", 2), ("case_2", 10)):
+        case = before["cases"][name]
+        assert case["processes"][1]["parameters"]["chamber_radius"] == radius
+        assert (
+            case["scientific_sha256"]
+            == after["cases"][name]["scientific_sha256"]
+        )
+
+
 def test_two_radii():
     """Reference names depend on normalized parameters and preserve case order."""
 
@@ -204,6 +238,20 @@ def test_closed_profiles():
         chamber().add_case("COAGULATION_ONLY", [par.BrownianCoagulation()])
     with pytest.raises(ValueError, match="duplicate"):
         par.Experiment.from_json(chamber().to_json().replace(WALL, CONTROL))
+    with pytest.raises(ValueError, match="duplicate"):
+        par.Experiment.from_json(
+            chamber().to_json().replace('"wall_loss"', '"coagulation"')
+        )
+    with pytest.raises(ValueError, match="process"):
+        par.Experiment.from_json(
+            chamber().to_json().replace('"wall_loss"', '"../loss"')
+        )
+    with pytest.raises(ValueError, match="process"):
+        par.Experiment.from_json(
+            DOCUMENT.with_name("brownian.json")
+            .read_bytes()
+            .replace(b'"coagulation"', b'"collisions"')
+        )
     with pytest.raises(ValueError, match="tutorial"):
         experiment = par.Experiment.from_json(
             DOCUMENT.with_name("brownian.json").read_bytes()
@@ -462,6 +510,12 @@ def test_uncertain_reservation_or_status(monkeypatch):
         with pytest.raises(ExperimentError, match="Both verified"):
             completed.save("unverified")
         assert not Path("unverified").exists()
+
+    work = status.parent / "work" / "history.analysis"
+    history = work.read_bytes()
+    work.write_bytes(b"damaged")
+    check("unknown", "integrity", known_ids=True)
+    work.write_bytes(history)
 
     for record in (status, reservation):
         saved = record.read_bytes()
