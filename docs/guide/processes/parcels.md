@@ -788,6 +788,16 @@ new route and discards the old release time. This recheck starts
 downstream and follows the chain back through cells with only one
 way out.
 
+Two entries can compete even when the receiving cell starts empty.
+Suppose a particle enters at +0.25 s and leaves at +0.375 s on
+its way to a periodic face. A second particle arriving from the
+side at +0.5 s can reuse that slot. At +0.3125 s it needs another
+slot. At exactly +0.375 s, a y entry precedes a z exit and still
+needs another slot. Two simultaneous z transfers can exchange
+the slot. The first arrival determines when to reconsider later
+approaches to this cell. Each particle keeps its own departure time
+when the solver checks the slot it leaves behind.
+
 A resident can free a slot along a different axis even when its
 velocity toward the periodic face is zero. For example, an exit
 through the roof at +0.375 s clears the way for an entry through
@@ -832,6 +842,9 @@ before y wraps. A particle retained at the x wall can also enter
 an opening immediately after the y wrap. At a three-way tie this
 opening can take precedence over a z outlet. A wall held from
 an earlier contact or a saved checkpoint also remains active.
+If a grouped x retain comes first in axis order, the y wrap
+can expose a narrow strip immediately, even when the unrounded
+x contact time is slightly later than the wrap.
 For example, a particle can stay on the y wall, wrap in x at
 +0.25 s and slide into a shared strip at +0.375 s. A resident
 due to deposit at +0.5625 s still occupies the destination then.
@@ -845,7 +858,9 @@ first arrival can belong to different particles. Both times matter.
 An occupant waits for the earlier turn to be resolved. A competitor
 must respect the checkpoint even before the other particle reaches
 the side opening. This applies even when a particle must first
-cross several cells to reach the seam.
+cross several cells to reach the seam. It includes a wall contact
+in the starting cell and a sideways route through an ordinary
+cell to a second periodic seam.
 Each approach keeps its own settling speed. Motion
 parallel to the opening leaves independent entries alone. If a
 projected turn delays both axes of a resident, that delay alone
@@ -951,12 +966,15 @@ again using the surviving routes. For example, an earlier z departure
 can delay a proposed x entry and expose a y transfer by the same
 particle. If the y transfer has a partner, it can support releases
 in the y destination. The abandoned x entry supplies no slot.
+If the x entry is blocked, a y release hidden behind it must
+occur strictly earlier to take its place.
 This restriction can change which
 cell a parcel wraps into compared with ordinary grouping, where
 the side contacts can go first.
 
-If a symmetric group of conditional releases has no independently
-supported choice, the solver drops those alternatives together.
+When conditional releases depend on one another and lack independent
+support, the solver can drop those alternatives together. This can
+happen in both symmetric and asymmetric groups.
 Resolving large groups of mutually dependent choices can take
 quadratic time and storage.
 
