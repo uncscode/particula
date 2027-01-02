@@ -784,7 +784,9 @@ wait, check the destination of any earlier contact on another axis
 before allowing that contact to proceed. The exposed contact keeps
 its place while that slot clears. If it takes the particle to a
 different cell, the solver rechecks upstream entries using the
-new route and discards the old release time.
+new route and discards the old release time. This recheck starts
+downstream and follows the chain back through cells with only one
+way out.
 
 A resident can free a slot along a different axis even when its
 velocity toward the periodic face is zero. For example, an exit
@@ -796,11 +798,20 @@ into the wind that carries it to the periodic face. A peer can set
 an earlier batch time for the exit. Its record still gives the
 position at the actual impact.
 
+The solver checks residents of the first cells reachable from a
+periodic path, including through a side opening or across a gap.
+Their outlets keep the same cutoff after a restart, even if the
+possible entrant has already left the domain. If an incoming parcel
+turns onto the path, the solver checks its new wind before releasing
+a slot that the parcel might need first.
+
 If two x transfers need an earlier z exit, the pair waits for that
-exit. Measure the exchange window from the exit, including when
-the last cell has spare capacity. For example, an exit four spacings
-before the first x transfer can support a second x transfer twelve
-spacings later. A delay of fourteen spacings exceeds the window.
+exit. Measure the window from the first of the three arrivals, even
+when the last cell has spare capacity. For example, an exit four
+spacings before the first x transfer can support a second x transfer
+twelve spacings later. A delay of fourteen spacings exceeds the
+window. If the first x transfer precedes the exit, it sets the
+start of the window instead.
 
 When both contacts fall after the checkpoint and qualify
 only through ordinary grouping, they keep the usual axis order.
@@ -859,8 +870,13 @@ For that late x transfer to release a slot off the periodic path,
 the impact must land on the shared patch and an incoming transfer
 must reach the cell in this batch. A shared strip elsewhere on the
 face or a particle still approaching the cell cannot supply the
-allowance. This cutoff applies even when adding the flight duration
-to the start time rounds the late hit onto the checkpoint.
+allowance. If the incoming parcel leaves through an outlet, wraps
+or changes cells first, its old trajectory cannot supply a slot.
+A retained contact can still allow travel along the other axes.
+When one transfer drops out, any releases that depended on it alone
+drop out too. A closed exchange can supply its own slots. This
+cutoff applies even when adding the flight duration to the start
+time rounds the late hit onto the checkpoint.
 
 Where a shared patch covers part of a periodic face,
 the patch takes precedence at the crossing point. Outside the patch,

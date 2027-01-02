@@ -468,8 +468,7 @@
         "upstream.setdefault": {"status": "reviewed", "reason": "Index neighbors by axis and sign."},
         "upstream.setdefault((left, axis, -1), []).append": {"status": "reviewed", "reason": "Record a neighbor for negative travel."},
         "upstream.setdefault((right, axis, 1), []).append": {"status": "reviewed", "reason": "Record a neighbor for positive travel."},
-        "_diagonal_faces": {"status": "reviewed", "reason": "Identify periodic approaches and departures from possible receiving cells."},
-        "set": {"status": "reviewed", "reason": "Start with no occupied targets of active entries."},
+        "_diagonal_faces": {"status": "reviewed", "reason": "Index approaches and first destinations even before a wind turns."},
         "boxes.items": {"status": "reviewed", "reason": "Inspect possible cells on the opposite domain face."},
         "all": {"status": "reviewed", "reason": "Require positive overlap on both transverse axes."},
         "min": {"status": "reviewed", "reason": "Intersect upper patch bounds."},
@@ -487,7 +486,10 @@
       "calls": {
         "any": {"status": "reviewed", "reason": "Include opposite and transverse approaches to periodic cells."},
         "destinations.items": {"status": "reviewed", "reason": "Consider possible shared and wrapped entries."},
-        "destinations.get": {"status": "reviewed", "reason": "Collect receiving cells across shared faces and periodic gaps before an incoming wind becomes active."}
+        "destinations.get": {"status": "reviewed", "reason": "Collect receiving cells across shared faces and periodic gaps before an incoming wind becomes active."},
+        "set": {"status": "reviewed", "reason": "Collect source cells on periodic paths."},
+        "residents.setdefault": {"status": "reviewed", "reason": "Include each immediate receiving cell, including transverse neighbors."},
+        "residents.setdefault(dst, set()).add": {"status": "reviewed", "reason": "Link a receiver to the path cells that can feed it."}
       }
     },
     "_extend_periodic_paths": {
@@ -521,7 +523,8 @@
         "pending.pop": {"status": "reviewed", "reason": "Process the next connected receiving cell."},
         "neighbors.extend": {"status": "reviewed", "reason": "Follow both occupants and other entrants to the receiving slot."},
         "outgoing.pop": {"status": "reviewed", "reason": "Follow each receiving cell once, including cycles."},
-        "residents.add": {"status": "reviewed", "reason": "Time occupants of active destinations even if their outlet has no neighbor."}
+        "set": {"status": "reviewed", "reason": "Start a newly active receiver without a dormant feeder."},
+        "residents.setdefault": {"status": "reviewed", "reason": "Time the active destination while retaining any previous approaches."}
       }
     },
     "_receiving_approaches": {
@@ -938,9 +941,31 @@
         "grouped.get": {"status": "reviewed", "reason": "Examine only grouped arrivals beyond the exact cutoff."},
         "set": {"status": "reviewed", "reason": "Collect candidate receiving cells and transverse releases."},
         "_pending_face": {"status": "reviewed", "reason": "Locate each transfer at its own impact before assigning a slot."},
-        "incoming.add": {"status": "reviewed", "reason": "Record a possible destination in this batch."},
         "late.remove": {"status": "reviewed", "reason": "Keep a transfer on a periodic route or a release for a current entrant."},
-        "releases.add": {"status": "reviewed", "reason": "Check transverse transfers against actual incoming hits."}
+        "releases.add": {"status": "reviewed", "reason": "Check transverse transfers against actual incoming hits."},
+        "sorted": {"status": "reviewed", "reason": "Inspect each flight in axis order."},
+        "entries.setdefault": {"status": "reviewed", "reason": "Keep the first contact that replaces this flight without a lateral release."},
+        "lateral.setdefault": {"status": "reviewed", "reason": "Remember the first candidate lateral release in axis order."},
+        "_slide_destinations": {"status": "reviewed", "reason": "Find surviving incoming transfers before allowing lateral releases."}
+      }
+    },
+    "_slide_destinations": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Remove unsupported chains of transverse releases while preserving closed exchanges and real transfers."}
+      ],
+      "calls": {
+        "Counter": {"status": "reviewed", "reason": "Count potential arrivals per receiving cell."},
+        "entries.items": {"status": "reviewed", "reason": "Collect the first ordinary entries from flights without a lateral release."},
+        "lateral.items": {"status": "reviewed", "reason": "Inspect each flight that could release a slot."},
+        "dependents.setdefault": {"status": "reviewed", "reason": "Index releases by source cell."},
+        "dependents.setdefault(cell, []).append": {"status": "reviewed", "reason": "Pair each lateral destination with the alternative exposed if its release fails."},
+        "entries.get": {"status": "reviewed", "reason": "Find the alternative transfer on this flight."},
+        "set": {"status": "reviewed", "reason": "Track sources whose late releases were ruled out."},
+        "dependents.keys": {"status": "reviewed", "reason": "Identify sources needing an arrival."},
+        "incoming.keys": {"status": "reviewed", "reason": "Exclude cells with tentative arrivals."},
+        "dependents.values": {"status": "reviewed", "reason": "Check whether a remaining alternative could supply an entrant."},
+        "excluded.add": {"status": "reviewed", "reason": "Discard unsupported lateral releases in this source."},
+        "dependents.pop": {"status": "reviewed", "reason": "Replace unsupported releases with their exposed alternatives once."}
       }
     },
     "_slide_entries": {
@@ -1003,7 +1028,23 @@
         "waiting.get": {"status": "reviewed", "reason": "Check later transfers against the current limit."},
         "waiting.keys": {"status": "reviewed", "reason": "Locate the particles with deferred transfers."},
         "active.keys": {"status": "reviewed", "reason": "Remember the earlier transfer exposed by deferral."},
-        "switches.keys": {"status": "reviewed", "reason": "Recompute the release chain after the first direct change of route."}
+        "switches.keys": {"status": "reviewed", "reason": "Recompute the release chain after the first direct change of route."},
+        "_downstream_switches": {"status": "reviewed", "reason": "Check downstream alternatives before forcing upstream route changes."}
+      }
+    },
+    "_downstream_switches": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Identify route changes that can free slots for earlier transfers."}
+      ],
+      "calls": {
+        "active.values": {"status": "reviewed", "reason": "Inspect active transfers including those with a single route."},
+        "upstream.setdefault": {"status": "reviewed", "reason": "Index the sources feeding a destination."},
+        "upstream.setdefault(dst, []).append": {"status": "reviewed", "reason": "Record each upstream cell."},
+        "list": {"status": "reviewed", "reason": "Start the search from possible changes of route."},
+        "upstream.get": {"status": "reviewed", "reason": "Follow transfers into a blocked cell."},
+        "pending.pop": {"status": "reviewed", "reason": "Visit a cell whose release can change."},
+        "sources.add": {"status": "reviewed", "reason": "Mark an upstream source once, even in cycles."},
+        "pending.append": {"status": "reviewed", "reason": "Trace the next upstream dependency."}
       }
     },
     "_order_transfers": {
@@ -1026,7 +1067,19 @@
         "_waiting_entries": {"status": "reviewed", "reason": "Propagate dependencies through deferred transfers."},
         "late.add": {"status": "reviewed", "reason": "Identify position-rounded entrants into perpendicular exchanges."},
         "_earlier_releases": {"status": "reviewed", "reason": "Hold coupled entries until an earlier release on a higher axis."},
-        "transfers.values": {"status": "reviewed", "reason": "Include the releasing residents of targeted cells even without drift toward the periodic axis."}
+        "transfers.values": {"status": "reviewed", "reason": "Include the releasing residents of targeted cells even without drift toward the periodic axis."},
+        "_turn_releases": {"status": "reviewed", "reason": "Keep a later release pending until the incoming wind becomes known."}
+      }
+    },
+    "_turn_releases": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Order a turn and a subsequent release without anticipating the next wind."}
+      ],
+      "calls": {
+        "departures.keys": {"status": "reviewed", "reason": "Find receivers with departing residents."},
+        "receivers.keys": {"status": "reviewed", "reason": "Restrict the timing check to potential receiving cells."},
+        "entries.keys": {"status": "reviewed", "reason": "Distinguish actual arrivals from turns toward a receiver."},
+        "min": {"status": "reviewed", "reason": "Find the first arrival at a possible feeding cell."}
       }
     },
     "_earlier_releases": {
@@ -1038,7 +1091,7 @@
         "departures.keys": {"status": "reviewed", "reason": "Check only cells with departures."},
         "range": {"status": "reviewed", "reason": "Check earlier axes against departures reached during the step."},
         "min": {"status": "reviewed", "reason": "Keep the earliest dependency."},
-        "releases.append": {"status": "reviewed", "reason": "Propagate the first release time upstream within the existing exchange window."}
+        "releases.append": {"status": "reviewed", "reason": "Hold upstream entries from the first connected change, including entries before an outlet clears."}
       }
     },
     "_rounded_departures": {
@@ -1112,7 +1165,9 @@
         "releases.append": {"status": "reviewed", "reason": "Hold later upstream entries through the earliest change without blocking simultaneous exchanges."},
         "_exchange_starts": {"status": "reviewed", "reason": "Anchor each connected exchange to its earliest change."},
         "any": {"status": "reviewed", "reason": "Detect whether an exchange needs exact ordering."},
-        "changes.update": {"status": "reviewed", "reason": "Include departures from every participating cell."}
+        "changes.update": {"status": "reviewed", "reason": "Include departures from every participating cell."},
+        "starts.update": {"status": "reviewed", "reason": "Retain the first instant for upstream checks across axes."},
+        "dict.fromkeys": {"status": "reviewed", "reason": "Assign the same anchor to every connected participant."}
       }
     },
     "_waiting_entries": {
