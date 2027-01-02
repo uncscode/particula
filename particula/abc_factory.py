@@ -3,10 +3,9 @@
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from typing import Any, ClassVar, Dict, Generic, Optional, TypeVar
+from typing import Any, ClassVar, Dict, Generic, Optional, Protocol, TypeVar
 
 from particula._json import _document, _keys
-from particula._strategy_description import DiscreteStrategy
 
 logger = logging.getLogger("particula")
 _DEFAULT_VERSION = "1"
@@ -14,6 +13,20 @@ _DEFAULT_VERSION = "1"
 # Define a generic type variable for the strategy type, to get good type hints
 BuilderT = TypeVar("BuilderT")
 StrategyT = TypeVar("StrategyT")
+
+
+class _StrategyDescription(Protocol):
+    """Offline contract shared by descriptions with different field rules."""
+
+    @property
+    def builder_key(self) -> str: ...
+
+    @property
+    def version(self) -> str: ...
+
+    def schema(self) -> dict: ...
+
+    def bind(self, parameters: Mapping[str, object]) -> dict: ...
 
 
 class StrategyFactoryABC(ABC, Generic[BuilderT, StrategyT]):
@@ -43,7 +56,7 @@ class StrategyFactoryABC(ABC, Generic[BuilderT, StrategyT]):
     [Wikipedia](https://en.wikipedia.org/wiki/Factory_method_pattern)
     """
 
-    _descriptions: ClassVar[tuple[DiscreteStrategy, ...]] = ()
+    _descriptions: ClassVar[tuple[_StrategyDescription, ...]] = ()
 
     def available(self) -> tuple[str, ...]:
         """List local types that accept standalone JSON descriptions."""
@@ -51,7 +64,7 @@ class StrategyFactoryABC(ABC, Generic[BuilderT, StrategyT]):
 
     def _description(
         self, strategy_type: str, version: str
-    ) -> DiscreteStrategy:
+    ) -> _StrategyDescription:
         if isinstance(strategy_type, str) and isinstance(version, str):
             for item in self._descriptions:
                 if (

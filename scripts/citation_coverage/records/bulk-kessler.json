@@ -40,23 +40,32 @@
         "np.errstate": {"status": "reviewed", "reason": "Raise on overflow of a rate."}
       }
     },
+    "_time_step_seconds": {
+      "decisions": [
+        {"branch": "duration", "status": "no-independent-claim", "reason": "Validate the shared scalar interval without evaluating collection."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid time types."},
+        "ValueError": {"status": "reviewed", "reason": "Enforce duration bounds."},
+        "float": {"status": "reviewed", "reason": "Normalize seconds to double precision."},
+        "type": {"status": "reviewed", "reason": "Require a scalar interval."}
+      }
+    },
     "get_wrf_kessler_transfer": {
       "decisions": [
         {"branch": "positive interval", "status": "mapped", "scope": "bulk.kessler.wrf461", "reason": "Return WRF cloud-to-rain production in kg/kg dry air with fallout disabled and sufficient cloud. Both scalings evaluate the same finite-step factor."},
         {"branch": "zero interval or rejected input", "status": "no-independent-claim", "reason": "No interval of collection is evaluated successfully."}
       ],
       "calls": {
-        "TypeError": {"status": "reviewed", "reason": "Reject invalid time types."},
-        "ValueError": {"status": "reviewed", "reason": "Enforce duration and donor bounds."},
+        "ValueError": {"status": "reviewed", "reason": "Enforce donor bounds."},
         "_collection_inputs": {"status": "reviewed", "reason": "Shared initial-state terms."},
-        "float": {"status": "reviewed", "reason": "Normalize seconds to double precision."},
+        "_time_step_seconds": {"status": "reviewed", "reason": "Validate the collection interval."},
         "mark": {"status": "reviewed", "reason": "Credit only a successful positive interval."},
         "np.add": {"status": "reviewed", "reason": "Check that updated rain fits float64."},
         "np.any": {"status": "reviewed", "reason": "Check all donors."},
         "np.errstate": {"status": "reviewed", "reason": "Reject overflow."},
         "np.minimum": {"status": "reviewed", "reason": "Guard final rounding at the cloud inventory."},
-        "np.zeros_like": {"status": "reviewed", "reason": "Zero duration has no transfer."},
-        "type": {"status": "reviewed", "reason": "Require a scalar interval."}
+        "np.zeros_like": {"status": "reviewed", "reason": "Zero duration has no transfer."}
       }
     }
   }
