@@ -150,6 +150,80 @@ def test_forcing_uses_absolute_time_and_owner_configuration_is_detached():
     assert result.gas.concentration[0, 0] == 0.1
 
 
+@pytest.mark.parametrize("boxes", [1, 4])
+@pytest.mark.parametrize("method", ["rk23", "ros2", "ros3"])
+def test_forced_initial_pressure_ignores_stored_antoine_pole(boxes, method):
+    """A step schedule can skip the inert gas pole in the stored state."""
+    aerosol, strategy = case(boxes)
+    strategy.vapor_pressure_strategy = [
+        AntoineVaporPressureStrategy(-4.0, 0.1, 300.0),
+        ConstantVaporPressureStrategy(0.0),
+    ]
+    schedule = EnvironmentForcing(
+        [0.0, 0.002], [285.0, 310.0], 93000.0, mode="step"
+    )
+
+    def run(mode, stored):
+        aerosol.environment.temperature[:] = stored
+        owner = CondensationODE(
+            aerosol,
+            strategy,
+            algorithm_mode=mode,
+            method=method,
+            forcing=schedule,
+            first_step=0.001,
+        )
+        assert owner.step(0.001) == 0.001
+        return owner.snapshot()
+
+    expected = run("reference", 285.0)
+    assert np.all(expected.gas.concentration[:, 1] < 1e-5)
+    for stored in (285.0, 300.0):
+        actual = run("optimized", stored)
+        npt.assert_array_equal(aerosol.environment.temperature, stored)
+        npt.assert_array_equal(actual.environment.temperature, 285.0)
+        npt.assert_array_equal(actual.gas.concentration[:, 0], 0.1)
+        npt.assert_allclose(
+            actual.gas.concentration, expected.gas.concentration, rtol=1e-12
+        )
+        npt.assert_allclose(
+            actual.particles.masses, expected.particles.masses, rtol=1e-12
+        )
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize("boxes", [1, 4])
+def test_initial_pressure_checks_inert_gas_at_active_temperature(mode, boxes):
+    """Sample callable forcing once and reject the pole only when in use."""
+    aerosol, strategy = case(boxes)
+    strategy.vapor_pressure_strategy = [
+        AntoineVaporPressureStrategy(-4.0, 0.1, 300.0),
+        ConstantVaporPressureStrategy(0.0),
+    ]
+    calls = []
+    temperatures = np.full(boxes, 285.0)
+
+    def forcing(time):
+        calls.append(time)
+        return temperatures, 93000.0
+
+    def create():
+        return CondensationODE(
+            aerosol, strategy, algorithm_mode=mode, forcing=forcing, time=2.0
+        )
+
+    aerosol.environment.temperature[-1] = 300.0
+    with pytest.raises(ValueError, match="pure vapor pressure"):
+        CondensationODE(aerosol, strategy, algorithm_mode=mode)
+    create()
+    assert calls == [2.0]
+    aerosol.environment.temperature[-1] = 285.0
+    temperatures[-1] = 300.0
+    with pytest.raises(ValueError, match="pure vapor pressure"):
+        create()
+    assert calls == [2.0, 2.0]
+
+
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
 @pytest.mark.parametrize("boxes", [1, 4])
 @pytest.mark.parametrize("method", ["rk23", "ros2", "ros3"])

@@ -106,7 +106,9 @@ An infinite or NaN result, or a law that raises `FloatingPointError`,
 trial can change the accepted state or time.
 
 With temperature forcing, CPU `CondensationODE` checks pure vapor pressures
-at the rate stages and the trial endpoint, including for ROS3. At a step
+at the initial forced temperature, at each rate stage and at the trial
+endpoint, including for ROS3. Neither CPU mode evaluates pure vapor
+pressures at an unused temperature stored in the input aerosol. At a step
 forcing jump, the endpoint check uses the segment being integrated. The
 snapshot shows the new environment, which applies to the next step.
 Supply finite, nonnegative values in Pa for all gases, including inert gases.

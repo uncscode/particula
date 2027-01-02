@@ -265,7 +265,10 @@ class CondensationODE:
 
             if supports_fast_cpu_condensation(self._strategy, self._base):
                 self._fast_plan = build_fast_cpu_plan(
-                    self._strategy, self._base, self._viscosity
+                    self._strategy,
+                    self._base,
+                    self._viscosity,
+                    forced=forcing is not None,
                 )
                 if _can_batch_multibox_cpu(self._fast_plan):
                     self._ode_batched_meta = (
@@ -281,7 +284,9 @@ class CondensationODE:
                             [bp.vapor_paths for bp in self._fast_plan.boxes],
                             dtype=np.float64,
                         ),
-                        np.stack(
+                        None
+                        if forcing is not None
+                        else np.stack(
                             [bp.pure_vp for bp in self._fast_plan.boxes],
                             axis=0,
                         ),
@@ -293,7 +298,10 @@ class CondensationODE:
                 self._linear_strategy, self._base
             ):
                 self._fast_linear_plan = build_fast_cpu_plan(
-                    self._linear_strategy, self._base, self._viscosity
+                    self._linear_strategy,
+                    self._base,
+                    self._viscosity,
+                    forced=forcing is not None,
                 )
         values = self._pack(self._base)
         # Initial slot mass scales empty material lanes too.
