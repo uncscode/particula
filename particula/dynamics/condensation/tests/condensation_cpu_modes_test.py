@@ -1075,35 +1075,29 @@ def fixed_pressure_state(request):
     """Keep gas fixed so numerical mass derivatives stay in pressure range."""
     state, strategy = _pressure_limit_state(1)
     state.gas.concentration[:] = request.param
-    state.particles.masses[:] = 1e-6
     strategy.update_gases = False
     return state, strategy
 
 
-def test_finite_pressure_particle_jacobian(fixed_pressure_state):
+@pytest.mark.parametrize("mass", [1e-6, 1e-10])
+def test_finite_pressure_particle_jacobian(fixed_pressure_state, mass):
     """Compare the shared ROS particle block to centered reference rates."""
     state, strategy = fixed_pressure_state
-    ref = CondensationODE(
-        state, strategy, method="ros3", algorithm_mode="reference"
-    )
-    fast = CondensationODE(state, strategy, method="ros3")
-    x = ref.solver.state
-    # The only coordinate is scaled particle mass, initially one. Balance
-    # O(h²) truncation and O(eps/h) subtraction error in the difference.
-    h = np.cbrt(np.finfo(float).eps)
-    slope = (ref.problem.rate(0, x + h) - ref.problem.rate(0, x - h)) / (2 * h)
-    assert np.all(np.isfinite(slope) & (slope > 0))
-    # h_step * gamma = 1 makes the linear operator I - J.
-    _, matvec = fast.problem.linear_solver(0, x, 2.0, 0.5)
-    unit = np.ones_like(x)
-    np.testing.assert_allclose(unit - matvec(unit), slope, rtol=1e-9, atol=0)
+    state.particles.masses[:] = mass
+    _check_particle_jacobian(state, strategy)
 
 
 @pytest.mark.parametrize("method", ["ros2", "ros3"])
-@pytest.mark.parametrize("end", [1e-304, 1e-303])
-def test_finite_pressure_fixed_gas_ros(fixed_pressure_state, method, end):
+@pytest.mark.parametrize(
+    "mass,end,divisor",
+    [(1e-6, 1e-304, 100), (1e-6, 1e-303, 100), (1e-10, 1e-305, 10)],
+)
+def test_finite_pressure_fixed_gas_ros(
+    fixed_pressure_state, method, mass, end, divisor
+):
     """Both Rosenbrock methods must reach the bound with positive growth."""
     state, strategy = fixed_pressure_state
+    state.particles.masses[:] = mass
     gains = []
     for mode in ("reference", "optimized"):
         ode = CondensationODE(
@@ -1111,11 +1105,13 @@ def test_finite_pressure_fixed_gas_ros(fixed_pressure_state, method, end):
             strategy,
             method=method,
             algorithm_mode=mode,
-            first_step=end / 100,
+            first_step=end / divisor,
             min_step=end * 1e-9,
             max_step=end,
         )
-        while ode.time < end:
+        for _ in range(500):
+            if ode.time >= end:
+                break
             ode.step(end)
         assert ode.time == end
         result = ode.snapshot()
@@ -1128,6 +1124,96 @@ def test_finite_pressure_fixed_gas_ros(fixed_pressure_state, method, end):
     # Allow finite-difference versus analytic linearization error, well
     # below the controller's default 1e-5 relative tolerance.
     np.testing.assert_allclose(gains[1], gains[0], rtol=1e-9, atol=0)
+
+
+def _mapped_equilibrium_state():
+    """Gas 1 drives a large activity derivative only in material row 0."""
+    state, strategy = _multivapor_fixture(
+        boxes=1,
+        slots=1,
+        n_mat=2,
+        n_vol=2,
+        activity_kind="ideal_mass",
+        permute=True,
+        update_gases=False,
+    )
+    state.particles.masses[:] = 1e-9
+    state.particles.volume[:] = 1.0
+    state.gas.concentration[:] = 0.0
+    strategy.diffusion_coefficient = np.full(2, 2e-5)
+    strategy.vapor_pressure_strategy = par.gas.ConstantVaporPressureStrategy(
+        np.array([0.01, 6e307])
+    )
+    return state, strategy
+
+
+def test_finite_pressure_mapped_equilibrium_jacobian():
+    """Recover the equilibrium term and preserve the ordinary second row."""
+    _check_particle_jacobian(*_mapped_equilibrium_state())
+
+
+def _check_particle_jacobian(state, strategy):
+    """Compare each column of the fixed-gas operator with reference rates."""
+    ref = CondensationODE(
+        state, strategy, method="ros3", algorithm_mode="reference"
+    )
+    fast = CondensationODE(state, strategy, method="ros3")
+    x = ref.solver.state
+    # Balance O(h²) truncation against O(eps/h) subtraction error.
+    h = np.cbrt(np.finfo(float).eps)
+    with np.errstate(over="raise", invalid="raise"):
+        # h_step * gamma = 1 makes the linear operator I - J.
+        _, matvec = fast.problem.linear_solver(0, x, 2.0, 0.5)
+    for unit in np.eye(x.size):
+        slope = (
+            ref.problem.rate(0, x + h * unit)
+            - ref.problem.rate(0, x - h * unit)
+        ) / (2 * h)
+        assert np.all(np.isfinite(slope) & (slope != 0))
+        if x.size == 1:
+            assert slope[0] > 0
+        np.testing.assert_allclose(
+            unit - matvec(unit), slope, rtol=1e-9, atol=0
+        )
+
+
+def test_finite_pressure_unrepresentable_jacobian():
+    """Finite rates can still have a mass derivative outside float64."""
+    state, strategy = _mapped_equilibrium_state()
+    state.particles.masses[:] = 1e-17
+    state.gas.concentration[0, 1] = 3e307 * 0.018 / (GAS_CONSTANT * 295.0)
+    ref = CondensationODE(
+        state, strategy, method="ros3", algorithm_mode="reference"
+    )
+    fast = CondensationODE(state, strategy, method="ros3")
+    x = ref.solver.state
+    step = np.array([1e-5, 0.0])
+    change = ref.problem.rate(0, x + step) - ref.problem.rate(0, x - step)
+    assert np.isfinite(change[0])
+    assert abs(change[0]) / np.finfo(float).max > 2 * step[0]
+    with (
+        np.errstate(over="ignore"),
+        pytest.raises(TrialDomainError, match="nonfinite analytic"),
+    ):
+        fast.problem.linear_solver(0, x, 2.0, 0.5)
+
+
+def test_finite_pressure_tiny_transport_jacobian():
+    """Applying M/RT to dK/dr first would round it to zero."""
+    state, strategy = _pressure_limit_state(1)
+    state.particles.masses[:] = 1e-10
+    strategy.update_gases = False
+    strategy.diffusion_coefficient = 1e-320
+    fast = CondensationODE(state, strategy, method="ros3")
+    # At this diffusivity Kn is negligible, so dK/dr = 4πD. Multiply the
+    # subnormal coefficient by concentration before the radius derivative.
+    radius = np.cbrt(3e-10 / (4 * np.pi * 1000))
+    expected = (4 * np.pi * 1e-320) * _BOUNDARY_CONCENTRATION * radius / 3e-10
+    x = fast.solver.state
+    _, matvec = fast.problem.linear_solver(0, x, 2e25, 0.5)
+    np.testing.assert_allclose(
+        x * 1e-25 - matvec(x), expected, rtol=1e-13, atol=0
+    )
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
