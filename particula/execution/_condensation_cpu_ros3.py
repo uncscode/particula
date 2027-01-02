@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from fractions import Fraction
+from sys import float_info
 from typing import Any, Callable
 
 import numpy as np
@@ -35,6 +37,9 @@ from particula.execution.ode import TrialDomainError
 from particula.util.constants import GAS_CONSTANT
 
 _FOUR_PI = 4.0 * math.pi
+# Three rounded mantissa products per term and one subtraction can move
+# the result several ulps in either direction at the float64 limit.
+_RECHECK_LIMIT = float_info.max - 16 * math.ulp(float_info.max)
 
 
 @dataclass(frozen=True)
@@ -96,12 +101,42 @@ def build_arrowhead_layouts(owner: Any) -> tuple[_BoxArrowheadLayout, ...]:
 
 
 def _scaled_derivative_term(transport, pressure, gradient, conversion):
-    """Combine a Jacobian term and M/(RT) before restoring its exponent."""
+    """Estimate a converted Jacobian term before checking its range."""
     k, ek = np.frexp(transport)
     p, ep = np.frexp(pressure)
     g, eg = np.frexp(gradient)
     m, em = np.frexp(conversion)
     return np.ldexp(k * p * g * m, ek + ep + eg + em)
+
+
+def _recover_mass_derivative(transport, equilibrium):
+    """Subtract two converted products on the selected Jacobian entries."""
+    with np.errstate(over="ignore", invalid="ignore"):
+        first = _scaled_derivative_term(*transport)
+        second = _scaled_derivative_term(*equilibrium)
+        result = first - second
+
+    # Finite rounded terms can hide overflow or overflow on subtraction.
+    # At the boundary check both exact products, then round only their
+    # difference. Cancellation cannot rescue an out-of-range term.
+    near_limit = (
+        (np.abs(first) >= _RECHECK_LIMIT)
+        | (np.abs(second) >= _RECHECK_LIMIT)
+        | (np.abs(result) >= _RECHECK_LIMIT)
+    )
+    for i in np.flatnonzero(near_limit):
+        try:
+            a = math.prod(Fraction(float(x[i])) for x in transport)
+            b = math.prod(Fraction(float(x[i])) for x in equilibrium)
+        except (OverflowError, ValueError) as error:
+            raise TrialDomainError(
+                "nonfinite analytic condensation Jacobian"
+            ) from error
+        difference = a - b
+        if max(abs(a), abs(b), abs(difference)) > float_info.max:
+            raise TrialDomainError("nonfinite analytic condensation Jacobian")
+        result[i] = float(difference)
+    return result
 
 
 @unqualified
@@ -313,10 +348,9 @@ def _analytic_box_blocks(  # noqa: C901
     finite = np.isfinite(df_dm)
     if not np.all(finite):
         n, r, c = np.nonzero(~finite)
-        df_dm[n, r, c] = _scaled_derivative_term(
-            dktr_dr[n, r], delta[n, r], dr_dm[n, c], mm_inv_rt[r]
-        ) - _scaled_derivative_term(
-            k_tr[n, r], pure_vp[r], dact_kel[n, r, c], mm_inv_rt[r]
+        df_dm[n, r, c] = _recover_mass_derivative(
+            (dktr_dr[n, r], delta[n, r], dr_dm[n, c], mm_inv_rt[r]),
+            (k_tr[n, r], pure_vp[r], dact_kel[n, r, c], mm_inv_rt[r]),
         )
 
     # Scale J_pp[n, r, c] = df_dm[n, r, c] * scale[n, c] / scale[n, r]

@@ -536,7 +536,10 @@ the same order. Multiplying by a rounded RT/M instead could overflow near
 the float64 limit and suppress a finite transfer or its derivative.
 If a product in the particle mass derivative overflows before conversion
 by M/(RT), the Jacobian recomputes that entry with separate binary
-exponents. A nonfinite Jacobian still causes the solver to reject the trial.
+exponents. Near the float64 limit it checks the two converted terms and
+their difference using the exact values of the stored factors. Each term
+and the difference must fit in float64. Otherwise the solver rejects the
+trial.
 
 Evaporation can leave a finite concentration whose pressure overflows on
 the next evaluation. In that case, a direct `execute` call retains completed

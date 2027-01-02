@@ -1216,6 +1216,135 @@ def test_finite_pressure_tiny_transport_jacobian():
     )
 
 
+def _mapped_limit_state(total, concentration, pressure):
+    """Place the first mapped derivative close to the float64 limit."""
+    state, strategy = _mapped_equilibrium_state()
+    state.particles.masses[:] = [0.3 * total, 0.7 * total]
+    state.gas.concentration[0, 1] = concentration
+    strategy.vapor_pressure_strategy = par.gas.ConstantVaporPressureStrategy(
+        np.array([0.01, pressure])
+    )
+    return state, strategy
+
+
+@pytest.mark.parametrize("method", ["ros2", "ros3"])
+@pytest.mark.parametrize("lower", [False, True])
+def test_finite_pressure_mapped_term_endpoint(method, lower):
+    """A single mass increment brings the equilibrium term back in range."""
+    mass = 5.496776592250203e-17
+    state, strategy = _mapped_limit_state(
+        np.nextafter(mass, 0.0) if lower else mass,
+        2e307 * 0.018 / (GAS_CONSTANT * 295.0),
+        5.999999999999999e307,
+    )
+    end = 1e-306
+
+    def solver(mode):
+        return CondensationODE(
+            state,
+            strategy,
+            algorithm_mode=mode,
+            method=method,
+            rtol=0.25,
+            first_step=end,
+            min_step=end / 8,
+            max_step=end,
+        )
+
+    fast = solver("optimized")
+    if lower:
+        before = arrays(fast.snapshot())
+        with pytest.raises(RuntimeError, match="below min_step"):
+            fast.step(end)
+        assert fast.time == 0
+        for name, value in arrays(fast.snapshot()).items():
+            np.testing.assert_array_equal(value, before[name], err_msg=name)
+        return
+
+    ref = solver("reference")
+    assert ref.step(end) == end
+    assert fast.step(end) == end
+    result = fast.snapshot()
+    np.testing.assert_array_equal(
+        result.gas.concentration, state.gas.concentration
+    )
+    gain = result.particles.masses - state.particles.masses
+    assert gain[0, 0, 0] > 0
+    # One deliberately coarse step isolates admission. Allow the reference
+    # solver's forward-difference error in its near-limit Jacobian.
+    np.testing.assert_allclose(
+        gain,
+        ref.snapshot().particles.masses - state.particles.masses,
+        rtol=1e-7,
+        atol=0,
+    )
+
+
+def test_finite_pressure_mapped_subtraction():
+    """The exact difference is 0.0184 ulp inside the negative limit."""
+    state, strategy = _mapped_limit_state(
+        5.590150989650144e-17, 1.2842641301172442e302, 5.999999999999972e307
+    )
+    fast = CondensationODE(state, strategy, method="ros3")
+    with np.errstate(over="raise", invalid="raise"):
+        _, matvec = fast.problem.linear_solver(0, fast.solver.state, 2.0, 0.5)
+        unit = np.array([1.0, 0.0])
+        assert (unit - matvec(unit))[0] == -np.finfo(float).max
+
+
+@pytest.mark.parametrize("sign", [1.0, -1.0])
+def test_finite_pressure_signed_product_limits(sign):
+    """Check both rounding directions even when cancellation hides overflow."""
+    from particula.execution._condensation_cpu_ros3 import (
+        _recover_mass_derivative,
+    )
+
+    # The first converted product is 0.224 ulp inside the limit but its
+    # rounded mantissa overflows. The second is 1.95 ulps outside but its
+    # rounded mantissa restores to the largest finite float.
+    for factors in (
+        (
+            3.1932168818458714e-11,
+            5.999999999999999e307,
+            1.278555511957747e16,
+            7.338652172098538e-6,
+        ),
+        (
+            4.550633938636326e-11,
+            3.005853428315867e307,
+            1.7686005284055006e16,
+            7.430980272481027e-6,
+        ),
+    ):
+        k, p, g, conversion = factors
+        values = tuple(np.array([x]) for x in (k, sign * p, g, conversion))
+        half = (values[0], values[1] / 2, *values[2:])
+        with localcontext() as ctx:
+            ctx.prec = 400
+            exact = (
+                Decimal(k)
+                * Decimal(sign * p)
+                * Decimal(g)
+                * Decimal(conversion)
+            )
+            if abs(exact) > Decimal(float(np.finfo(float).max)):
+                with pytest.raises(
+                    TrialDomainError, match="nonfinite analytic"
+                ):
+                    _recover_mass_derivative(values, half)
+            else:
+                np.testing.assert_array_equal(
+                    _recover_mass_derivative(values, half), float(exact / 2)
+                )
+
+    # A quarter ulp outside the limit rounds back to a finite float.
+    one = np.ones(1)
+    limit = (one, np.array([sign * np.finfo(float).max]), one, one)
+    small = (one, np.array([-sign * 2.0**969]), one, one)
+    with pytest.raises(TrialDomainError, match="nonfinite analytic"):
+        _recover_mass_derivative(limit, small)
+
+
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
 @pytest.mark.parametrize(
     "boxes,box", [(n, i) for n in (3, 4, 5) for i in range(n)]
