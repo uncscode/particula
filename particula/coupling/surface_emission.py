@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 from fractions import Fraction
 from inspect import getattr_static
 from itertools import pairwise
-from math import fsum, isfinite, nextafter, prod, sqrt, ulp
+from math import fsum, isfinite, isqrt, nextafter, prod, sqrt, ulp
 
 import numpy as np
 
@@ -17,6 +17,7 @@ from particula.coupling.flow_replay import GridReplay, _encode_time
 from particula.dynamics.parcel_motion import Particle
 
 _MASS_UNIT = Fraction(ulp(0.0))
+_MIN_NORMAL = float(np.finfo(float).tiny)
 
 
 def _shear_scalar(value, name):
@@ -105,6 +106,8 @@ class BedPatch:
     begins at rest unless initially_moving is True. Omit start_threshold
     to use independent class thresholds without memory. The start retains
     its supplied precision if conversion to float would change its value.
+    Python integers and Fractions must convert without overflow. A finite
+    NumPy floating scalar can use the full range of its own dtype.
     """
 
     name: str
@@ -164,6 +167,18 @@ class BedPatch:
         else:
             config["start_threshold"] = _shear_key(self.start_threshold)
         return config
+
+
+def _memoryless_integral(left, right, threshold, drag):
+    """Check range where the wind dtype and shear factors meet."""
+    # Doubled drag or squared threshold can exceed the wind dtype
+    # even when the original scalar is finite.
+    try:
+        return _excess_integral(left, right, threshold, drag)
+    except OverflowError as exc:
+        raise ValueError(
+            "memoryless shear overflows for this wind, drag and threshold"
+        ) from exc
 
 
 def _excess_integral(u0, u1, threshold, cd):
@@ -284,6 +299,10 @@ def _debit(stock, area, coefficient, duration, integral):
     """Subtract the segment demand in kg, capped by the available stock."""
     if not integral:
         return stock
+    if isinstance(integral, Fraction):
+        # A motion integral can lie outside float64 while its kg fit.
+        scale = prod(map(_binary_fraction, (area, coefficient, duration)))
+        return max(0, stock - scale * integral)
     if integral == np.inf:
         return 0
     try:
@@ -303,9 +322,12 @@ def _debit(stock, area, coefficient, duration, integral):
 
 def _frame_balance(stock):
     """Round only fractions of the smallest float64 kg, ties to the bed."""
-    # All demands are dyadic. A fixed unit preserves even a one-unit
-    # withdrawal against a large bed, unlike rounding the stock to float64.
-    if stock.denominator <= _MASS_UNIT.denominator:
+    # Ordinary binary demands are already whole units. A range retry
+    # can leave a denominator with factors other than two.
+    if (
+        stock.denominator <= _MASS_UNIT.denominator
+        and stock.denominator.bit_count() == 1
+    ):
         return stock
     units, remainder = divmod(stock, _MASS_UNIT)
     return (units + (2 * remainder >= _MASS_UNIT)) * _MASS_UNIT
@@ -569,7 +591,16 @@ def _linear_winds(knots, records, wind, p):
             )
 
 
-def _to_crossing(a, b, c, level, stop_sq):
+def _motion_integral(value):
+    """Keep the normal float rounding or carry the ratio to the kg debit."""
+    try:
+        rounded = float(value)
+    except OverflowError:
+        return value
+    return rounded if rounded >= _MIN_NORMAL else value
+
+
+def _to_crossing(a, b, c, level, stop_sq, preserve_range):
     """Integrate from above a level to the first contact on unit time.
 
     The squared speed is a t² + 2 b t + c, with b < 0. For the smaller
@@ -578,13 +609,31 @@ def _to_crossing(a, b, c, level, stop_sq):
     """
     excess = c - level
     disc = b * b - a * excess
-    factor = 1 / (1 + sqrt(disc / (b * b)))
-    r = float(excess / -b) * factor
-    mean = float(excess / stop_sq) * (2 - factor) / 3
-    return r * (mean + float((level - stop_sq) / stop_sq))
+    ratio = disc / (b * b)
+    factor = 1 / (1 + sqrt(ratio))
+    try:
+        r = float(excess / -b) * factor
+        mean = float(excess / stop_sq) * (2 - factor) / 3
+        integral = r * (mean + float((level - stop_sq) / stop_sq))
+        if not preserve_range or (
+            r >= _MIN_NORMAL and _MIN_NORMAL <= integral < np.inf
+        ):
+            return integral
+    except OverflowError:
+        if not preserve_range:
+            raise
+
+    # A very short leg can still carry a finite release. Recover rational
+    # roots exactly. For an irrational root the original floating factor
+    # stays between 1/2 and 1, regardless of the crossing time's scale.
+    root = Fraction(isqrt(ratio.numerator), isqrt(ratio.denominator))
+    weight = 1 / (1 + root) if root * root == ratio else Fraction(factor)
+    duration = excess / -b * weight
+    mean = (excess * (2 - weight) / 3 + level - stop_sq) / stop_sq
+    return _motion_integral(duration * mean)
 
 
-def _motion_step(left, right, low, high, drag, moving):
+def _motion_step(left, right, low, high, drag, moving, *, preserve_range=False):
     """Return normalized release and end state, resting at stop equality.
 
     Keep squared speeds and contact decisions exact for the supplied
@@ -604,11 +653,22 @@ def _motion_step(left, right, low, high, drag, moving):
         # to an interior minimum (including a single tangent point).
         touches = -a < b < 0 and b * b >= a * (c - low)
         if end > low and not touches:
-            return float((a / 3 + b + c - low) / low), True
-        total = _to_crossing(a, b, c, low, low)
+            value = (a / 3 + b + c - low) / low
+            return (
+                _motion_integral(value) if preserve_range else float(value)
+            ), True
+        total = _to_crossing(a, b, c, low, low, preserve_range)
     if end > high:
         # Integrate the rising leg backward from the final wind.
-        total += _to_crossing(a, -(a + b), end, high, low)
+        rise = _to_crossing(a, -(a + b), end, high, low, preserve_range)
+        if preserve_range and (
+            isinstance(total, Fraction)
+            or isinstance(rise, Fraction)
+            or not isfinite(total + rise)
+        ):
+            total = Fraction(total) + Fraction(rise)
+        else:
+            total += rise
     return total, end > low and end >= high
 
 
@@ -632,7 +692,9 @@ def _motion_schedule(
             left = tuple(map(_binary_fraction, starts[knots[k]][p]))
             speed_sq = drag * sum(v * v for v in left)
             moving = speed_sq > low and (moving or speed_sq >= high)
-        integral, moving = _motion_step(left, right, low, high, drag, moving)
+        integral, moving = _motion_step(
+            left, right, low, high, drag, moving, preserve_range=True
+        )
         yield integral, moving
         left = right
 
@@ -713,7 +775,11 @@ class SurfaceEmission:
     moving is None when all patches use the memoryless law. Contact
     decisions compare squared speeds using the supplied wind components,
     dimensionless drag coefficient and thresholds without narrowing them.
-    The rounded friction_velocity diagnostic can hide a near miss.
+    A very short crossing can still release measurable mass. If a
+    crossing duration or motion integral loses float64 range, the
+    schedule retries with ratios and keeps out-of-range integrals
+    through conversion to kg. Irrational roots still use a rounded
+    factor. The rounded friction_velocity diagnostic can hide a near miss.
     It reports the preceding frame's end sample at a shared time. A frame
     starting at a different precision samples its own wind there. If the
     squared speed overflows or underflows in float16 or float32, the
@@ -725,6 +791,8 @@ class SurfaceEmission:
     the original binary values. Small drag coefficients and changing
     float16 winds can trigger frequent retries. Changed releases can
     require more resolved slots and invalidate older checkpoints.
+    If an integer shear coefficient cannot be converted for a memoryless
+    patch, construction raises ValueError for the entire schedule.
 
     Construct the schedule inside `citations.collect()` to record the
     emission law, even for a gust that releases zero mass. A later grid
@@ -997,7 +1065,7 @@ class SurfaceEmission:
                     if not mass[p, j] or not dust.coefficient:
                         continue
                     if patch.start_threshold is None:
-                        integral = _excess_integral(
+                        integral = _memoryless_integral(
                             left[p],
                             right[p],
                             dust.threshold,

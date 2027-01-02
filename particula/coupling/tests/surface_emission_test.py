@@ -3106,6 +3106,244 @@ def test_motion_contact_at_largest_float():
         assert surf.emitted.item() == (3.0 if start == limit else 0.0)
 
 
+def _range_source(
+    mode,
+    start,
+    stop,
+    coefficient,
+    *,
+    velocity=(0.0, 1.0),
+    drag=1.0,
+    capacity=None,
+    clock=np.float64,
+    area=1.0,
+    duration=1.0,
+):
+    times = [clock(0), clock(duration)]
+    # Keep one transport frame even during a reversal.
+    forcing, _ = setup([0, 0], times)
+    _, flow = setup(velocity, times)
+    surf = SurfaceEmission(
+        forcing,
+        flow,
+        [BedPatch("bed", 0, area, (4.0,), start_threshold=start)],
+        # One kg per grain isolates the debit from count conversion.
+        [DustClass("fine", stop, coefficient, 1.0, 6 / np.pi, (1.0,))],
+        ("dry",),
+        drag_coefficient=drag,
+        reference_height=1.0,
+        ejection_height=0.25,
+        representation=mode,
+        capacity=capacity,
+    )
+    return forcing, surf
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+@pytest.mark.parametrize("clock", [np.float64, np.longdouble])
+@pytest.mark.parametrize("exponent", [1073, 1074, 1075, 1076, 1077])
+@pytest.mark.parametrize(
+    ("stop", "coefficient"), [(2.0**-510, 2.0**55), (0.5, 1e10)]
+)
+def test_motion_short_rising_release(mode, clock, exponent, stop, coefficient):
+    """Integrate (t/stop)² - 1 from an exact late start to one second."""
+    start = 1 - Fraction(1, 2**exponent)
+    kg = float(
+        Fraction(coefficient)
+        * ((1 - start**3) / (3 * Fraction(stop) ** 2) - (1 - start))
+    )
+    args = mode, start, stop, coefficient
+    slots = int(mode == "resolved")
+    with np.errstate(all="raise"):
+        _, surf = _range_source(*args, capacity=slots, clock=clock)
+    np.testing.assert_array_equal(surf.moving[:, 0], [False, True])
+    assert surf.emitted.item() == kg
+    assert surf.remaining[-1].item() == 4 - kg
+    assert len(surf.records) == slots
+    if slots:
+        with pytest.raises(ValueError, match="capacity"):
+            _range_source(*args, capacity=0, clock=clock)
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+def test_motion_short_release_delivery(mode, tmp_path):
+    """One kg lifted in the final 2⁻¹⁰⁷⁵ s must reach the air."""
+    start = 1 - Fraction(1, 2**1075)
+    layout = InventoryLayout((), ("fine",), ("dry",))
+
+    def fresh():
+        forcing, surf = _range_source(mode, start, 2.0**-510, 2.0**55)
+        return GridRun(
+            forcing, layout, np.zeros((1, layout.width)), surface=surf
+        )
+
+    run = fresh()
+    path = tmp_path / "short.npz"
+    run.checkpoint(path)
+    clone = fresh()
+    clone.restore(path)
+    clone.advance()
+    budget = clone.budget()
+    assert budget["surface_bed_kg"].item() == 3.0
+    assert budget["surface_emitted_kg"].item() == 1.0
+    delivered = budget["airborne" if mode == "resolved" else "state"]
+    assert delivered[-1] == 1.0
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+@pytest.mark.parametrize("rising", [False, True])
+def test_motion_tiny_mean_survives_scaling(mode, rising):
+    """A brief rising or falling leg can have a sub-float64 integral."""
+
+    # With u=1 and a tiny perpendicular component the speed just exceeds
+    # the unit stop. A change in the east component crosses it near u=1.
+    class Wind(SpatialFlow):
+        def sample(self, xyz, time, *, device="cpu"):
+            east = float(time) if rising else 1.0 - float(time)
+            return np.tile(
+                [east, 2.0**-275, 0.0, 290.0, 1e5, 0.005], (len(xyz), 1)
+            )
+
+    forcing, _ = setup([0, 0], [0, 1])
+    surf = SurfaceEmission(
+        forcing,
+        Wind(),
+        [BedPatch("bed", 0, 1.0, (4.0,), 1.0)],
+        [DustClass("fine", 1.0, 2.0**1022, 2e-6, 2500.0, (1.0,))],
+        ("dry",),
+        drag_coefficient=1.0,
+        reference_height=1.0,
+        ejection_height=0.25,
+        representation=mode,
+    )
+    # Excess on the active leg is 2⁻⁵⁵⁰ - 2t + t² from the high end.
+    # Its leading integral is 2⁻¹¹⁰² before multiplying by 2¹⁰²².
+    assert surf.emitted.item() == 2.0**-80
+    np.testing.assert_array_equal(surf.moving[:, 0], [not rising, rising])
+
+
+@pytest.mark.parametrize(
+    "velocity", [(1.0, 1.0), (0.0, 1.0), (1.0, 0.0), (-1.0, 1.0)]
+)
+def test_motion_overflow_before_scaling(velocity):
+    """Tiny coefficients can keep the debit below stock despite huge shear."""
+    stop = 2.0**-520
+    _, surf = _range_source(
+        "resolved", 2 * stop, stop, 2.0**-1040, velocity=velocity
+    )
+    # The tiny omitted region near u=0 is below the precision of either mass.
+    kg = 1.0 if velocity == (1.0, 1.0) else 1 / 3
+    assert surf.emitted.item() == kg
+    assert surf.remaining[-1].item() == 4 - kg
+
+
+@pytest.mark.parametrize(
+    ("exponent", "units"), [(1075, 1), (1076, 1), (1077, 0)]
+)
+def test_motion_range_near_minimum_mass(exponent, units):
+    """At 1075 the true demand is just below 1.5 minimum mass units."""
+    start = 1 - Fraction(1, 2**exponent)
+    _, surf = _range_source("resolved", start, 0.5, 1.0, capacity=units)
+    assert surf.emitted.item() == units * ulp(0.0)
+    assert len(surf.records) == units
+    assert surf.remaining[-1].item() == 4.0
+
+
+def test_motion_range_extended_drag_and_stop():
+    """A wide normalized flux need not empty a bed after area and time scaling."""
+    if np.finfo(np.longdouble).maxexp < 2048:
+        pytest.skip("requires extended exponent range")
+    wide = np.longdouble(2)
+    for drag, stop in ((wide**1200, 1.0), (1.0, wide**-600)):
+        _, surf = _range_source(
+            "resolved",
+            2 * stop,
+            stop,
+            2.0**-400,
+            velocity=(1.0, 1.0),
+            drag=drag,
+            area=2.0**-400,
+            duration=2.0**-400,
+        )
+        assert surf.emitted.item() == 1.0
+        assert surf.remaining[-1].item() == 3.0
+        _, empty = _range_source(
+            "resolved", 2 * stop, stop, 1.0, velocity=(1.0, 1.0), drag=drag
+        )
+        assert empty.emitted.item() == 4.0
+        assert empty.remaining[-1].item() == 0.0
+
+
+def test_motion_range_small_constant_excess():
+    """A perpendicular component can matter after physical scaling."""
+    wind = _ClockWind()
+    wind.velocity = (1.0, 2.0**-600)
+    forcing, _ = setup([0, 0], [0.0, 1.0])
+    surf = source(
+        forcing,
+        wind,
+        "resolved",
+        patches=[BedPatch("bed", 0, 1.0, (4.0,), 1.0)],
+        classes=[replace(CLASSES[0], coefficient=2.0**1020)],
+    )
+    assert surf.emitted.item() == 2.0**-180
+    assert len(surf.records) == 1
+
+
+@pytest.mark.parametrize(
+    ("speed", "drag", "stop", "start", "kg"),
+    [
+        (0.0, 2**1023, 0.5, 0.7, 0.0),
+        (2.0**-512, 2**1023, 0.5, 0.7, 1.0),
+        (1.0, 1.0, 2**512, 2**513, 0.0),
+    ],
+    ids=["calm", "moving", "large-stop"],
+)
+def test_motion_range_memoryless_limits(speed, drag, stop, start, kg):
+    """An unsupported memoryless patch rejects the whole mixed schedule."""
+    flow = UniformFlow((speed, 0.0, 0.0), 290.0, 1e5, 0.005)
+    forcing = GridReplay.record(GRID, flow, [0.0, 1.0], provenance="steady")
+    motion = BedPatch("motion", 0, 1.0, (4.0,), start)
+    plain = BedPatch("plain", 0, 1.0, (4.0,))
+
+    def schedule(*patches, cd=drag):
+        return SurfaceEmission(
+            forcing,
+            flow,
+            patches,
+            [replace(CLASSES[0], threshold=stop)],
+            LAYOUT.materials,
+            drag_coefficient=cd,
+            reference_height=1.0,
+            ejection_height=0.25,
+            representation="resolved",
+        )
+
+    surf = schedule(motion)
+    assert surf.emitted.item() == kg
+    for patches in ((plain,), (motion, plain), (plain, motion)):
+        with pytest.raises(ValueError, match="memoryless shear"):
+            schedule(*patches)
+    assert schedule(motion).identity == surf.identity
+    if kg:
+        # Halving the drag brings the doubled coefficient in range and
+        # puts both patches exactly at the stop.
+        mixed = schedule(plain, motion, cd=drag // 2)
+        assert not mixed.moving.any()
+        assert not mixed.emitted.any()
+
+
+def test_motion_range_native_wide_start():
+    """A finite extended scalar can exceed the Python float exponent range."""
+    if np.finfo(np.longdouble).maxexp < 2048:
+        pytest.skip("requires extended exponent range")
+    start = np.longdouble("1e400")
+    _, surf = _range_source("resolved", start, 0.5, 1.0, capacity=0)
+    assert surf.patches[0].start_threshold == start
+    assert not surf.moving.any()
+    assert surf.remaining[-1].item() == 4.0
+
+
 def test_scaled_tangent_stops_before_band():
     """A non-unit drag must not round a tangent above the stop level."""
     cd = 0.0016313
