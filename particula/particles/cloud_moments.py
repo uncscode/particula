@@ -10,6 +10,8 @@ Reductions use float64. If a positive product or normalized inventory falls
 below the normal range, that field and box are recomputed from the binary
 inputs as exact fractions, rounding only after division by dry air mass.
 This preserves representable subnormals and lets tiny contributions combine.
+If independent reductions put rain water below the cutoff times rain
+number, both rain fields in that box use the same exact reduction.
 Overflow, invalid arithmetic and positive inventories that would round to
 zero raise ValueError. No lower cutoff is applied to the population.
 
@@ -189,6 +191,19 @@ def _specific_inventory(
         retry |= np.any(
             mask & (count > 0) & (mass > 0) & (amount < tiny), axis=1
         )
+    _recompute_inventory(result, retry, count, mask, dry_air_mass, mass)
+    return result
+
+
+def _recompute_inventory(
+    result: _FloatArray,
+    retry: NDArray[np.bool_],
+    count: _FloatArray,
+    mask: NDArray[np.bool_],
+    dry_air_mass: _FloatArray,
+    mass: _FloatArray | None = None,
+) -> None:
+    """Replace flagged box totals with one rounding after normalization."""
     for box in np.flatnonzero(retry):
         exact = Fraction(0)
         for slot in np.flatnonzero(mask[box] & (count[box] > 0)):
@@ -199,7 +214,26 @@ def _specific_inventory(
         result[box] = float(exact / Fraction(float(dry_air_mass[box])))
         if result[box] == 0:
             raise ValueError("positive inventory outside float64 range")
-    return result
+
+
+def _rain_inventories(
+    count: _FloatArray,
+    rain: NDArray[np.bool_],
+    dry_air_mass: _FloatArray,
+    water: _FloatArray,
+    cutoff: float,
+) -> tuple[_FloatArray, _FloatArray]:
+    """Recover both rain moments if masked sums violate the mass bound."""
+    mass = _specific_inventory(count, rain, dry_air_mass, water)
+    number = _specific_inventory(count, rain, dry_air_mass)
+    # Overflow of this diagnostic product also calls for a retry, even
+    # when both actual inventories are finite. A zero bound is harmless.
+    with np.errstate(over="ignore", under="ignore"):
+        retry = mass < cutoff * number
+    if np.any(retry):
+        _recompute_inventory(mass, retry, count, rain, dry_air_mass, water)
+        _recompute_inventory(number, retry, count, rain, dry_air_mass)
+    return mass, number
 
 
 def project_cloud_moments(
@@ -215,6 +249,9 @@ def project_cloud_moments(
 
     Supply complete NumPy arrays. Masked values cannot establish a closed
     inventory. The returned arrays are writable copies with fixed field keys.
+    If the reduced rain moments suggest a mean below the cutoff, recompute
+    both from the selected inputs, rounding each only after division by dry
+    mass. The two final roundings can still differ at the category boundary.
 
     Args:
         particles: Discrete bins or particle-resolved slots with raw counts
@@ -288,11 +325,14 @@ def project_cloud_moments(
 
     try:
         with np.errstate(under="ignore", over="raise", invalid="raise"):
+            rain_mass, rain_number = _rain_inventories(
+                count, rain, dry_air_mass, water, liquid_mass_cutoff
+            )
             values = {
                 ("mass", "cloud"): specific(cloud, water),
-                ("mass", "rain"): specific(rain, water),
+                ("mass", "rain"): rain_mass,
                 ("number", "cloud"): specific(cloud),
-                ("number", "rain"): specific(rain),
+                ("number", "rain"): rain_number,
             }
             dry_mass = {}
             excluded_dry = {}

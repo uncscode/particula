@@ -556,3 +556,90 @@ def test_reject_unrepresentable_positive_inventory(selected, lost):
             dry_air_mass=np.array([2.0 ** (80 if lost == "number" else 10)]),
             eligible=np.array([[selected, False]]),
         )
+
+
+def test_rain_retry_uses_selected_masses_and_counts_per_box():
+    """Preserve excess water, fractional counts and excluded dry cores."""
+    # In box zero every selected count equals the dry mass numerically,
+    # so the exact normalized inventories are simple unweighted sums.
+    water = np.full((2, 800), _CUTOFF)
+    water[0, 0] *= 1.000000000001
+    water[1, 0] /= 2
+    salt = np.zeros_like(water)
+    salt[:, :2] = [2e-15, 3e-15]
+    eligible = np.zeros_like(water, dtype=bool)
+    eligible[0, ::2] = True
+    eligible[1, 0] = True
+    counts = np.full_like(water, 1.1)
+    particles = ParticleData(
+        masses=np.stack([salt, water], axis=2),
+        population=counts.copy(),
+        charge=np.zeros_like(water),
+        density=np.array([2100.0, 1000.0]),
+        volume=np.ones(2),
+        distribution_type="discrete",
+    )
+    result = _project(
+        particles,
+        water_index=1,
+        materials=_MIXTURE[:2],
+        eligible=eligible.copy(),
+        dry_air_mass=np.full(2, 1.1),
+    )
+    mass, number = (
+        result.values["mass", "rain"],
+        result.values["number", "rain"],
+    )
+    expected = fsum(water[0, ::2])
+    assert expected > 400 * _CUTOFF
+    selected = eligible & (water >= _CUTOFF)
+    raw_mass = np.sum(counts * water, axis=1, where=selected)[0] / 1.1
+    raw_number = np.sum(counts, axis=1, where=selected)[0] / 1.1
+    if raw_mass < _CUTOFF * raw_number:
+        assert mass[0] == expected
+        assert number[0] == 400
+    else:
+        assert mass[0] == raw_mass
+        assert number[0] == raw_number
+    assert mass[1] == number[1] == 0
+    npt.assert_allclose(
+        result.values["mass", "cloud"], [0, _CUTOFF / 2], rtol=_RTOL, atol=0
+    )
+    npt.assert_allclose(
+        result.dry_mass["salt"], [2e-15] * 2, rtol=_RTOL, atol=0
+    )
+    npt.assert_allclose(
+        result.excluded_dry_mass["salt"], [3e-15] * 2, rtol=_RTOL, atol=0
+    )
+    npt.assert_array_equal(particles.masses[:, :, 1], water)
+    npt.assert_array_equal(particles.population, counts)
+
+
+@pytest.mark.parametrize(
+    "count,cutoff,water,md,expected",
+    [
+        # The rounded number 70 times this cutoff overflows, whereas
+        # the exact normalized water still rounds to the largest float.
+        (
+            0.7,
+            2.5681330498033084e306,
+            2.5681330498033084e306,
+            0.01,
+            np.finfo(float).max,
+        ),
+        # A tiny cutoff times number rounds to zero. The actual inventory
+        # is positive and normal.
+        (2.0**-1020, 2.0**-100, 1.0, 1.0, 2.0**-1020),
+    ],
+)
+def test_rain_bound_arithmetic_range(count, cutoff, water, md, expected):
+    """A diagnostic product cannot invalidate representable rain moments."""
+    particles = _drops()
+    particles.population[0] = [count, 0.0]
+    particles.masses[0, :, 0] = [water, 0.0]
+    with np.errstate(all="raise"):
+        fields = _project(
+            particles, liquid_mass_cutoff=cutoff, dry_air_mass=np.array([md])
+        ).values
+    assert fields["mass", "rain"][0] == expected
+    assert fields["number", "rain"][0] == count / md
