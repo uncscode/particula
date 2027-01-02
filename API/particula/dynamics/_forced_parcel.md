@@ -20,7 +20,7 @@ class _Carried
 
 Occupied slots, radii in m and liquid volume divided by 4π/3 in m³.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L184-L191)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L195-L202)
 
 ### particula.dynamics._forced_parcel._Carried.dry
 
@@ -30,7 +30,7 @@ Occupied slots, radii in m and liquid volume divided by 4π/3 in m³.
 dry: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L189-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L200-L200)
 
 ### particula.dynamics._forced_parcel._Carried.slots
 
@@ -40,7 +40,7 @@ dry: FloatArray
 slots: NDArray[np.intp]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L188-L188)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L199-L199)
 
 ### particula.dynamics._forced_parcel._Carried.water_r3
 
@@ -50,7 +50,7 @@ slots: NDArray[np.intp]
 water_r3: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L191-L191)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L202-L202)
 
 ### particula.dynamics._forced_parcel._Carried.wet
 
@@ -60,7 +60,7 @@ water_r3: FloatArray
 wet: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L190-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L201-L201)
 
 ### particula.dynamics._forced_parcel._Carried.__init__
 
@@ -86,7 +86,7 @@ Radii are in m. Water rates are kg/s per particle. The liquid mixing
 ratio rate is kg/(kg dry s) for the whole cell, positive for uptake.
 Slot indices address the original box, including gaps from padding.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L73-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L74-L88)
 
 ### particula.dynamics._forced_parcel._CellRates.dry_radius
 
@@ -96,7 +96,7 @@ Slot indices address the original box, including gaps from padding.
 dry_radius: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L83-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L84-L84)
 
 ### particula.dynamics._forced_parcel._CellRates.growth
 
@@ -106,7 +106,7 @@ dry_radius: FloatArray
 growth: _WaterGrowth
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L85-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L86-L86)
 
 ### particula.dynamics._forced_parcel._CellRates.liquid_mixing_rate
 
@@ -116,7 +116,7 @@ growth: _WaterGrowth
 liquid_mixing_rate: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L87-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L88-L88)
 
 ### particula.dynamics._forced_parcel._CellRates.slots
 
@@ -126,7 +126,7 @@ liquid_mixing_rate: float
 slots: NDArray[np.intp]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L82-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L83-L83)
 
 ### particula.dynamics._forced_parcel._CellRates.water_rate
 
@@ -136,7 +136,7 @@ slots: NDArray[np.intp]
 water_rate: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L86-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L87-L87)
 
 ### particula.dynamics._forced_parcel._CellRates.wet_radius
 
@@ -146,7 +146,7 @@ water_rate: FloatArray
 wet_radius: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L84-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L85-L85)
 
 ### particula.dynamics._forced_parcel._CellRates.__init__
 
@@ -173,7 +173,7 @@ the dry and liquid lanes, checked against their densities (kg/m³).
 The air model supplies dry and vapor gas constants in J/(kg K). Only
 the particle law uses the parcel module's own water vapor constant.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L28-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L29-L71)
 
 ### particula.dynamics._forced_parcel._WaterParcel.dry_density
 
@@ -183,7 +183,7 @@ the particle law uses the parcel module's own water vapor constant.
 dry_density: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L40-L40)
 
 ### particula.dynamics._forced_parcel._WaterParcel.dry_lane
 
@@ -193,7 +193,7 @@ dry_density: float
 dry_lane: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L41-L41)
 
 ### particula.dynamics._forced_parcel._WaterParcel.gas_names
 
@@ -203,7 +203,7 @@ dry_lane: int
 gas_names: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L43-L43)
 
 ### particula.dynamics._forced_parcel._WaterParcel.kappa
 
@@ -213,7 +213,7 @@ gas_names: tuple[str, ...]
 kappa: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L39-L39)
 
 ### particula.dynamics._forced_parcel._WaterParcel.liquid_lane
 
@@ -223,7 +223,7 @@ kappa: float
 liquid_lane: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L42-L42)
 
 ### particula.dynamics._forced_parcel._WaterParcel.rd
 
@@ -233,7 +233,7 @@ liquid_lane: int
 rd: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L45-L45)
 
 ### particula.dynamics._forced_parcel._WaterParcel.rv
 
@@ -243,7 +243,7 @@ rd: float
 rv: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L46-L46)
 
 ### particula.dynamics._forced_parcel._WaterParcel.vapor_lane
 
@@ -253,7 +253,7 @@ rv: float
 vapor_lane: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L44-L44)
 
 ### particula.dynamics._forced_parcel._WaterParcel.__init__
 
@@ -275,7 +275,7 @@ def __post_init__() -> None
 
 Validate process parameters independently of the borrowed state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L47-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L48-L71)
 
 ## particula.dynamics._forced_parcel._carried
 
@@ -287,7 +287,7 @@ def _carried(state: Aerosol, process: _WaterParcel, box: int) -> _Carried
 
 Recover each class from the stored masses before evaluating any box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L194-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L205-L224)
 
 ## particula.dynamics._forced_parcel._cell_rates
 
@@ -299,7 +299,7 @@ def _cell_rates(state: Aerosol, process: _WaterParcel, box: int, dry_mass: float
 
 Evaluate only populated slots, without re-equilibrating the water.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L213-L248)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L227-L262)
 
 ## particula.dynamics._forced_parcel._check_air
 
@@ -311,19 +311,19 @@ def _check_air(state: Aerosol, process: _WaterParcel, dry_mass: FloatArray) -> F
 
 Cross-check the carrier EOS and humidity against native gas density.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L126-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L137-L192)
 
 ## particula.dynamics._forced_parcel._check_binding
 
 *function*
 
 ```python
-def _check_binding(state: Aerosol, process: _WaterParcel) -> None
+def _check_binding(state: Aerosol, process: _WaterParcel, *, host: bool = False) -> None
 ```
 
 Check mutable storage again before any class enters the rate law.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L90-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L91-L134)
 
 ## particula.dynamics._forced_parcel._initial_rates
 
@@ -340,4 +340,4 @@ Validate the whole batch, then return one detached rate record per box
 in input order. Empty boxes return None and never enter the growth law.
 No state is advanced or written. The caller owns the air history.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L251-L273)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L265-L287)

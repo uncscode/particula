@@ -10,6 +10,92 @@ that the caller can discard. See dynamics.parcel for the κ-Köhler law.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L1-L1)
 
+## particula.dynamics.forced_parcel.HostIntervalTrial
+
+*class* · *dataclass*
+
+```python
+class HostIntervalTrial
+```
+
+Detached proposal for one independent CPU microphysics interval.
+
+Times are in seconds. Particles retain their native representation and
+slot order. Both transfers are whole-interval totals in cell_id order.
+Positive vapor_kg adds vapor to the air. Positive heat_net_J warms it.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L114-L128)
+
+### particula.dynamics.forced_parcel.HostIntervalTrial.cell_id
+
+*attribute* · *instance attribute*
+
+```python
+cell_id: NDArray[np.int64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L125-L125)
+
+### particula.dynamics.forced_parcel.HostIntervalTrial.end_s
+
+*attribute* · *instance attribute*
+
+```python
+end_s: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L124-L124)
+
+### particula.dynamics.forced_parcel.HostIntervalTrial.heat_net_J
+
+*attribute* · *instance attribute*
+
+```python
+heat_net_J: FloatArray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L128-L128)
+
+### particula.dynamics.forced_parcel.HostIntervalTrial.particles
+
+*attribute* · *instance attribute*
+
+```python
+particles: ParticleData
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L126-L126)
+
+### particula.dynamics.forced_parcel.HostIntervalTrial.start_s
+
+*attribute* · *instance attribute*
+
+```python
+start_s: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L123-L123)
+
+### particula.dynamics.forced_parcel.HostIntervalTrial.vapor_kg
+
+*attribute* · *instance attribute*
+
+```python
+vapor_kg: FloatArray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L127-L127)
+
+### particula.dynamics.forced_parcel.HostIntervalTrial.__init__
+
+*method*
+
+```python
+def __init__(start_s: float, end_s: float, cell_id: NDArray[np.int64], particles: ParticleData, vapor_kg: FloatArray, heat_net_J: FloatArray) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L0-L0)
+
 ## particula.dynamics.forced_parcel.IntervalControls
 
 *class* · *dataclass*
@@ -27,7 +113,7 @@ manifest order as (stage ID, time, segment), and output times in
 strictly increasing order. RK23 absolute tolerances are in kg per
 particle, kg/kg dry and K, respectively. Relative tolerance is unitless.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L85-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L86-L109)
 
 ### particula.dynamics.forced_parcel.IntervalControls.atol_q
 
@@ -37,7 +123,7 @@ particle, kg/kg dry and K, respectively. Relative tolerance is unitless.
 atol_q: float = 1e-13
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L106-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L107-L107)
 
 ### particula.dynamics.forced_parcel.IntervalControls.atol_temperature
 
@@ -47,7 +133,7 @@ atol_q: float = 1e-13
 atol_temperature: float = 1e-09
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L107-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L108-L108)
 
 ### particula.dynamics.forced_parcel.IntervalControls.atol_water
 
@@ -57,7 +143,7 @@ atol_temperature: float = 1e-09
 atol_water: float = 1e-25
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L105-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L106-L106)
 
 ### particula.dynamics.forced_parcel.IntervalControls.end_s
 
@@ -67,7 +153,7 @@ atol_water: float = 1e-25
 end_s: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L95-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L96-L96)
 
 ### particula.dynamics.forced_parcel.IntervalControls.max_records
 
@@ -77,7 +163,7 @@ end_s: float
 max_records: int = 100000
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L103-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L104-L104)
 
 ### particula.dynamics.forced_parcel.IntervalControls.max_step_s
 
@@ -87,7 +173,7 @@ max_records: int = 100000
 max_step_s: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L96-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L97-L97)
 
 ### particula.dynamics.forced_parcel.IntervalControls.max_trials
 
@@ -97,7 +183,7 @@ max_step_s: float
 max_trials: int = 100000
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L102-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L103-L103)
 
 ### particula.dynamics.forced_parcel.IntervalControls.method
 
@@ -107,7 +193,7 @@ max_trials: int = 100000
 method: str = 'fixed_relaxed'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L97-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L98-L98)
 
 ### particula.dynamics.forced_parcel.IntervalControls.min_step_s
 
@@ -117,7 +203,7 @@ method: str = 'fixed_relaxed'
 min_step_s: float = 1e-12
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L101-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L102-L102)
 
 ### particula.dynamics.forced_parcel.IntervalControls.output_s
 
@@ -127,7 +213,7 @@ min_step_s: float = 1e-12
 output_s: tuple[float, ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L100-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L101-L101)
 
 ### particula.dynamics.forced_parcel.IntervalControls.phase_exchange
 
@@ -137,7 +223,7 @@ output_s: tuple[float, ...] = ()
 phase_exchange: bool = True
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L98-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L99-L99)
 
 ### particula.dynamics.forced_parcel.IntervalControls.policy_version
 
@@ -147,7 +233,7 @@ phase_exchange: bool = True
 policy_version: int = 1
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L108-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L109-L109)
 
 ### particula.dynamics.forced_parcel.IntervalControls.rtol
 
@@ -157,7 +243,7 @@ policy_version: int = 1
 rtol: float = 1e-05
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L104-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L105-L105)
 
 ### particula.dynamics.forced_parcel.IntervalControls.stage_manifest
 
@@ -167,7 +253,7 @@ rtol: float = 1e-05
 stage_manifest: tuple[tuple[int, float, int], ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L99-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L100-L100)
 
 ### particula.dynamics.forced_parcel.IntervalControls.__init__
 
@@ -191,7 +277,7 @@ Bases: `RuntimeError`
 
 Failure of the whole interval, including any earlier successful steps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L79-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L81-L92)
 
 ### particula.dynamics.forced_parcel.IntervalFailure.attempts
 
@@ -201,7 +287,7 @@ Failure of the whole interval, including any earlier successful steps.
 attempts = tuple(attempts)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L86-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L88-L88)
 
 ### particula.dynamics.forced_parcel.IntervalFailure.epoch
 
@@ -211,7 +297,7 @@ attempts = tuple(attempts)
 epoch = epoch
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L85-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L87-L87)
 
 ### particula.dynamics.forced_parcel.IntervalFailure.__init__
 
@@ -223,7 +309,7 @@ def __init__(reason, epoch, attempts)
 
 Keep the borrowed epoch and attempted steps for diagnosis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L82-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L84-L88)
 
 ### particula.dynamics.forced_parcel.IntervalFailure.__reduce__
 
@@ -235,7 +321,7 @@ def __reduce__()
 
 Reconstruct the complete diagnostic across process boundaries.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L88-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L90-L92)
 
 ## particula.dynamics.forced_parcel.IntervalForcing
 
@@ -255,7 +341,7 @@ vapor mixing ratio q (kg/kg dry), constant dry density (kg/m³), and
 an equation-of-state pressure check (Pa). All physical arrays are
 binary64. Only temperature and q are interpolated.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L62-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L63-L83)
 
 ### particula.dynamics.forced_parcel.IntervalForcing.cell_id
 
@@ -265,7 +351,7 @@ binary64. Only temperature and q are interpolated.
 cell_id: NDArray[np.int64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L74-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L75-L75)
 
 ### particula.dynamics.forced_parcel.IntervalForcing.density
 
@@ -275,7 +361,7 @@ cell_id: NDArray[np.int64]
 density: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L80-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L81-L81)
 
 ### particula.dynamics.forced_parcel.IntervalForcing.dry_mass
 
@@ -285,7 +371,7 @@ density: FloatArray
 dry_mass: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L76-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L77-L77)
 
 ### particula.dynamics.forced_parcel.IntervalForcing.epoch
 
@@ -295,7 +381,7 @@ dry_mass: FloatArray
 epoch: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L73-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L74-L74)
 
 ### particula.dynamics.forced_parcel.IntervalForcing.pressure
 
@@ -305,7 +391,7 @@ epoch: int
 pressure: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L81-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L82-L82)
 
 ### particula.dynamics.forced_parcel.IntervalForcing.q
 
@@ -315,7 +401,7 @@ pressure: FloatArray
 q: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L79-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L80-L80)
 
 ### particula.dynamics.forced_parcel.IntervalForcing.stages
 
@@ -325,7 +411,7 @@ q: FloatArray
 stages: tuple[StageCheck, ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L82-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L83-L83)
 
 ### particula.dynamics.forced_parcel.IntervalForcing.temperature
 
@@ -335,7 +421,7 @@ stages: tuple[StageCheck, ...] = ()
 temperature: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L78-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L79-L79)
 
 ### particula.dynamics.forced_parcel.IntervalForcing.time_s
 
@@ -345,7 +431,7 @@ temperature: FloatArray
 time_s: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L77-L77)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L78-L78)
 
 ### particula.dynamics.forced_parcel.IntervalForcing.volume
 
@@ -355,7 +441,7 @@ time_s: FloatArray
 volume: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L75-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L76-L76)
 
 ### particula.dynamics.forced_parcel.IntervalForcing.__init__
 
@@ -386,7 +472,7 @@ different value than heat_net_J. samples contains the initial state
 and every accepted endpoint. Its air fields are diagnostic only.
 Each activation row contains one record per cell in input order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L112-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L131-L173)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.activation
 
@@ -396,7 +482,7 @@ Each activation row contains one record per cell in input order.
 activation: tuple[tuple[ActivationSample, ...], ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L148-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L167-L167)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.attempts
 
@@ -406,7 +492,7 @@ activation: tuple[tuple[ActivationSample, ...], ...]
 attempts: tuple[Attempt, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L146-L146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L165-L165)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.cell_id
 
@@ -416,7 +502,7 @@ attempts: tuple[Attempt, ...]
 cell_id: NDArray[np.int64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L129-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L148-L148)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.class_box
 
@@ -426,7 +512,7 @@ cell_id: NDArray[np.int64]
 class_box: NDArray[np.intp]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L130-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L149-L149)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.class_gain_kg
 
@@ -436,7 +522,7 @@ class_box: NDArray[np.intp]
 class_gain_kg: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L142-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L161-L161)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.class_heat_neg_J
 
@@ -446,7 +532,7 @@ class_gain_kg: FloatArray
 class_heat_neg_J: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L144-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L163-L163)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.class_heat_pos_J
 
@@ -456,7 +542,7 @@ class_heat_neg_J: FloatArray
 class_heat_pos_J: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L143-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L162-L162)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.class_id
 
@@ -466,7 +552,7 @@ class_heat_pos_J: FloatArray
 class_id: NDArray[np.int64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L132-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L151-L151)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.controls
 
@@ -476,7 +562,7 @@ class_id: NDArray[np.int64]
 controls: IntervalControls
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L134-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L153-L153)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.device
 
@@ -486,7 +572,7 @@ controls: IntervalControls
 device: str = 'cpu'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L151-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L170-L170)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.end_s
 
@@ -496,7 +582,7 @@ device: str = 'cpu'
 end_s: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L128-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L147-L147)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.epoch
 
@@ -506,7 +592,7 @@ end_s: float
 epoch: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L126-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L145-L145)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.event_state
 
@@ -516,7 +602,7 @@ epoch: int
 event_state: tuple[EventState, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L150-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L169-L169)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.events
 
@@ -526,7 +612,7 @@ event_state: tuple[EventState, ...]
 events: tuple[ActivationEvent, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L149-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L168-L168)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.forcing_id
 
@@ -536,7 +622,7 @@ events: tuple[ActivationEvent, ...]
 forcing_id: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L135-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L154-L154)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.heat_neg_J
 
@@ -546,7 +632,7 @@ forcing_id: str
 heat_neg_J: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L140-L140)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L159-L159)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.heat_net_J
 
@@ -556,7 +642,7 @@ heat_neg_J: FloatArray
 heat_net_J: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L141-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L160-L160)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.heat_pos_J
 
@@ -566,7 +652,7 @@ heat_net_J: FloatArray
 heat_pos_J: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L139-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L158-L158)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.operations
 
@@ -576,7 +662,7 @@ heat_pos_J: FloatArray
 operations: tuple = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L154-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L173-L173)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.particles
 
@@ -586,7 +672,7 @@ operations: tuple = ()
 particles: ParticleData
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L137-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L156-L156)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.process
 
@@ -596,7 +682,7 @@ particles: ParticleData
 process: WaterParcel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L133-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L152-L152)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.revision
 
@@ -606,7 +692,7 @@ process: WaterParcel
 revision: str = 'forced-water-cpu/1'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L152-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L171-L171)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.samples
 
@@ -616,7 +702,7 @@ revision: str = 'forced-water-cpu/1'
 samples: tuple[TrialState, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L147-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L166-L166)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.slot
 
@@ -626,7 +712,7 @@ samples: tuple[TrialState, ...]
 slot: NDArray[np.intp]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L131-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L150-L150)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.stages
 
@@ -636,7 +722,7 @@ slot: NDArray[np.intp]
 stages: tuple[StageCheck, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L136-L136)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L155-L155)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.start_s
 
@@ -646,7 +732,7 @@ stages: tuple[StageCheck, ...]
 start_s: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L127-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L146-L146)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.status
 
@@ -656,7 +742,7 @@ start_s: float
 status: str = 'success'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L153-L153)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L172-L172)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.steps
 
@@ -666,7 +752,7 @@ status: str = 'success'
 steps: tuple[AcceptedStep, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L145-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L164-L164)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.vapor_kg
 
@@ -676,7 +762,7 @@ steps: tuple[AcceptedStep, ...]
 vapor_kg: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L138-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L157-L157)
 
 ### particula.dynamics.forced_parcel.IntervalTrial.__init__
 
@@ -702,10 +788,11 @@ Borrowed native state at an accepted boundary in seconds.
 
 Cell IDs index boxes. The Boolean occupied mask and integer class IDs
 follow the native (box, slot) axes. IDs need only be unique within each
-cell's occupied slots. Padding has no class identity. Carry one event
-history per cell with the accepted particles after the first interval.
+cell's occupied slots. Padding has no class identity. For continuous
+event tracking, carry one history per cell with the accepted particles
+after the first interval. Independent host calls require event_state=None.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L25-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L25-L42)
 
 ### particula.dynamics.forced_parcel.ParcelBatch.cell_id
 
@@ -715,7 +802,7 @@ history per cell with the accepted particles after the first interval.
 cell_id: NDArray[np.int64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L39-L39)
 
 ### particula.dynamics.forced_parcel.ParcelBatch.class_id
 
@@ -725,7 +812,7 @@ cell_id: NDArray[np.int64]
 class_id: NDArray[np.int64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L41-L41)
 
 ### particula.dynamics.forced_parcel.ParcelBatch.epoch
 
@@ -735,7 +822,7 @@ class_id: NDArray[np.int64]
 epoch: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L37-L37)
 
 ### particula.dynamics.forced_parcel.ParcelBatch.event_state
 
@@ -745,7 +832,7 @@ epoch: int
 event_state: tuple[EventState, ...] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L42-L42)
 
 ### particula.dynamics.forced_parcel.ParcelBatch.occupied
 
@@ -755,7 +842,7 @@ event_state: tuple[EventState, ...] | None = None
 occupied: NDArray[np.bool_]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L40-L40)
 
 ### particula.dynamics.forced_parcel.ParcelBatch.state
 
@@ -765,7 +852,7 @@ occupied: NDArray[np.bool_]
 state: Aerosol
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L36-L36)
 
 ### particula.dynamics.forced_parcel.ParcelBatch.time_s
 
@@ -775,7 +862,7 @@ state: Aerosol
 time_s: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L38-L38)
 
 ### particula.dynamics.forced_parcel.ParcelBatch.__init__
 
@@ -803,7 +890,7 @@ Vectors follow forcing cell order and use the same SI units. Distinct
 stage IDs may share a time and must then agree on T and q exactly.
 Stages never subdivide a segment.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L44-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L45-L60)
 
 ### particula.dynamics.forced_parcel.StageCheck.density
 
@@ -813,7 +900,7 @@ Stages never subdivide a segment.
 density: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L58-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L59-L59)
 
 ### particula.dynamics.forced_parcel.StageCheck.pressure
 
@@ -823,7 +910,7 @@ density: FloatArray
 pressure: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L59-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L60-L60)
 
 ### particula.dynamics.forced_parcel.StageCheck.q
 
@@ -833,7 +920,7 @@ pressure: FloatArray
 q: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L57-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L58-L58)
 
 ### particula.dynamics.forced_parcel.StageCheck.segment
 
@@ -843,7 +930,7 @@ q: FloatArray
 segment: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L55-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L56-L56)
 
 ### particula.dynamics.forced_parcel.StageCheck.stage_id
 
@@ -853,7 +940,7 @@ segment: int
 stage_id: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L54-L54)
 
 ### particula.dynamics.forced_parcel.StageCheck.temperature
 
@@ -863,7 +950,7 @@ stage_id: int
 temperature: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L57-L57)
 
 ### particula.dynamics.forced_parcel.StageCheck.time_s
 
@@ -873,7 +960,7 @@ temperature: FloatArray
 time_s: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_forcing.py#L55-L55)
 
 ### particula.dynamics.forced_parcel.StageCheck.__init__
 
@@ -929,7 +1016,7 @@ dry_density: float
 
 Inherited from: `particula.dynamics._forced_parcel._WaterParcel`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L40-L40)
 
 ### particula.dynamics.forced_parcel.WaterParcel.dry_lane
 
@@ -941,7 +1028,7 @@ dry_lane: int
 
 Inherited from: `particula.dynamics._forced_parcel._WaterParcel`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L41-L41)
 
 ### particula.dynamics.forced_parcel.WaterParcel.gas_names
 
@@ -953,7 +1040,7 @@ gas_names: tuple[str, ...]
 
 Inherited from: `particula.dynamics._forced_parcel._WaterParcel`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L43-L43)
 
 ### particula.dynamics.forced_parcel.WaterParcel.kappa
 
@@ -965,7 +1052,7 @@ kappa: float
 
 Inherited from: `particula.dynamics._forced_parcel._WaterParcel`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L39-L39)
 
 ### particula.dynamics.forced_parcel.WaterParcel.liquid_lane
 
@@ -977,7 +1064,7 @@ liquid_lane: int
 
 Inherited from: `particula.dynamics._forced_parcel._WaterParcel`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L42-L42)
 
 ### particula.dynamics.forced_parcel.WaterParcel.rd
 
@@ -989,7 +1076,7 @@ rd: float
 
 Inherited from: `particula.dynamics._forced_parcel._WaterParcel`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L45-L45)
 
 ### particula.dynamics.forced_parcel.WaterParcel.rv
 
@@ -1001,7 +1088,7 @@ rv: float
 
 Inherited from: `particula.dynamics._forced_parcel._WaterParcel`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L46-L46)
 
 ### particula.dynamics.forced_parcel.WaterParcel.vapor_lane
 
@@ -1013,7 +1100,7 @@ vapor_lane: int
 
 Inherited from: `particula.dynamics._forced_parcel._WaterParcel`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_forced_parcel.py#L44-L44)
 
 ### particula.dynamics.forced_parcel.WaterParcel.__init__
 
@@ -1070,7 +1157,41 @@ Propose one complete interval for a batch of warm discrete aerosols.
 - `IntervalFailure` — A failed trial, ambiguous event or exceeded limit
 prevents a complete proposal for every box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L686-L778)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L756-L792)
+
+## particula.dynamics.forced_parcel.advance_host_interval
+
+*function*
+
+```python
+def advance_host_interval(batch: ParcelBatch, forcing: IntervalForcing, *, process: WaterParcel, controls: IntervalControls) -> HostIntervalTrial
+```
+
+Propose warm water exchange after transport on the NumPy CPU.
+
+Each call starts independently. No activation history is read or built.
+The host owns transport and any change in dry density or volume between
+calls. During growth each box retains its dry density and volume.
+
+**Parameters**
+
+- `batch` (`ParcelBatch`) — Post-transport air and neutral discrete or particle_resolved particles with event_state=None. Positive counts may be fractional. Supply dry core and water masses in kg per particle.
+- `forcing` (`IntervalForcing`) — Blank air history starting at the supplied air state. Repeat that state for a pure split step. All supplied knots are honored.
+- `process` (`WaterParcel`) — Water binding and carrier constants. The warm law requires 273.15–308.15 K and wet radii at most 30 µm throughout.
+- `controls` (`IntervalControls`) — Fixed relaxed or adaptive RK23 stepping and resource limits.
+
+**Returns**
+
+- (`HostIntervalTrial`) — Detached particles and signed vapor (kg) and heat (J) per box.
+- (`HostIntervalTrial`) — Apply both once to the blank endpoint on acceptance. Caller data
+- (`HostIntervalTrial`) — remain unchanged on success and failure.
+
+**Raises**
+
+- `ValueError` — Invalid opening state, history, binding or controls.
+- `IntervalFailure` — Growth or the interval checks failed in any box.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L697-L731)
 
 ## particula.dynamics.forced_parcel.to_cuda_batch
 
@@ -1085,4 +1206,4 @@ Upload a detached native snapshot, including validation mirrors.
 The byte limit covers the upload and one interval's cumulative device
 allocations. Keep the mirrors unchanged for the duration of the call.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L643-L661)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/forced_parcel.py#L676-L694)
