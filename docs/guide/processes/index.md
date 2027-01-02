@@ -18,6 +18,8 @@ For coupled chemistry, choose [gas reaction mechanisms](gas-chemistry.md) or
 [reactions involving particle materials](resolved-chemistry.md). To combine
 processes in time, see [integration and process splitting](numerical-integration.md)
 or [parcel experiments](parcels.md) for a changing air history.
+For particles exchanged between cells, see
+[Grow statistical particles after transport](statistical-host.md).
 
 For water uptake and activation, [choose an activity model](activity.md)
 or [design a size-resolved CCN experiment](ccn-retrieval.md). To infer dry
