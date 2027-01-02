@@ -791,7 +791,18 @@ velocity toward the periodic face is zero. For example, an exit
 through the roof at +0.375 s clears the way for an entry through
 the side at +0.5 s. An exit at +0.625 s is too late. If the resident
 needs to enter another occupied cell, its occupant must also leave
-in time. When both contacts fall after the checkpoint and qualify
+in time. This applies even if the incoming particle must first turn
+into the wind that carries it to the periodic face. A peer can set
+an earlier batch time for the exit. Its record still gives the
+position at the actual impact.
+
+If two x transfers need an earlier z exit, the pair waits for that
+exit. Measure the exchange window from the exit, including when
+the last cell has spare capacity. For example, an exit four spacings
+before the first x transfer can support a second x transfer twelve
+spacings later. A delay of fourteen spacings exceeds the window.
+
+When both contacts fall after the checkpoint and qualify
 only through ordinary grouping, they keep the usual axis order.
 An exit on a higher axis cannot free a slot for an earlier axis
 in that group.
@@ -843,6 +854,13 @@ of 1 s past the checkpoint, a shared x transfer within the exchange
 window can still go first. An x outlet at that time misses the
 cutoff, so the particle wraps instead. An outlet exactly at the
 checkpoint keeps x priority.
+
+For that late x transfer to release a slot off the periodic path,
+the impact must land on the shared patch and an incoming transfer
+must reach the cell in this batch. A shared strip elsewhere on the
+face or a particle still approaching the cell cannot supply the
+allowance. This cutoff applies even when adding the flight duration
+to the start time rounds the late hit onto the checkpoint.
 
 Where a shared patch covers part of a periodic face,
 the patch takes precedence at the crossing point. Outside the patch,
