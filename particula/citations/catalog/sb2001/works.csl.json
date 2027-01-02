@@ -1,0 +1,16 @@
+[
+  {
+    "id": "Seifert2001Collection",
+    "type": "article-journal",
+    "title": "A double-moment parameterization for simulating autoconversion, accretion and selfcollection",
+    "author": [
+      {"family": "Seifert", "given": "Axel"},
+      {"family": "Beheng", "given": "Klaus D."}
+    ],
+    "issued": {"date-parts": [[2001]]},
+    "container-title": "Atmospheric Research",
+    "volume": "59-60",
+    "page": "265-281",
+    "DOI": "10.1016/S0169-8095(01)00126-0"
+  }
+]
