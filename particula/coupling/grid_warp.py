@@ -225,17 +225,31 @@ def uptake(
 _MIN_PRODUCT = wp.constant(wp.float64(2.0**-1074))
 _RADIX = wp.constant(wp.float64(2.0**24))
 _Columns = wp.types.vector(length=13, dtype=wp.float64)
+_TWO53 = wp.constant(wp.float64(2.0**53))
+_TWO54 = wp.constant(wp.float64(2.0**54))
+_Powers = wp.types.vector(length=10, dtype=wp.float64)
+_POWERS = wp.constant(_Powers(*(2.0 ** (1 << i) for i in range(10))))
 
 
 @wp.func
-def _subnormal_product(gas: F, exposure: _Exposure):
-    """Round gas times exposure in units of the smallest float64 mass."""
-    scaled = gas * exposure[0]
+def _weak_product(gas: F, exposure: _Exposure):
+    """Round the weak transfer once, at its local float64 spacing."""
+    # The exposure scale is at most 2**53. Divide first to avoid
+    # overflow. Any underflow here implies a zero transfer. Fold
+    # powers of two into the unit to put scaled in [2**53, 2**54)
+    # unless the unit has already reached its minimum of 2**-1074 kg.
+    reduced = (gas / _TWO54) * exposure[0]
+    unit = _MIN_PRODUCT
+    for step in range(10):
+        power = _POWERS[9 - step]
+        if reduced >= power * F(0.5):
+            reduced = reduced / power
+            unit = unit * power
+    scaled = reduced * _TWO54
     if scaled < F(0.5):
         return F(0.0)
-    # The caller limits the product to the first 2**53 units. Thus
-    # 0.5 <= scaled <= 2**54 and six base-2**24 digits (powers 2 to
-    # -3) hold it exactly. Each column sums at most six 48-bit products.
+    # Six base-2**24 digits (powers 2 to -3) hold scaled exactly.
+    # Each column sums at most six 48-bit products.
     columns = _Columns()
     rest = scaled / _RADIX / _RADIX
     for i in range(6):
@@ -243,15 +257,22 @@ def _subnormal_product(gas: F, exposure: _Exposure):
         rest = (rest - digit) * _RADIX
         for j in range(8):
             columns[i + j] += digit * exposure[j + 1]
-    # Columns start at radix**1. Round to nearest with linear ties
-    # down: ceil(product - 1/2). Carry fractional columns upward with
-    # ceil so even the lowest nonzero digit can break a tie.
-    columns[2] -= _RADIX * F(0.5)
+    # The first two columns are integral. Carry the fractional columns
+    # upward with ceil to preserve the direction of every midpoint.
     carry = F(0.0)
-    for k in range(11):
+    for k in range(10):
         carry = wp.ceil((columns[12 - k] + carry) / _RADIX)
-    units = columns[0] * _RADIX + columns[1] + carry
-    return units * _MIN_PRODUCT
+    high = columns[0] * _RADIX
+    tail = (columns[2] + carry) / _RADIX
+    upper = columns[1] + wp.ceil(tail)
+    # The linear product rounds down on ties. Above 2**53 the spacing
+    # doubles, so round the ceiling down to an even integer. Compare
+    # before adding high to avoid losing the deciding low bit.
+    if upper > _TWO53 - high:
+        low = F(2.0) * wp.floor(upper * F(0.5))
+    else:
+        low = columns[1] + wp.ceil(tail - F(0.5))
+    return (high + low) * unit
 
 
 @wp.kernel
@@ -278,10 +299,8 @@ def _uptake_occupied(
                 remaining = initial * fraction * scale
                 state[i, gas] = remaining
                 state[i, material] += initial - remaining
-            elif scale != F(1.0):
-                amount = (state[i, gas] * scale) * fraction * scale
-                if amount <= F(2.0) * _MIN_NORMAL:
-                    amount = _subnormal_product(state[i, gas], exposure)
+            elif exposure[0] > F(0.0):
+                amount = _weak_product(state[i, gas], exposure)
                 state[i, gas] -= amount
                 state[i, material] += amount
             else:

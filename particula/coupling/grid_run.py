@@ -37,7 +37,8 @@ def _uptake_factors(rate, dt):
     """Return retain, fraction, scale and exact weak exposure for Warp.
 
     For survival (retain=True), apply scale after multiplying the gas
-    by fraction. For scaled transfer, apply scale both before and after.
+    by fraction. A positive first digit selects exact weak transfer in
+    place of the ordinary transfer fraction.
     """
     digits = kernels._Exposure()
     # Compute the smaller component directly to avoid cancellation. An
@@ -62,15 +63,7 @@ def _uptake_factors(rate, dt):
             for i in range(8):
                 digits[8 - i] = packed & 0xFFFFFF
                 packed >>= 24
-
-            # For x = rate * dt this small, replacing 1 - exp(-x) by x
-            # costs at most x/2 relative to x. Scale x by 2**1080 so
-            # even 2**-2099 (half a subnormal unit / 2**1024) is normal.
-            # Split the inverse scaling around the mass multiplication
-            # to avoid overflow. Keep wide seconds until after scaling.
-            mantissa, exponent = np.frexp(rate)
-            scaled = mantissa * np.ldexp(dt, exponent + 1080)
-            return False, scaled, 2.0**-540, digits
+            return False, 0.0, 1.0, digits
         if exposure <= np.log(2.0):
             return False, -np.expm1(-exposure), 1.0, digits
         survival = np.exp(-exposure)
@@ -80,6 +73,28 @@ def _uptake_factors(rate, dt):
             half = np.exp(-exposure / 2)
             return True, half, half, digits
         return True, survival, 1.0, digits
+
+
+def _weak_product(initial, units):
+    """Round weak transfer to the local float64 spacing in kg per cell.
+
+    For x = rate * dt at most about 2**-1022, the correction from x to
+    1 - exp(-x) is negative and at most x/2 relative to x. A linear
+    product of float64 gas and rate with even a 113-bit clock has at
+    most 219 significant bits. Only at an exact midpoint can the
+    correction affect rounding, and then the lower mass wins.
+    """
+    product = np.zeros_like(initial)
+    for i in np.flatnonzero(initial > 0):
+        n, d = initial[i].as_integer_ratio()
+        n *= units.numerator
+        d *= units.denominator
+        # The denominator is a power of two. Keep 53 significant bits
+        # without going below the minimum spacing of 2**-1074 kg.
+        shift = max(0, n.bit_length() - d.bit_length() - 52)
+        d <<= shift
+        product[i] = ((2 * n + d - 1) // (2 * d)) * 2.0 ** (shift - 1074)
+    return product
 
 
 def _particle_clocks(start, end, steps):
@@ -767,32 +782,20 @@ class GridRun:
             occupied = (self.state[:, num] > 0) & np.any(
                 self.state[:, first:stop] > 0, axis=1
             )
-            retain, fraction, scale, _ = factors
+            retain, fraction, scale, digits = factors
             initial = self.state[occupied, gas]
-            with np.errstate(under="ignore"):
-                # A wider clock can defer underflow until storage. Round
-                # the smaller mass once before calculating its complement.
-                mass = initial
-                if not retain and scale != 1.0:
-                    mass = initial * scale
-                small = mass * fraction
-                if scale != 1.0:
-                    small *= scale
-                small = np.asarray(small, dtype=initial.dtype)
-            if not retain and scale != 1.0:
-                # Revisit masses where float64 spacing is one subnormal
-                # unit, including those rounded up to the next binade.
-                # A spurious tie can change per-particle validity.
-                units = _uptake_units(self.uptake.rate, dt)
-                for i in np.flatnonzero(
-                    (initial > 0) & (small <= 2 * np.finfo(float).tiny)
-                ):
-                    exact = units * Fraction(float(initial[i]))
-                    # Round to nearest, breaking exact linear ties down.
-                    # The exponential correction is negative and smaller
-                    # than any nonzero gap (at most 219 product bits).
-                    n, d = exact.as_integer_ratio()
-                    small[i] = ((2 * n + d - 1) // (2 * d)) * 2.0**-1074
+            if digits[0] > 0:
+                # Even a normal cell mass can vanish per particle.
+                small = _weak_product(
+                    initial, _uptake_units(self.uptake.rate, dt)
+                )
+            else:
+                with np.errstate(under="ignore"):
+                    # Round the smaller mass before taking its complement.
+                    small = initial * fraction
+                    if retain:
+                        small *= scale
+                    small = np.asarray(small, dtype=initial.dtype)
             large = initial - small
             self.state[occupied, gas] = small if retain else large
             self.state[occupied, mat] += large if retain else small

@@ -45,16 +45,27 @@
         "_uptake_units": {"status": "reviewed", "reason": "Compute exact linear transfer units for an extremely weak sink."},
         "float": {"status": "reviewed", "reason": "Check the exposure at device precision."},
         "kernels._Exposure": {"status": "reviewed", "reason": "Hold the scale and digits in a fixed Warp argument."},
-        "np.errstate": {"status": "reviewed", "reason": "Allow saturated exposure and underflow in the exposure or either mass fraction."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow the exposure to overflow or round to zero before selecting the corresponding transfer calculation."},
         "np.exp": {"status": "reviewed", "reason": "Compute survival for the full interval or two half intervals when the fraction is subnormal or zero."},
         "np.expm1": {"status": "reviewed", "reason": "Retain accuracy for small first-order transfer fractions."},
-        "np.finfo": {"status": "reviewed", "reason": "Identify the smallest normal float64 fraction."},
-        "np.frexp": {"status": "reviewed", "reason": "Separate the rate into a binary fraction and exponent before forming a weak exposure."},
-        "np.ldexp": {"status": "reviewed", "reason": "Scale the duration by the rate exponent and a fixed power of two so a weak transfer can be resolved in kg."},
+        "np.finfo": {"status": "reviewed", "reason": "Locate the normal boundary for weak exposure and strong survival."},
         "np.log": {"status": "reviewed", "reason": "Select the smaller mass share at one half-life."},
         "range": {"status": "reviewed", "reason": "Pack eight base-2²⁴ digits."},
         "units.denominator.bit_length": {"status": "reviewed", "reason": "Recover the power of two in the denominator."},
         "units.numerator.bit_length": {"status": "reviewed", "reason": "Normalize the exact numerator without losing low bits."}
+      }
+    },
+    "_weak_product": {
+      "decisions": [
+        {"branch": "weak transfer", "status": "no-independent-claim", "reason": "Round the exact linear product to the local mass spacing. The exponential correction puts exact linear midpoints below the tie."}
+      ],
+      "calls": {
+        "d.bit_length": {"status": "reviewed", "reason": "Recover the binary denominator exponent."},
+        "initial[i].as_integer_ratio": {"status": "reviewed", "reason": "Preserve every bit of the gas mass."},
+        "max": {"status": "reviewed", "reason": "Use at least the smallest positive mass as the rounding unit."},
+        "n.bit_length": {"status": "reviewed", "reason": "Locate the leading product bit."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Select positive gas masses."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Initialize the transferred mass at inventory precision."}
       }
     },
     "_particle_clocks": {
@@ -413,17 +424,13 @@
         {"branch": "local sink", "status": "pending", "scope": "coupling.grid.uptake", "reason": "Apply 1 − exp(−rate Δt) once per interval only where the destination bin already contains both count and material. The external basis of this simplified split operator remains unverified and appears as pending when the operator runs, regardless of how many bins are occupied."}
       ],
       "calls": {
-        "Fraction": {"status": "reviewed", "reason": "Keep all bits of the occupied gas inventory."},
-        "_uptake_factors": {"status": "reviewed", "reason": "Prepare shared NumPy and Warp factors including inverse scaling on both sides of a weak transfer."},
-        "_uptake_units": {"status": "reviewed", "reason": "Retain the exact exposure when rounding a subnormal transfer."},
-        "exact.as_integer_ratio": {"status": "reviewed", "reason": "Resolve fractional units before storing the weak product."},
-        "float": {"status": "reviewed", "reason": "Read the stored float64 gas mass as a Python scalar."},
+        "_uptake_factors": {"status": "reviewed", "reason": "Prepare the shared transfer or survival factors for this interval."},
+        "_uptake_units": {"status": "reviewed", "reason": "Keep the original rate and duration for a weak transfer."},
+        "_weak_product": {"status": "reviewed", "reason": "Round weak transfer in kg per cell before per-particle validation."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "np.any": {"status": "reviewed", "reason": "Check all materials in the receiving bin before depositing product."},
         "np.asarray": {"status": "reviewed", "reason": "Round the smaller mass to inventory precision before calculating its complement."},
         "np.errstate": {"status": "reviewed", "reason": "Allow tiny surviving gas or transferred product to round to subnormal mass or zero."},
-        "np.finfo": {"status": "reviewed", "reason": "Locate the subnormal range and its normal boundary."},
-        "np.flatnonzero": {"status": "reviewed", "reason": "Select occupied positive gas masses requiring individual rounding."},
         "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},
         "wp.launch": {"status": "reviewed", "reason": "Transfer to the occupied material lane."}
       }
