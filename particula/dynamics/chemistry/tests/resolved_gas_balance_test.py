@@ -1,6 +1,7 @@
 """Closed gas transfers in the version-two resolved chemistry solver."""
 
 from copy import deepcopy
+from fractions import Fraction
 from itertools import permutations
 
 import numpy as np
@@ -16,6 +17,11 @@ from particula.dynamics.chemistry.resolved import (
 )
 from particula.dynamics.chemistry.resolved_adapter import (
     ResolvedChemistryAdapter,
+)
+from particula.dynamics.chemistry.resolved_device import (
+    Network,
+    Stages,
+    _sum_gas_lane,
 )
 from particula.dynamics.chemistry.statistical import StatisticalChemistry
 from particula.dynamics.chemistry.tests.resolved_roundoff_test import (
@@ -35,29 +41,31 @@ DURATION = 125.0  # s
 ORDERS = list(permutations(range(3)))
 
 
-def _case(order, fast, slots=1):
+def _case(order, fast, slots=1, *, boxes=1):
     """Map A to the last column and leave an inactive gas between D and C."""
-    masses = np.zeros((1, slots, 2))
-    masses[0, 0] = 2e-15
-    population = np.zeros((1, slots))
-    population[0, 0] = 1e4
+    masses = np.zeros((boxes, slots, 2))
+    masses[:, 0] = 2e-15
+    population = np.zeros((boxes, slots))
+    population[:, 0] = 1e4
     state = Aerosol(
         particles=ParticleData(
             masses=masses,
             population=population,
             charge=np.zeros_like(population),
             density=np.full(2, 1000.0),
-            volume=np.ones(1),
+            volume=np.ones(boxes),
             distribution_type="particle_resolved",
         ),
         gas=GasData(
             ["D", "inert", "C", "precursor"],
             np.full(4, 0.04),
-            np.array([[0.0, 1e-7, INITIAL, INITIAL]]),
+            np.tile([0.0, 1e-7, INITIAL, INITIAL], (boxes, 1)),
             np.zeros(4, bool),
         ),
         environment=EnvironmentData(
-            np.array([298.0]), np.array([101325.0]), np.zeros((1, 4))
+            np.full(boxes, 298.0),
+            np.full(boxes, 101325.0),
+            np.zeros((boxes, 4)),
         ),
     )
 
@@ -271,3 +279,132 @@ def test_statistical_gas_transfer(device):
     assert_allclose(gas[0], expected, rtol=3e-15, atol=0)
     assert_array_equal(gas[1:3], state.gas.concentration[0, 1:3])
     assert_array_equal(result.particles.population, state.particles.population)
+
+
+@wp.kernel
+def _read_rate(m: Network, w: Stages):
+    """Read a gas derivative independently of RK23 and mass publication."""
+    b = wp.tid()
+    w.v[b, 0, 0] = _sum_gas_lane(m, w, b, 0)
+
+
+_LIMIT = float(np.finfo(float).max)
+_EDGE = (_LIMIT, 2.0**969, 2.0**969, -(2.0**900))
+
+
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+@pytest.mark.parametrize(
+    "terms",
+    [
+        _EDGE,
+        (_LIMIT, 2.0**969, 2.0**969, -(2.0**950)),
+        (_LIMIT, 2.0**970, -(2.0**916)),
+        (_LIMIT, 2.0**970),
+        (_LIMIT, 2.0**970, 2.0**900),
+        (1.0, 2.0**-53, 2.0**-1074),
+        (1.0, 2.0**-53),
+    ],
+)
+def test_gas_midpoint(device, terms):
+    """The least partial can decide a half-spacing tie, including overflow."""
+    if device.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA device unavailable")
+    orders = sorted(set(permutations(terms)))
+    n = len(terms)
+    for sign in (1, -1):
+        # The adapter groups losses before gains, preserving order within
+        # each group for unit stoichiometry. Use one box per permutation.
+        rows = (
+            np.array(
+                [sorted(order, key=lambda x: sign * x > 0) for order in orders]
+            )
+            * sign
+        )
+        m = Network()
+        m.gas_offsets = wp.array([0, n], dtype=int, device=device)
+        m.gas_rows = wp.array(np.arange(n), dtype=int, device=device)
+        m.gas_net = wp.array(np.sign(rows[0]), dtype=int, device=device)
+        w = Stages()
+        work = np.zeros((len(orders), 2, n))
+        work[:, 0] = np.abs(rows)
+        w.gas_work = wp.array(work, dtype=wp.float64, device=device)
+        w.v = wp.empty((len(orders), 1, 1), dtype=wp.float64, device=device)
+        wp.launch(_read_rate, dim=len(orders), inputs=[m, w], device=device)
+        out = w.v.numpy()
+        exact = sign * sum(map(Fraction, terms))
+        try:
+            expected = float(exact)
+        except OverflowError:
+            assert not np.isfinite(out).any()
+        else:
+            assert_array_equal(out, expected)
+
+
+@pytest.mark.parametrize(
+    "device,slots",
+    [("cpu", 1), ("cpu", 2), ("cuda:0", 1), ("cuda:0", 2), ("cuda:0", 1024)],
+)
+def test_finite_gas_boundary(device, slots):
+    """A finite derivative at the upper limit can transfer a finite mass."""
+    state, bound = _case((0, 1, 2), 0.0, slots)
+    initial = 1e12
+    state.gas.concentration[0, 2:] = initial
+    record = bound.mechanism.to_dict()
+    forward, _, reverse = record["reactions"]
+    record["reactions"] = [
+        {
+            **(forward if k > 0 else reverse),
+            "id": f"r{i}",
+            "rate": {**forward["rate"], "k": abs(k)},
+        }
+        for i, k in enumerate(_EDGE)
+    ]
+    bound = _rebind(state, record)
+    kinetics = _BoxKinetics(bound, state)
+    expected = float(sum(map(Fraction, _EDGE)))
+    assert_array_equal(
+        kinetics.rate(0, kinetics.initial)[2:4], [-expected, expected]
+    )
+    h = 1e-300
+    solver = ChemistrySolver(first_step=h, min_step=h, max_step=h, max_trials=1)
+    result = _run(state, ResolvedChemistry(bound, solver), device, duration=h)
+    delta = expected * h * 0.04
+    gas = result.gas.concentration[0]
+    assert_allclose(
+        [initial - gas[2], gas[3] - initial],
+        delta,
+        rtol=0,
+        atol=2 * np.spacing(initial),
+    )
+    assert_array_equal(gas[:2], state.gas.concentration[0, :2])
+    assert_array_equal(result.particles.masses, state.particles.masses)
+
+    # Make the small opposing flux proportional to A. With no A in
+    # the second box the sum is exactly at the overflow midpoint.
+    batch, _ = _case((0, 1, 2), 0.0, slots, boxes=2)
+    batch.gas.concentration[:, 2:] = initial
+    reverse = record["reactions"][-1]
+    reverse["orders"] = {"gas:A": 1}
+    reverse["rate"] = {
+        "type": "constant",
+        "k": -_EDGE[-1] * 0.04 / initial,
+        "units": "1/s",
+    }
+    process = ResolvedChemistry(_rebind(batch, record), solver)
+    healthy = _run(batch, process, device, duration=h)
+    assert_array_equal(healthy.gas.concentration, np.tile(gas, (2, 1)))
+    batch.gas.concentration[1, 3] = 0
+    before = deepcopy(batch)
+    owner, _ = owner_for(batch, process, device, h)
+    with owner as sim:
+        resident = sim._session
+        with pytest.raises(ValueError, match="failure 110"):
+            sim.step()
+            sim.synchronize()
+        assert_array_equal(
+            resident.gas.concentration.numpy(), before.gas.concentration
+        )
+        assert_array_equal(
+            resident.particles.masses.numpy(), before.particles.masses
+        )
+    _same_state(batch, before)

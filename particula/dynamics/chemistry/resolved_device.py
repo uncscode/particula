@@ -16,6 +16,8 @@ THIRD = wp.constant(wp.float64(1 / 3))
 NEGATIVE_THIRD = wp.constant(wp.float64(-1 / 3))
 SAFETY = wp.constant(wp.float64(0.9))
 _FUCHS_SUTUGIN = wp.constant(wp.float64(0.283))
+_MAX_RATE = wp.constant(wp.float64(1.7976931348623157e308))
+_HALF_SPACING = wp.constant(wp.float64(2.0**970))
 
 
 @wp.struct
@@ -120,6 +122,55 @@ def _gas_rates(m: Network, w: Stages, b: int, target: int, optimized: bool):
 
 @no_type_check
 @wp.func
+def _gas_partial(x: wp.float64, y: wp.float64):
+    """Keep the overflow midpoint as two finite parts until final rounding."""
+    high, low = _sum_with_error(x, y)
+    if wp.isinf(high):
+        # At overflow the larger operand is at least half the limit, so
+        # its distance from the limit is exact (Sterbenz's lemma).
+        limit = wp.sign(high) * _MAX_RATE
+        if wp.abs(x) >= wp.abs(y):
+            excess = (x - limit) + y
+        else:
+            excess = (y - limit) + x
+        if wp.abs(excess) == _HALF_SPACING:
+            return limit, excess
+    return high, low
+
+
+@no_type_check
+@wp.func
+def _round_gas_rate(w: Stages, b: int, size: int):
+    """Fold largest first so a lower residual can break a rounding tie."""
+    total = wp.float64(0)
+    for j in range(size - 1, -1, -1):
+        total, low = _gas_partial(total, w.gas_work[b, 1, j])
+        if low != wp.float64(0):
+            tail_sign = wp.float64(0)
+            if j > 0:
+                tail_sign = wp.sign(w.gas_work[b, 1, j - 1])
+            # An exact tie at the upper limit rounds out of range.
+            if (
+                wp.abs(total) == _MAX_RATE
+                and low == wp.sign(total) * _HALF_SPACING
+            ):
+                if tail_sign == -wp.sign(low):
+                    return total
+                return total + low
+            # As in math.fsum, move to the adjacent float only if the
+            # discarded part is exactly half a spacing and the remaining
+            # nonoverlapping terms push in the same direction.
+            if tail_sign == wp.sign(low):
+                step = low + low
+                adjacent = total + step
+                if adjacent - total == step:
+                    return adjacent
+            return total
+    return total
+
+
+@no_type_check
+@wp.func
 def _sum_gas_lane(m: Network, w: Stages, b: int, i: int):
     """Accumulate one gas derivative without losing weak conversions."""
     left = m.gas_offsets[i]
@@ -142,7 +193,9 @@ def _sum_gas_lane(m: Network, w: Stages, b: int, i: int):
         # At most one partial per contributing reaction is needed.
         used = int(0)
         for j in range(size):
-            value, low = _sum_with_error(value, w.gas_work[b, 1, j])
+            value, low = _gas_partial(value, w.gas_work[b, 1, j])
+            if not wp.isfinite(value):
+                return value
             if low != wp.float64(0):
                 w.gas_work[b, 1, used] = low
                 used += 1
@@ -150,10 +203,7 @@ def _sum_gas_lane(m: Network, w: Stages, b: int, i: int):
             w.gas_work[b, 1, used] = value
             used += 1
         size = used
-    total = wp.float64(0)
-    for j in range(size):
-        total += w.gas_work[b, 1, j]
-    return total
+    return _round_gas_rate(w, b, size)
 
 
 @wp.func

@@ -84,8 +84,8 @@ evaluate observation losses and fit parameters. A forward calculation
 cannot identify the fitted dataset or establish a fitting method.
 Version 2 mechanisms in `resolved.py`, `resolved_binding.py` and
 `statistical.py` can include homogeneous gas reactions even without uptake.
-Their per-gas rate sums and accepted RK23 rounding corrections add no
-observed `GasChemistry` credit. The
+Their per-gas rate sums, including Warp midpoint rounding, and accepted
+RK23 rounding corrections add no observed `GasChemistry` credit. The
 [resolved chemistry guide](../../docs/guide/processes/resolved-chemistry.md#run-record-and-resume)
 describes the numerical methods and their limits.
 Gas, resolved and statistical adapters (`adapter.py`,
