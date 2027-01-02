@@ -1,6 +1,7 @@
 """Independent checks for the instantaneous SB2001 scalar reference."""
 
 import math
+from decimal import Decimal, localcontext
 from itertools import combinations
 
 import numpy as np
@@ -343,6 +344,60 @@ def test_projected_threshold_drops(count, dry_mass):
         qc=0, nc=0, qr=water, nr=number, dry_air_density=dry_mass, nu=1
     )
     assert rates.rain_self_collection.nr == -5.78 * dry_mass * water * number
+
+
+@pytest.mark.parametrize(
+    "count,weight,interleave",
+    [(126, 1.0, False), (200, 1.0, True), (2000, 1.0, True), (200, 0.1, True)],
+)
+def test_projected_rain_after_masked_sums(count, weight, interleave):
+    """Feed native threshold projections into the unchanged scalar bound."""
+    masses = np.tile([_EDGE, _EDGE / 4] if interleave else [_EDGE], count)
+    with localcontext() as context:
+        context.prec = 120
+        total = Decimal(weight) * count
+        expected = [
+            float(total * Decimal(_EDGE) / Decimal(1.1)),
+            float(total / Decimal(1.1)),
+        ]
+    for order in (np.arange(masses.size), np.argsort(masses)):
+        water = masses[order][None, :]
+        rain = water >= _EDGE
+        population = np.full_like(water, weight)
+        fields = project_cloud_moments(
+            ParticleData(
+                masses=water[:, :, None],
+                population=population,
+                charge=np.zeros_like(water),
+                density=np.array([1000.0]),
+                volume=np.ones(1),
+                distribution_type="particle_resolved",
+            ),
+            water_index=0,
+            materials=(("water", 1000.0),),
+            dry_air_mass=np.array([1.1]),
+            liquid_mass_cutoff=_EDGE,
+        ).values
+        qr, nr = fields["mass", "rain"][0], fields["number", "rain"][0]
+        # Reduction order varies. A deficit requires one final rounding
+        # for both totals. Otherwise allow the original n-term sum error.
+        raw_q = np.sum(population * water, axis=1, where=rain)[0] / 1.1
+        raw_n = np.sum(population, axis=1, where=rain)[0] / 1.1
+        if raw_q < _EDGE * raw_n:
+            np.testing.assert_array_equal([qr, nr], expected)
+        else:
+            np.testing.assert_allclose(
+                [qr, nr], expected, rtol=count * np.finfo(float).eps, atol=0
+            )
+        rates = collection_rates(
+            qc=fields["mass", "cloud"][0],
+            nc=fields["number", "cloud"][0],
+            qr=qr,
+            nr=nr,
+            dry_air_density=1.1,
+            nu=3,
+        )
+        assert rates.rain_self_collection.nr < 0
 
 
 @pytest.mark.parametrize("number", [0.75, 7.0, 1 / _EDGE, 1.1e-135, 1.1e140])
