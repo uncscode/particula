@@ -71,7 +71,36 @@
 </tr>
 </tbody>
 </table>
-<p>Pinic acid has the largest absolute discrepancy (BAT 0.1141, measured 0.2480). For phthalic acid the sign reverses (BAT 0.1552, measured 0.0510). The tabulated asymmetric errors place pinic acid at 0.158–0.418 and phthalic acid at 0.022–0.147. Even the closest ends of these reported ranges preserve the measured ordering. Only phthalic acid is in the authors’ marked validation subset. The 30-record mean describes the full compilation. The all-record slope and RMSE reproduce the paper’s rounded 0.799 and 0.055. Its reported 0.66 is reproduced by computing 1 − SSE/SST for the constrained fit with modeled κ as the response. Squaring the Pearson correlation of the two columns gives 0.6952. The worksheet footer lists subset RMSE 0.060701, slightly below 0.060729 recomputed from the 16 marked records. The reason for that difference is unresolved. The comparison uses the authors’ BAT outputs.</p>
+<p>Use workbook rows <strong>15 and 17</strong> to check the reversal. Select the exact chemical names before filtering the validation column. Keeping only rows marked <code dir="auto">x</code> would drop pinic acid. Subtract measured κ from BAT for each record, then subtract the lower error and add the upper error to the measured value to recover its reported range.</p>
+<table>
+<thead>
+<tr>
+<th>Workbook row</th>
+<th align="right">Measured κ</th>
+<th align="right">Reported range</th>
+<th align="right">BAT κ</th>
+<th align="right">BAT minus measured κ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>15 · Pinic acid</td>
+<td align="right">0.2480</td>
+<td align="right">0.158–0.418</td>
+<td align="right">0.1141</td>
+<td align="right">−0.1339</td>
+</tr>
+<tr>
+<td>17 · Phthalic acid</td>
+<td align="right">0.0510</td>
+<td align="right">0.022–0.147</td>
+<td align="right">0.1552</td>
+<td align="right">+0.1042</td>
+</tr>
+</tbody>
+</table>
+<p>Pinic acid has the largest absolute discrepancy in the compilation. Even its lower measured limit exceeds the upper limit for phthalic acid by 0.011. A common offset cancels when taking the difference between compounds, so correcting the mean bias cannot repair the reversal.</p>
+<p>The all-record slope and RMSE reproduce the paper’s rounded 0.799 and 0.055. Its reported 0.66 is reproduced by computing 1 − SSE/SST for the constrained fit with modeled κ as the response. Squaring the Pearson correlation of the two columns gives 0.6952. The worksheet footer lists subset RMSE 0.060701, slightly below 0.060729 recomputed from the 16 marked records. The reason for that difference is unresolved. The comparison uses the authors’ BAT outputs.</p>
 <p><img src="/images/thermodynamics/bat-ccn-figure12.png" alt="Published BAT and measured CCN hygroscopicities. Horizontal bars show reported measurement errors where available."></p>
 <p><a id="figure-9-modeled-activation"></a></p>
 <div class="sl-heading-wrapper level-h3"><h3 id="reducing-the-oxygen-to-carbon-ratio-raises-the-modeled-activation-threshold">Reducing the oxygen-to-carbon ratio raises the modeled activation threshold</h3><a class="sl-anchor-link" href="#reducing-the-oxygen-to-carbon-ratio-raises-the-modeled-activation-threshold"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Reducing the oxygen-to-carbon ratio raises the modeled activation threshold”</span></a></div>

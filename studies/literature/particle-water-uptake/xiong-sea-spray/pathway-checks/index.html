@@ -41,7 +41,36 @@
 <p>The two leading models differ by only 0.0001 in their reserved growth-factor errors. Doubling the time resolution changed growth predictions by less than 0.000019 through five hours. A larger uncertainty came from estimating water uptake between tabulated compositions. Near a solid–liquid boundary, a direct equilibrium calculation differed from the interpolated value by as much as 0.0104 in growth factor. This local discrepancy gives another reason to avoid ranking the two pathways by such a small difference in overall error.</p>
 <p>Automatic differentiation supplied each model’s rate gradients. Across the reference, fitting and sensitivity calculations, 138 fits used 341 optimizer starts. Independent CUDA integrations on an NVIDIA GeForce RTX 5060 checked six networks at three diameters; calculated inventories agreed within 0.000174 mol per mol of initial sodium. <a href="https://github.com/uncscode/particula/tree/main/studies/xiong-sea-spray">Model and fitting source</a></p>
 <div class="sl-heading-wrapper level-h2"><h2 id="chloride-recovery-and-sulfate-yield">Chloride recovery and sulfate yield</h2><a class="sl-anchor-link" href="#chloride-recovery-and-sulfate-yield"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Chloride recovery and sulfate yield”</span></a></div>
-<p>Both leading fits overpredicted sulfate signal relative to chloride at three hours. The central peak-area ratio was 2.62. Integrating the edges of the printed traces gave 1.49–5.00. The parallel model gave 7.60 and the direct route with retained chloride gave 5.13. Assuming the equal ion response used in the paper’s equation 8, a direct route with chloride background and a retained-chloride route without that background gave nearly identical ratios of 3.82 and 3.85. A chloride blank, recovery standards and oxidation-state-preserving collection would make those peaks more informative. <a href="https://raw.githubusercontent.com/uncscode/particula/main/docs/data/xiong-sea-spray/ion-time.csv">Plotted peak ratios</a></p>
+<p>The <a href="https://raw.githubusercontent.com/uncscode/particula/main/docs/data/xiong-sea-spray/ion-time.csv">plotted peak ratios</a> divide the late sulfate peak area by the early chloride peak area in each chromatogram. Extra chloride in a blank would enlarge the denominator and lower the ratio even if the sulfate signal stayed fixed. The two rows marked <code dir="auto">fitted=False</code> show how that possibility changes the comparison at 100 nm.</p>
+<table>
+<thead>
+<tr>
+<th>Exposure</th>
+<th align="right">Measured ratio (trace edges)</th>
+<th align="right">Parallel uptake</th>
+<th align="right">Retained chloride</th>
+<th align="right">Direct uptake with chloride background</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.5 h</td>
+<td align="right">2.51 (1.49–4.52)</td>
+<td align="right">4.79</td>
+<td align="right">3.81</td>
+<td align="right">2.40</td>
+</tr>
+<tr>
+<td>3 h</td>
+<td align="right">2.62 (1.49–5.00)</td>
+<td align="right">7.60</td>
+<td align="right">5.13</td>
+<td align="right">2.74</td>
+</tr>
+</tbody>
+</table>
+<p>At 2.5 h, the retained-chloride prediction falls inside the range obtained by integrating the edges of the printed traces. At 3 h it exceeds the upper edge. The separate direct-route fit with a chloride background (<code dir="auto">direct_blank</code>) falls inside both ranges. We had seen the late peaks before testing that explanation.</p>
+<p>A separate control fixed the two ions’ responses per mole to be equal, as in the paper’s equation 8. With that constraint, the three-hour ratios were 3.82 with a chloride background and 3.85 with retained chloride alone. These values come from the <a href="https://github.com/uncscode/particula/blob/main/studies/xiong-sea-spray/models/aiomfac/stages.json">equal-response refits</a> (<code dir="auto">eq8</code>), so they differ from the plotted values above. Measuring a procedural blank and calibrating each ion’s recovery would help distinguish the two explanations. Preserving sulfur oxidation states during collection would also let us test for the proposed intermediate.</p>
 <p>Both leading models also predicted supersaturation with respect to mirabilite, a hydrated form of sodium sulfate. If the hydrate crystallized during exposure or drying, it could change water uptake at a given sulfate yield. Identifying the solid phase would test that assumption independently of the optical fit.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="transfer-from-200-to-20-ppm-so">Transfer from 200 to 20 ppm SO₂</h2><a class="sl-anchor-link" href="#transfer-from-200-to-20-ppm-so"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Transfer from 200 to 20 ppm SO₂”</span></a></div>
 <p>At 100 nm, reducing the sulfur entry rate tenfold gave a ten-hour sulfate concentration of 1.59–2.62 mol L⁻¹ across treatments. Xiong’s retrieval gave 2.85 mol L⁻¹. Fitting the 1, 2 and 4 h lower-dose observations together with the high-dose calibration gave uptake-rate multipliers of 0.14–0.28 across six treatments. Allowing the multiplier to vary improved late NaCl predictions in all six cases. The parallel pathway gave the smaller late error in the log NaCl concentration ratio, while the retained-chloride pathway gave the smaller late error in sulfate. The two retrieved concentrations share an optical volume estimate. Measuring sulfate and chloride independently at both gas concentrations would test the transfer.</p>
