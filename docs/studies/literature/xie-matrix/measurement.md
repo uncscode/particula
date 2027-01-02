@@ -1,6 +1,6 @@
 # What the desorption records tell us about volatility
 
-We recovered a large contrast between pure levoglucosan and pyrolysis mixtures from [Xie et al. (2026), Figure 2A and Dataset S1](https://doi.org/10.1073/pnas.2614944123). For two samples the figure key and workbook put the same tracer on opposite sides of the proposed chamber threshold. A temperature check shows why the original peak records matter more than the color key.
+We recovered a large contrast between pure levoglucosan and pyrolysis mixtures from [Xie et al. (2026), Figure 2A and Dataset S1](https://doi.org/10.1073/pnas.2614944123). For three of the six curves we checked, the figure key and workbook put the same tracer on opposite sides of the proposed chamber threshold. Two differences are large and one is close to the cutoff. A temperature check shows why the original peak records matter more than the color key.
 
 ## The workbook recovers the published markers
 
@@ -12,7 +12,7 @@ A [thermodenuder inversion by Zhang et al. (2024), Figure 2](https://doi.org/10.
 
 The agreement weakens when we trace the same quantities through the temperature curves. In the right panel below, the two ends of each line should agree if the keyed curve uses the tabulated pair. The dotted line marks 11 µg/m³, the [chamber comparison](experiment.md) chosen for this study.
 
-![All fourteen pairs agree with the markers in panel A. The legend-based readings of W1b and W1c lie across the chamber threshold from their workbook values.](../../../images/xie-matrix/assay.webp)
+![All fourteen pairs agree with the markers in panel A. W1b and W1c cross the chamber threshold by large margins and W13 crosses by a small margin.](../../../images/xie-matrix/assay.webp)
 
 *Left, the 13 workbook entries and pure reference against digitized marker centers. Right, six selected checks of the Figure 2B legend. Diamonds show the intercept recovered by fitting the color trace. Agreement at 298 K alone does not check the enthalpy.*
 
@@ -24,6 +24,8 @@ The agreement weakens when we trace the same quantities through the temperature 
 | F11 | 0.720 | 0.740 | 90 | 87.8 |
 | W11 | 2.700 | 2.734 | 66 | 65.1 |
 | W13 | 1.060 | 1.034 | 77 | 76.4 |
+
+Compare both concentration columns with $\log_{10}(11)\approx1.0414$. W1b moves from above the threshold to below it and W1c moves the other way. **W13 also crosses**, from 11.48 to 10.81 µg/m³. To recover those values, select W13 at `tolerance` 12 and `upper_k` 450 in the [archived `line_fits.csv`](replay.md) and raise ten to the powers `table_log` and `log_fit`. The W13 difference is only 0.026 decade. A small change in the inferred concentration could change its classification, so we would prioritize the much larger W1b and W1c discrepancies when checking the original traces.
 
 The color keyed to W1b follows the workbook pair for W1c closely. We cannot establish the intended identities from a raster. Near the crossing of thin curves, antialiasing can turn one color into another. We therefore kept each key as printed and varied the permitted color distance and fit range. The inferred log values for W1b span 0.685–0.688 and those for W1c span 1.681–1.689. At pixel column 1358 the strong matches to the W1c and W11 keys are 62 pixels apart. A check independent of color also fails to recover the lowest tabulated curve. At 298.05 K the lowest visible ink is near 0.37 while the W1a pair predicts −0.237. The [data guide](replay.md) specifies the coordinate transformations.
 

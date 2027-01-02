@@ -101,6 +101,8 @@ Use $S_c=(1+c)\bar P-c\bar T$ with standard deviation $\sqrt{\big((1+c)^2+c^2\bi
 
 *The means cover 20 minutes and use the injected dose as denominator. The last column removes independent run noise while keeping calibration error and adverse systematic shifts.*
 
+**Why does F11 power fall from 86.7% to 36.1%?** Keep the same simulated particle and gas means. The first test gives $S=0.42179-0.25941=0.16238$. Allowing more uptake by the solvent gives $S_c=0.42179-1.1812\times0.25941\approx0.11537$. After the adverse 0.03 shift, the first mean is 0.13238, above its 0.0925 cutoff. The second is about 0.08537, below its 0.0995 cutoff. Random errors can still carry individual campaigns across either cutoff. The two powers answer different questions about the same simulated uptake.
+
 At this precision, neither scenario reaches the 80% power target for the solvent test. Even halving the shared error only raises F11 power to 46.3% at 16 preparations. Keeping the 1% shared error and reducing the systematic bound to ±0.005 raises it to 81.7%. A positive result would still leave surface binding, chemistry and an incorrect solvent inventory to exclude.
 
 ## Sampling losses, a changing host or surface binding can mislead

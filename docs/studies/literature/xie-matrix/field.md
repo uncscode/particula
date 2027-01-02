@@ -16,7 +16,9 @@ We interpolated backgrounds from the 60 seconds before and after the entire inte
 | 297 | 60 | 34.4 | 22.25 | 22.55 |
 | 301 | 58 | 36.1 | 21.13 | 21.14 |
 
-The tracer-to-CO ratio in the warmest bin is 0.684 of that in the coldest. The aircraft crossed a plume whose composition could vary along the flight path.
+To recover the 301 K row, open [`sheridan_bins.csv`](replay.md) and divide `signal_excess_ug_sm3` by `co_excess_ug_sm3`. Both means cover the same 58 seconds, so their ratio equals the ratio of sums. The standard volumes cancel. Multiplying 5.51176 / 260.81271 by 1,000 converts the result from g/g to **21.13 mg/g**. The ambient organic aerosol concentration of 36.1 µg/m³ enters the partition calculation below.
+
+Dividing the warm ratio by the cold ratio gives 21.13 / 30.88 ≈ 0.684, a **31.6% decline in particle tracer per CO**. To interpret that decline as evaporation would require knowing that the total gas and particle tracer per CO stayed constant along the flight path. The aircraft could have crossed smoke of different composition.
 
 ![The Sheridan tracer signal falls near the liquid prediction. For separate warm crossings, spreading the modeled response over neighboring seconds changes which model has the smallest error.](../../../images/xie-matrix/flight.webp)
 

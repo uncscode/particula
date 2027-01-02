@@ -60,6 +60,10 @@ We prescribed $M(t)=M_i\exp(-0.43t)$ with time in hours. The rate is a smoke dil
 | 50 | Fully mobile | 0.096 | 0.815 | 0.743 |
 | 50 | Partly blocked | 0.260 | 0.736 | 0.584 |
 
+Read the first two rows as a budget for one unit of initial particle tracer. The fully mobile case starts with $1+0.957$ units across both phases, so its final particle share is $0.445/1.957\approx0.227$. The partly blocked case starts with $1+2.600$ units, giving $0.593/3.600\approx0.165$. Its larger vapor reservoir lets it retain more per starting particle dose while keeping a smaller share of the total.
+
+For an air sampler, include dilution once. If the partly blocked plume starts with 1 ng/m³ of particle tracer, it ends with about $1\times0.593\times0.2753\approx0.163$ ng/m³. For a comparison normalized to a conserved diluent, use 0.593 directly. The [baseline rows in `plumes.csv`](replay.md) store the two normalizations as `per_particle` and `per_total`.
+
 We set the crossing near 5 µg/m³ by our choice of $a$. At a fully relaxed final loading $M_f$, the sign of the retention difference per initial particle dose changes with $M_*-M_f$. The two source gas fractions differ by construction. Using a common total dose favors the low-$K$ model at both starting loadings. Giving the slow class a diffusivity of $10^{-19}$ m²/s also removes the advantage of blocking in the dilute start. Its retention falls from 0.593 to 0.439.
 
 ## The estimated average viscosity is too low for the slow case

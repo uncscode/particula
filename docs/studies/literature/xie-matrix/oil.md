@@ -18,6 +18,8 @@ Dataset S1 lists 52 B1 and 56 B2 features. Two B1 rows, 203 and 208, disagree be
 
 The Spearman correlation between extrapolated B1 log concentration at 623 K and $L$ is +0.13 across the 35 pairs. It is −0.69 among 20 pairs that pass the ramp check in both samples. The smallest assigned B2 signal fraction is 0.00793, about 14 times the B1 minimum of 0.000570. A weak B1 feature is more likely to have a B2 match if it becomes relatively stronger. Restricting the 20 to the nine starting above twice the B2 minimum gives −0.05. Both the inclusion rule and the volatility predictor depend on the fitted values.
 
+One formula shows how the selection changes. In column `K` of [`oil_inputs.csv`](replay.md) in the input archive, C₁₁H₁₀O₃ accounts for 0.380% of B1 signal (`sheet_row` 207) and 1.104% of B2 signal (`sheet_row` 276). Its share grows by a factor of 2.907, so the results table `oil_points.csv` gives `change` near $\log_{10}(2.907)=0.463$. This formula passes the ramp check in both oils (`within` is true). Its B1 share falls below the roughly 1.59% cutoff for inclusion in the nine-formula subset (`high` is false). Even the largest increase in signal share can occur as other compounds disappear, without any increase in the amount of this compound.
+
 We also checked pairs separated by at least a decade in the same direction in both oils and at both temperature endpoints, 298 and 623 K. Of 154 such pairs only three contradict the expected ordering by more than a factor of two in relative enrichment. One remains among 20 eligible pairs after screening. These comparisons reuse formulas and do not establish an evaporation law.
 
 ## A 6.8% allowance can erase the screened trend
