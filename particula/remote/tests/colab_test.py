@@ -3010,28 +3010,52 @@ def test_worker_tail_limits(tmp_path):
 @pytest.mark.remote_integration
 @pytest.mark.parametrize("location", ["work", "leaf"])
 def test_existing_diagnostics_with_invalid_work(
-    client, script, provider, monkeypatch, location
+    interrupted_session, script, provider, monkeypatch, location
 ):
     """Recheck diagnostics even when the output directory or product is linked."""
-    attempt, ids = _interrupt_completion(client, script, provider, monkeypatch)
+    root, original = interrupted_session(script, provider, monkeypatch)
+    attempt, status = _interrupted_status(root, lost_reply=True)
+    assert status == original
+    ids = _ids(status)
+    (provider.parent / "events").touch()  # Restores have a fresh CLI.
+    assert not (attempt / "diagnostics.json").exists()
     logs = _existing_diagnostics(attempt, provider)
     saved = logs.stat().st_ino, logs.read_bytes()
     work = attempt / "work"
+    output = work / "result.txt"
+    assert not work.is_symlink() and not os.path.lexists(output)
     if location == "work":
         work.rename(attempt / "original-work")
-        work.symlink_to("original-work", target_is_directory=True)
+        link, target = work, "original-work"
     else:
-        (work / "result.txt").symlink_to("missing")
-    reply = _call(ComputeClient(client.root), "reconcile", **ids)
+        link, target = output, "missing"
+    link.symlink_to(target, target_is_directory=location == "work")
+    inode = link.lstat().st_ino
+
+    reply = _call(ComputeClient(root), "reconcile", **ids)
+    cleanup_s = json.loads(provider.read_bytes())["cleanup_s"]
+    assert time.time() < status["deadline"] - cleanup_s
     assert reply["error"]["code"] == "integrity"
     ref = reply["result"]
+    assert _ids(ref) == ids
     assert ref["diagnostics"] == "saved" and ref["retention"] == "unverified"
     assert ref["cleanup"] == "released" and not ref["possible_charges"]
     assert (logs.stat().st_ino, logs.read_bytes()) == saved
+    assert link.lstat().st_ino == inode and os.readlink(link) == target
+    assert work.is_dir() and not output.exists()
+    assert not (attempt / "receipt.json").exists()
+    persisted = json.loads((attempt / "status.json").read_bytes())
+    assert persisted["diagnostics"] == "saved"
+    assert persisted["evidence_error"] == "integrity"
+    assert persisted["cleanup"] == "released"
+    assert persisted["retention"] == "unverified"
+    assert not _call(ComputeClient(root), "outputs", **ids)["ok"]
     assert _events(provider, "stop") == ["stop -s original"]
     assert len(_events(provider, "download")) == (
         0 if location == "work" else 2
     )
+    for op in ("new", "ssh", "upload"):
+        assert not _events(provider, op)
 
 
 @pytest.mark.parametrize(
