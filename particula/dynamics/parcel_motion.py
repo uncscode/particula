@@ -793,7 +793,7 @@ def _periodic_paths(cluster, policies, boxes, patches):
 
 
 def _periodic_routes(paths, destinations):
-    """Follow the directed path through shared cells after a wrap."""
+    """Follow each path face through successive cells in its direction."""
     # A wrap may land in an empty cell. Its next shared face still
     # leads to a slot that an earlier turn can need. Keep the last
     # cell for side outlets without treating its faces as seams.
@@ -2080,45 +2080,47 @@ def _slide_partners(
 
 def _slide_releases(entries, releases, live, keys):
     """Keep late releases with partners still present at their axis."""
-    # Each launch commits only its lowest axis. A y arrival is
-    # consumed before a z release can be considered, so that release
-    # cannot in turn justify an earlier x hit. Work backwards from
-    # z to keep only partners that can survive until their own turn.
-    for axis in sorted({a for _, a in releases}, reverse=True):
-        ordinary = {i: dst for i, (a, dst) in entries.items() if a >= axis}
-        lateral = {}
-        for (i, a), dst in releases.items():
-            if a >= axis:
-                lateral.setdefault(i, dst)
-        incoming = _slide_destinations(ordinary, lateral, live, keys)
-        releases = {
-            (i, a): dst
-            for (i, a), dst in releases.items()
-            if a < axis or live[keys[i]].cell in incoming
-        }
-    return releases
-
-
-def _slide_destinations(entries, lateral, live, keys):
-    """Find which cells can release a slot for an incoming transfer."""
-    incoming = Counter(dst for i, dst in entries.items() if i not in lateral)
+    # Each particle's first eligible transfer replaces the flight.
+    # If the first late release lacks a partner, later releases from
+    # that same cell also lack one. The next choice is its first
+    # ordinary entry, which can still support another slot.
+    lateral = {}
+    for (i, a), dst in releases.items():
+        lateral.setdefault(i, (a, dst))
+    incoming = Counter()
+    for i, entry in entries.items():
+        if i not in lateral:
+            incoming.update(_slide_destinations(entry))
     dependents = {}
-    for i, dst in lateral.items():
-        incoming[dst] += 1
-        cell = live[keys[i]].cell
-        dependents.setdefault(cell, []).append((dst, entries.get(i)))
-    # An excluded x release can expose a y entry into another cell.
-    # Recheck downstream releases after each group of exclusions.
-    excluded = set()
+    for i, entry in lateral.items():
+        slots = _slide_destinations(entry)
+        incoming.update(slots)
+        source = live[keys[i]].cell, entry[0]
+        other = _slide_destinations(entries.get(i))
+        dependents.setdefault(source, []).append((slots, other))
+    # Trace the loss of a conditional entry and the alternatives
+    # exposed by it before dropping other releases in the chain.
     while missing := dependents.keys() - incoming.keys():
-        for cell in _slide_drops(incoming, dependents, missing):
-            excluded.add(cell)
-            for dst, other in dependents.pop(cell):
-                incoming[dst] -= 1
-                if not incoming[dst]:
-                    del incoming[dst]
-                incoming[other] += 1
-    return incoming.keys() - excluded
+        for source in _slide_drops(incoming, dependents, missing):
+            for slots, other in dependents.pop(source):
+                for slot in slots:
+                    incoming[slot] -= 1
+                    if not incoming[slot]:
+                        del incoming[slot]
+                incoming.update(other)
+    return {
+        (i, a): dst
+        for (i, a), dst in releases.items()
+        if (live[keys[i]].cell, a) in dependents
+    }
+
+
+def _slide_destinations(entry):
+    """An entrant can support releases only through its own axis pass."""
+    if entry is None or entry[1] is None:
+        return ()
+    axis, dst = entry
+    return tuple((dst, a) for a in range(axis + 1))
 
 
 def _slide_drops(incoming, dependents, missing):
@@ -2131,12 +2133,14 @@ def _slide_drops(incoming, dependents, missing):
     upstream = {}
     while pending:
         cell = pending.pop()
-        for dst, other in dependents.get(cell, ()):
-            upstream.setdefault(other, set()).add(cell)
-            upstream.setdefault(dst, set()).add(cell)
-            remaining[dst] -= 1
-            if not remaining[dst]:
-                pending.append(dst)
+        for slots, other in dependents.get(cell, ()):
+            for slot in other:
+                upstream.setdefault(slot, set()).add(cell)
+            for slot in slots:
+                upstream.setdefault(slot, set()).add(cell)
+                remaining[slot] -= 1
+                if not remaining[slot]:
+                    pending.append(slot)
     return missing - upstream.keys() or _independent_groups(upstream, missing)
 
 
@@ -2239,6 +2243,43 @@ def _slide_entries(
     return [(i, a) for i, a in hits if (i, a) not in waiting]
 
 
+def _pending_releases(
+    traversals,
+    corrected,
+    periodic_rows,
+    endpoint,
+    keys,
+    live,
+    velocity,
+    origins,
+    cluster,
+    boxes,
+    policies,
+):
+    """Collect cell changes hidden behind an earlier contact of this flight."""
+    releases = []
+    for index, limit in traversals.items():
+        i, a = index
+        arrival = corrected[index]
+        if i not in periodic_rows or not limit < arrival <= endpoint:
+            continue
+        key = keys[i]
+        cell = live[key].cell
+        dst, _, kind = _pending_face(
+            cluster,
+            cell,
+            a,
+            velocity[i],
+            origins[key],
+            boxes,
+            policies,
+            arrival,
+        )
+        if kind in ("open", "deposit") or (dst is not None and dst != cell):
+            releases.append((arrival, False, cell))
+    return releases
+
+
 def _dependent_entries(
     hits,
     keys,
@@ -2279,26 +2320,19 @@ def _dependent_entries(
         for i, _ in candidates
         if keys[i] in travel and travel[keys[i]][1] is not None
     }
-    releases = []
-    for index, limit in traversals.items():
-        i, a = index
-        arrival = corrected[index]
-        if i not in periodic_rows or not limit < arrival <= endpoint:
-            continue
-        key = keys[i]
-        cell = live[key].cell
-        dst, _, kind = _pending_face(
-            cluster,
-            cell,
-            a,
-            velocity[i],
-            origins[key],
-            boxes,
-            policies,
-            arrival,
-        )
-        if kind in ("open", "deposit") or (dst is not None and dst != cell):
-            releases.append((arrival, False, cell))
+    releases = _pending_releases(
+        traversals,
+        corrected,
+        periodic_rows,
+        endpoint,
+        keys,
+        live,
+        velocity,
+        origins,
+        cluster,
+        boxes,
+        policies,
+    )
     downstream, projection = receivers
     routes = {}
     transfers = {}
@@ -2349,29 +2383,47 @@ def _dependent_entries(
             )
             normal = tracked or entry - endpoint <= window
             transfers[i, a] = cell, dst, entry, timed, normal
-            if dst in downstream:
-                start = _transfer_position(
-                    point,
-                    a,
-                    velocity[i],
-                    origins[key],
-                    entry,
-                    boxes[cell],
-                    boxes[dst],
-                )
-                start[a] = landing
-                routes[i, a] = _turn_targets(
-                    key,
-                    dst,
-                    start,
-                    entry,
-                    endpoint,
-                    downstream,
-                    projection,
-                    cluster,
-                    boxes,
-                    policies,
-                )
+            if dst not in downstream:
+                continue
+            start = _transfer_position(
+                point,
+                a,
+                velocity[i],
+                origins[key],
+                entry,
+                boxes[cell],
+                boxes[dst],
+            )
+            start[a] = landing
+            axis = a
+            origin = [entry] * 3, start
+            relative = None
+        elif cell in downstream and i in periodic_rows and entry <= endpoint:
+            # Retaining or wrapping into the same cell does not free
+            # its slot. Keep the original flight through that contact
+            # so the next receiver still sees the competing arrival.
+            axis = None
+            if (i, axis) in routes and routes[i, axis][0] <= entry:
+                continue
+            origin = origins[key]
+            relative = velocity[i]
+        else:
+            continue
+        routes[i, axis] = (
+            entry,
+            _turn_targets(
+                key,
+                dst,
+                origin,
+                relative,
+                endpoint,
+                downstream,
+                projection,
+                cluster,
+                boxes,
+                policies,
+            ),
+        )
     waiting = _slot_deferrals(
         transfers,
         releases,
@@ -2388,8 +2440,8 @@ def _dependent_entries(
 def _turn_targets(
     key,
     cell,
-    start,
-    entry,
+    origin,
+    relative,
     endpoint,
     downstream,
     projection,
@@ -2404,8 +2456,8 @@ def _turn_targets(
     # the first side receiver and stop on a repeated destination.
     reached = {}
     while cell in downstream:
-        relative = _relative_velocity(air[cell], mesh, settling[key])
-        origin = [entry] * 3, start
+        if relative is None:
+            relative = _relative_velocity(air[cell], mesh, settling[key])
         move = _next_turn(
             cluster, policies, boxes, cell, relative, origin, endpoint, patches
         )
@@ -2418,6 +2470,8 @@ def _turn_targets(
         if not downstream[cell].get(face):
             break
         cell = dst
+        relative = None
+        origin = [entry] * 3, start
     return reached
 
 
@@ -2754,8 +2808,13 @@ def _downstream_turns(routes, transfers):
     # Recompute from the selected axes when a blocked transfer
     # exposes a different route. An unused alternative cannot compete.
     turns = {}
-    for i, (axis, _, _, turn, _, _) in transfers.items():
-        for cell, arrival in routes.get((i, axis), {}).items():
+    for (i, axis), (turn, route) in routes.items():
+        # None denotes the continuing flight when no cell change
+        # is selected for this particle.
+        chosen = transfers[i][0] if i in transfers else None
+        if axis != chosen:
+            continue
+        for cell, arrival in route.items():
             # A later turn can arrive sooner. The resident still
             # has to wait for the first turn to be resolved.
             earliest, first = turns.get(cell, (arrival, turn))

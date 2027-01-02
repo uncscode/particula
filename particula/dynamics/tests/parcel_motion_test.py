@@ -5795,6 +5795,124 @@ def test_periodic_post_wrap_slide_axes(trace, device, bounded_crossings, start):
         assert [(e.particle, e.destination) for e in out.events] == expected
 
 
+@pytest.mark.parametrize("start", [0.0, 2.0**46, 2.0**47, 2.0**48])
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("roof", ["retain", "periodic"])
+def test_periodic_post_wrap_roof(
+    trace, device, bounded_crossings, start, sign, roof
+):
+    """A roof contact in b leaves p on course to need c at +0.25 s."""
+    boxes = {
+        "a": ((0, 0, 0), (1, 1, 1)),
+        "b": ((-3, 0, 0), (-2, 1, 1)),
+        "c": ((-2, 0, 0), (-1, 1, 1)),
+    }
+    cluster = _motion_cluster(trace, _mirror_motion_boxes(boxes, sign))
+    p = tracer("p", "a", (sign * 0.5, 0.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        device=device,
+        duration=0.625,
+        boundaries={
+            ("a", 0, sign): "periodic",
+            ("b", 2, 1): roof,
+            ("c", 1, 1): "open",
+        },
+        air_velocity={
+            "a": (sign * 4, 0, slip),
+            "b": (sign * 8, 0, 16 + slip),
+            "c": (0, 1, slip),
+        },
+    )
+    for release, cap in product((0.1875, 0.375, 0.5625), (1, 2)):
+        bounded_crossings.clear()
+        r = tracer("r", "c", (-sign * 1.5, 1 - release, 0.5))
+        state = MotionState(start, (p, r))
+        if release > 0.25 and cap == 1:
+            with pytest.raises(ValueError, match="capacity"):
+                advance_motion(cluster, state, capacity=cap, **opts)
+            assert state == MotionState(start, (p, r))
+            continue
+        out = advance_motion(cluster, state, capacity=cap, **opts)
+        z = 1 if roof == "retain" else 0.5
+        assert out.time == start + 0.625
+        assert out.particles == (
+            replace(p, cell="c", position=(-sign * 2, 0.875, z)),
+        )
+        assert [e.kind for e in out.events if e.particle == "p"] == [
+            "periodic"
+        ] + [roof] * (1 if roof == "retain" else 2) + ["cross"]
+        assert [e.record for e in out.events if e.kind == "open"] == [
+            replace(r, position=(-sign * 1.5, 1, 0.5))
+        ]
+
+
+@pytest.mark.parametrize("start", [0.0, 2.0**48])
+def test_periodic_post_wrap_lost_partner(
+    trace, device, bounded_crossings, start
+):
+    """When k takes x, its discarded z entry cannot support b or x."""
+    boxes = {
+        name: ((x, y, z), (x + 1, y + 1, z + 1))
+        for name, x, y, z in (
+            ("a", 0, 0, 0),
+            ("b", 0, 1, 0),
+            ("x", 0, 1, 1),
+            ("z", -1, 1, 1),
+            ("K", 0, 1, -1),
+            ("Q", 1, 1, -1),
+            ("N", -1, 1, -1),
+        )
+    }
+    boxes.update(d=((5, 0, 0), (7, 0.5, 1)), e=((6, 0.5, 0), (7, 1, 1)))
+    cluster = _motion_cluster(trace, boxes)
+    u = math.ulp(1.0)
+    a = tracer("a", "a", (0.5, 0.5 + 2 * u, 0.5))
+    b = tracer("b", "b", (0.5, 1.5, 0.5 - 4 * u))
+    x = tracer("x", "x", (0.5 + 4 * u, 1.5, 1.5))
+    s = tracer("s", "d", (5.875, 0.5, 0.5))
+    k = tracer("k", "K", (0.5 - 4 * u, 1.5, -0.5 + 2 * u))
+    n = tracer("n", "N", (-0.5 + 2 * u, 1.5, -0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        a.radius, a.density, 288.15, 101325.0
+    )
+    for sender, peer in product(((), (k,)), ((), (n,))):
+        bounded_crossings.clear()
+        state = MotionState(
+            start, (a, b, x, s) + sender + peer, retained=(("s", 1, 1),)
+        )
+        out = advance_motion(
+            cluster,
+            state,
+            device=device,
+            duration=0.5,
+            capacity=2,
+            boundaries={("b", 1, 1): "periodic"},
+            air_velocity={
+                **{cell: (0, 0, slip) for cell in boxes},
+                "a": (0, 1, slip),
+                "b": (0, 0, 1 + slip),
+                "x": (-1, 0, slip),
+                "d": (1, 1, slip),
+                "K": (1, 0, 1 + slip),
+                "N": (1, 0, slip),
+            },
+        )
+        # a reaches b on y and cannot support a later z release.
+        # Without n, k takes z instead and supplies the missing partner.
+        expected = {"a": "b", "b": "b", "x": "x", "s": "e"}
+        if peer:
+            expected["n"] = "K"
+        if sender:
+            if peer:
+                expected["k"] = "Q"
+            else:
+                expected.update(k="b", b="x", x="z")
+        assert {row.id: row.cell for row in out.particles} == expected
+
+
 def test_periodic_post_wrap_slide_ring(trace, device, bounded_crossings):
     """Late mixed-axis partners disappear before the slide's y launch."""
     boxes = {

@@ -816,15 +816,20 @@ cell may lie along that path or through a side opening at its end.
 In both cases, the resident must reach its outlet in time. Moving
 the seam across an empty cell does not change the order of arrivals.
 The receiving wind and the remaining travel time determine whether
-an approach can compete for a slot. If the parcel cannot arrive
-before an eligible entry, that entry keeps its usual axis order.
+an approach can compete for a slot. If the projected arrival ties
+an eligible entry or precedes it, resolve the turn first. A later
+projected arrival leaves the entry in its usual axis order.
 
 A particle that wraps into the same cell can still reach a side
 opening. For example, after entering at +0.125 s it might wrap twice
 and need a neighboring slot at +0.5 s. An occupant due to leave at
-+0.5625 s still holds that slot. At simultaneous x and y wraps, the
-x contact sees the position before y wraps. A particle retained at
-the x wall can also enter an opening immediately after the y wrap.
++0.5625 s still holds that slot. A roof contact along the way can
+stop or wrap the vertical motion while the particle continues
+toward the opening.
+
+At simultaneous x and y wraps, the x contact sees the position
+before y wraps. A particle retained at the x wall can also enter
+an opening immediately after the y wrap.
 The solver checks shared strips at each possible return within the
 flight, skipping periods that cannot reach them. Searching for a
 narrow opening can still take many steps when wrap periods differ
@@ -932,9 +937,12 @@ Each pass commits one axis and then checks the remaining contacts
 again. During a slide, a y arrival has already committed by the time
 a late z transfer could release its slot. That y arrival cannot keep
 the late z transfer eligible, so the proposed z transfer cannot justify
-a late x release. An on-time z transfer can still support x. This
-restriction can change which cell a parcel wraps into compared with
-ordinary grouping, where the side contacts can go first.
+a late x release. An on-time z transfer can still support x.
+If that partner takes an earlier x transfer instead, its abandoned
+z entry cannot support another release. Check each affected release
+again using the surviving routes. This restriction can change which
+cell a parcel wraps into compared with ordinary grouping, where
+the side contacts can go first.
 
 If a symmetric group of conditional releases has no independently
 supported choice, the solver drops those alternatives together.
