@@ -59,6 +59,7 @@
         "np.column_stack": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.flatnonzero": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.unique": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "packet['edge_group'][active // 2].astype": {"status": "reviewed", "reason": "Convert validated subgroup indices to int64 so the node key preserves every mass bit."},
         "packet['node_count'].ravel": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "packet['node_mass'].reshape": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "values.view": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."}

@@ -4688,6 +4688,16 @@
       "start_here": false
     },
     {
+      "source": "docs/guide/processes/statistical-host.md",
+      "title": "Grow statistical particles after transport",
+      "topic": "condensation",
+      "also": [
+        "parcels"
+      ],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
       "source": "docs/guide/processes/parcels.md",
       "title": "Run a parcel experiment",
       "topic": "parcels",

@@ -296,6 +296,10 @@
             "slug": "guide/processes/condensation"
           },
           {
+            "label": "Grow statistical particles after transport",
+            "slug": "guide/processes/statistical-host"
+          },
+          {
             "label": "Run a parcel experiment",
             "slug": "guide/processes/parcels"
           },
