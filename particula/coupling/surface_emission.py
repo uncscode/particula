@@ -129,15 +129,18 @@ class BedPatch:
             if isinstance(start, Fraction):
                 # Fraction can retain NumPy integers that wrap on squaring.
                 start = Fraction(int(start.numerator), int(start.denominator))
-                if start > int(np.finfo(float).max):
-                    raise ValueError("start threshold outside float64 range")
-            else:
+            elif type(start) is not int:
                 start = _shear_scalar(start, "start threshold")
             if start <= 0:
                 raise ValueError("supply a positive finite start threshold")
-            # Preserve the historical float field and restart key only
-            # when conversion would retain the supplied contact level.
-            rounded = float(start)
+            # Integers and fractions just above float64 max can still
+            # round to it. Keep the old float key only for exact casts.
+            try:
+                rounded = float(start)
+            except OverflowError as exc:
+                raise ValueError(
+                    "start threshold outside float64 range"
+                ) from exc
             if _binary_fraction(start) == rounded:
                 start = rounded
             object.__setattr__(self, "start_threshold", start)
@@ -748,8 +751,10 @@ class SurfaceEmission:
         """Sample wind above the bed, integrate gusts and reserve record slots.
 
         reference_height and ejection_height are physical metres above bed.
-        Supply dimensionless drag and both friction thresholds as real
-        integer or floating scalars. Arrays and booleans are invalid.
+        Supply dimensionless drag and the dust class threshold (the stop
+        speed for sand motion) as integer or floating-point scalars. The
+        patch start speed also accepts a Python Fraction. Arrays and
+        booleans are invalid for all three inputs.
         capacity limits all resolved source records across the recording.
         Per-class rates use piecewise linear horizontal winds between knots.
         """
