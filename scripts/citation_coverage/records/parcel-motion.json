@@ -514,8 +514,7 @@
         "_moving_faces": {"status": "reviewed", "reason": "Identify the faces approached by each resident."},
         "_moving_faces(row.cell, relative).values": {"status": "reviewed", "reason": "Collect directed approaches independent of the axis order."},
         "_relative_velocity": {"status": "reviewed", "reason": "Use the current motion relative to the mesh."},
-        "active.add": {"status": "reviewed", "reason": "Include a directed face already crossed before this checkpoint."},
-        "active.update": {"status": "reviewed", "reason": "Record active resident directions."},
+        "active.add": {"status": "reviewed", "reason": "Collect directed faces from live motion and earlier crossings."},
         "incoming.setdefault": {"status": "reviewed", "reason": "Collect openings by receiving cell."},
         "incoming.setdefault(dst, []).append": {"status": "reviewed", "reason": "Index the source face of a shared opening."},
         "live.items": {"status": "reviewed", "reason": "Visit the live records at launch."},
@@ -523,7 +522,26 @@
         "_activate_approaches": {"status": "reviewed", "reason": "Follow active slot dependencies in both directions."},
         "destinations.items": {"status": "reviewed", "reason": "Match directed transfers to the current mesh."},
         "outgoing.setdefault": {"status": "reviewed", "reason": "Group possible transfers by source cell."},
-        "outgoing.setdefault(face[0], []).append": {"status": "reviewed", "reason": "Keep the possible departure faces of a resident."}
+        "outgoing.setdefault(face[0], []).append": {"status": "reviewed", "reason": "Keep the possible departure faces of a resident."},
+        "_side_competitors": {"status": "reviewed", "reason": "Identify competing entries exposed by possible receiving winds before a checkpoint."},
+        "arrivals.add": {"status": "reviewed", "reason": "Carry the settling speed of the actual approach into possible receiving cells."},
+        "destinations.get": {"status": "reviewed", "reason": "Identify the cells reached by this directed face."}
+      }
+    },
+    "_side_competitors": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Identify other entries that can compete for the first side receiver after a periodic transfer."}
+      ],
+      "calls": {
+        "destinations.get": {"status": "reviewed", "reason": "Follow the directed links along a periodic path."},
+        "set": {"status": "reviewed", "reason": "Check a cell once per possible settling speed."},
+        "visited.add": {"status": "reviewed", "reason": "Stop when the same cell and speed recur."},
+        "_relative_velocity": {"status": "reviewed", "reason": "Check travel relative to the moving mesh."},
+        "_moving_faces": {"status": "reviewed", "reason": "Keep only directions supported by the local wind."},
+        "_moving_faces(cell, relative).values": {"status": "reviewed", "reason": "Visit the directed faces of a moving particle."},
+        "diagonal.update": {"status": "reviewed", "reason": "Keep the endpoint cutoff for other approaches to the first side receiver."},
+        "arrivals.pop": {"status": "reviewed", "reason": "Use the speed of a particle approaching this cell."},
+        "arrivals.add": {"status": "reviewed", "reason": "Follow an onward periodic direction with the same settling speed."}
       }
     },
     "_activate_approaches": {
@@ -1087,9 +1105,69 @@
         "_face_time": {"status": "reviewed", "reason": "Time the projected hit from the private landing point."},
         "contacts.append": {"status": "reviewed", "reason": "Keep only contacts inside the remaining flight."},
         "sorted": {"status": "reviewed", "reason": "Visit hits in arrival order and break exact ties by axis."},
-        "_impact_position": {"status": "reviewed", "reason": "Locate the transverse coordinates at this projected contact."},
         "_face_rule": {"status": "reviewed", "reason": "Distinguish a retained normal from a change of cell or an outlet."},
-        "_moving_faces(cell, relative).items": {"status": "reviewed", "reason": "Pair each moving axis with its directed face."}
+        "_moving_faces(cell, relative).items": {"status": "reviewed", "reason": "Pair each moving axis with its directed face."},
+        "_turn_point": {"status": "reviewed", "reason": "Include completed wraps of transverse components before choosing a patch."},
+        "Fraction": {"status": "reviewed", "reason": "Measure the exact period between returns to the same face."},
+        "walls.append": {"status": "reviewed", "reason": "Keep faces with an opening on a later slide or return."},
+        "_turn_opening": {"status": "reviewed", "reason": "Compare the first later shared opening with the earliest ordinary transfer."}
+      }
+    },
+    "_turn_opening": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Select the earliest shared opening in launch order without moving or reserving any particles."}
+      ],
+      "calls": {
+        "_turn_patch_times": {"status": "reviewed", "reason": "Find candidate arrivals on this patch within the remaining flight."},
+        "_turn_point": {"status": "reviewed", "reason": "Locate the particle at each candidate impact."},
+        "_turn_patch_order": {"status": "reviewed", "reason": "Check which side of a simultaneous seam actually reaches the opening."},
+        "int": {"status": "reviewed", "reason": "Select the wall on the outgoing side."}
+      }
+    },
+    "_turn_patch_order": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Apply the axis order on shared rims and recheck retained contacts after a transverse wrap."}
+      ],
+      "calls": {
+        "_on_patch": {"status": "reviewed", "reason": "Check the actual transverse coordinates against the patch bounds."},
+        "sorted": {"status": "reviewed", "reason": "Apply simultaneous landings in axis order."}
+      }
+    },
+    "_turn_point": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Project transverse coordinates from the private landing through same-cell wraps."}
+      ],
+      "calls": {
+        "_impact_position": {"status": "reviewed", "reason": "Recover the straight flight before applying any completed wraps."},
+        "wraps.items": {"status": "reviewed", "reason": "Check each moving transverse component with an active periodic seam."},
+        "Fraction": {"status": "reviewed", "reason": "Keep the residual travel and landing exact through patch selection."}
+      }
+    },
+    "_turn_patch_times": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Limit possible contact times by both tangential bounds of the shared face."}
+      ],
+      "calls": {
+        "cycles.append": {"status": "reviewed", "reason": "Keep the return period for each repeating coordinate."},
+        "enumerate": {"status": "reviewed", "reason": "Check both tangential axes."},
+        "sorted": {"status": "reviewed", "reason": "Account for either direction of travel across a patch."},
+        "_face_time": {"status": "reviewed", "reason": "Compute exact first passage of each boundary of the patch."},
+        "max": {"status": "reviewed", "reason": "Wait until the particle enters the strip."},
+        "int": {"status": "reviewed", "reason": "Locate the wall in the direction of travel."},
+        "min": {"status": "reviewed", "reason": "Stop after the particle has left the strip."},
+        "_turn_overlap": {"status": "reviewed", "reason": "Find common times within the flight and any periodic returns."}
+      }
+    },
+    "_turn_overlap": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Bound the search for a reachable patch by the end of the flight and a complete repeat of the wrap phases."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Keep the joint period exact."},
+        "math.lcm": {"status": "reviewed", "reason": "Find the first common multiple of the period numerators."},
+        "math.gcd": {"status": "reviewed", "reason": "Account for the denominators of the reduced periods."},
+        "min": {"status": "reviewed", "reason": "Limit repeated phases and advance a slide to the next possible opening."},
+        "math.ceil": {"status": "reviewed", "reason": "Skip full periods until a coordinate can reach the shared strip."}
       }
     },
     "_slot_deferrals": {
@@ -1153,7 +1231,8 @@
         "_earlier_releases": {"status": "reviewed", "reason": "Hold coupled entries until an earlier release on a higher axis."},
         "transfers.values": {"status": "reviewed", "reason": "Include the releasing residents of targeted cells even without drift toward the periodic axis."},
         "_turn_releases": {"status": "reviewed", "reason": "Keep a later release pending until the incoming wind becomes known."},
-        "_downstream_turns": {"status": "reviewed", "reason": "Match possible arrivals to the currently selected transfers."}
+        "_downstream_turns": {"status": "reviewed", "reason": "Match possible arrivals to the currently selected transfers."},
+        "waiting.keys": {"status": "reviewed", "reason": "Separate waits caused only by projected turns from confirmed slot dependencies."}
       }
     },
     "_turn_releases": {
@@ -1171,7 +1250,7 @@
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Track an earlier approach through intermediate cells before a competing transfer takes a slot."}
       ],
       "calls": {
-        "min": {"status": "reviewed", "reason": "Keep the first arrival and its starting turn."},
+        "min": {"status": "reviewed", "reason": "Keep the first reachable arrival and the earliest unresolved turn independently."},
         "transfers.items": {"status": "reviewed", "reason": "Check the active axis for each transferring particle."},
         "routes.get": {"status": "reviewed", "reason": "Find reachable destinations for that axis."},
         "routes.get((i, axis), {}).items": {"status": "reviewed", "reason": "Compare projected arrival instants at each destination."},

@@ -839,11 +839,16 @@ def _extend_periodic_paths(periodic, live, velocity, mesh, speed, events):
     """Follow active slot dependencies through turns toward a periodic path."""
     if not periodic or not periodic[1]:
         return
-    _, diagonal, destinations, residents, _ = periodic
+    _, diagonal, destinations, residents, downstream = periodic
     active = set()
+    arrivals = set()
     for key, row in live.items():
         relative = _relative_velocity(velocity[row.cell], mesh, speed[key])
-        active.update(_moving_faces(row.cell, relative).values())
+        for face in _moving_faces(row.cell, relative).values():
+            active.add(face)
+            for dst in destinations.get(face, ()):
+                if dst in downstream:
+                    arrivals.add((dst, speed[key]))
     # A resident may already have vacated the slot before a restart.
     # Match its directed transfer using the destination, even when the
     # saved position lies on a rim or the mesh has moved.
@@ -866,8 +871,35 @@ def _extend_periodic_paths(periodic, live, velocity, mesh, speed, events):
     # next slot before the turn that would expose this approach.
     path_cells = {cell for cell, _, _ in periodic[0]} | residents
     links = incoming, outgoing, destinations, residents, path_cells
+    _side_competitors(periodic, arrivals, incoming, velocity, mesh)
     _activate_approaches(diagonal, links, active, active)
     return links, active
+
+
+def _side_competitors(periodic, arrivals, incoming, velocity, mesh):
+    """Time competing entries even before the first periodic landing."""
+    _, diagonal, destinations, _, downstream = periodic
+    # At a checkpoint the particle may still be upstream of a
+    # periodic gap. Follow potential receiving winds through the
+    # path and one side transfer. Carry each approach's settling
+    # speed with it. A particle in a disconnected cell cannot turn an
+    # inactive vertical face into a competing route.
+    visited = set()
+    while arrivals:
+        cell, settling = arrivals.pop()
+        if (cell, settling) in visited:
+            continue
+        visited.add((cell, settling))
+        relative = _relative_velocity(velocity[cell], mesh, settling)
+        for face in _moving_faces(cell, relative).values():
+            for dst in destinations.get(face, ()):
+                if downstream[cell][face]:
+                    if dst in downstream:
+                        arrivals.add((dst, settling))
+                else:
+                    diagonal.update(
+                        peer for peer in incoming[dst] if peer[0] != cell
+                    )
 
 
 def _activate_approaches(diagonal, links, active, faces):
@@ -1681,7 +1713,7 @@ def _advance_to_face(
     policies=None,
     held=None,
     periodic=(),
-    winds=None,
+    projection=None,
     travel=None,
     timed_slots=None,
     window=None,
@@ -1876,7 +1908,9 @@ def _advance_to_face(
                     wide_starts,
                     travel=travel,
                     anchors=reaches_endpoint if secondary else None,
-                    receivers=(periodic[4], winds) if periodic else ({}, None),
+                    receivers=(periodic[4], projection)
+                    if periodic
+                    else ({}, None),
                 )
                 window = _EndpointWindow() if window is None else window
                 window.secondary = secondary
@@ -1995,7 +2029,7 @@ def _advance_to_face(
         None if wide or near_limit else wide_starts,
         deferred=deferred,
         travel=travel,
-        receivers=(periodic[4], winds) if periodic else ({}, None),
+        receivers=(periodic[4], projection) if periodic else ({}, None),
     )
 
 
@@ -2265,7 +2299,7 @@ def _dependent_entries(
         )
         if kind in ("open", "deposit") or (dst is not None and dst != cell):
             releases.append((arrival, False, cell))
-    downstream, winds = receivers
+    downstream, projection = receivers
     routes = {}
     transfers = {}
     changes = set()
@@ -2333,7 +2367,7 @@ def _dependent_entries(
                     entry,
                     endpoint,
                     downstream,
-                    winds,
+                    projection,
                     cluster,
                     boxes,
                     policies,
@@ -2358,13 +2392,13 @@ def _turn_targets(
     entry,
     endpoint,
     downstream,
-    winds,
+    projection,
     cluster,
     boxes,
     policies,
 ):
     """Find arrival times along the directed approach to a competing slot."""
-    air, mesh, settling = winds
+    air, mesh, settling, patches = projection
     # A topological link alone cannot displace a competing hit.
     # Follow this landing's wind and private impact time. Include
     # the first side receiver and stop on a repeated destination.
@@ -2373,7 +2407,7 @@ def _turn_targets(
         relative = _relative_velocity(air[cell], mesh, settling[key])
         origin = [entry] * 3, start
         move = _next_turn(
-            cluster, policies, boxes, cell, relative, origin, endpoint
+            cluster, policies, boxes, cell, relative, origin, endpoint, patches
         )
         if move is None:
             break
@@ -2387,7 +2421,9 @@ def _turn_targets(
     return reached
 
 
-def _next_turn(cluster, policies, boxes, cell, relative, origin, endpoint):
+def _next_turn(
+    cluster, policies, boxes, cell, relative, origin, endpoint, patches
+):
     """Locate the first change of cell from a proposed landing."""
     contacts = []
     for axis, face in _moving_faces(cell, relative).items():
@@ -2395,19 +2431,160 @@ def _next_turn(cluster, policies, boxes, cell, relative, origin, endpoint):
         hit = _face_time(origin, axis, boxes[cell][side, axis], relative[axis])
         if hit <= endpoint:
             contacts.append((hit, axis, face))
-    # A retained normal leaves motion along the other axes intact.
-    # An outlet or an intervening transfer ends this approach.
+    # A retained normal or a self-wrap leaves the tangential flight
+    # intact. Until the first actual change of cell, either can still
+    # reach an opening on a later slide or return to the same face.
+    wraps = {}
+    walls = []
+    transfer = None
     for hit, axis, face in sorted(contacts):
-        start = _impact_position(
-            origin[1], axis, relative, origin, hit, boxes[cell], True
-        )
+        start = _turn_point(origin, relative, hit, axis, boxes[cell], wraps)
         dst, landing, kind = _face_rule(
             cluster, cell, axis, face[2], start, boxes, policies, validate=False
         )
-        if kind != "retain":
+        if dst != cell:
             start[axis] = landing
-            return face, dst, hit, start
+            transfer = face, dst, hit, start
+            endpoint = hit
+            break
+        if kind == "periodic":
+            edge = boxes[cell][int(face[2] > 0), axis]
+            period = (Fraction(edge) - Fraction(landing)) / Fraction(
+                relative[axis]
+            )
+            wraps[axis] = hit, period, landing
+        if face in patches:
+            walls.append((hit, face))
+    if not walls:
+        return transfer
+    return _turn_opening(
+        walls, patches, endpoint, origin, relative, boxes[cell], wraps, transfer
+    )
+
+
+def _turn_opening(
+    walls, patches, endpoint, origin, relative, box, wraps, transfer
+):
+    """Choose the first reachable shared patch in time and axis order."""
+    best = None
+    if transfer:
+        axis = transfer[0][1]
+        best = endpoint, axis, axis, transfer[1] or ""
+    for first, face in walls:
+        axis = face[1]
+        for patch in patches[face]:
+            lo, hi, dst = patch
+            for hit in _turn_patch_times(
+                first, endpoint, axis, origin, relative, box, wraps, lo, hi
+            ):
+                start = _turn_point(origin, relative, hit, axis, box, wraps)
+                order = _turn_patch_order(start, axis, hit, wraps, patch)
+                if order is None:
+                    continue
+                rank = hit, order, axis, dst
+                if best is None or rank < best:
+                    start[axis] = box[int(face[2] > 0), axis]
+                    best = rank
+                    transfer = face, dst, hit, start
+                    endpoint = hit
+                break
+    return transfer
+
+
+def _turn_patch_order(point, axis, hit, wraps, patch):
+    """Check which side of a simultaneous seam reaches the opening."""
+    if _on_patch(point, axis, (patch,)):
+        return axis
+    # A periodic return has only one chance to cross. A retained
+    # normal stays on the wall and can slide into the opening as
+    # soon as another axis wraps, before the next axis is launched.
+    if axis not in wraps:
+        for a in sorted(wraps):
+            first, period, landing = wraps[a]
+            if a > axis and hit >= first and (hit - first) % period == 0:
+                point[a] = landing
+                if _on_patch(point, axis, (patch,)):
+                    return a + 1
     return None
+
+
+def _turn_point(origin, relative, hit, axis, box, wraps):
+    """Locate a projected contact after any number of full self-wraps."""
+    point = _impact_position(origin[1], axis, relative, origin, hit, box, True)
+    for a, (first, period, landing) in wraps.items():
+        if a == axis or hit < first:
+            continue
+        phase = (hit - first) % period
+        # At a tie only the lower axes have wrapped.
+        if not phase and a > axis:
+            phase = period
+        point[a] = Fraction(landing) + phase * Fraction(relative[a])
+    return point
+
+
+def _turn_patch_times(
+    first, endpoint, axis, origin, relative, box, wraps, lo, hi
+):
+    """Bound possible patch contacts by the two tangential flights."""
+    cycles = []
+    if axis in wraps:
+        # The first contact already missed the shared part.
+        first += wraps[axis][1]
+        cycles.append((first, first, wraps[axis][1]))
+    for a, speed in enumerate(relative):
+        if a == axis:
+            continue
+        if not speed:
+            if not lo[a] <= origin[1][a] <= hi[a]:
+                return
+            continue
+        enter, leave = sorted(
+            (
+                _face_time(origin, a, lo[a], speed),
+                _face_time(origin, a, hi[a], speed),
+            )
+        )
+        if a in wraps:
+            cycles.append((enter, leave, wraps[a][1]))
+        else:
+            first = max(first, enter)
+            # A retained wall can keep the particle on the rim.
+            if (hi[a] if speed > 0 else lo[a]) != box[int(speed > 0), a]:
+                endpoint = min(endpoint, leave)
+    yield from _turn_overlap(
+        first, endpoint, cycles, wraps[axis][1] if axis in wraps else None
+    )
+
+
+def _turn_overlap(first, endpoint, cycles, step):
+    """Intersect repeating patch intervals in at most one joint period."""
+    if cycles:
+        # After this interval all wrapping axes repeat the same
+        # phases. Non-repeating bounds already restrict the search.
+        duration = Fraction(
+            math.lcm(*(p.numerator for _, _, p in cycles)),
+            math.gcd(*(p.denominator for _, _, p in cycles)),
+        )
+        endpoint = min(endpoint, first + duration)
+    while first <= endpoint:
+        for enter, leave, period in cycles:
+            if first > leave:
+                enter += math.ceil((first - leave) / period) * period
+            if enter > first:
+                first = enter
+                break
+        else:
+            yield first
+            # A rejected rim can still enter on a later pass.
+            if step is not None:
+                first += step
+            elif cycles:
+                first = min(
+                    enter + ((first - enter) // period + 1) * period
+                    for enter, _, period in cycles
+                )
+            else:
+                return
 
 
 def _slot_deferrals(
@@ -2441,10 +2618,7 @@ def _slot_deferrals(
         for (i, a), (cell, dst, at, timed, normal) in transfers.items():
             if i not in waiting or at < waiting[i]:
                 active.setdefault(i, (a, cell, dst, at, timed, normal))
-        for i in waiting.keys() & active.keys():
-            key = keys[i]
-            timed_slots[key] = origins[key], active[i][0]
-        blocked, direct = _order_transfers(
+        blocked, direct, provisional = _order_transfers(
             active,
             releases.copy(),
             windows,
@@ -2454,6 +2628,12 @@ def _slot_deferrals(
             endpoint,
             routes,
         )
+        # Remember a route exposed by an actual slot dependency.
+        # If the new axis is also waiting on a projected turn, it
+        # has not displaced the original choice on the next launch.
+        for i in (waiting.keys() & active.keys()) - provisional:
+            key = keys[i]
+            timed_slots[key] = origins[key], active[i][0]
         # A switch can free the slot needed by another blocked entry.
         # Each retry drops at least one transfer. Recompute the other
         # waits and releases using the new destinations.
@@ -2541,13 +2721,17 @@ def _order_transfers(
         transfers, entries, departures, waiting, endpoint, releases, starts
     )
     turns = _downstream_turns(routes, transfers)
-    _turn_releases(departures, entries, turns, windows, waiting)
+    provisional = set()
+    if turns:
+        before = set(waiting)
+        _turn_releases(departures, entries, turns, windows, waiting)
+        provisional = waiting.keys() - before
     # An ordered entry still occupies its upstream slot, just like
     # a transfer that depends on an intervening contact.
     releases.extend((at, False, transfers[i][1]) for i, at in waiting.items())
     direct = set(waiting)
     _waiting_entries(releases, entries, waiting, windows)
-    return waiting, direct
+    return waiting, direct, provisional
 
 
 def _turn_releases(departures, entries, turns, windows, waiting):
@@ -2566,14 +2750,16 @@ def _turn_releases(departures, entries, turns, windows, waiting):
 
 
 def _downstream_turns(routes, transfers):
-    """Match the first reachable arrival to the turn that exposes it."""
+    """Keep the earliest unresolved turn and the first reachable arrival."""
     # Recompute from the selected axes when a blocked transfer
     # exposes a different route. An unused alternative cannot compete.
     turns = {}
     for i, (axis, _, _, turn, _, _) in transfers.items():
         for cell, arrival in routes.get((i, axis), {}).items():
-            timing = arrival, turn
-            turns[cell] = min(timing, turns.get(cell, timing))
+            # A later turn can arrive sooner. The resident still
+            # has to wait for the first turn to be resolved.
+            earliest, first = turns.get(cell, (arrival, turn))
+            turns[cell] = min(arrival, earliest), min(turn, first)
     return turns
 
 
@@ -3576,7 +3762,7 @@ def advance_motion(
             policies=policies,
             held=held,
             periodic=periodic,
-            winds=(velocity, mesh, speed),
+            projection=(velocity, mesh, speed, patches),
             travel=travel,
             timed_slots=timed_slots,
             window=window,

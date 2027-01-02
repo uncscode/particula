@@ -819,6 +819,26 @@ The receiving wind and the remaining travel time determine whether
 an approach can compete for a slot. If the parcel cannot arrive
 before an eligible entry, that entry keeps its usual axis order.
 
+A particle that wraps into the same cell can still reach a side
+opening. For example, after entering at +0.125 s it might wrap twice
+and need a neighboring slot at +0.5 s. An occupant due to leave at
++0.5625 s still holds that slot. At simultaneous x and y wraps, the
+x contact sees the position before y wraps. A particle retained at
+the x wall can also enter an opening immediately after the y wrap.
+The solver checks shared strips at each possible return within the
+flight, skipping periods that cannot reach them. Searching for a
+narrow opening can still take many steps when wrap periods differ
+slightly and the flight spans many returns.
+
+When two approaches reach the same cell, the first turn and the
+first arrival can belong to different particles. Both times matter.
+An occupant waits for the earlier turn to be resolved. A competitor
+must respect the checkpoint even before the other particle reaches
+the side opening. Each approach keeps its own settling speed. Motion
+parallel to the opening leaves independent entries alone. If a
+projected turn delays both axes of a resident, that delay alone
+does not change which axis goes first.
+
 If two x transfers need an earlier z exit, the pair waits for that
 exit. Measure the window from the first of the three arrivals, even
 when the last cell has spare capacity. For example, an exit four
@@ -864,8 +884,16 @@ the underlying arrivals are too far apart to exchange slots. This
 also applies when the two faces are perpendicular. If the batch admits
 both transfers, the earlier entry needs a free slot. A full destination
 then causes a capacity error and leaves the input checkpoint intact.
-The rule for waiting on an excluded
-departure applies only when that departure misses a cutoff.
+
+For an eligible transfer, the solver checks the ordinary rounded
+arrival time when deciding whether to wait for an excluded departure.
+Consider a shared transfer four float64 spacings of 1 s after a
+0.5 s checkpoint. At a start time of zero, the arrival rounds past
+the cut. If the resident cannot leave, the transfer waits and an
+eligible alternative can go first. At a start time of 2⁴⁸ s, the
+same eligible arrival rounds onto the cut. It needs a slot there,
+so it can use spare capacity and fails if the cell is full. Rounding
+cannot make an ineligible transfer eligible.
 
 An eligible exchange keeps ordinary axis order. For example, at an
 x coordinate of 2⁵² m a displacement of 0.6 m rounds onto a face 1 m
@@ -907,6 +935,11 @@ the late z transfer eligible, so the proposed z transfer cannot justify
 a late x release. An on-time z transfer can still support x. This
 restriction can change which cell a parcel wraps into compared with
 ordinary grouping, where the side contacts can go first.
+
+If a symmetric group of conditional releases has no independently
+supported choice, the solver drops those alternatives together.
+Resolving large groups of mutually dependent choices can take
+quadratic time and storage.
 
 Where a shared patch covers part of a periodic face,
 the patch takes precedence at the crossing point. Outside the patch,
