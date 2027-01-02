@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "coagulation.sb2001.kernel", "kind": "method", "parents": ["coagulation"]},
+    {"id": "coagulation.sb2001.cloud", "kind": "method", "parents": ["coagulation"]},
+    {"id": "coagulation.sb2001.accretion", "kind": "method", "parents": ["coagulation"]},
+    {"id": "coagulation.sb2001.rain", "kind": "method", "parents": ["coagulation"]}
+  ],
+  "rules": [
+    {
+      "scope": "coagulation.sb2001.kernel",
+      "work": "Seifert2001Collection",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "p. 267, Eq. (4) and following paragraph, pp. 267–268, Eqs. (5)–(9)",
+      "evidence": "Use the symmetric Long polynomial and coefficients as specified here. Both masses below 2.6 × 10⁻¹⁰ kg select the quadratic branch. Any rain participant selects the linear branch. The fit experiments used a more detailed kernel."
+    },
+    {
+      "scope": "coagulation.sb2001.cloud",
+      "work": "Seifert2001Collection",
+      "category": "Parameterization",
+      "priority": "P1",
+      "locator": "pp. 268–272, Eqs. (10), (14), (24)–(25), (28), pp. 279–280, Eqs. (A.1), (A.3), (A.5), (A.7), (A.9)",
+      "evidence": "Correct gamma-spectrum autoconversion with the fitted rain fraction dependence. A new threshold drop removes two cloud droplets. Deduct those losses from the combined cloud sink to obtain self-collection."
+    },
+    {
+      "scope": "coagulation.sb2001.accretion",
+      "work": "Seifert2001Collection",
+      "category": "Parameterization",
+      "priority": "P1",
+      "locator": "pp. 271–272, Eqs. (24), (27), (29), p. 280, Eqs. (A.2), (A.4), (A.6)",
+      "evidence": "Apply the fitted fourth-power factor to cloud water swept up by rain. Divide the transferred mass by mean cloud drop mass to find the cloud number loss."
+    },
+    {
+      "scope": "coagulation.sb2001.rain",
+      "work": "Seifert2001Collection",
+      "category": "Process",
+      "priority": "P1",
+      "locator": "p. 270, Eq. (19), p. 280, Eq. (A.8)",
+      "evidence": "Rain self-collection reduces number at a rate proportional to rain number density times rain water content and leaves water unchanged."
+    }
+  ]
+}

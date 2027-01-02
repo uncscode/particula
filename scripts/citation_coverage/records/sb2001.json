@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/sb2001.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "sb2001/methods.json",
+  "imports": [
+    "from particula._citation_guard import native_real",
+    "from particula.citations._collection import mark",
+    "from typing import NamedTuple",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "scalar references", "status": "no-independent-claim", "reason": "Concrete queries only. No simulation, configured preview, host or device path."}
+      ],
+      "calls": {
+        "Tendency": {"status": "reviewed", "reason": "Immutable zero for absent processes."}
+      }
+    },
+    "Tendency": {
+      "decisions": [{"branch": "moment order", "status": "no-independent-claim", "reason": "Signed numeric result fields."}],
+      "calls": {}
+    },
+    "CollectionRates": {
+      "decisions": [{"branch": "process order", "status": "no-independent-claim", "reason": "Group the four disjoint vectors."}],
+      "calls": {}
+    },
+    "_scalar": {
+      "decisions": [{"branch": "input admission", "status": "no-independent-claim", "reason": "Validate scalar types, precision and signs."}],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs before evidence."},
+        "data.item": {"status": "reviewed", "reason": "Extract the original numeric value."},
+        "float": {"status": "reviewed", "reason": "Check integer conversion without NumPy promotion."},
+        "isinstance": {"status": "reviewed", "reason": "Exclude arrays."},
+        "native_real": {"status": "reviewed", "reason": "Exclude custom numeric dispatch."},
+        "np.asarray": {"status": "reviewed", "reason": "Inspect scalar precision."},
+        "np.float64": {"status": "reviewed", "reason": "Set working precision."},
+        "np.isfinite": {"status": "reviewed", "reason": "Exclude nonfinite values."}
+      }
+    },
+    "collection_kernel": {
+      "decisions": [{"branch": "both mass regimes", "status": "mapped", "scope": "coagulation.sb2001.kernel", "reason": "Equation (4) as tabulated in SB2001, including the cloud interval below the cutoff."}],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Require positive masses."},
+        "_scalar": {"status": "reviewed", "reason": "Validate each operand."},
+        "np.errstate": {"status": "reviewed", "reason": "Reject arithmetic range errors."},
+        "mark": {"status": "reviewed", "reason": "Record the selected polynomial."},
+        "float": {"status": "reviewed", "reason": "Return the binary64 result."}
+      }
+    },
+    "_similarity": {
+      "decisions": [
+        {"branch": "enhancement", "status": "mapped", "scope": "coagulation.sb2001.cloud", "reason": "Combine Eqs. (25) and (28) without cancellation near pure rain."},
+        {"branch": "efficiency", "status": "mapped", "scope": "coagulation.sb2001.accretion", "reason": "Equation (29) contributes only in mixed states."}
+      ],
+      "calls": {
+        "np.expm1": {"status": "reviewed", "reason": "Resolve small departures of the fractional power from one."},
+        "np.log1p": {"status": "reviewed", "reason": "Compute the log rain fraction from the small cloud fraction."}
+      }
+    },
+    "_cloud_rates": {
+      "decisions": [
+        {"branch": "cloud pairs", "status": "mapped", "scope": "coagulation.sb2001.cloud", "reason": "Equation (14) contains the crossing loss. Appendix A splits it into conversion and the residual self-collection."},
+        {"branch": "mixed pairs", "status": "mapped", "scope": "coagulation.sb2001.accretion", "reason": "Transfer equal and opposite mass and remove the corresponding mean cloud drops."}
+      ],
+      "calls": {
+        "_similarity": {"status": "reviewed", "reason": "Use the original fitted factors."},
+        "Tendency": {"status": "reviewed", "reason": "Separate conversion, accretion and non-crossing loss."},
+        "ValueError": {"status": "reviewed", "reason": "Exclude negative non-crossing counts."}
+      }
+    },
+    "collection_rates": {
+      "decisions": [
+        {"branch": "cloud present", "status": "mapped", "scope": "coagulation.sb2001.cloud", "reason": "Return both cloud-pair terms."},
+        {"branch": "both present", "status": "mapped", "scope": "coagulation.sb2001.accretion", "reason": "Return the mixed-pair terms."},
+        {"branch": "rain present", "status": "mapped", "scope": "coagulation.sb2001.rain", "reason": "Apply Eq. (A.8) only with rain present."},
+        {"branch": "empty", "status": "no-independent-claim", "reason": "All zeros require no calculation."}
+      ],
+      "calls": {
+        "CollectionRates": {"status": "reviewed", "reason": "Return the four terms together."},
+        "Tendency": {"status": "reviewed", "reason": "Rain-only collisions reduce rain count."},
+        "ValueError": {"status": "reviewed", "reason": "Reject inconsistent states and parameters."},
+        "_cloud_rates": {"status": "reviewed", "reason": "Evaluate cloud contributions after admission."},
+        "_scalar": {"status": "reviewed", "reason": "Validate all numeric inputs."},
+        "mark": {"status": "reviewed", "reason": "Credit contributing branches only after successful arithmetic."},
+        "np.errstate": {"status": "reviewed", "reason": "Reject arithmetic range errors."}
+      }
+    }
+  }
+}
