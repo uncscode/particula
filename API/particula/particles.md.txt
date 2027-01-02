@@ -18,6 +18,7 @@ Import all the particle classes and functions, so they can be accessed from
 - `particula.particles.activity_factories`
 - `particula.particles.activity_strategies`
 - `particula.particles.bulk_particle_data`
+- `particula.particles.cloud_moments`
 - `particula.particles.distribution_builders`
 - `particula.particles.distribution_factories`
 - `particula.particles.distribution_strategies`
