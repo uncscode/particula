@@ -129,6 +129,21 @@ def test_motion_and_capacity():
     assert not _observed(failed)
 
 
+def test_distinct_motion_thresholds_below_float_spacing():
+    """A narrow band still evaluates hysteresis even without release."""
+    if np.finfo(np.longdouble).nmant < 60:
+        pytest.skip("requires extended precision")
+    patch = replace(BED, start_threshold=np.longdouble(1) + 2.0**-60)
+    forcing = _record()
+    with citations.collect() as resting:
+        surf = _source(forcing, patch, "resolved", 0, drag=0.25)
+    assert not surf.moving.any()
+    assert _observed(resting) == {
+        "coupling.emission.excess",
+        "coupling.emission.hysteresis",
+    }
+
+
 def test_host_fields_and_walk_coefficients():
     """Only actual coefficient calculations can accompany host inventories."""
     state = np.zeros((2, 2))
