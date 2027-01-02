@@ -17,11 +17,13 @@
         {"branch": "module bindings", "status": "no-independent-claim", "reason": "Declare Warp types and kernel constants. All coupling observations stay at host call boundaries."}
       ],
       "calls": {
+        "_Powers": {"status": "reviewed", "reason": "Store exact powers of two for scaling gas on device."},
+        "range": {"status": "reviewed", "reason": "Generate the ten binary exponent shifts."},
         "wp.array": {"status": "reviewed", "reason": "Declare or allocate typed Warp arrays."},
         "wp.array2d": {"status": "reviewed", "reason": "Declare or allocate typed Warp arrays."},
         "wp.constant": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
         "wp.float64": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
-        "wp.types.vector": {"status": "reviewed", "reason": "Declare fixed storage for weak exposure digits and product columns."},
+        "wp.types.vector": {"status": "reviewed", "reason": "Declare fixed storage for exposure digits, product columns and scale factors."},
         "wp.uint64": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."}
       }
     },
@@ -100,16 +102,16 @@
         "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
       }
     },
-    "_subnormal_product": {
+    "_weak_product": {
       "decisions": [
-        {"branch": "subnormal transfer", "status": "no-independent-claim", "reason": "Round the scaled transfer in float64 mass units. The exponential correction puts exact linear midpoints below the tie."}
+        {"branch": "weak transfer", "status": "no-independent-claim", "reason": "Round the scaled transfer in float64 mass units. The exponential correction puts exact linear midpoints below the tie."}
       ],
       "calls": {
         "F": {"status": "reviewed", "reason": "Preserve float64 constants."},
         "_Columns": {"status": "reviewed", "reason": "Store exact digit products locally on the selected device."},
         "range": {"status": "reviewed", "reason": "Traverse fixed digits and carry fractional columns."},
-        "wp.ceil": {"status": "reviewed", "reason": "Carry the fractional remainder upward after subtracting half a unit."},
-        "wp.floor": {"status": "reviewed", "reason": "Extract each gas digit without rounding up."}
+        "wp.ceil": {"status": "reviewed", "reason": "Carry any fractional remainder upward to distinguish exact ties."},
+        "wp.floor": {"status": "reviewed", "reason": "Extract gas digits and round to the larger spacing above 2⁵³ units."}
       }
     },
     "_uptake_occupied": {
@@ -118,8 +120,8 @@
       ],
       "calls": {
         "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
-        "_deposit": {"status": "reviewed", "reason": "Apply ordinary transfer fractions directly."},
-        "_subnormal_product": {"status": "reviewed", "reason": "Resolve the stored transfer near and below the normal mass boundary."},
+        "_deposit": {"status": "reviewed", "reason": "Apply the ordinary fraction, including zero for an inactive rate or a transfer below storage range for all finite gas masses."},
+        "_weak_product": {"status": "reviewed", "reason": "Resolve weak transfer at the local cell mass spacing before per-particle validation."},
         "range": {"status": "reviewed", "reason": "Scan only the receiving bin's material lanes."},
         "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
       }

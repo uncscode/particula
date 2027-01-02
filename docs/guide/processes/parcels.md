@@ -846,13 +846,16 @@ For weak uptake, check the receiving material in `run.snapshot()["state"]`
 in kg per cell. If that material starts at zero, its mass shows the
 transfer even when the gas loss is too small to change the stored gas.
 When the rate times the duration rounds to the smallest normal float64
-value or below, `GridRun` scales the calculation. For subnormal product
-masses it uses the original rate, interval duration and gas mass to
-resolve which way to round. This can determine whether the product
-mass per particle is representable. Transfers at or below half the
-smallest positive float64 mass round to zero. Even a positive transfer
-can be too small to change an existing material inventory. For strong
-uptake, read the remaining gas directly.
+value or below, `GridRun` uses the original rate, duration and gas mass
+to round the transfer once in kg per cell. Transfers at or below half
+the smallest positive float64 mass round to zero. A positive transfer
+can still be too small to change an existing material inventory.
+
+Even a normal cell mass can round to zero when divided among many
+particles. If a newly resolved product would vanish per particle,
+`GridRun` raises `ValueError` and leaves the interval uncommitted.
+You can retry a live interval with revised forcing. For strong uptake,
+read the remaining gas directly.
 
 Consider three equal cells in a row with 8 mg of gas on the left and
 seed particles on the right. One 3 s forcing interval contains two 1.5 s
