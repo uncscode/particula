@@ -148,6 +148,17 @@ np.testing.assert_allclose(
 
 Transport can change row order. Keep the returned physical box IDs and
 origins together. For the next call supply the newly transported air at
-`next_time` and the matching epoch. If a node count, clock increment or
+`next_time` and the matching epoch.
+
+Each time you detach, grow and mix the fractions again, their separate
+histories can add more flanks to the same subgroup. The row capacity
+does not bound flank storage or the cost of the next interval. For
+repeated exchanges without intervening growth, keep using the same
+[transport session](../data-model/construction.md#regroup-a-fitted-parcel-or-exchange-particles-between-parcels).
+
+Near equilibrium, a change in a member's water mass can be smaller than
+one spacing of the cell inventory. Use the signed transfers returned by
+the solver for air feedback. Subtracting two rounded cell inventories
+can lose that change. If a node count, clock increment or
 restored liquid inventory cannot represent the interval consistently,
 the call fails for the batch and leaves the opening unchanged.

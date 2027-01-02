@@ -5,6 +5,7 @@ host interval owns the κ-Köhler growth law, integration and air feedback.
 """
 
 from dataclasses import dataclass
+from math import fsum
 
 import numpy as np
 from numpy.typing import NDArray
@@ -80,10 +81,31 @@ def _check_opening(state: Aerosol[StatisticalParticleData]) -> None:
         # Fitted subgroup counts are integers. NumPy mixed comparisons
         # can round both operands before comparing them.
         count = np.asarray(box.packet.get("count"))
+        if count.ndim != 1:
+            raise ValueError("expected a vector of statistical subgroup counts")
         if count.dtype.kind in "iu" and any(
             int(float(n)) != int(n) for n in count
         ):
             raise ValueError("unrepresentable statistical subgroup count")
+
+
+def _group_sums(groups, values, size):
+    """Compensate each nonempty group independently, even after mixing."""
+    order = np.argsort(groups, kind="stable")
+    ordered = values[order]
+    ends = np.cumsum(np.bincount(groups, minlength=size))
+    result = np.empty(size)
+    start = 0
+    for i, end in enumerate(ends):
+        result[i] = fsum(ordered[start:end])
+        start = end
+    return result
+
+
+def _gamma(operations):
+    """Relative error bound for a chain of rounded binary64 operations."""
+    product = operations * (np.finfo(float).eps / 2)
+    return product / (1 - product)
 
 
 def _check_counts(
@@ -101,28 +123,59 @@ def _check_counts(
         active = layout.indices[i]
         groups = packet["edge_group"][active // 2]
         expected = box.weight[box.packet["row"]] * box.packet["count"]
-        actual = np.bincount(
-            groups,
-            weights=nodes.population[i, : len(active)],
-            minlength=len(expected),
+        actual = _group_sums(
+            groups, nodes.population[i, : len(active)], len(expected)
         )
-        if not np.allclose(
-            actual, expected, rtol=16 * np.finfo(float).eps, atol=0
-        ):
+        # The packet sums flanks, the layout first sums coincident ends.
+        # Each reduction of n live terms takes at most n-1 additions and
+        # one weight product per path. Allow both paths and final fsum.
+        endpoints = np.bincount(
+            groups[layout.node_index[i]], minlength=len(expected)
+        )
+        bound = np.maximum(16 * np.finfo(float).eps, _gamma(2 * endpoints + 1))
+        if np.any(np.abs(actual - expected) > bound * expected):
             raise ValueError("unrepresentable statistical node counts")
 
 
-def _check_water(before, after, gain):
-    """Check liquid storage independently of the much larger air reservoir."""
-    # Subtracting two inventories incurs rounding on both operands. Never
-    # let that allowance hide a transfer lost entirely or reversed in storage.
-    scale = np.maximum(before, after)
-    if (
-        not np.isfinite((before, after, gain)).all()
-        or np.any(np.sign(after - before) != np.sign(gain))
-        or np.any(
-            np.abs((after - before) - gain) > 64 * np.finfo(float).eps * scale
-        )
+def _check_endpoints(layout, i, restored, advanced):
+    """Require the actual solved masses at every positive endpoint."""
+    packet = layout.packets[i]
+    # An unchanged fit keeps its original decoder instead of a shape.
+    # The layout already represents that decoder in canonical lane order.
+    if "node_mass" not in restored:
+        original = layout.template.boxes[i].packet
+        if restored.keys() != original.keys() or any(
+            not np.array_equal(restored[key], original[key]) for key in original
+        ):
+            raise ValueError("statistical decoder changed")
+        restored = packet
+    if any(
+        not np.array_equal(restored[key], packet[key])
+        for key in ("node_count", "edge_group", "row")
+    ):
+        raise ValueError("statistical endpoint ownership changed")
+    live = packet["node_count"] > 0
+    expected = advanced[layout.node_index[i]]
+    if layout.water_index == 0:
+        expected = expected[:, ::-1]
+    if not np.array_equal(restored["node_mass"][live], expected):
+        raise ValueError("statistical endpoint masses disagree with solver")
+
+
+def _check_water(before, after, gain, terms):
+    """Bound rounding of cached totals separately from endpoint storage."""
+    # Each cache path sums n nonnegative terms with at most n-1 adds and
+    # two products (endpoint and row weights). The solver groups counts
+    # before weighting the member difference. Allow both paths, the
+    # subtraction, compensated sum and final residual. The absolute gains
+    # are bounded by the sum of the two inventories even under cancellation.
+    error = _gamma(2 * terms + 6)
+    allowance = np.maximum(
+        64 * np.finfo(float).eps * np.maximum(before, after),
+        error * before + error * after,
+    )
+    if not np.isfinite((before, after, gain)).all() or np.any(
+        np.abs((after - before) - gain) > allowance
     ):
         raise ValueError("statistical water inventory disagrees with transfer")
 
@@ -139,6 +192,7 @@ def _check_restore(
     gain = nodes.population * (
         trial.particles.masses[..., lane] - nodes.masses[..., lane]
     )
+    cell_terms = np.zeros(opening.n_boxes)
     for i, (old, new) in enumerate(
         zip(opening.boxes, restored.boxes, strict=True)
     ):
@@ -147,9 +201,14 @@ def _check_restore(
         packet = layout.packets[i]
         active = layout.indices[i]
         rows = packet["row"][packet["edge_group"][active // 2]]
-        by_row = np.bincount(
-            rows, weights=gain[i, : len(active)], minlength=len(old.weight)
+        _check_endpoints(layout, i, new.packet, trial.particles.masses[i])
+        by_row = _group_sums(rows, gain[i, : len(active)], len(old.weight))
+        terms = np.bincount(
+            rows[layout.node_index[i]], minlength=len(old.weight)
         )
+        cell_terms[i] = terms.sum()
+        if fsum(gain[i, : len(active)]) != -trial.vapor_kg[i]:
+            raise ValueError("statistical node gains disagree with vapor")
         if not np.isclose(
             new.clock - old.clock,
             trial.end_s - trial.start_s,
@@ -170,6 +229,7 @@ def _check_restore(
             old.weight * old.packet["water"],
             new.weight * new.packet["water"],
             by_row,
+            terms,
         )
     if not np.array_equal(opening.population, restored.population):
         raise ValueError("invalid restored statistical row counts")
@@ -177,6 +237,7 @@ def _check_restore(
         opening.water_mass_inventory,
         restored.water_mass_inventory,
         -trial.vapor_kg,
+        cell_terms,
     )
 
 

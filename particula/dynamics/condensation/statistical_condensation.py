@@ -61,9 +61,10 @@ def _get_distinct_nodes(packet):
     """
     active = np.flatnonzero(packet["node_count"].ravel() > 0)
     values = packet["node_mass"].reshape(-1, len(packet["rho"]) + 1)[active]
-    identities = np.column_stack(
-        (packet["edge_group"][active // 2], values.view(np.int64))
-    )
+    # Valid subgroup indices fit in int64. Mixing uint64 with signed mass
+    # bits would promote the key to float64 and merge adjacent masses.
+    group = packet["edge_group"][active // 2].astype(np.int64, copy=False)
+    identities = np.column_stack((group, values.view(np.int64)))
     _, first, inverse = np.unique(
         identities, axis=0, return_index=True, return_inverse=True
     )

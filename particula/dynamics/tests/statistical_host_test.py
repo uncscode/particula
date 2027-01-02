@@ -411,3 +411,65 @@ def test_count_overflow():
     state.particles.validate_representation()
     with pytest.raises(ValueError, match="cell count"):
         _advance(state, forcing, phase_exchange=False)
+
+
+@pytest.mark.parametrize("dtype", [np.int64, np.uint64])
+@pytest.mark.parametrize("lane", [0, 1])
+def test_adjacent_endpoint_masses_survive_idle_growth(dtype, lane):
+    """Even a one-bit difference distinguishes two physical endpoints."""
+    from particula.particles._statistical.condensation_shape import (
+        _populate_shape_caches,
+    )
+
+    state, forcing = _opening()
+    layout, _ = StatisticalCondensationLayout.from_particles(state.particles)
+    box = state.particles.boxes[0]
+    box.packet = packet = layout.packets[0]
+    packet["edge_group"] = packet["edge_group"].astype(dtype)
+    mass = packet["node_mass"]
+    mass[0, 0] = mass[0, 1]
+    mass[0, 0, lane] = np.nextafter(mass[0, 0, lane], np.inf)
+    packet["node_count"][0] = 0.5
+    _populate_shape_caches(packet)
+    state.particles.validate_representation()
+    before = pickle.dumps((state, forcing))
+    trial = _advance(state, forcing, phase_exchange=False)
+    saved = trial.particles.boxes[0]
+    np.testing.assert_array_equal(saved.allocation, box.allocation)
+    assert saved.packet.keys() == packet.keys()
+    for key, value in packet.items():
+        np.testing.assert_array_equal(saved.packet[key], value, strict=True)
+    assert pickle.dumps((state, forcing)) == before
+
+
+def test_scalar_count():
+    """Reject malformed count metadata at the public input boundary."""
+    state, forcing = _opening()
+    state.particles.boxes[0].packet["count"] = np.array(3)
+    with pytest.raises(ValueError, match="count"):
+        _advance(state, forcing)
+
+
+def test_lost_endpoint_bit(monkeypatch):
+    """Aggregate rounding must never hide an incorrect live water mass."""
+    from particula.particles._statistical.condensation_shape import (
+        _populate_shape_caches,
+    )
+
+    state, forcing = _opening()
+    before = pickle.dumps((state, forcing))
+    restore = StatisticalCondensationLayout.restore
+
+    def lose_water(layout, *args, **kwargs):
+        result = restore(layout, *args, **kwargs)
+        packet = result.boxes[0].packet
+        mass = packet["node_mass"]
+        mass[0, 1, 1] = np.nextafter(mass[0, 1, 1], 0.0)
+        _populate_shape_caches(packet)
+        result.validate_representation()
+        return result
+
+    monkeypatch.setattr(StatisticalCondensationLayout, "restore", lose_water)
+    with pytest.raises(ValueError, match="endpoint masses"):
+        _advance(state, forcing)
+    assert pickle.dumps((state, forcing)) == before
