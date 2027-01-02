@@ -45,6 +45,7 @@ from particula.gas import latent_heat_strategies as lh
 from particula.gas import vapor_pressure_strategies as vp
 from particula.particles import activity_strategies as ac
 from particula.particles import surface_strategies as su
+from particula.particles.bulk_particle_data import BulkParticleData
 from particula.particles.exhaustion import ExhaustionControls
 
 NATIVE_PROCESSES = (
@@ -252,6 +253,10 @@ def cpu_process_identity(process, *, particles=None):
     from particula.dynamics.chemistry.statistical import StatisticalChemistry
     from particula.dynamics.optical_heating import OpticalHeating
 
+    if isinstance(particles, BulkParticleData):
+        # Direct layout admission alone cannot identify a restartable scheme.
+        # Bulk strategies need explicit identities, including slotted controls.
+        raise NotImplementedError("unsupported bulk_moment CPU process")
     if type(process) is StatisticalChemistry:
         return (
             "statistical_chemistry",

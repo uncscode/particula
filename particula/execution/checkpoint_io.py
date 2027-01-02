@@ -51,7 +51,14 @@ def _types(*, cpu_only=False):
     """Select a fixed allowlist from the caller, never from archive contents."""
     native = _cpu_records()
     if cpu_only:
-        return {cls.__name__: cls for cls in native}, {}
+        from particula.execution.cpu_simulation import _BulkMoments
+        from particula.particles.bulk_particle_data import (
+            BulkFieldSpec,
+            BulkLayout,
+        )
+
+        cpu = (*native, _BulkMoments, BulkLayout, BulkFieldSpec)
+        return {cls.__name__: cls for cls in cpu}, {}
 
     from particula.execution import Backend, Device
     from particula.execution.checkpoint import (

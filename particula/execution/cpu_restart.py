@@ -4,13 +4,14 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from particula import __version__
+from particula import __version__, _cpu_batch
 from particula.execution.archive import read_archive, write_archive
 from particula.execution.checkpoint_io import _decode, _Encoder, _types
 from particula.execution.condensation_ode import CondensationODE
 from particula.execution.cpu_configuration import condensation_identity
 from particula.execution.cpu_simulation import (
     CPUCheckpoint,
+    _BulkMoments,
     pack_native,
     unpack_native,
 )
@@ -194,6 +195,28 @@ def resume_condensation(saved, strategy):
     return owner
 
 
+def _validate_bulk_record(checkpoint, arrays):
+    """Keep the ordered bulk payload exclusive to fixed-step schema 4."""
+    if type(checkpoint) is not CPUCheckpoint:
+        return
+    state = checkpoint.state
+    if checkpoint.schema_version != 4:
+        if (
+            isinstance(state, tuple)
+            and state
+            and type(state[0]) is _BulkMoments
+        ):
+            raise ValueError("bulk state requires CPU checkpoint schema 4")
+        return
+    if type(checkpoint.schema_version) is not int:
+        raise ValueError("invalid bulk CPU checkpoint version")
+    restored = unpack_native(state, bulk=True)
+    # Schema 4 stores exactly one array per native or extension lane.
+    # Process identity and random continuation use primitives and bytes.
+    if len(arrays) != len(_cpu_batch.arrays(restored)):
+        raise ValueError("bulk CPU checkpoint array inventory differs")
+
+
 def save_cpu_checkpoint(checkpoint, path, *, compressed=True):
     """Atomically save supported native CPU or adaptive controller data only."""
     if type(checkpoint) not in (
@@ -204,6 +227,7 @@ def save_cpu_checkpoint(checkpoint, path, *, compressed=True):
         raise TypeError("unsupported native CPU checkpoint")
     encoder = _Encoder(cpu_only=True)
     tree = encoder.encode(checkpoint)
+    _validate_bulk_record(checkpoint, encoder.arrays)
     metadata = {
         "schema": "particula-cpu-restart",
         "version": 1,
@@ -254,6 +278,7 @@ def load_cpu_checkpoint(path, *, max_bytes=512 * 1024 * 1024):
             SplitCheckpoint,
         ):
             raise ValueError("unsupported CPU restart record")
+        _validate_bulk_record(saved, arrays)
         return saved
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError("malformed CPU restart record") from error
