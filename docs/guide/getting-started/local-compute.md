@@ -622,11 +622,14 @@ the raw JSON to the same planner. Review the preview before answering
 
 If a reply is lost, call `plan.inspect()` or `inspect_results` in the
 original workspace. Cases run sequentially in name order. After the
-initial claim, calling `plan.run()` again only inspects. A case with no
-submission claim or reservation is unstarted. A claimed submission
-without a known outcome is unknown. Retain failed cases' error codes
-and attempt IDs for diagnosis. Inspection starts no work. Comparison
-and export require two verified histories with matching starting state
+initial claim, calling `plan.run()` again only inspects. A case with neither
+a submission claim nor a reservation is unstarted. A claimed submission with a
+missing or unreadable reservation or status has an unknown outcome. A
+confirmed failure or a failed history, identity or budget check marks the
+case as failed. Check the state as well as the error code. For example,
+`integrity` can mean an unreadable status or a damaged history. Keep any
+available run and attempt IDs for diagnosis. Inspection starts no work.
+Comparison and export require two verified histories with matching starting state
 and times. Gaps are first minus second, relative to the initial value.
 The control comes first when present, otherwise use case name order.
 

@@ -63,6 +63,10 @@ with patch.object(
         ClientSession(*streams) as session,
     ):
         await session.initialize()
+        tools = await session.list_tools()
+        descriptions = {tool.name: tool.description for tool in tools.tools}
+        for name in ("list_processes", "describe_process"):
+            assert "tutorial-v1 only" in descriptions[name]
         processes = await session.call_tool("list_processes", {})
         assert processes.structuredContent == {
             "processes": ["coagulation.brownian"]

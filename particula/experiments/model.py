@@ -70,14 +70,14 @@ _TIME = {"s": "1", "min": "60", "hours": "3600"}
 
 
 def list_processes() -> list[str]:
-    """List the factory operations supported by this profile and target."""
+    """List supported operations for the tutorial-v1 profile only."""
     if BROWNIAN_V1.builder_key in CoagulationFactory().available():
         return [BROWNIAN_V1.operation]
     return []
 
 
 def describe_process(operation: str) -> dict:
-    """Show the accepted case entry and its underlying factory schema."""
+    """Show the case entry and factory schema for tutorial-v1 only."""
     if operation not in list_processes():
         raise ValueError("unsupported process")
     return {

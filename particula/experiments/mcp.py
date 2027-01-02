@@ -18,9 +18,9 @@ _REVIEW = {
     "plan_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
 }
 _TOOLS = {
-    "list_processes": ("List supported local experiment operations.", {}),
+    "list_processes": ("List operations for tutorial-v1 only.", {}),
     "describe_process": (
-        "Describe a supported operation.",
+        "Describe an operation for tutorial-v1 only.",
         {"operation": {"type": "string"}},
     ),
     "validate_experiment": (

@@ -427,6 +427,63 @@ def test_six_hour_replay():
     )
 
 
+def test_uncertain_reservation_or_status(monkeypatch):
+    """Keep the verified partner when the first outcome cannot be read."""
+    plan = _short().plan()
+    completed = plan.run()
+    original = completed.summary()["cases"]
+    control = original[CONTROL]
+    run = plan.directory / "runs" / control["run_id"]
+    reservation = run / "compute-run.json"
+    status = run / "attempts" / control["attempt"] / "status.json"
+    request = ComputeClient.request
+
+    def inspect_only(client, action, **options):
+        assert action in {"lookup", "status", "fetch"}
+        return request(client, action, **options)
+
+    monkeypatch.setattr(ComputeClient, "request", inspect_only)
+    recovered = ExperimentPlan(plan.handle, plan.plan_sha256)
+
+    def check(state, code, *, known_ids):
+        results = recovered.inspect()
+        report = results.summary()
+        assert "comparison" not in report
+        assert set(results.histories) == {WALL}
+        assert report["cases"][WALL] == original[WALL]
+        case = report["cases"][CONTROL]
+        assert (case["state"], case["code"]) == (state, code)
+        for key in ("run_id", "attempt"):
+            if known_ids:
+                assert case[key] == control[key]
+            else:
+                assert key not in case
+        assert recovered.run().summary() == report
+        with pytest.raises(ExperimentError, match="Both verified"):
+            completed.save("unverified")
+        assert not Path("unverified").exists()
+
+    for record in (status, reservation):
+        saved = record.read_bytes()
+        record.write_bytes(b"{}")
+        check("unknown", "integrity", known_ids=record == status)
+        record.unlink()
+        check("unknown", "integrity", known_ids=record == status)
+        record.write_bytes(saved)
+
+    terminal = json.loads(status.read_bytes())
+    pending = _local._initial(
+        json.loads(reservation.read_bytes()), terminal["started_at"]
+    )
+    status.write_text(json.dumps(pending), encoding="utf-8")
+    check("unknown", "unknown", known_ids=True)
+    terminal.update(state="failed", error="integrity")
+    status.write_text(json.dumps(terminal), encoding="utf-8")
+    check("failed", "integrity", known_ids=True)
+    run.rename(plan.directory / "unavailable")
+    check("unknown", "not_found", known_ids=False)
+
+
 def test_recover_damaged_pair(monkeypatch):
     """Reject mismatched approvals, failed attempts and damaged fetches."""
     plan = _short().plan()
