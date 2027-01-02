@@ -455,6 +455,7 @@
         "int": {"status": "reviewed", "reason": "Select the receiving side for the direction of travel."},
         "np.min": {"status": "reviewed", "reason": "Find the receiving plane for positive travel."},
         "np.max": {"status": "reviewed", "reason": "Find the receiving plane for negative travel."},
+        "patches.get": {"status": "reviewed", "reason": "Preserve shared openings on faces with a periodic fallback."},
         "pending.append": {"status": "reviewed", "reason": "Continue upstream through a shared face."},
         "pending.pop": {"status": "reviewed", "reason": "Process the next oriented face."},
         "policies.items": {"status": "reviewed", "reason": "Select declared periodic faces."},
@@ -466,7 +467,7 @@
     },
     "_device_flight": {
       "decisions": [
-        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Skip additional host arithmetic for unshifted device flights safely inside or outside the interval."}
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Skip additional host arithmetic for unshifted device flights safely beyond the interval."}
       ],
       "calls": {
         "_remaining_flight_time": {"status": "reviewed", "reason": "Measure the time left since launch."},
@@ -474,7 +475,6 @@
         "all": {"status": "reviewed", "reason": "Exclude a distant flight only if all moving axes are distant."},
         "any": {"status": "reviewed", "reason": "Recheck shifted origins on any moving axis."},
         "float": {"status": "reviewed", "reason": "Use the ordinary endpoint precision."},
-        "len": {"status": "reviewed", "reason": "Identify flights with no competing axis."},
         "math.isfinite": {"status": "reviewed", "reason": "Leave overflowing durations for host recovery."},
         "math.ulp": {"status": "reviewed", "reason": "Account for grouping at the absolute clock spacing."},
         "max": {"status": "reviewed", "reason": "Use the largest clock scale since launch."}
@@ -482,15 +482,30 @@
     },
     "_periodic_traversals": {
       "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Reuse the limits of each ordinary flight across unrelated events."}
+      ],
+      "calls": {
+        "_periodic_flight": {"status": "reviewed", "reason": "Recheck changed trajectories before grouping."},
+        "enumerate": {"status": "reviewed", "reason": "Match particle IDs to the current device rows."},
+        "max": {"status": "reviewed", "reason": "Check if the physical launch follows the batch clock."},
+        "travel.get": {"status": "reviewed", "reason": "Find the previous flight for the particle."}
+      }
+    },
+    "_periodic_flight": {
+      "decisions": [
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Check travel to the next periodic face or checkpoint from each particle's flight origin before grouping arrivals."}
       ],
       "calls": {
         "_face_time": {"status": "reviewed", "reason": "Locate each competing face hit from the individual flight origin."},
         "_grouped_contact": {"status": "reviewed", "reason": "Keep ordinary near ties within local time or position resolution."},
         "_device_flight": {"status": "reviewed", "reason": "Keep unshifted, unambiguous displacements on the selected device."},
-        "arrivals.items": {"status": "reviewed", "reason": "Compare arrivals for each periodic axis."},
+        "any": {"status": "reviewed", "reason": "Check for a reachable periodic approach."},
+        "arrivals.items": {"status": "reviewed", "reason": "Compare arrivals for each moving axis."},
+        "bool": {"status": "reviewed", "reason": "Identify the receiving flight after a periodic approach."},
+        "checks.append": {"status": "reviewed", "reason": "Keep physical limits and pending patch checks together."},
+        "list": {"status": "reviewed", "reason": "Select the moving axes."},
         "arrivals.values": {"status": "reviewed", "reason": "Collect the particle's arrival times."},
-        "enumerate": {"status": "reviewed", "reason": "Match particle IDs to device rows and velocity components."},
+        "enumerate": {"status": "reviewed", "reason": "Associate velocity components with oriented faces."},
         "int": {"status": "reviewed", "reason": "Select the outward face."},
         "paths.get": {"status": "reviewed", "reason": "Distinguish returns to the same cell from possible slot exchanges."},
         "min": {"status": "reviewed", "reason": "Find the next competing contact or endpoint."}
@@ -502,10 +517,31 @@
       ],
       "calls": {
         "_float64_instant": {"status": "reviewed", "reason": "Measure spacing at the duration of the flight."},
+        "_on_patch": {"status": "reviewed", "reason": "Test a tracked impact against the shared patches."},
+        "_transfer_position": {"status": "reviewed", "reason": "Project a tracked contact from its flight origin."},
+        "int": {"status": "reviewed", "reason": "Select the candidate face from the velocity direction."},
         "_recovered_coordinate": {"status": "reviewed", "reason": "Check whether the position rounds onto the face."},
         "float": {"status": "reviewed", "reason": "Compare positions at checkpoint precision."},
         "math.ulp": {"status": "reviewed", "reason": "Apply the local float64 timing allowance."},
         "max": {"status": "reviewed", "reason": "Bound elapsed travel and apply the ordinary one-second scale floor."}
+      }
+    },
+    "_on_patch": {
+      "decisions": [
+        {"branch": "geometry", "status": "no-independent-claim", "reason": "Test the transverse coordinates of a candidate contact."}
+      ],
+      "calls": {
+        "all": {"status": "reviewed", "reason": "Require both coordinates to be within the same patch."},
+        "any": {"status": "reviewed", "reason": "Check for at least one shared patch."},
+        "range": {"status": "reviewed", "reason": "Visit all three coordinates to select transverse axes."}
+      }
+    },
+    "_reject_self_wraps": {
+      "decisions": [
+        {"branch": "event handling", "status": "no-independent-claim", "reason": "Apply the flight limit to late contacts outside shared patches."}
+      ],
+      "calls": {
+        "_on_patch": {"status": "reviewed", "reason": "Check the actual device position before accepting a grouped exchange."}
       }
     },
     "_departure_time": {
@@ -572,6 +608,8 @@
         "impacts.get": {"status": "reviewed", "reason": "Recover transverse periodic positions at the particle's own hit time."},
         "list": {"status": "reviewed", "reason": "Select wider survivors by row for checkpoint recovery."},
         "max": {"status": "reviewed", "reason": "Prevent negative travel after a grouped arrival."},
+        "set": {"status": "reviewed", "reason": "Collect trajectories launched at a different time than their batch."},
+        "shifted.add": {"status": "reviewed", "reason": "Mark all coordinates for consistent recovery."},
         "recover.any": {"status": "reviewed", "reason": "Skip recovery when no displacement needs correction."},
         "np.argwhere": {"status": "reviewed", "reason": "Locate the coordinates to recover."},
         "np.isfinite": {"status": "reviewed", "reason": "Identify positions requiring recovery."}
@@ -666,7 +704,9 @@
         "_late_hits": {"status": "reviewed", "reason": "Check the actual impact time before deferring an ordinary entry."},
         "_ordinary_displacement": {"status": "reviewed", "reason": "Use the same device to displace each proposed batch."},
         "_withheld_axes": {"status": "reviewed", "reason": "Exclude deferred contacts while the blocking chain remains intact."},
-        "trial.update": {"status": "reviewed", "reason": "Stage the positions for routing before accepting an event time."},
+        "_dependent_entries": {"status": "reviewed", "reason": "Recheck intervening contacts before the dependent transfer."},
+        "_reject_self_wraps": {"status": "reviewed", "reason": "Retry the batch when a shared patch does not cover the candidate position."},
+        "dict": {"status": "reviewed", "reason": "Stage the positions for routing before accepting an event time."},
         "withheld.extend": {"status": "reviewed", "reason": "Exclude each newly deferred axis before selecting the next batch."},
         "_ordinary_positions": {"status": "reviewed", "reason": "Recover published coordinates across unrelated batches."},
         "_ordinary_starts": {"status": "reviewed", "reason": "Load current flight origins for device timing."},
@@ -698,6 +738,22 @@
         "wp.empty": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
         "wp.launch": {"status": "reviewed", "reason": "Dispatch the local Warp kernels reviewed in this branch. No kernel implementation paper is assigned."},
         "zip": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_dependent_entries": {
+      "decisions": [
+        {"branch": "event handling", "status": "no-independent-claim", "reason": "Order dependent entries after the contact preceding a periodic departure."}
+      ],
+      "calls": {
+        "_face_rule": {"status": "reviewed", "reason": "Identify the candidate destination without committing the transfer."},
+        "_face_time": {"status": "reviewed", "reason": "Check when the entrant reaches its target."},
+        "_pending_face": {"status": "reviewed", "reason": "Identify potential slot releases behind an earlier contact."},
+        "int": {"status": "reviewed", "reason": "Select the outward face."},
+        "len": {"status": "reviewed", "reason": "Skip batches without competing entries."},
+        "min": {"status": "reviewed", "reason": "Find the first potential release in a cell."},
+        "ready.append": {"status": "reviewed", "reason": "Keep arrivals that do not require another event first."},
+        "releases.get": {"status": "reviewed", "reason": "Read the previous prospective release."},
+        "traversals.items": {"status": "reviewed", "reason": "Locate contacts excluded by earlier events within this step."}
       }
     },
     "_endpoint_entries": {

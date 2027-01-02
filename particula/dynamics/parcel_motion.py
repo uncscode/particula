@@ -717,10 +717,14 @@ def _wide_arrivals(rows, bounds, velocity):
     return arrivals
 
 
-def _periodic_paths(cluster, policies, boxes):
-    """Include shared faces leading to a periodic face on the same axis."""
+def _periodic_paths(cluster, policies, boxes, patches):
+    """Index paths to seams and openings on potential self-wrap faces.
+
+    None marks a transfer between cells. A sequence lists shared patches
+    on a face that wraps back into its own cell outside these patches.
+    """
     paths = {
-        face: False for face, mode in policies.items() if mode == "periodic"
+        face: None for face, mode in policies.items() if mode == "periodic"
     }
     if paths:
         # Only transfers between cells can participate in a simultaneous
@@ -730,9 +734,9 @@ def _periodic_paths(cluster, policies, boxes):
         upper = np.max([b[1] for b in boxes.values()], axis=0)
         for cell, axis, sign in paths:
             side = int(sign < 0)
-            paths[cell, axis, sign] = (
-                boxes[cell][side, axis] == (lower, upper)[side][axis]
-            )
+            if boxes[cell][side, axis] == (lower, upper)[side][axis]:
+                face = cell, axis, sign
+                paths[face] = patches.get(face, ())
         upstream = {}
         for left, right, axis in cluster.faces:
             upstream.setdefault((right, axis, 1), []).append((left, axis, 1))
@@ -741,7 +745,7 @@ def _periodic_paths(cluster, policies, boxes):
         while pending:
             for face in upstream.get(pending.pop(), ()):
                 if face not in paths:
-                    paths[face] = False
+                    paths[face] = None
                     pending.append(face)
     return paths
 
@@ -752,8 +756,8 @@ def _device_flight(axes, flight, origin, times, endpoint):
     if any(origin[0][a] != launch[2] or origin[1][a] != start[a] for a in axes):
         return False
     remaining = _remaining_flight_time(launch[2], endpoint)
-    if len(axes) == 1 and 0 < times[axes[0]] < remaining:
-        return True
+    # Even a single short flight can round below the endpoint when
+    # the device subtracts coordinates before dividing by speed.
     # The first batch can fall one window beyond the endpoint and
     # include contacts another window later. Allow for device rounding.
     window = 16 * math.ulp(max(abs(launch[0]), abs(float(endpoint)), 1.0))
@@ -774,57 +778,108 @@ def _periodic_traversals(
     flights,
     times,
     corrected,
+    travel,
 ):
-    """Limit periodic travel to the next seam contact or the checkpoint."""
-    limits = {}
+    """Reuse each flight's limits until that particle changes course."""
+    limits, partial = {}, {}
     if not paths:
-        return limits
+        return limits, partial
     for i, key in enumerate(keys):
-        axes = [a for a, speed in enumerate(velocity[i]) if speed]
-        faces = {
-            a: (live[key].cell, a, 1 if velocity[i, a] > 0 else -1)
-            for a in axes
-        }
-        periodic = [a for a in axes if faces[a] in paths]
-        if not periodic:
+        # An unrelated batch changes neither the origin nor the wind.
+        # A retain or transfer always replaces this particle's record.
+        previous, checks, on_path = travel.get(key, (None, None, False))
+        if previous is not live[key] or flights is None:
+            flight = None if flights is None else flights[key]
+            receiving = (
+                checks is not None
+                and flight is not None
+                and (
+                    (on_path and previous.cell != live[key].cell)
+                    or max(origins[key][0]) > flight[1][2]
+                )
+            )
+            checks, on_path = _periodic_flight(
+                live[key].cell,
+                origins[key],
+                bounds[i],
+                velocity[i],
+                paths,
+                endpoint,
+                flight,
+                times[i],
+                receiving,
+            )
+            travel[key] = live[key], checks, on_path
+        if checks:
+            for a, arrival, limit, patches in checks:
+                if patches:
+                    partial[i, a] = arrival, limit, patches
+                else:
+                    corrected[i, a] = arrival
+                    limits[i, a] = limit
+    return limits, partial
+
+
+def _periodic_flight(
+    cell, origin, bounds, velocity, paths, endpoint, flight, times, receiving
+):
+    """Check a periodic approach or its receiving flight.
+
+    None marks an unrelated path. An empty sequence keeps a periodic
+    flight on the device while retaining its identity for the next launch.
+    """
+    faces = {
+        a: (cell, a, 1 if speed > 0 else -1)
+        for a, speed in enumerate(velocity)
+        if speed
+    }
+    periodic = [a for a in faces if faces[a] in paths]
+    if not periodic and not receiving:
+        return None, False
+    axes = list(faces)
+    if not axes or (
+        flight is not None
+        and _device_flight(axes, flight, origin, times, endpoint)
+    ):
+        return (), bool(periodic)
+    # A grouped transfer can stop the normal wind or leave the next
+    # seam beyond the checkpoint. Its transverse flight still starts
+    # at the physical impact, including for intervening contacts.
+    arrivals = {
+        a: _face_time(origin, a, bounds[int(velocity[a] > 0), a], velocity[a])
+        for a in axes
+    }
+    limit = min(endpoint, min(arrivals.values()))
+    reachable = receiving or any(arrivals[a] <= endpoint for a in periodic)
+    checks = []
+    for a, arrival in arrivals.items():
+        if a not in periodic and not reachable:
             continue
-        origin = origins[key]
-        if flights is not None and _device_flight(
-            axes, flights[key], origin, times[i], endpoint
-        ):
-            continue
-        # A periodic wrap must wait for an earlier contact on any axis.
-        arrivals = {}
-        for a in axes:
-            speed = velocity[i, a]
-            face = bounds[i, int(speed > 0), a]
-            arrivals[a] = _face_time(origin, a, face, speed)
-        limit = min(endpoint, min(arrivals.values()))
-        reachable = min(arrivals[a] for a in periodic) <= endpoint
-        for a, arrival in arrivals.items():
-            if a not in periodic and not reachable:
-                continue
-            # Keep ordinary late transfers in the capacity calculation
-            # if the checkpoint can round them onto a shared face.
-            at = endpoint if a not in periodic and arrival > endpoint else limit
-            speed = velocity[i, a]
-            face = bounds[i, int(speed > 0), a]
-            if arrival > at and _grouped_contact(
+        # Keep ordinary late transfers in the capacity calculation
+        # if the checkpoint can round them onto a shared face.
+        at = endpoint if a not in periodic and arrival > endpoint else limit
+        patches = None
+        if arrival > at:
+            grouped, patches = _grouped_contact(
                 origin,
                 a,
                 arrival,
                 at,
-                speed,
-                None if paths.get(faces[a]) else face,
-            ):
+                velocity,
+                bounds,
+                paths.get(faces[a]),
+                flight is None,
+            )
+            if grouped:
                 continue
-            corrected[i, a] = arrival
-            limits[i, a] = limit
-    return limits
+        checks.append((a, arrival, limit, patches))
+    return checks, bool(periodic)
 
 
-def _grouped_contact(origin, axis, arrival, limit, speed, face):
-    """Preserve ordinary near ties at the flight's own resolution."""
+def _grouped_contact(
+    origin, axis, arrival, limit, velocity, bounds, patches, tracked
+):
+    """Admit a near tie or return shared patches for a device routing check."""
     epoch = origin[0][axis]
     duration = _float64_instant(arrival - epoch)
     window = 16 * math.ulp(max(duration, 1.0))
@@ -833,12 +888,45 @@ def _grouped_contact(origin, axis, arrival, limit, speed, face):
         window < duration
         and duration - _float64_instant(limit - epoch) <= window
     ):
-        return True
-    if face is None:
-        return False
+        return True, None
+    if patches == ():
+        return False, None
+    speed = velocity[axis]
     elapsed = max(0, limit - epoch)
     point = _recovered_coordinate(origin[1][axis], speed, elapsed, None)
-    return float(point) == face
+    if float(point) != bounds[int(speed > 0), axis]:
+        return False, None
+    if patches is None:
+        return True, None
+    # Tracked routing uses the individual impact. Ordinary routing
+    # must wait for the device position at the selected batch time.
+    if not tracked:
+        return False, patches
+    impact = _transfer_position(
+        origin[1], axis, velocity, origin, arrival, bounds
+    )
+    return _on_patch(impact, axis, patches), None
+
+
+def _on_patch(point, axis, patches):
+    """Check the shared patches before considering a periodic fallback."""
+    return any(
+        all(lo[a] <= point[a] <= hi[a] for a in range(3) if a != axis)
+        for lo, hi, _ in patches
+    )
+
+
+def _reject_self_wraps(partial, hits, trial, keys, corrected, traversals):
+    """Retry without late contacts that would wrap back into the same cell."""
+    retry = False
+    for i, axis in hits:
+        if (i, axis) in partial:
+            arrival, limit, patches = partial[i, axis]
+            if not _on_patch(trial[keys[i]], axis, patches):
+                corrected[i, axis] = arrival
+                traversals[i, axis] = limit
+                retry = True
+    return retry
 
 
 def _departure_time(index, arrival, traversals):
@@ -942,15 +1030,17 @@ def _ordinary_positions(
     # A grouped transfer can precede the particle's own arrival.
     # Its transverse travel must agree with the next face estimate
     # at intermediate patches as well as at the checkpoint.
-    shifted = {
-        i
-        for i, a in traversals
-        if origins[keys[i]][0][a] != flights[keys[i]][1][2]
-    }
+    # The device replays the complete flight at its next contact or
+    # checkpoint. Intermediate positions of other rows are temporary.
+    rows = None if checkpoint else {i for i, _ in hits}
+    shifted = set()
     for i, a in traversals:
+        if rows is not None and i not in rows:
+            continue
         recover[i, a] = True
-    for i in shifted:
-        recover[i] = True
+        if origins[keys[i]][0][a] != flights[keys[i]][1][2]:
+            shifted.add(i)
+            recover[i] = True
     if recover.any():
         # A peer may set the batch time before the actual crossing.
         # Sample competing periodic axes together at the particle's hit.
@@ -1151,6 +1241,7 @@ def _advance_to_face(
     policies=None,
     held=None,
     periodic=(),
+    travel=None,
 ):
     # Keep both clocks exact across ordinary flights and slide tracking.
     # Use the original finish precision for spacing and device comparisons.
@@ -1194,7 +1285,7 @@ def _advance_to_face(
     corrected = {}
     # The largest exponent range retains rounded endpoint admission.
     # Competing periodic axes still need ordering within that interval.
-    traversals = _periodic_traversals(
+    traversals, partial = _periodic_traversals(
         keys,
         live,
         origins,
@@ -1205,6 +1296,7 @@ def _advance_to_face(
         None if tracked else flights,
         arrivals_host,
         corrected,
+        travel,
     )
     if not tracked:
         _restore_durations(arrivals_host, starts, bounds, v)
@@ -1275,9 +1367,12 @@ def _advance_to_face(
                 traversals,
                 origins,
             )
-            trial = {} if late else positions
-            trial.update(zip(keys, moved, strict=True))
+            trial = dict(zip(keys, moved, strict=True))
             _bound_hits(outer_hits, trial, keys, bounds, v, ())
+            if _reject_self_wraps(
+                partial, hits, trial, keys, corrected, traversals
+            ):
+                continue
             # An early exit can narrow the clock spacing before any
             # batch reaches the endpoint. Keep the excluded occupants
             # found with the wider spacing until their flights change.
@@ -1293,23 +1388,38 @@ def _advance_to_face(
                     excluded,
                     residents,
                 )
-            if not late:
-                return next_time, hits
-            waiting = _endpoint_entries(
-                cluster,
-                keys,
-                live,
-                trial,
-                boxes,
-                policies,
-                v,
-                hits,
-                late,
-                held,
+            waiting = (
+                _endpoint_entries(
+                    cluster,
+                    keys,
+                    live,
+                    trial,
+                    boxes,
+                    policies,
+                    v,
+                    hits,
+                    late,
+                    held,
+                )
+                if late
+                else ()
             )
             if not waiting:
                 positions.update(trial)
-                return next_time, hits
+                return next_time, _dependent_entries(
+                    hits,
+                    keys,
+                    live,
+                    positions,
+                    origins,
+                    v,
+                    cluster,
+                    boxes,
+                    policies,
+                    corrected,
+                    traversals,
+                    endpoint,
+                )
             # Discard the trial displacement. Each retry removes at least
             # one axis and can admit hits beyond the previous batch.
             withheld.extend(waiting)
@@ -1376,7 +1486,87 @@ def _advance_to_face(
         )
     positions.update(zip(keys, moved, strict=True))
     _bound_hits(outer_hits, positions, keys, bounds, v, exact_hits)
-    return next_time, hits
+    return next_time, _dependent_entries(
+        hits,
+        keys,
+        live,
+        positions,
+        origins,
+        v,
+        cluster,
+        boxes,
+        policies,
+        corrected,
+        traversals,
+        endpoint,
+    )
+
+
+def _dependent_entries(
+    hits,
+    keys,
+    live,
+    positions,
+    origins,
+    velocity,
+    cluster,
+    boxes,
+    policies,
+    corrected,
+    traversals,
+    endpoint,
+):
+    """Let an earlier contact resolve before an entry needs its slot."""
+    if len(hits) < 2 or not traversals:
+        return hits
+    # The resident's next contact may be on a higher axis than the
+    # entry. A periodic departure behind that contact cannot release
+    # its slot until we know the new trajectory.
+    active = {i for i, a in hits if (i, a) in traversals}
+    releases = {}
+    for index, limit in traversals.items():
+        i, a = index
+        arrival = corrected[index]
+        if i not in active or not limit < arrival <= endpoint:
+            continue
+        key = keys[i]
+        cell = live[key].cell
+        dst, _, kind = _pending_face(
+            cluster,
+            cell,
+            a,
+            velocity[i],
+            origins[key],
+            boxes,
+            policies,
+            arrival,
+        )
+        if dst is not None and dst != cell and kind in ("periodic", "cross"):
+            releases[cell] = min(releases.get(cell, arrival), arrival)
+    if not releases:
+        return hits
+    ready = []
+    for i, a in hits:
+        key = keys[i]
+        cell = live[key].cell
+        speed = velocity[i, a]
+        sign = 1 if speed > 0 else -1
+        dst, _, _ = _face_rule(
+            cluster,
+            cell,
+            a,
+            sign,
+            positions[key],
+            boxes,
+            policies,
+            validate=False,
+        )
+        if dst in releases and dst != cell and speed:
+            face = boxes[cell][int(speed > 0), a]
+            if _face_time(origins[key], a, face, speed) >= releases[dst]:
+                continue
+        ready.append((i, a))
+    return ready
 
 
 def _endpoint_entries(
@@ -1898,10 +2088,13 @@ def advance_motion(
     Ordinary grouping can reconcile a gap within 16 float64 spacings
     of the flight duration (minimum scale 1 s), provided the allowance
     is shorter than the flight. A position rounded onto a face can also
-    participate in an ordinary slot exchange. For a wrap back into the
-    same cell, coordinate rounding alone cannot supply missing travel.
-    A grouped transfer starts the next transit at its own impact time
-    for these checks, intermediate coordinates and checkpoint recovery.
+    participate in an ordinary slot exchange. Shared patches take
+    precedence over periodic fallback on the same face. For a wrap
+    back into the same cell, coordinate rounding alone cannot supply
+    missing travel. When a batch groups a periodic transfer early, the
+    receiving wind starts at the particle's own impact time, even when
+    motion normal to the seam stops. The same origin determines later
+    contacts and the position at the checkpoint.
     A slide in another cell uses the same periodic limits. In the largest
     float64 exponent range, endpoint admission still uses rounded times
     as described below.
@@ -1920,10 +2113,10 @@ def advance_motion(
     from an exactly representable start returns to the float64 clock.
     If a local restart coordinate needs more precision, the host uses
     its full value for that particle's arrival times and patch selection.
-    On a float64 clock these corrected arrivals can join a batch only
-    when their rounded times are at or before the endpoint.
-    If a departure misses this cutoff or the periodic flight misses
-    the endpoint before clock rounding, entries into that cell in the
+    On a float64 clock a wider starting coordinate requires the
+    corrected arrival to round to or before the endpoint. The periodic
+    travel check above also applies before absolute clock rounding.
+    If a departure misses either cutoff, entries into that cell in the
     same batch wait when their impact times from the flight origins
     also round past the endpoint. These entries keep their source
     slots occupied until they leave. After each committed axis the
@@ -1967,8 +2160,10 @@ def advance_motion(
 
     Boundary keys are (cell, axis, sign), with
     axis 0/1/2 and sign −1/+1. Modes are retain, periodic, open and deposit.
-    Coincident arrivals are resolved by axis then stable ID. Capacity is per
-    destination cell. A rejected call leaves its input checkpoint intact.
+    Coincident arrivals are resolved by axis then stable ID. An entry
+    that depends on a periodic departure waits for the resident's earlier
+    contact and a new check of that departure. Capacity is per destination
+    cell. A rejected call leaves its input checkpoint intact.
     CPU or native CUDA computes outer face arrivals and displacements. The
     host checks for openings along retaining walls, reserves slots and
     records events at each crossing boundary.
@@ -2003,7 +2198,6 @@ def advance_motion(
     policies, digest = _boundary_rules(boxes, mesh, boundaries)
     if state.geometry and state.geometry != digest:
         raise ValueError("restart geometry or face rules have changed")
-    periodic = _periodic_paths(cluster, policies, boxes)
     native = _native_motion()
     velocity, limits, live, occupancy, positions, speed = _initial_motion(
         state, boxes, air_velocity, mesh, capacity, temperature, pressure
@@ -2012,6 +2206,8 @@ def advance_motion(
     opts = dict(dtype=wp.float64, device=device)
     blocked = _retained_contacts(state.retained, live, velocity, mesh, speed)
     patches = _wall_patches(cluster, boxes)
+    periodic = _periodic_paths(cluster, policies, boxes, patches)
+    travel = {}
     openings = {}
     # Keep only the current start per axis. Changing crossing axes can
     # increase the bit length of the ratios with each transfer. They
@@ -2079,6 +2275,7 @@ def advance_motion(
             policies=policies,
             held=held,
             periodic=periodic,
+            travel=travel,
         )
         if not hits:
             break

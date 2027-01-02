@@ -714,11 +714,18 @@ can share a recorded time. The solver checks travel to the seam and
 across intermediate cells from each particle's own flight origin.
 It uses that origin to locate the next crossing even when a different
 particle exits or slides through an opening. An earlier contact on
-another axis can stop the particle before its next wrap. A periodic
-departure that misses the endpoint keeps its slot occupied. Rounding
-a position onto a face can still allow an ordinary exchange between
-cells. For a wrap back into the same cell, rounding the position alone
-does not trigger a crossing until restart. In the largest float64
+another axis can stop the particle before its next wrap. When a batch
+records the wrap early, the receiving wind still starts at the particle's
+own impact time. This matters even if the new wind runs along the face.
+
+A periodic departure that misses the endpoint keeps its slot occupied.
+If a resident touches another wall before leaving, the solver checks
+its new path before allowing an entry that depends on that departure.
+Rounding a position onto a face can still allow an ordinary exchange
+between cells. Where a shared patch covers part of a periodic face,
+the patch takes precedence at the crossing point. Outside the patch,
+a wrap back into the same cell requires enough travel even if rounding
+puts the stored position on the face. In the largest float64
 exponent range, the solver uses the rounded arrival time to decide
 whether the crossing reaches the endpoint.
 
