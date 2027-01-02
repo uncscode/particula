@@ -9,7 +9,7 @@
     "from fractions import Fraction",
     "from inspect import getattr_static",
     "from itertools import pairwise",
-    "from math import fsum, isfinite, nextafter, prod, sqrt, ulp",
+    "from math import fsum, isfinite, isqrt, nextafter, prod, sqrt, ulp",
     "from particula._citation_guard import seen_marks",
     "from particula.coupling._citations import selected, staged",
     "from particula.coupling.flow_replay import GridReplay, _encode_time",
@@ -26,6 +26,8 @@
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Represent the smallest positive float64 kg exactly."},
+        "float": {"status": "reviewed", "reason": "Use a Python scalar for range checks."},
+        "np.finfo": {"status": "reviewed", "reason": "Identify the smallest normal float64 integral."},
         "ulp": {"status": "reviewed", "reason": "Read the float64 spacing at zero."}
       }
     },
@@ -125,6 +127,15 @@
         "asdict": {"status": "reviewed", "reason": "Read or copy dataclass fields."}
       }
     },
+    "_memoryless_integral": {
+      "decisions": [
+        {"branch": "wind arithmetic", "status": "no-independent-claim", "reason": "Report overflow in the supplied wind and shear combination as a schedule input error."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject the schedule when a memoryless patch overflows its wind arithmetic."},
+        "_excess_integral": {"status": "reviewed", "reason": "Keep the existing memoryless shear calculation."}
+      }
+    },
     "_excess_integral": {
       "decisions": [
         {"branch": "narrow winds", "status": "no-independent-claim", "reason": "Check drag and squared threshold before scalar conversion. Retry range errors through normalization in float64. Preserve narrow rounding when an underflowing correction leaves a normal integral."}
@@ -190,6 +201,7 @@
       ],
       "calls": {
         "_binary_fraction": {"status": "reviewed", "reason": "Keep the computed segment demand at its original precision."},
+        "isinstance": {"status": "reviewed", "reason": "Use exact area, rate and duration factors for an out-of-range normalized integral."},
         "map": {"status": "reviewed", "reason": "Convert each supplied factor without narrowing the clock."},
         "max": {"status": "reviewed", "reason": "Limit the withdrawal to the available mass."},
         "np.errstate": {"status": "reviewed", "reason": "Detect range loss in the mass product locally."},
@@ -202,7 +214,8 @@
         {"branch": "minimum mass", "status": "no-independent-claim", "reason": "Round the boundary balance to a whole number of minimum float64 units, retaining exact halfway ties on the bed."}
       ],
       "calls": {
-        "divmod": {"status": "reviewed", "reason": "Separate the whole units of kg from the fraction carried across frames."}
+        "divmod": {"status": "reviewed", "reason": "Separate the whole units of kg from the fraction carried across frames."},
+        "stock.denominator.bit_count": {"status": "reviewed", "reason": "Keep the integer-unit shortcut only for power-of-two denominators."}
       }
     },
     "_surface_sum": {
@@ -373,12 +386,23 @@
         "zip": {"status": "reviewed", "reason": "Iterate through ordered elements."}
       }
     },
+    "_motion_integral": {
+      "decisions": [
+        {"branch": "motion integral", "status": "no-independent-claim", "reason": "Carry an out-of-range normalized release to mass conversion without narrowing its exponent."}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Keep ordinary float64 rounding for normalized flux in the normal range."}
+      }
+    },
     "_to_crossing": {
       "decisions": [
         {"branch": "to crossing", "status": "no-independent-claim", "reason": "Evaluate the integrated quadratic to a crossing with the stable small root. No separate flux law."}
       ],
       "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Recover a rational root or retain the bounded binary root factor."},
+        "_motion_integral": {"status": "reviewed", "reason": "Avoid losing a restored crossing integral before physical scaling."},
         "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
+        "isqrt": {"status": "reviewed", "reason": "Check for an exact rational square root when retrying a crossing."},
         "sqrt": {"status": "reviewed", "reason": "Take the square root of the scalar or array expression."}
       }
     },
@@ -388,8 +412,12 @@
         {"branch": "coincident thresholds", "status": "mapped", "scope": "coupling.emission.excess", "reason": "With no gap, equality rests and the positive excess integral remains memoryless."}
       ],
       "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Add the two legs without losing a small release or overflowing."},
+        "_motion_integral": {"status": "reviewed", "reason": "Retain extreme ratios for a continuously moving patch."},
         "_to_crossing": {"status": "reviewed", "reason": "Integrate one leg up to contact with the specified threshold."},
-        "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."}
+        "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
+        "isfinite": {"status": "reviewed", "reason": "Check whether two finite crossing integrals overflow when added."},
+        "isinstance": {"status": "reviewed", "reason": "Preserve out-of-range contributions through summation."}
       }
     },
     "_motion_schedule": {
@@ -572,7 +600,7 @@
         "_binary_fraction": {"status": "reviewed", "reason": "Initialize each patch and class from its float64 stock."},
         "_debit": {"status": "reviewed", "reason": "Debit each wind segment against the unrounded balance."},
         "_emitted_prefixes": {"status": "reviewed", "reason": "Compute cumulative budgets from the final checked releases."},
-        "_excess_integral": {"status": "reviewed", "reason": "Integrate independent class excess shear on normalized time."},
+        "_memoryless_integral": {"status": "reviewed", "reason": "Integrate independent class excess shear on normalized time."},
         "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "frame_balance": {"status": "reviewed", "reason": "Use a common balance for consecutive frame releases."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
