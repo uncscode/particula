@@ -712,6 +712,15 @@ instead leaves it at x = 0 m, ready to continue from the receiving face.
 This also applies when the absolute clock is so large that several events
 can share a recorded time. The solver checks travel to the seam and
 across intermediate cells from each particle's own flight origin.
+It uses that origin to locate the next crossing even when a different
+particle exits or slides through an opening. An earlier contact on
+another axis can stop the particle before its next wrap. A periodic
+departure that misses the endpoint keeps its slot occupied. Rounding
+a position onto a face can still allow an ordinary exchange between
+cells. For a wrap back into the same cell, rounding the position alone
+does not trigger a crossing until restart. In the largest float64
+exponent range, the solver uses the rounded arrival time to decide
+whether the crossing reaches the endpoint.
 
 At a periodic crossing, the source face must overlap the receiving face
 on the opposite side of the domain over a positive area. A particle sliding

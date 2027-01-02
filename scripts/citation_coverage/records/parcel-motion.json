@@ -451,7 +451,10 @@
       ],
       "calls": {
         "list": {"status": "reviewed", "reason": "Start the search at periodic faces."},
-        "paths.add": {"status": "reviewed", "reason": "Visit each oriented face once."},
+        "boxes.values": {"status": "reviewed", "reason": "Read local bounds to identify returns to the same cell."},
+        "int": {"status": "reviewed", "reason": "Select the receiving side for the direction of travel."},
+        "np.min": {"status": "reviewed", "reason": "Find the receiving plane for positive travel."},
+        "np.max": {"status": "reviewed", "reason": "Find the receiving plane for negative travel."},
         "pending.append": {"status": "reviewed", "reason": "Continue upstream through a shared face."},
         "pending.pop": {"status": "reviewed", "reason": "Process the next oriented face."},
         "policies.items": {"status": "reviewed", "reason": "Select declared periodic faces."},
@@ -461,6 +464,22 @@
         "upstream.setdefault((right, axis, 1), []).append": {"status": "reviewed", "reason": "Record a neighbor for positive travel."}
       }
     },
+    "_device_flight": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Skip additional host arithmetic for unshifted device flights safely inside or outside the interval."}
+      ],
+      "calls": {
+        "_remaining_flight_time": {"status": "reviewed", "reason": "Measure the time left since launch."},
+        "abs": {"status": "reviewed", "reason": "Measure clock magnitudes."},
+        "all": {"status": "reviewed", "reason": "Exclude a distant flight only if all moving axes are distant."},
+        "any": {"status": "reviewed", "reason": "Recheck shifted origins on any moving axis."},
+        "float": {"status": "reviewed", "reason": "Use the ordinary endpoint precision."},
+        "len": {"status": "reviewed", "reason": "Identify flights with no competing axis."},
+        "math.isfinite": {"status": "reviewed", "reason": "Leave overflowing durations for host recovery."},
+        "math.ulp": {"status": "reviewed", "reason": "Account for grouping at the absolute clock spacing."},
+        "max": {"status": "reviewed", "reason": "Use the largest clock scale since launch."}
+      }
+    },
     "_periodic_traversals": {
       "decisions": [
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Check travel to the next periodic face or checkpoint from each particle's flight origin before grouping arrivals."}
@@ -468,12 +487,12 @@
       "calls": {
         "_face_time": {"status": "reviewed", "reason": "Locate each competing face hit from the individual flight origin."},
         "_grouped_contact": {"status": "reviewed", "reason": "Keep ordinary near ties within local time or position resolution."},
-        "_remaining_flight_time": {"status": "reviewed", "reason": "Screen device flights already inside the interval."},
+        "_device_flight": {"status": "reviewed", "reason": "Keep unshifted, unambiguous displacements on the selected device."},
         "arrivals.items": {"status": "reviewed", "reason": "Compare arrivals for each periodic axis."},
         "arrivals.values": {"status": "reviewed", "reason": "Collect the particle's arrival times."},
         "enumerate": {"status": "reviewed", "reason": "Match particle IDs to device rows and velocity components."},
         "int": {"status": "reviewed", "reason": "Select the outward face."},
-        "len": {"status": "reviewed", "reason": "Identify flights without a second periodic axis."},
+        "paths.get": {"status": "reviewed", "reason": "Distinguish returns to the same cell from possible slot exchanges."},
         "min": {"status": "reviewed", "reason": "Find the next competing contact or endpoint."}
       }
     },
@@ -489,6 +508,14 @@
         "max": {"status": "reviewed", "reason": "Bound elapsed travel and apply the ordinary one-second scale floor."}
       }
     },
+    "_departure_time": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Use the admission clock for the corresponding capacity decision."}
+      ],
+      "calls": {
+        "_float64_instant": {"status": "reviewed", "reason": "Round ordinary corrected arrivals outside the periodic travel check."}
+      }
+    },
     "_ordinary_step": {
       "decisions": [
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Select a batch and its elapsed travel before rounding the event time."}
@@ -497,7 +524,8 @@
         "Fraction": {"status": "reviewed", "reason": "Add the original device duration to its launch time before rounding."},
         "arrivals.get": {"status": "reviewed", "reason": "Use the precise instant when a wider start required correction."},
         "arrivals.items": {"status": "reviewed", "reason": "Correct wide starts and periodic travel before applying the ordinary grouping window."},
-        "_float64_instant": {"status": "reviewed", "reason": "Check a corrected arrival against the float64 endpoint before grouping it with an earlier crossing."},
+        "_departure_time": {"status": "reviewed", "reason": "Check corrected arrivals and excluded occupants at the same precision."},
+        "traversals.get": {"status": "reviewed", "reason": "Apply the competing face limit or the checkpoint."},
         "_ordinary_batch": {"status": "reviewed", "reason": "Select ordinary arrivals and retain the first duration for the absolute departure window."},
         "_remaining_flight_time": {"status": "reviewed", "reason": "Compute the time to the endpoint."},
         "_subtract_travel": {"status": "reviewed", "reason": "Remove time already flown before grouping hits."},
@@ -541,6 +569,7 @@
       "calls": {
         "_recovered_coordinate": {"status": "reviewed", "reason": "Recover nonfinite results, periodic travel and wider restart positions before final rounding."},
         "faces.get": {"status": "reviewed", "reason": "Restrict bounds to the axes in the accepted batch."},
+        "impacts.get": {"status": "reviewed", "reason": "Recover transverse periodic positions at the particle's own hit time."},
         "list": {"status": "reviewed", "reason": "Select wider survivors by row for checkpoint recovery."},
         "max": {"status": "reviewed", "reason": "Prevent negative travel after a grouped arrival."},
         "recover.any": {"status": "reviewed", "reason": "Skip recovery when no displacement needs correction."},
@@ -605,7 +634,7 @@
       ],
       "calls": {
         "_excluded_departures": {"status": "reviewed", "reason": "Refresh excluded faces when a resident starts another flight in the same cell."},
-        "_float64_instant": {"status": "reviewed", "reason": "Keep only corrected arrivals that still lie beyond the checkpoint."},
+        "_departure_time": {"status": "reviewed", "reason": "Recheck whether a resident still misses the checkpoint at its admission precision."},
         "_pending_face": {"status": "reviewed", "reason": "Locate the receiving patch on the new trajectory before releasing dependent entries."},
         "_release_routes": {"status": "reviewed", "reason": "Remove expired dependencies before choosing which axes to defer."},
         "list": {"status": "reviewed", "reason": "Snapshot the pending routes before removing obsolete destinations."},
@@ -641,7 +670,9 @@
         "withheld.extend": {"status": "reviewed", "reason": "Exclude each newly deferred axis before selecting the next batch."},
         "_ordinary_positions": {"status": "reviewed", "reason": "Recover published coordinates across unrelated batches."},
         "_ordinary_starts": {"status": "reviewed", "reason": "Load current flight origins for device timing."},
-        "_periodic_traversals": {"status": "reviewed", "reason": "Check travel on paths to a periodic boundary."},
+        "_periodic_traversals": {"status": "reviewed", "reason": "Check travel on paths to a periodic boundary with or without an active slide."},
+        "corrected.update": {"status": "reviewed", "reason": "Include wider restart positions in the ordinary arrival checks."},
+        "traversals.items": {"status": "reviewed", "reason": "Exclude periodic flights beyond the next contact or endpoint before tracked grouping."},
         "_ordinary_step": {"status": "reviewed", "reason": "Time the ordinary batch from its original flight durations."},
         "_wide_arrivals": {"status": "reviewed", "reason": "Correct face times only where device precision would lose a restart coordinate."},
         "enumerate": {"status": "reviewed", "reason": "Map active particle IDs to current device rows."},

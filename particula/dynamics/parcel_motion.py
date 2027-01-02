@@ -402,6 +402,7 @@ def _flight_batch(
     velocity,
     *,
     rounded,
+    blocked,
 ):
     """Select an absolute-time batch from the original flight coordinates."""
     if rounded or isinstance(finish, np.longdouble):
@@ -416,6 +417,7 @@ def _flight_batch(
             bounds,
             velocity,
             rounded=rounded,
+            blocked=blocked,
         )
     epochs = np.array([origins[k][0] for k in keys], dtype=float)
     with np.errstate(over="ignore"):
@@ -424,6 +426,9 @@ def _flight_batch(
     exact = np.inf
     for i, k in enumerate(keys):
         for a, x in enumerate(origins[k][1]):
+            if (i, a) in blocked:
+                arrivals[i, a] = np.inf
+                continue
             speed = velocity[i, a]
             # A negative epoch and a positive duration can cancel even on
             # the first step. Rounding a coordinate before dividing by a
@@ -577,7 +582,16 @@ def _remaining_flight_time(instant, endpoint):
 
 
 def _origin_batch(
-    times, origins, keys, instant, endpoint, bounds, velocity, *, rounded
+    times,
+    origins,
+    keys,
+    instant,
+    endpoint,
+    bounds,
+    velocity,
+    *,
+    rounded,
+    blocked,
 ):
     """Admit exact arrivals before grouping them at float64 resolution."""
     # Screen only flights safely beyond the first possible batch. A
@@ -593,7 +607,7 @@ def _origin_batch(
         epochs, start = origins[k]
         for axis, x in enumerate(start):
             speed = velocity[i, axis]
-            if not speed:
+            if not speed or (i, axis) in blocked:
                 continue
             flight = float(times[i, axis])
             epoch = _float64_instant(epochs[axis])
@@ -703,10 +717,22 @@ def _wide_arrivals(rows, bounds, velocity):
     return arrivals
 
 
-def _periodic_paths(cluster, policies):
+def _periodic_paths(cluster, policies, boxes):
     """Include shared faces leading to a periodic face on the same axis."""
-    paths = {face for face, mode in policies.items() if mode == "periodic"}
+    paths = {
+        face: False for face, mode in policies.items() if mode == "periodic"
+    }
     if paths:
+        # Only transfers between cells can participate in a simultaneous
+        # slot exchange. A self-wrap has to travel to the seam even if
+        # the published endpoint rounds onto it.
+        lower = np.min([b[0] for b in boxes.values()], axis=0)
+        upper = np.max([b[1] for b in boxes.values()], axis=0)
+        for cell, axis, sign in paths:
+            side = int(sign < 0)
+            paths[cell, axis, sign] = (
+                boxes[cell][side, axis] == (lower, upper)[side][axis]
+            )
         upstream = {}
         for left, right, axis in cluster.faces:
             upstream.setdefault((right, axis, 1), []).append((left, axis, 1))
@@ -715,9 +741,26 @@ def _periodic_paths(cluster, policies):
         while pending:
             for face in upstream.get(pending.pop(), ()):
                 if face not in paths:
-                    paths.add(face)
+                    paths[face] = False
                     pending.append(face)
     return paths
+
+
+def _device_flight(axes, flight, origin, times, endpoint):
+    """Keep unshifted flights safely outside the grouping window on device."""
+    _, launch, start = flight
+    if any(origin[0][a] != launch[2] or origin[1][a] != start[a] for a in axes):
+        return False
+    remaining = _remaining_flight_time(launch[2], endpoint)
+    if len(axes) == 1 and 0 < times[axes[0]] < remaining:
+        return True
+    # The first batch can fall one window beyond the endpoint and
+    # include contacts another window later. Allow for device rounding.
+    window = 16 * math.ulp(max(abs(launch[0]), abs(float(endpoint)), 1.0))
+    return all(
+        math.isfinite(times[a]) and times[a] > remaining + 3 * window
+        for a in axes
+    )
 
 
 def _periodic_traversals(
@@ -737,36 +780,42 @@ def _periodic_traversals(
     if not paths:
         return limits
     for i, key in enumerate(keys):
-        axes = [
-            a
-            for a, speed in enumerate(velocity[i])
-            if speed and (live[key].cell, a, 1 if speed > 0 else -1) in paths
-        ]
-        if not axes:
+        axes = [a for a, speed in enumerate(velocity[i]) if speed]
+        faces = {
+            a: (live[key].cell, a, 1 if velocity[i, a] > 0 else -1)
+            for a in axes
+        }
+        periodic = [a for a in axes if faces[a] in paths]
+        if not periodic:
             continue
         origin = origins[key]
-        _, launch, start = flights[key]
-        a = axes[0]
-        # Keep a device flight that fits without a grouped head start.
-        if (
-            len(axes) == 1
-            and 0 < times[i, a] < _remaining_flight_time(launch[2], endpoint)
-            and origin[0][a] == launch[2]
-            and origin[1][a] == start[a]
+        if flights is not None and _device_flight(
+            axes, flights[key], origin, times[i], endpoint
         ):
             continue
-        # A second x wrap cannot leapfrog a pending y wrap at a corner.
+        # A periodic wrap must wait for an earlier contact on any axis.
         arrivals = {}
         for a in axes:
             speed = velocity[i, a]
             face = bounds[i, int(speed > 0), a]
             arrivals[a] = _face_time(origin, a, face, speed)
         limit = min(endpoint, min(arrivals.values()))
+        reachable = min(arrivals[a] for a in periodic) <= endpoint
         for a, arrival in arrivals.items():
+            if a not in periodic and not reachable:
+                continue
+            # Keep ordinary late transfers in the capacity calculation
+            # if the checkpoint can round them onto a shared face.
+            at = endpoint if a not in periodic and arrival > endpoint else limit
             speed = velocity[i, a]
             face = bounds[i, int(speed > 0), a]
-            if arrival > limit and _grouped_contact(
-                origin, a, speed, face, arrival, limit
+            if arrival > at and _grouped_contact(
+                origin,
+                a,
+                arrival,
+                at,
+                speed,
+                None if paths.get(faces[a]) else face,
             ):
                 continue
             corrected[i, a] = arrival
@@ -774,18 +823,27 @@ def _periodic_traversals(
     return limits
 
 
-def _grouped_contact(origin, axis, speed, face, arrival, limit):
+def _grouped_contact(origin, axis, arrival, limit, speed, face):
     """Preserve ordinary near ties at the flight's own resolution."""
     epoch = origin[0][axis]
     duration = _float64_instant(arrival - epoch)
     window = 16 * math.ulp(max(duration, 1.0))
     # The 1 s floor cannot supply an entire short flight.
-    if window < duration and arrival - limit <= window:
+    if (
+        window < duration
+        and duration - _float64_instant(limit - epoch) <= window
+    ):
         return True
-    # A large coordinate can already round onto the face before arrival.
+    if face is None:
+        return False
     elapsed = max(0, limit - epoch)
     point = _recovered_coordinate(origin[1][axis], speed, elapsed, None)
     return float(point) == face
+
+
+def _departure_time(index, arrival, traversals):
+    """Use the same clock to withhold a departure and reserve its slot."""
+    return arrival if index in traversals else _float64_instant(arrival)
 
 
 def _ordinary_step(
@@ -801,14 +859,10 @@ def _ordinary_step(
     for index, arrival in arrivals.items():
         # An entire periodic transit can round to the same absolute
         # time. Keep its own instant for admission as well as relaunch.
-        admitted = (
-            arrival <= traversals[index]
-            if index in traversals
-            else _float64_instant(arrival) <= endpoint
-        )
+        admitted = _departure_time(index, arrival, traversals)
         left[index] = (
             max(0.0, _remaining_flight_time(instant, arrival))
-            if admitted
+            if admitted <= traversals.get(index, endpoint)
             else np.inf
         )
     tol = 16 * math.ulp(max(abs(epoch[0]), abs(float(endpoint)), 1.0))
@@ -831,7 +885,7 @@ def _ordinary_step(
         excluded = {
             index: arrival
             for index, arrival in arrivals.items()
-            if endpoint < _float64_instant(arrival) <= limit
+            if endpoint < _departure_time(index, arrival, traversals) <= limit
         }
     next_time = max(instant, next_time)
     h = float(next_time - (common[2] if common is not None else instant))
@@ -879,23 +933,33 @@ def _ordinary_positions(
     traversals,
     origins,
 ):
-    """Recover wider coordinates and overflowing displacements."""
+    """Recover periodic travel, wider coordinates and overflow."""
     # Recover overflowing displacements and round wider survivors only
     # at the checkpoint. _impact_position handles their earlier contacts.
     recover = ~np.isfinite(moved)
     if wide_rows and checkpoint:
         recover[list(wide_rows)] = True
     # A grouped transfer can precede the particle's own arrival.
-    # Use the same launch for the remaining checkpoint travel.
-    if checkpoint:
-        for index in traversals:
-            recover[index] = True
+    # Its transverse travel must agree with the next face estimate
+    # at intermediate patches as well as at the checkpoint.
+    shifted = {
+        i
+        for i, a in traversals
+        if origins[keys[i]][0][a] != flights[keys[i]][1][2]
+    }
+    for i, a in traversals:
+        recover[i, a] = True
+    for i in shifted:
+        recover[i] = True
     if recover.any():
+        # A peer may set the batch time before the actual crossing.
+        # Sample competing periodic axes together at the particle's hit.
+        impacts = {i: traversals[i, a] for i, a in hits if (i, a) in traversals}
         faces = {(i, a): bounds[i, :, a] for i, a in hits}
         for i, axis in np.argwhere(recover):
-            if i in wide_rows or (i, axis) in traversals:
+            if i in wide_rows or i in shifted or (i, axis) in traversals:
                 epochs, point = origins[keys[i]]
-                elapsed = max(0, when - epochs[axis])
+                elapsed = max(0, impacts.get(i, when) - epochs[axis])
             else:
                 _, launch, point = flights[keys[i]]
                 elapsed = when - launch[2]
@@ -984,6 +1048,7 @@ def _withheld_axes(
     boxes,
     policies,
     corrected,
+    traversals,
     endpoint,
 ):
     """Recheck receiving patches and keep only pending dependencies."""
@@ -1003,7 +1068,8 @@ def _withheld_axes(
             index = indices[k], axis
             if (
                 index in corrected
-                and _float64_instant(corrected[index]) > endpoint
+                and _departure_time(index, corrected[index], traversals)
+                > endpoint
             ):
                 refresh[index] = corrected[index]
     _excluded_departures(
@@ -1125,6 +1191,21 @@ def _advance_to_face(
         device=device,
     )
     arrivals_host = times.numpy()
+    corrected = {}
+    # The largest exponent range retains rounded endpoint admission.
+    # Competing periodic axes still need ordering within that interval.
+    traversals = _periodic_traversals(
+        keys,
+        live,
+        origins,
+        bounds,
+        v,
+        periodic,
+        np.inf if near_limit else endpoint,
+        None if tracked else flights,
+        arrivals_host,
+        corrected,
+    )
     if not tracked:
         _restore_durations(arrivals_host, starts, bounds, v)
         wide_rows = (
@@ -1132,19 +1213,7 @@ def _advance_to_face(
             if wide_starts
             else {}
         )
-        corrected = _wide_arrivals(wide_rows, bounds, v) if wide_rows else {}
-        traversals = _periodic_traversals(
-            keys,
-            live,
-            origins,
-            bounds,
-            v,
-            periodic,
-            endpoint,
-            flights,
-            arrivals_host,
-            corrected,
-        )
+        corrected.update(_wide_arrivals(wide_rows, bounds, v))
         held = ({}, {}) if held is None else held
         routes, residents = held
         withheld = _withheld_axes(
@@ -1157,6 +1226,7 @@ def _advance_to_face(
             boxes,
             policies,
             corrected,
+            traversals,
             endpoint,
         )
         while True:
@@ -1253,6 +1323,11 @@ def _advance_to_face(
         bounds,
         v,
         rounded=near_limit,
+        blocked={
+            index
+            for index, limit in traversals.items()
+            if corrected[index] > limit
+        },
     )
     outer_hits = hits
     exact_hits: set[tuple[int, int]] = set()
@@ -1819,13 +1894,17 @@ def advance_motion(
     survivor to the checkpoint from its own flight start.
     On paths through shared faces to a periodic boundary, the host
     checks travel from the individual flight origin up to the endpoint
-    or the next competing periodic face of the same particle.
-    Grouping can reconcile a position rounded onto the face or a gap
-    within 16 float64 spacings of the flight duration (minimum scale
-    1 s), provided this time allowance is shorter than the flight.
-    Otherwise a later arrival waits even if its absolute time rounds
-    onto the endpoint. A grouped transfer starts the next transit at
-    its own impact time for these checks and checkpoint recovery.
+    or the next competing face of the same particle on any axis.
+    Ordinary grouping can reconcile a gap within 16 float64 spacings
+    of the flight duration (minimum scale 1 s), provided the allowance
+    is shorter than the flight. A position rounded onto a face can also
+    participate in an ordinary slot exchange. For a wrap back into the
+    same cell, coordinate rounding alone cannot supply missing travel.
+    A grouped transfer starts the next transit at its own impact time
+    for these checks, intermediate coordinates and checkpoint recovery.
+    A slide in another cell uses the same periodic limits. In the largest
+    float64 exponent range, endpoint admission still uses rounded times
+    as described below.
     Fused multiply-add can round differently across devices at
     a shared patch rim.
 
@@ -1843,7 +1922,8 @@ def advance_motion(
     its full value for that particle's arrival times and patch selection.
     On a float64 clock these corrected arrivals can join a batch only
     when their rounded times are at or before the endpoint.
-    If a departure misses this cutoff, entries into that cell in the
+    If a departure misses this cutoff or the periodic flight misses
+    the endpoint before clock rounding, entries into that cell in the
     same batch wait when their impact times from the flight origins
     also round past the endpoint. These entries keep their source
     slots occupied until they leave. After each committed axis the
@@ -1923,7 +2003,7 @@ def advance_motion(
     policies, digest = _boundary_rules(boxes, mesh, boundaries)
     if state.geometry and state.geometry != digest:
         raise ValueError("restart geometry or face rules have changed")
-    periodic = _periodic_paths(cluster, policies)
+    periodic = _periodic_paths(cluster, policies, boxes)
     native = _native_motion()
     velocity, limits, live, occupancy, positions, speed = _initial_motion(
         state, boxes, air_velocity, mesh, capacity, temperature, pressure
