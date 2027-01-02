@@ -768,6 +768,287 @@ If rounding moves that position onto a rim, a grazing path can cross on
 restart even when the uninterrupted path would miss by less than one
 coordinate spacing.
 
+When checking periodic motion, count the crossings along the path and
+compare the final position with the distance travelled. For example, a
+particle starting at x = 0.5 m in a 1 m periodic cell at 1 m/s wraps after
+0.5 s and 1.5 s. After 2 s it returns to x = 0.5 m. Stopping at 1.5 s
+instead leaves it at x = 0 m, ready to continue from the receiving face.
+This also applies when the absolute clock is so large that several events
+can share a recorded time. The solver checks travel to the seam and
+across intermediate cells from each particle's own flight origin.
+It uses that origin to locate the next crossing even when a different
+particle exits or slides through an opening. An earlier contact on
+another axis can stop the particle before its next wrap. Within a call,
+the receiving wind starts at the particle's own impact time, even if a
+batch records the wrap early or the new wind runs along the face.
+Even when the next wrap lies beyond the checkpoint, the solver checks
+travel to walls and outlets on the other axes, including after restart.
+Keep the event history when restarting. The solver follows each
+particle's shared transfers back to the periodic path. It uses the
+current relative wind and retained walls to recognize a receiving flight
+even after several turns. This includes a flight aimed at a shared
+opening into a cell with a transverse periodic path, even if another
+face intercepts the particle first. A wall stops motion normal to the wall.
+Drift along it can still carry the particle into a shared opening.
+
+A restart begins at the saved position and time. For example, at an
+offset of 2⁵⁰ m, neighboring float64 coordinates are 0.25 m apart.
+A particle 0.0625 m short of a face can round onto it. Its checkpoint
+can then be identical to one from a different flight. The solver cannot
+recover the missing distance, so the receiving wind can act earlier
+on restart than in an uninterrupted call. Use local coordinates when
+the distance to a face matters at that scale.
+
+Ordinary grouping still allows nearby contacts. A second contact just
+outside the local timing window can join a batch only if the first
+arrival is close enough to both the checkpoint and that contact.
+A retain preserves that decision for unchanged motion when the
+particle reaches the endpoint in the batch. A later grouped contact
+cannot start another window after the retain. If a particle reaches
+only an earlier wall, a peer exiting on the same axis leaves the
+particle's later contacts undecided, even if the exit rounds to the
+checkpoint. A grouped hit on another axis can set the next batch
+time only if its flight continues. A retain preserves that motion.
+An exit discards the remaining hits. For example, after an x
+contact, a peer's pending y exit can set the next batch time.
+That peer's projected z hit after the exit cannot. A transfer starts
+a new flight and the solver checks its contacts again.
+A peer can set the reported time of a batch. To choose a patch on a
+periodic path, the solver evaluates all coordinates at the particle's
+first contact or the checkpoint, whichever comes first.
+
+A periodic departure that misses the endpoint keeps its slot occupied.
+If a resident touches another wall before leaving, the solver checks
+its new path before allowing an entry that depends on that departure.
+An open or depositing face can free the slot before the next wrap.
+On a periodic path, an earlier entrant cannot use a later departure
+outside the simultaneous exchange window, even if the events have the
+same recorded time. For a diagonal entry the crossing point determines
+which slot is needed. While the entrant waits, it keeps its own slot.
+The solver checks each upstream slot until its occupant leaves, even if
+the original periodic departure has already occurred on another axis.
+It follows the direction of active flights and saved shared crossings,
+including turns that start when a transfer reaches a new wind.
+A new turn can bring another face of an existing flight into the
+exchange, even if the flight already follows a periodic path or
+started at a receiving face. Entries into a periodic receiving cell
+count even when a gap separates it from the source. This includes
+particles approaching in the opposite direction along the wrap
+axis, even at a self-wrap or upstream of the seam.
+For example, an upstream entry due at +0.515625 s
+stays in its source cell at a +0.5 s checkpoint even when both times
+round to the same value on the absolute clock.
+
+Transfers committed together on one axis can exchange slots. First the
+solver groups contacts into a batch. An earlier hit, even in an unrelated
+cell, can end that batch before both transfers qualify. Within the batch,
+measure each arrival from the first change in the connected exchange.
+An entry into a free slot can set this time. If one transfer has to
+wait, check the destination of any earlier contact on another axis
+before allowing that contact to proceed. The exposed contact keeps
+its place while that slot clears. If it takes the particle to a
+different cell, the solver rechecks upstream entries using the
+new route and discards the old release time. This recheck starts
+downstream and follows the chain back through cells with only one
+way out.
+
+Two entries can compete even when the receiving cell starts empty.
+Suppose a particle enters at +0.25 s and leaves at +0.375 s on
+its way to a periodic face. A second particle arriving from the
+side at +0.5 s can reuse that slot. At +0.3125 s it needs another
+slot. At exactly +0.375 s, a y entry precedes a z exit and still
+needs another slot. Two simultaneous z transfers can exchange
+the slot. The first arrival determines when to reconsider later
+approaches to this cell. Each particle keeps its own departure time
+when the solver checks the slot it leaves behind.
+
+A resident can free a slot along a different axis even when its
+velocity toward the periodic face is zero. For example, an exit
+through the roof at +0.375 s clears the way for an entry through
+the side at +0.5 s. An exit at +0.625 s is too late. If the resident
+needs to enter another occupied cell, its occupant must also leave
+in time. This applies even if the incoming particle must first turn
+into the wind that carries it to the periodic face. A peer can set
+an earlier batch time for the exit. Its record still gives the
+position at the actual impact.
+
+The solver checks residents of the first cells reachable from a
+periodic path, including through a side opening or across a gap.
+Their outlets keep the same cutoff after a restart, even if the
+possible entrant has already left the domain. If an incoming parcel
+turns onto the path, the solver checks the wind at each intermediate
+cell before a later transfer can take or free a slot. For example,
+if a parcel arrives at +0.5 s and leaves at +0.5625 s, a competitor
+at +0.625 s can use the same slot. A resident leaving at +0.5625 s
+cannot free that slot for the arrival at +0.5 s. An active transfer
+from a side cell also depends on its destination's release, even
+before the incoming parcel turns.
+
+The path continues in the same direction through shared faces
+after a wrap, even if the landing cell is empty. The next occupied
+cell may lie along that path or through a side opening at its end.
+In both cases, the resident must reach its outlet in time. Moving
+the seam across an empty cell does not change the order of arrivals.
+The receiving wind and the remaining travel time determine whether
+an approach can compete for a slot. If the projected arrival ties
+an eligible entry or precedes it, resolve the turn first. A later
+projected arrival leaves the entry in its usual axis order.
+
+A particle that wraps into the same cell can still reach a side
+opening. For example, after entering at +0.125 s it might wrap twice
+and need a neighboring slot at +0.5 s. An occupant due to leave at
++0.5625 s still holds that slot. A roof contact along the way can
+stop or wrap the vertical motion while the particle continues
+toward the opening.
+
+At simultaneous x and y wraps, the x contact sees the position
+before y wraps. A particle retained at the x wall can also enter
+an opening immediately after the y wrap. At a three-way tie this
+opening can take precedence over a z outlet. A wall held from
+an earlier contact or a saved checkpoint also remains active.
+If a grouped x retain comes first in axis order, the y wrap
+can expose a narrow strip immediately, even when the unrounded
+x contact time is slightly later than the wrap.
+For example, a particle can stay on the y wall, wrap in x at
++0.25 s and slide into a shared strip at +0.375 s. A resident
+due to deposit at +0.5625 s still occupies the destination then.
+The solver checks shared strips at each possible return within the
+flight, skipping periods that cannot reach them. Searching for a
+narrow opening can still take many steps when wrap periods differ
+slightly and the flight spans many returns.
+
+When two approaches reach the same cell, the first turn and the
+first arrival can belong to different particles. Both times matter.
+An occupant waits for the earlier turn to be resolved. A competitor
+must respect the checkpoint even before the other particle reaches
+the side opening. This applies even when a particle must first
+cross several cells to reach the seam. It includes a wall contact
+in the starting cell and a sideways route through an ordinary
+cell to a second periodic seam.
+Each approach keeps its own settling speed. Motion
+parallel to the opening leaves independent entries alone. If a
+projected turn delays both axes of a resident, that delay alone
+does not change which axis goes first.
+
+If two x transfers need an earlier z exit, the pair waits for that
+exit. Measure the window from the first of the three arrivals, even
+when the last cell has spare capacity. For example, an exit four
+spacings before the first x transfer can support a second x transfer
+twelve spacings later. A delay of fourteen spacings exceeds the
+window. If the first x transfer precedes the exit, it sets the
+start of the window instead.
+
+When both contacts fall after the checkpoint and qualify
+only through ordinary grouping, they keep the usual axis order.
+An exit on a higher axis cannot free a slot for an earlier axis
+in that group.
+
+For ordinary float64 motion, allow 16 float64 spacings of the individual
+flight duration (minimum scale 1 s) only when the allowance is shorter
+than the flight. Even a modest change in the start time can change
+the spacing of the absolute clock and which hits share a batch.
+Neither a coarse clock nor a chain of near ties can extend the local
+allowance. A restart begins a new flight. For
+example, two arrivals about 512 s into a flight and about 9 × 10⁻¹³ s
+apart can exchange slots. An exact checkpoint at 500 s leaves about 12 s
+of travel. Its smaller allowance can make the same exchange fail a
+capacity check.
+
+If a participant's starting coordinate needs more precision than float64,
+the entire connected exchange uses exact slot ordering. This also
+applies when both arrivals round into the batch just after the cut.
+Independent ordinary exchanges keep their own windows through the
+checkpoint, even when a particle elsewhere slides along a wall.
+During slide tracking, the solver checks that allowance before
+rounding the absolute arrival time. At a start time of 2⁵⁰ s, a
+flight lasting 16/15 s and a 1 s checkpoint have the same rounded
+timestamp. Even if the position rounds onto the face, the transfer
+must wait. A resident whose departure misses the cutoff still
+occupies its slot. If the resident wraps in the same exchange,
+a projected outlet hit after that wrap cannot reserve its old slot.
+Wider clocks and clocks in the largest float64 exponent range require
+exact slot ordering.
+
+Rounding a position onto a face can still allow an ordinary exchange
+between cells. Two positions can both round onto their faces while
+the underlying arrivals are too far apart to exchange slots. This
+also applies when the two faces are perpendicular. If the batch admits
+both transfers, the earlier entry needs a free slot. A full destination
+then causes a capacity error and leaves the input checkpoint intact.
+
+For an eligible transfer, the solver checks the ordinary rounded
+arrival time when deciding whether to wait for an excluded departure.
+Consider a shared transfer four float64 spacings of 1 s after a
+0.5 s checkpoint. At a start time of zero, the arrival rounds past
+the cut. If the resident cannot leave, the transfer waits and an
+eligible alternative can go first. At a start time of 2⁴⁸ s, the
+same eligible arrival rounds onto the cut. It needs a slot there,
+so it can use spare capacity and fails if the cell is full. Rounding
+cannot make an ineligible transfer eligible.
+
+An eligible exchange keeps ordinary axis order. For example, at an
+x coordinate of 2⁵² m a displacement of 0.6 m rounds onto a face 1 m
+away. If a y contact occurs at that point and the x exchange still
+uses the same available patch, x can commit first. A blocked patch or
+an extended clock can change this order.
+
+During slide tracking, the local allowance applies to exchanges.
+An open or depositing outlet outside that exchange gets no extra
+time. For example, start at 0 s and let a y wrap arrive just before
+the 0.5 s checkpoint. If a grouped x hit falls four float64 spacings
+of 1 s past the checkpoint, a shared x transfer within the exchange
+window can still go first. An x outlet at that time misses the
+cutoff, so the particle wraps instead. An outlet exactly at the
+checkpoint keeps x priority.
+
+For that late x transfer to release a slot off the periodic path,
+the impact must land on the shared patch and an incoming transfer
+must reach the cell in this batch. A shared strip elsewhere on the
+face or a particle still approaching the cell cannot supply the
+allowance. If the incoming parcel leaves through an outlet, wraps
+or changes cells first, its old trajectory cannot supply a slot.
+A retained contact can still allow travel along the other axes.
+When one transfer drops out, check the next eligible axis before
+rejecting releases farther along the chain. Only the route taken
+can supply a slot. For example, if a y transfer is confirmed, a
+fallback z transfer from that particle cannot support another
+release. Within a batch, a closed exchange can supply its own
+slots when those transfers are each particle's first eligible
+choice. Resolve any changes in that exchange before rerouting
+particles that depend on it. The cutoff applies even when adding
+the flight duration to the start time rounds the late hit onto
+the checkpoint.
+
+Each pass commits one axis and then checks the remaining contacts
+again. During a slide, a y arrival has already committed by the time
+a late z transfer could release its slot. That y arrival cannot keep
+the late z transfer eligible, so the proposed z transfer cannot justify
+a late x release. An on-time z transfer can still support x.
+If that partner takes an earlier x transfer instead, its abandoned
+z entry cannot support another release. Check each affected release
+again using the surviving routes. For example, an earlier z departure
+can delay a proposed x entry and expose a y transfer by the same
+particle. If the y transfer has a partner, it can support releases
+in the y destination. The abandoned x entry supplies no slot.
+If the x entry is blocked, a y release hidden behind it must
+occur strictly earlier to take its place.
+This restriction can change which
+cell a parcel wraps into compared with ordinary grouping, where
+the side contacts can go first.
+
+When conditional releases depend on one another and lack independent
+support, the solver can drop those alternatives together. This can
+happen in both symmetric and asymmetric groups.
+Resolving large groups of mutually dependent choices can take
+quadratic time and storage.
+
+Where a shared patch covers part of a periodic face,
+the patch takes precedence at the crossing point. Outside the patch,
+a wrap back into the same cell requires enough travel even if rounding
+puts the stored position on the face. In the largest float64
+exponent range, the solver uses the rounded arrival time to decide
+whether the crossing reaches the endpoint.
+
 At a periodic crossing, the source face must overlap the receiving face
 on the opposite side of the domain over a positive area. A particle sliding
 along a wall can wrap at the edge of that overlap. A cell that touches the
