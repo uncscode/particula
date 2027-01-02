@@ -52,7 +52,7 @@ Execute an equilibria strategy within the runnable interface.
 
 - `strategy` (`EquilibriaStrategy`) — Concrete ``EquilibriaStrategy`` used to solve equilibrium.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L65-L288)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L66-L291)
 
 ### particula.equilibria.equilibria.Equilibria.species_layout
 
@@ -62,7 +62,7 @@ Execute an equilibria strategy within the runnable interface.
 species_layout = species_layout
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L91-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L92-L92)
 
 ### particula.equilibria.equilibria.Equilibria.species_options
 
@@ -72,7 +72,7 @@ species_layout = species_layout
 species_options = dict(species_options or {})
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L92-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L93-L93)
 
 ### particula.equilibria.equilibria.Equilibria.strategy
 
@@ -82,7 +82,19 @@ species_options = dict(species_options or {})
 strategy = strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L90-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L91-L91)
+
+### particula.equilibria.equilibria.Equilibria._bulk_layout
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_bulk_layout: BulkLayout | None = None
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L163-L163)
 
 ### particula.equilibria.equilibria.Equilibria.__init__
 
@@ -100,7 +112,7 @@ Initialize with the provided equilibria strategy.
 - `species_layout` (default: `None`) — Optional mapping of physical species to native particle lanes for one equilibrating population per box.
 - `species_options` (default: `None`) — Gas reactions, solids, surface parameters and execution settings for the closed physical species solver.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L72-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L73-L93)
 
 ### particula.equilibria.equilibria.Equilibria._apply_attribute_result
 
@@ -110,7 +122,7 @@ Initialize with the provided equilibria strategy.
 def _apply_attribute_result(aerosol: Aerosol, result: Any) -> Aerosol
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L273-L280)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L276-L283)
 
 ### particula.equilibria.equilibria.Equilibria._apply_equilibrium_result
 
@@ -125,7 +137,7 @@ Apply strategy results to the aerosol or attach for downstream use.
 Accepts either an updated ``Aerosol`` instance, a mapping/struct with
 recognizable concentration fields, or raises when ``None`` is returned.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L214-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L217-L256)
 
 ### particula.equilibria.equilibria.Equilibria._apply_mapping_result
 
@@ -135,7 +147,7 @@ recognizable concentration fields, or raises when ``None`` is returned.
 def _apply_mapping_result(aerosol: Aerosol, result: Mapping[str, Any]) -> Aerosol
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L262-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L265-L274)
 
 ### particula.equilibria.equilibria.Equilibria._attach_equilibrium_result_dataclass
 
@@ -145,7 +157,7 @@ def _apply_mapping_result(aerosol: Aerosol, result: Mapping[str, Any]) -> Aeroso
 def _attach_equilibrium_result_dataclass(aerosol: Aerosol, result: EquilibriumResult) -> Aerosol
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L255-L260)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L258-L263)
 
 ### particula.equilibria.equilibria.Equilibria._attach_phase_concentrations
 
@@ -155,7 +167,7 @@ def _attach_equilibrium_result_dataclass(aerosol: Aerosol, result: EquilibriumRe
 def _attach_phase_concentrations(aerosol: Aerosol, result: PhaseConcentrations) -> Aerosol
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L282-L288)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L285-L291)
 
 ### particula.equilibria.equilibria.Equilibria._extract_partitioning_inputs
 
@@ -172,7 +184,7 @@ absent, falls back to attributes of the aerosol itself. Raises with a
 clear message when a required field is unavailable to keep failures
 explicit during testing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L164-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L167-L215)
 
 ### particula.equilibria.equilibria.Equilibria.execute
 
@@ -202,7 +214,7 @@ Run equilibria over the provided time step.
 - `AttributeError` — When required partitioning inputs are missing.
 - `TypeError` — If the strategy returns ``None``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L98-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L100-L165)
 
 ### particula.equilibria.equilibria.Equilibria.rate
 
@@ -214,7 +226,7 @@ def rate(aerosol: Aerosol) -> Any
 
 Return the strategy identifier for non-rate processes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L94-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L95-L98)
 
 ### particula.equilibria.equilibria.Equilibria.__or__
 
@@ -246,7 +258,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L333-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L376-L397)
 
 ### particula.equilibria.equilibria.Equilibria._advance_box
 
@@ -260,7 +272,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Dispatch one staged interval through the native extension seam.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L218-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L260-L262)
 
 ### particula.equilibria.equilibria.Equilibria._box_worker
 
@@ -274,7 +286,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Create isolated hook state for a single box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L206-L208)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L248-L250)
 
 ### particula.equilibria.equilibria.Equilibria._execute_box
 
@@ -288,7 +300,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Execute the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L222-L224)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L264-L266)
 
 ### particula.equilibria.equilibria.Equilibria._is_stochastic
 
@@ -302,7 +314,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Report whether this process requires independent box streams.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L202-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L244-L246)
 
 ### particula.equilibria.equilibria.Equilibria._prepare_commit
 
@@ -316,7 +328,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Prepare a non-failing diagnostics publisher before numeric writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L210-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L252-L254)
 
 ### particula.equilibria.equilibria.Equilibria._publish_batch
 
@@ -330,7 +342,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Commit all boxes together after successful staging.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L191-L193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L233-L235)
 
 ### particula.equilibria.equilibria.Equilibria._rate_box
 
@@ -344,7 +356,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Evaluate the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L214-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L256-L258)
 
 ### particula.equilibria.equilibria.Equilibria._validate_batch
 
@@ -358,7 +370,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Validate process-wide controls before staging boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L195-L196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L237-L238)
 
 ### particula.equilibria.equilibria.Equilibria._writer_fields
 
@@ -372,7 +384,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Declare numeric destinations for transactional publication.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L198-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L240-L242)
 
 ### particula.equilibria.equilibria.Equilibria.prepare
 
@@ -412,7 +424,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L226-L291)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L268-L334)
 
 ### particula.equilibria.equilibria.Equilibria.resume
 
@@ -445,7 +457,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L293-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L336-L374)
 
 ## particula.equilibria.equilibria._apply_species
 
@@ -457,4 +469,4 @@ def _apply_species(strategy, aerosol, layout, options)
 
 Keep an opaque provider's internal probes out of the caller's report.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L52-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L53-L63)

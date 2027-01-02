@@ -36,7 +36,7 @@ class ExtensionFields
 
 Own named numeric arrays with explicit shape and dtype admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L356-L562)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L356-L569)
 
 ### particula.extension_fields.ExtensionFields._arrays
 
@@ -110,7 +110,7 @@ def __deepcopy__(memo)
 
 Copy persistent state without transferring an active box driver.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L413-L420)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L415-L422)
 
 ### particula.extension_fields.ExtensionFields.__getitem__
 
@@ -146,7 +146,7 @@ def _activate_particles(before_counts, after_counts)
 
 Initialize newly active slots and record their additive inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L522-L534)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L529-L541)
 
 ### particula.extension_fields.ExtensionFields._resample_particles
 
@@ -161,7 +161,7 @@ Transport tracers using the native remap's exact count overlaps.
 Called on private source-transaction state after native plan validation.
 Changing representation adds no source or removal inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L489-L520)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L496-L527)
 
 ### particula.extension_fields.ExtensionFields.add
 
@@ -173,7 +173,7 @@ def add(spec, values=None)
 
 Register owned storage without replacing an existing field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L378-L403)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L378-L405)
 
 ### particula.extension_fields.ExtensionFields.box_view
 
@@ -185,7 +185,7 @@ def box_view(box)
 
 Retain writable slices of staged storage for one box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L426-L440)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L428-L442)
 
 ### particula.extension_fields.ExtensionFields.copy
 
@@ -197,7 +197,7 @@ def copy()
 
 Detach every field while retaining immutable descriptors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L405-L411)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L407-L413)
 
 ### particula.extension_fields.ExtensionFields.inventory_changes
 
@@ -209,7 +209,7 @@ def inventory_changes(name)
 
 Return detached cumulative source and removal inventories per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L540-L545)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L547-L552)
 
 ### particula.extension_fields.ExtensionFields.items
 
@@ -221,7 +221,7 @@ def items()
 
 Iterate registered names and arrays in registration order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L422-L424)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L424-L426)
 
 ### particula.extension_fields.ExtensionFields.merge_particles
 
@@ -233,7 +233,7 @@ def merge_particles(donor, recipient)
 
 Apply admitted single-box resolved pairs to additive quantities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L476-L487)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L483-L494)
 
 ### particula.extension_fields.ExtensionFields.particle_names
 
@@ -245,7 +245,7 @@ def particle_names()
 
 Return names whose values follow resolved particle slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L462-L468)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L469-L475)
 
 ### particula.extension_fields.ExtensionFields.require_additive
 
@@ -257,7 +257,7 @@ def require_additive()
 
 Reject undefined merger rules before selecting collisions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L470-L474)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L477-L481)
 
 ### particula.extension_fields.ExtensionFields.retire_particles
 
@@ -269,7 +269,7 @@ def retire_particles(before_counts, after_counts)
 
 Account count-only sinks, then clear retired slot values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L547-L562)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L554-L569)
 
 ### particula.extension_fields.ExtensionFields.transaction_arrays
 
@@ -281,7 +281,7 @@ def transaction_arrays()
 
 Expose internal inventory arrays to transactional publication.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L536-L538)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L543-L545)
 
 ### particula.extension_fields.ExtensionFields.validate_layout
 
@@ -293,7 +293,7 @@ def validate_layout(dimensions, population, active)
 
 Validate shape, population semantics and active-field values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L442-L460)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L444-L467)
 
 ## particula.extension_fields.FieldSpec
 
@@ -553,4 +553,4 @@ def field_dimensions(particles, gas)
 
 Resolve independent particle-material and gas-species widths.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L565-L572)
+[View source](https://github.com/uncscode/particula/blob/main/particula/extension_fields.py#L572-L586)

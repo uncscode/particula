@@ -2,7 +2,7 @@
 
 *module*
 
-Standalone warm-cloud moments on a dry-air mass basis.
+Warm-cloud moments on a dry-air mass basis.
 
 The Kessler (1969) layout carries cloud and rain water. The two-moment
 layout of Seifert and Beheng (2001, doi:10.1016/S0169-8095(01)00126-0)
@@ -277,7 +277,7 @@ Bindings and keys are fixed. Edit array elements in place and call
 - `dry_air_mass` (`_Vector`) — Positive finite dry air mass (kg) in the same sample.
 - `values` (`Mapping[_FieldKey, _Vector]`) — Finite nonnegative moments keyed by field type and category. For SB2001 a category has zero water exactly when it has zero drops in that box. An absent key means the moment is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/bulk_particle_data.py#L152-L221)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/bulk_particle_data.py#L152-L237)
 
 ### particula.particles.bulk_particle_data.BulkParticleData.distribution_type
 
@@ -341,6 +341,18 @@ Number of independent represented samples.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/bulk_particle_data.py#L195-L197)
 
+### particula.particles.bulk_particle_data.BulkParticleData.__deepcopy__
+
+*method*
+
+```python
+def __deepcopy__(memo: dict[int, object]) -> BulkParticleData
+```
+
+Rebuild the read-only field mapping with independent vectors.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/bulk_particle_data.py#L233-L237)
+
 ### particula.particles.bulk_particle_data.BulkParticleData.__init__
 
 *method*
@@ -363,6 +375,18 @@ Detach all inputs and check the complete state before use.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/bulk_particle_data.py#L176-L192)
 
+### particula.particles.bulk_particle_data.BulkParticleData._box_view
+
+*method*
+
+```python
+def _box_view(row: slice) -> BulkParticleData
+```
+
+Share a staged row without copying the public inputs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/bulk_particle_data.py#L216-L224)
+
 ### particula.particles.bulk_particle_data.BulkParticleData.copy
 
 *method*
@@ -373,7 +397,7 @@ def copy() -> BulkParticleData
 
 Return a validated state sharing only the immutable layout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/bulk_particle_data.py#L216-L221)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/bulk_particle_data.py#L226-L231)
 
 ### particula.particles.bulk_particle_data.BulkParticleData.validate_representation
 

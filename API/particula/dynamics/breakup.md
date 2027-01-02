@@ -99,6 +99,18 @@ _same_bin = self._resolved.diagonal().copy()
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L188-L188)
 
+### particula.dynamics.breakup.Breakup._bulk_layout
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_bulk_layout: BulkLayout | None = None
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L163-L163)
+
 ### particula.dynamics.breakup.Breakup.fines_mass
 
 *property*
@@ -215,7 +227,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L333-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L376-L397)
 
 ### particula.dynamics.breakup.Breakup._advance_box
 
@@ -229,7 +241,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Dispatch one staged interval through the native extension seam.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L218-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L260-L262)
 
 ### particula.dynamics.breakup.Breakup._box_worker
 
@@ -243,7 +255,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Create isolated hook state for a single box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L206-L208)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L248-L250)
 
 ### particula.dynamics.breakup.Breakup._is_stochastic
 
@@ -257,7 +269,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Report whether this process requires independent box streams.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L202-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L244-L246)
 
 ### particula.dynamics.breakup.Breakup._publish_batch
 
@@ -271,7 +283,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Commit all boxes together after successful staging.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L191-L193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L233-L235)
 
 ### particula.dynamics.breakup.Breakup.execute
 
@@ -289,7 +301,7 @@ Contexts own independent logical-box random streams. Completed substeps
 remain committed if a later one fails. Custom subclasses overriding
 this method retain responsibility for their own execution semantics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L131-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L178-L231)
 
 ### particula.dynamics.breakup.Breakup.prepare
 
@@ -329,7 +341,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L226-L291)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L268-L334)
 
 ### particula.dynamics.breakup.Breakup.rate
 
@@ -343,7 +355,11 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Evaluate detached box hooks and retain a leading box axis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L123-L129)
+A bulk hook returns an ordered mapping of scalar tendencies per
+second. Each key yields a detached float64 vector of shape (B,).
+Other hooks retain their stacked array result.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L165-L176)
 
 ### particula.dynamics.breakup.Breakup.resume
 
@@ -376,7 +392,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L293-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L336-L374)
 
 ## particula.dynamics.breakup._nonnegative
 

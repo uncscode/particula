@@ -11,10 +11,10 @@ Identity-preserving aggregate of native CPU aerosol data.
 *attribute* · *module attribute*
 
 ```python
-_ParticleT = TypeVar('_ParticleT', bound=ParticleData | StatisticalParticleData, default=ParticleData)
+_ParticleT = TypeVar('_ParticleT', bound=ParticleData | StatisticalParticleData | BulkParticleData, default=ParticleData)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L16-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L17-L21)
 
 ## particula.aerosol.Aerosol
 
@@ -32,7 +32,17 @@ Array mutation remains caller-owned. Processes must revalidate their
 physical and chemical requirements. Construction never transfers data or
 rebinds prepared execution state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L23-L218)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L24-L235)
+
+### particula.aerosol.Aerosol._bulk_gas_names
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_bulk_gas_names: tuple[str, ...] | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L32-L32)
 
 ### particula.aerosol.Aerosol._fields
 
@@ -42,7 +52,7 @@ rebinds prepared execution state.
 _fields = fields
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L56-L56)
 
 ### particula.aerosol.Aerosol.environment
 
@@ -54,7 +64,7 @@ environment: EnvironmentData
 
 Return the held environment container by identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L94-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L97-L99)
 
 ### particula.aerosol.Aerosol.fields
 
@@ -66,7 +76,7 @@ fields: ExtensionFields
 
 Return registered persistent extension storage by identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L59-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L62-L66)
 
 ### particula.aerosol.Aerosol.gas
 
@@ -78,7 +88,7 @@ gas: GasData
 
 Return the held full gas container by identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L82-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L85-L87)
 
 ### particula.aerosol.Aerosol.particles
 
@@ -88,9 +98,9 @@ Return the held full gas container by identity.
 particles: _ParticleT
 ```
 
-Return the ordinary or statistical CPU population by identity.
+Return the CPU population by identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L66-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L69-L71)
 
 ### particula.aerosol.Aerosol.__init__
 
@@ -104,7 +114,7 @@ Validate the complete triple before retaining supplied identities.
 
 **Parameters**
 
-- `particles` (`_ParticleT`) — Tagged ordinary or statistical CPU particle storage.
+- `particles` (`_ParticleT`) — Ordinary, statistical or bulk CPU storage.
 - `gas` (`GasData`) — Full ordered CPU gas storage, including inert species.
 - `environment` (`EnvironmentData`) — CPU environment with one ratio lane per gas species.
 - `fields` (`ExtensionFields | None`) (default: `None`) — Optional registered extension fields for this layout.
@@ -114,7 +124,7 @@ Validate the complete triple before retaining supplied identities.
 - `TypeError` — If a container has the wrong type.
 - `ValueError` — If structure or particle representation is invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L31-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L34-L59)
 
 ### particula.aerosol.Aerosol.__str__
 
@@ -126,7 +136,7 @@ def __str__() -> str
 
 Summarize the current three containers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L216-L218)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L233-L235)
 
 ### particula.aerosol.Aerosol._bind_data
 
@@ -148,7 +158,7 @@ Check extension fields before publishing a validated triple.
 
 - `ValueError` — Existing extension fields do not match the layout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L187-L214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L189-L231)
 
 ### particula.aerosol.Aerosol._from_restored_statistical
 
@@ -179,7 +189,7 @@ ordinary construction would repeat the full diameter quadrature.
 
 - `ValueError` — The container dimensions disagree.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L157-L185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L159-L187)
 
 ### particula.aerosol.Aerosol._replace_data
 
@@ -194,7 +204,7 @@ checks.
 
 **Parameters**
 
-- `particles` (`_ParticleT`) — Tagged ordinary or statistical CPU population, retained by identity.
+- `particles` (`_ParticleT`) — Tagged CPU population, retained by identity.
 - `gas` (`GasData`) — Ordered gas container to retain.
 - `environment` (`EnvironmentData`) — Environment matching the box and gas dimensions.
 
@@ -204,7 +214,7 @@ checks.
 - `ValueError` — The particle representation, shared dimensions or
 registered fields are incompatible.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L132-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L135-L157)
 
 ### particula.aerosol.Aerosol.replace_data
 
@@ -218,7 +228,7 @@ Publish a complete candidate triple only after read-only admission.
 
 **Parameters**
 
-- `particles` (`_ParticleT`) — Ordinary or statistical CPU population, held by identity.
+- `particles` (`_ParticleT`) — Native CPU population, held by identity.
 - `gas` (`GasData`) — Full ordered gas data, retained by identity.
 - `environment` (`EnvironmentData`) — Matching per-box environment, retained by identity.
 
@@ -232,4 +242,4 @@ replacements revalidate current data. Success selects supplied state;
 it neither conserves/rescales inventory nor rebinds GPU resources.
 This is validation atomicity, not a concurrent-access guarantee.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L105-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L108-L133)

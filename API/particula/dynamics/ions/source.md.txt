@@ -83,6 +83,18 @@ production_rate: float
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/source.py#L27-L27)
 
+### particula.dynamics.ions.source.IonPairSource._bulk_layout
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_bulk_layout: BulkLayout | None = None
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L163-L163)
+
 ### particula.dynamics.ions.source.IonPairSource.__init__
 
 *method*
@@ -147,7 +159,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L333-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L376-L397)
 
 ### particula.dynamics.ions.source.IonPairSource._advance_box
 
@@ -161,7 +173,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Dispatch one staged interval through the native extension seam.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L218-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L260-L262)
 
 ### particula.dynamics.ions.source.IonPairSource._box_worker
 
@@ -175,7 +187,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Create isolated hook state for a single box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L206-L208)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L248-L250)
 
 ### particula.dynamics.ions.source.IonPairSource._execute_box
 
@@ -189,7 +201,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Execute the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L222-L224)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L264-L266)
 
 ### particula.dynamics.ions.source.IonPairSource._is_stochastic
 
@@ -203,7 +215,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Report whether this process requires independent box streams.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L202-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L244-L246)
 
 ### particula.dynamics.ions.source.IonPairSource._prepare_commit
 
@@ -217,7 +229,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Prepare a non-failing diagnostics publisher before numeric writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L210-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L252-L254)
 
 ### particula.dynamics.ions.source.IonPairSource._publish_batch
 
@@ -231,7 +243,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Commit all boxes together after successful staging.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L191-L193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L233-L235)
 
 ### particula.dynamics.ions.source.IonPairSource._rate_box
 
@@ -245,7 +257,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Evaluate the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L214-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L256-L258)
 
 ### particula.dynamics.ions.source.IonPairSource._writer_fields
 
@@ -259,7 +271,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Declare numeric destinations for transactional publication.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L198-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L240-L242)
 
 ### particula.dynamics.ions.source.IonPairSource.prepare
 
@@ -299,7 +311,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L226-L291)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L268-L334)
 
 ### particula.dynamics.ions.source.IonPairSource.rate
 
@@ -313,7 +325,11 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Evaluate detached box hooks and retain a leading box axis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L123-L129)
+A bulk hook returns an ordered mapping of scalar tendencies per
+second. Each key yields a detached float64 vector of shape (B,).
+Other hooks retain their stacked array result.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L165-L176)
 
 ### particula.dynamics.ions.source.IonPairSource.resume
 
@@ -346,4 +362,4 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L293-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L336-L374)

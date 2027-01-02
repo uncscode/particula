@@ -32,7 +32,7 @@ final_aerosol = chained.execute(aerosol, time_step=1.0)
 AVAILABLE_TQDM = True
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L35-L35)
 
 ## particula.runnable.PreparedCheckpoint
 
@@ -42,7 +42,7 @@ AVAILABLE_TQDM = True
 PreparedCheckpoint: TypeAlias = SimulationCheckpoint | StatisticalCoagulationCheckpoint | StatisticalPipelineCheckpoint | StatisticalSourceLossCheckpoint
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L66-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L68-L73)
 
 ## particula.runnable.PreparedOwner
 
@@ -52,7 +52,7 @@ PreparedCheckpoint: TypeAlias = SimulationCheckpoint | StatisticalCoagulationChe
 PreparedOwner: TypeAlias = PreparedSimulation | PreparedStatisticalCoagulation | PreparedStatisticalSourceLoss
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L61-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L63-L67)
 
 ## particula.runnable.RunnableABC
 
@@ -92,7 +92,17 @@ class CustomProcess(Runnable):
 >
 > - No references available yet.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L94-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L133-L397)
+
+### particula.runnable.RunnableABC._bulk_layout
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_bulk_layout: BulkLayout | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L163-L163)
 
 ### particula.runnable.RunnableABC.__or__
 
@@ -122,7 +132,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L333-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L376-L397)
 
 ### particula.runnable.RunnableABC._advance_box
 
@@ -134,7 +144,7 @@ def _advance_box(aerosol, time_step)
 
 Dispatch one staged interval through the native extension seam.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L218-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L260-L262)
 
 ### particula.runnable.RunnableABC._box_worker
 
@@ -146,7 +156,7 @@ def _box_worker(box, boxes, transaction)
 
 Create isolated hook state for a single box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L206-L208)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L248-L250)
 
 ### particula.runnable.RunnableABC._execute_box
 
@@ -158,7 +168,7 @@ def _execute_box(aerosol, time_step, sub_steps=1)
 
 Execute the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L222-L224)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L264-L266)
 
 ### particula.runnable.RunnableABC._is_stochastic
 
@@ -170,7 +180,7 @@ def _is_stochastic(aerosol)
 
 Report whether this process requires independent box streams.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L202-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L244-L246)
 
 ### particula.runnable.RunnableABC._prepare_commit
 
@@ -182,7 +192,7 @@ def _prepare_commit(workers, uses_context)
 
 Prepare a non-failing diagnostics publisher before numeric writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L210-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L252-L254)
 
 ### particula.runnable.RunnableABC._publish_batch
 
@@ -194,7 +204,7 @@ def _publish_batch(aerosol, candidate, writers)
 
 Commit all boxes together after successful staging.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L191-L193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L233-L235)
 
 ### particula.runnable.RunnableABC._rate_box
 
@@ -206,7 +216,7 @@ def _rate_box(aerosol)
 
 Evaluate the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L214-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L256-L258)
 
 ### particula.runnable.RunnableABC._validate_batch
 
@@ -218,7 +228,7 @@ def _validate_batch(aerosol)
 
 Validate process-wide controls before staging boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L195-L196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L237-L238)
 
 ### particula.runnable.RunnableABC._writer_fields
 
@@ -230,7 +240,7 @@ def _writer_fields(aerosol)
 
 Declare numeric destinations for transactional publication.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L198-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L240-L242)
 
 ### particula.runnable.RunnableABC.execute
 
@@ -246,7 +256,7 @@ Contexts own independent logical-box random streams. Completed substeps
 remain committed if a later one fails. Custom subclasses overriding
 this method retain responsibility for their own execution semantics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L131-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L178-L231)
 
 ### particula.runnable.RunnableABC.prepare
 
@@ -284,7 +294,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L226-L291)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L268-L334)
 
 ### particula.runnable.RunnableABC.rate
 
@@ -296,7 +306,11 @@ def rate(aerosol: Aerosol) -> Any
 
 Evaluate detached box hooks and retain a leading box axis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L123-L129)
+A bulk hook returns an ordered mapping of scalar tendencies per
+second. Each key yields a detached float64 vector of shape (B,).
+Other hooks retain their stacked array result.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L165-L176)
 
 ### particula.runnable.RunnableABC.resume
 
@@ -327,7 +341,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L293-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L336-L374)
 
 ## particula.runnable.RunnableSequence
 
@@ -362,7 +376,7 @@ sequence.add_process(AnotherProcess())
 final_aerosol = sequence.execute(aerosol, time_step=2.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L653-L947)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L725-L1021)
 
 ### particula.runnable.RunnableSequence.processes
 
@@ -372,7 +386,7 @@ final_aerosol = sequence.execute(aerosol, time_step=2.0)
 processes: list[RunnableABC] = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L682-L682)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L754-L754)
 
 ### particula.runnable.RunnableSequence.__init__
 
@@ -386,7 +400,7 @@ Initialize the RunnableSequence.
 
 Sets up an empty list to hold the sequence of Runnable processes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L677-L682)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L749-L754)
 
 ### particula.runnable.RunnableSequence.__or__
 
@@ -415,7 +429,7 @@ sequence |= CustomProcess()
 sequence = sequence | AnotherProcess()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L929-L947)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L1003-L1021)
 
 ### particula.runnable.RunnableSequence._leaf_processes
 
@@ -427,7 +441,7 @@ def _leaf_processes()
 
 Yield grouped process leaves in execution order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L698-L704)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L770-L776)
 
 ### particula.runnable.RunnableSequence.add_process
 
@@ -450,7 +464,7 @@ sequence = RunnableSequence()
 sequence.add_process(CustomProcess())
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L684-L696)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L756-L768)
 
 ### particula.runnable.RunnableSequence.execute
 
@@ -496,7 +510,7 @@ final_aerosol = sequence.execute(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L706-L820)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L778-L893)
 
 ### particula.runnable.RunnableSequence.prepare
 
@@ -534,7 +548,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L822-L887)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L895-L961)
 
 ### particula.runnable.RunnableSequence.resume
 
@@ -565,7 +579,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L889-L927)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L963-L1001)
 
 ## particula.runnable._CycleAerosol
 
@@ -579,7 +593,7 @@ Bases: ``
 
 Snapshot caller clocks before native layout copies can change dtype.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L491-L529)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L563-L601)
 
 ### particula.runnable._CycleAerosol._environment
 
@@ -589,7 +603,7 @@ Snapshot caller clocks before native layout copies can change dtype.
 _environment = state.environment
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L499-L499)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L571-L571)
 
 ### particula.runnable._CycleAerosol._fields
 
@@ -599,7 +613,7 @@ _environment = state.environment
 _fields = state.fields
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L500-L500)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L572-L572)
 
 ### particula.runnable._CycleAerosol._gas
 
@@ -609,7 +623,7 @@ _fields = state.fields
 _gas = state.gas
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L498-L498)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L570-L570)
 
 ### particula.runnable._CycleAerosol._particles
 
@@ -619,7 +633,7 @@ _gas = state.gas
 _particles = state.particles
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L497-L497)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L569-L569)
 
 ### particula.runnable._CycleAerosol.accepted
 
@@ -629,7 +643,7 @@ _particles = state.particles
 accepted = accepted
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L501-L501)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L573-L573)
 
 ### particula.runnable._CycleAerosol.clocks
 
@@ -639,7 +653,7 @@ accepted = accepted
 clocks = tuple((_clock_snapshot(getattr(box, 'clock', None)) for box in () if boxes is None else boxes))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L504-L507)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L576-L579)
 
 ### particula.runnable._CycleAerosol.__init__
 
@@ -649,7 +663,7 @@ clocks = tuple((_clock_snapshot(getattr(box, 'clock', None)) for box in () if bo
 def __init__(state, accepted)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L494-L507)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L566-L579)
 
 ### particula.runnable._CycleAerosol.execute_leaf
 
@@ -661,7 +675,7 @@ def execute_leaf(execute, provider, process, interval, options)
 
 Keep the current leaf's publication inside its rollback boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L509-L529)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L581-L601)
 
 ## particula.runnable._accepts_end_time
 
@@ -673,7 +687,7 @@ def _accepts_end_time(process)
 
 Only send the private endpoint through explicitly supporting methods.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L357-L375)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L429-L447)
 
 ## particula.runnable._bind_cycle_clocks
 
@@ -685,7 +699,7 @@ def _bind_cycle_clocks(aerosol, layout, process)
 
 Bind caller clocks to a validated layout and report split ownership.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L532-L561)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L604-L633)
 
 ## particula.runnable._box_slots
 
@@ -697,7 +711,7 @@ def _box_slots(particles, accepted)
 
 Find initialized Python slots directly holding the accepted tuple.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L444-L456)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L516-L528)
 
 ## particula.runnable._clock_snapshot
 
@@ -709,7 +723,19 @@ def _clock_snapshot(clock)
 
 Detach mutable zero-dimensional times without invoking copy hooks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L437-L441)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L509-L513)
+
+## particula.runnable._collect_bulk_rate
+
+*function*
+
+```python
+def _collect_bulk_rate(columns, rate, box, boxes)
+```
+
+Copy one mapping immediately, even if a worker reuses its scratch.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L76-L96)
 
 ## particula.runnable._compare_clocks
 
@@ -721,7 +747,7 @@ def _compare_clocks(left, right, relation)
 
 Compare represented times without rounding either into the other.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L422-L434)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L494-L506)
 
 ## particula.runnable._cycle_clock
 
@@ -733,7 +759,7 @@ def _cycle_clock(layout, index, elapsed, *, in_place=False)
 
 Return a split endpoint, or None for native standalone arithmetic.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L564-L586)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L636-L658)
 
 ## particula.runnable._cycle_options
 
@@ -745,7 +771,7 @@ def _cycle_options(process, owner, start, stop)
 
 Pass the scheduler's exact bounds without changing untimed APIs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L409-L419)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L481-L491)
 
 ## particula.runnable._gas_budget
 
@@ -757,7 +783,31 @@ def _gas_budget(processes, aerosol, time)
 
 Admit one timed gas ledger on the native CPU state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L378-L406)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L450-L478)
+
+## particula.runnable._preflight_batch
+
+*function*
+
+```python
+def _preflight_batch(process, aerosol, context)
+```
+
+Admit the layout, writers and context without drawing random numbers.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L400-L416)
+
+## particula.runnable._preflight_bulk_sequence
+
+*function*
+
+```python
+def _preflight_bulk_sequence(processes, aerosol, context)
+```
+
+Check every bulk leaf before the first one can publish.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L419-L426)
 
 ## particula.runnable._publication_rollback
 
@@ -769,7 +819,7 @@ def _publication_rollback(particles, gas)
 
 Save gas and the accepted tuple before a custom box publication.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L459-L488)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L531-L560)
 
 ## particula.runnable._rate_boxes
 
@@ -781,7 +831,7 @@ def _rate_boxes(aerosol, observe=None)
 
 Evaluate prepared boxes, optionally observing only their rate calls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L74-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L99-L130)
 
 ## particula.runnable._stage_cycle_randomness
 
@@ -793,7 +843,7 @@ def _stage_cycle_randomness(process, options)
 
 Keep staggered draws private until the statistical boxes commit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L589-L622)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L661-L694)
 
 ## particula.runnable._statistical_cycle_executor
 
@@ -805,4 +855,4 @@ def _statistical_cycle_executor(execute_leaf)
 
 Share one interval per physical box across native particle steps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L625-L650)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L697-L722)
