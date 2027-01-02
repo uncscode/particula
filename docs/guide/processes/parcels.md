@@ -745,8 +745,10 @@ only an earlier wall, a peer exiting on the same axis leaves the
 particle's later contacts undecided, even if the exit rounds to the
 checkpoint. A grouped hit on another axis can set the next batch
 time only if its flight continues. A retain preserves that motion.
-An exit discards the remaining hits. A transfer starts a new flight
-and the solver checks its contacts again.
+An exit discards the remaining hits. For example, after an x
+contact, a peer's pending y exit can set the next batch time.
+That peer's projected z hit after the exit cannot. A transfer starts
+a new flight and the solver checks its contacts again.
 A peer can set the reported time of a batch. To choose a patch on a
 periodic path, the solver evaluates all coordinates at the particle's
 first contact or the checkpoint, whichever comes first.
@@ -767,8 +769,8 @@ A new turn can bring another face of an existing flight into the
 exchange, even if the flight already follows a periodic path or
 started at a receiving face. Entries into a periodic receiving cell
 count even when a gap separates it from the source. This includes
-particles approaching the receiving cell in the opposite direction
-along the wrap axis.
+particles approaching in the opposite direction along the wrap
+axis, even at a self-wrap or upstream of the seam.
 For example, an upstream entry due at +0.515625 s
 stays in its source cell at a +0.5 s checkpoint even when both times
 round to the same value on the absolute clock.
@@ -779,10 +781,20 @@ cell, can end that batch before both transfers qualify. Within the batch,
 measure each arrival from the first change in the connected exchange.
 An entry into a free slot can set this time. If one transfer has to
 wait, check the destination of any earlier contact on another axis
-before allowing that contact to proceed. If the destination needs a
-departure on a higher axis, an earlier departure there goes first.
-The exposed contact keeps its place while that slot clears. A new
-flight or a change of route requires a fresh check.
+before allowing that contact to proceed. The exposed contact keeps
+its place while that slot clears. If it takes the particle to a
+different cell, the solver rechecks upstream entries using the
+new route and discards the old release time.
+
+A resident can free a slot along a different axis even when its
+velocity toward the periodic face is zero. For example, an exit
+through the roof at +0.375 s clears the way for an entry through
+the side at +0.5 s. An exit at +0.625 s is too late. If the resident
+needs to enter another occupied cell, its occupant must also leave
+in time. When both contacts fall after the checkpoint and qualify
+only through ordinary grouping, they keep the usual axis order.
+An exit on a higher axis cannot free a slot for an earlier axis
+in that group.
 
 For ordinary float64 motion, allow 16 float64 spacings of the individual
 flight duration (minimum scale 1 s) only when the allowance is shorter
@@ -798,9 +810,13 @@ the entire connected exchange uses exact slot ordering. This also
 applies when both arrivals round into the batch just after the cut.
 Independent ordinary exchanges keep their own windows through the
 checkpoint, even when a particle elsewhere slides along a wall.
-During slide tracking, a position rounded onto a face alone cannot
-add a transfer beyond the cut. A resident whose departure misses
-that cut still occupies its slot.
+During slide tracking, the solver checks that allowance before
+rounding the absolute arrival time. At a start time of 2⁵⁰ s, a
+flight lasting 16/15 s and a 1 s checkpoint have the same rounded
+timestamp. Even if the position rounds onto the face, the transfer
+must wait. A resident whose departure misses the cutoff still
+occupies its slot. If the resident wraps in the same exchange,
+a projected outlet hit after that wrap cannot reserve its old slot.
 Wider clocks and clocks in the largest float64 exponent range require
 exact slot ordering.
 
@@ -816,8 +832,17 @@ departure applies only when that departure misses a cutoff.
 An eligible exchange keeps ordinary axis order. For example, at an
 x coordinate of 2⁵² m a displacement of 0.6 m rounds onto a face 1 m
 away. If a y contact occurs at that point and the x exchange still
-uses the same available patch, x can commit first. A change to a
-blocked patch or an extended clock can give a different result.
+uses the same available patch, x can commit first. A blocked patch or
+an extended clock can change this order.
+
+During slide tracking, the local allowance applies to exchanges.
+An open or depositing outlet outside that exchange gets no extra
+time. For example, start at 0 s and let a y wrap arrive just before
+the 0.5 s checkpoint. If a grouped x hit falls four float64 spacings
+of 1 s past the checkpoint, a shared x transfer within the exchange
+window can still go first. An x outlet at that time misses the
+cutoff, so the particle wraps instead. An outlet exactly at the
+checkpoint keeps x priority.
 
 Where a shared patch covers part of a periodic face,
 the patch takes precedence at the crossing point. Outside the patch,

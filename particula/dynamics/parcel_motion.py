@@ -422,6 +422,14 @@ def _flight_batch(
             rounded=rounded,
             blocked=blocked,
         )
+    # A slide needs the local allowance even when a position-only
+    # hit rounds onto the endpoint of the absolute clock. Exclude it
+    # before it can set the first arrival or join an earlier batch.
+    blocked.update(
+        (i, a)
+        for (i, a), arrival in grouped.items()
+        if arrival - endpoint > _slot_window(arrival, origins[keys[i]][0][a])
+    )
     epochs = np.array([origins[k][0] for k in keys], dtype=float)
     with np.errstate(over="ignore"):
         arrivals = times + epochs
@@ -461,12 +469,10 @@ def _flight_batch(
     # A slide requires exact impact coordinates but does not truncate
     # an ordinary periodic exchange. Keep locally eligible partners
     # inside this batch, even if they lie just beyond the checkpoint.
-    for (i, a), arrival in grouped.items():
+    for i, a in grouped:
         if (
             keys[i] not in wide_starts
             and finish < arrivals[i, a] <= first + tol
-            and arrival - endpoint
-            <= _slot_window(arrival, origins[keys[i]][0][a])
         ):
             hits.append([i, a])
     return max(instant, when), hits
@@ -736,8 +742,8 @@ def _wide_arrivals(rows, bounds, velocity):
 def _periodic_paths(cluster, policies, boxes, patches):
     """Index paths to seams and openings on potential self-wrap faces.
 
-    Return the upstream faces and the shared faces leading to
-    transverse periodic paths. None marks a transfer between cells.
+    Return upstream faces, entries and possible destinations.
+    None marks a transfer between cells.
     A sequence lists shared patches on a face that otherwise wraps
     back into the same cell.
     """
@@ -750,6 +756,10 @@ def _periodic_paths(cluster, policies, boxes, patches):
         # the published endpoint rounds onto it.
         lower = np.min([b[0] for b in boxes.values()], axis=0)
         upper = np.max([b[1] for b in boxes.values()], axis=0)
+        destinations = {
+            face: [dst for _, _, dst in openings]
+            for face, openings in patches.items()
+        }
         receivers = set()
         for cell, axis, sign in paths:
             side = int(sign < 0)
@@ -767,6 +777,7 @@ def _periodic_paths(cluster, policies, boxes, patches):
                     if a != axis
                 ):
                     receivers.add(dst)
+                    destinations.setdefault((cell, axis, sign), []).append(dst)
         upstream = {}
         for left, right, axis in cluster.faces:
             upstream.setdefault((right, axis, 1), []).append((left, axis, 1))
@@ -777,73 +788,78 @@ def _periodic_paths(cluster, policies, boxes, patches):
                 if face not in paths:
                     paths[face] = None
                     pending.append(face)
-        return paths, _diagonal_faces(paths, patches, receivers)
+        diagonal = _diagonal_faces(paths, destinations, receivers)
+        return paths, diagonal, destinations
     return ()
 
 
-def _diagonal_faces(paths, patches, receivers):
+def _diagonal_faces(paths, destinations, receivers):
     """Index turns into periodic paths and entries into receiving cells."""
-    # A drifting entrant can hit or miss the opening regardless of
-    # whether it moves parallel to the receiving cell's periodic axis.
-    transverse = {
-        (cell, axis)
-        for cell, normal, _ in paths
-        for axis in range(3)
-        if axis != normal
-    }
-    # An entrant can approach a wrap destination from the opposite
-    # direction on the very same axis, even across a gap in the mesh.
+    # The cell also needs a slot for an entrant moving against the
+    # periodic direction, including upstream of a seam or a self-wrap.
+    receivers.update(cell for cell, _, _ in paths)
     return {
         face
-        for face, openings in patches.items()
-        if any(
-            dst in receivers or (dst, face[1]) in transverse
-            for _, _, dst in openings
-        )
+        for face, cells in destinations.items()
+        if any(dst in receivers for dst in cells)
     }
 
 
-def _extend_periodic_paths(
-    periodic, patches, live, velocity, mesh, speed, events
-):
+def _extend_periodic_paths(periodic, live, velocity, mesh, speed, events):
     """Follow active slot dependencies through turns toward a periodic path."""
     if not periodic or not periodic[1]:
         return
-    _, diagonal = periodic
+    _, diagonal, destinations = periodic
     active = set()
     for key, row in live.items():
         relative = _relative_velocity(velocity[row.cell], mesh, speed[key])
         active.update(_moving_faces(row.cell, relative).values())
     # A resident may already have vacated the slot before a restart.
-    # Match its directed transfer using the shared patch, even when the
+    # Match its directed transfer using the destination, even when the
     # saved position lies on a rim or the mesh has moved.
-    crossed = {(e.source, e.destination) for e in events if e.kind == "cross"}
+    crossed = {
+        (e.source, e.destination)
+        for e in events
+        if e.kind in ("cross", "periodic")
+    }
     incoming = {}
-    for face, openings in patches.items():
-        for _, _, dst in openings:
+    outgoing = {}
+    for face, cells in destinations.items():
+        outgoing.setdefault(face[0], []).append(face)
+        for dst in cells:
             incoming.setdefault(dst, []).append(face)
             if (face[0], dst) in crossed:
                 active.add(face)
-    _activate_approaches(diagonal, incoming, active, active)
-    return incoming, active
+    links = incoming, outgoing, destinations
+    _activate_approaches(diagonal, links, active, active)
+    return links, active
 
 
-def _activate_approaches(diagonal, incoming, active, faces):
-    """Include upstream slots as receiving winds expose new turns."""
-    pending = [cell for cell, _, _ in diagonal & faces]
+def _activate_approaches(diagonal, links, active, faces):
+    """Include adjacent slots as receiving winds expose new turns."""
+    incoming, outgoing, destinations = links
+    pending = list(diagonal & faces)
     while pending:
-        for face in incoming.pop(pending.pop(), ()):
-            diagonal.add(face)
-            if face in active:
-                pending.append(face[0])
+        entry = pending.pop()
+        # A slot can depend on the entry behind it and on a resident
+        # leaving through another face. Expand each adjacency list once.
+        neighbors = incoming.pop(entry[0], [])
+        for dst in destinations[entry]:
+            neighbors.extend(outgoing.pop(dst, ()))
+        for face in neighbors:
+            if face not in diagonal:
+                diagonal.add(face)
+                if face in active:
+                    pending.append(face)
 
 
 def _receiving_approaches(approaches, periodic, events, velocity, speed, mesh):
-    """Activate upstream approaches exposed by a receiving wind."""
+    """Activate adjacent approaches exposed by a receiving wind."""
     if not approaches:
         return
-    incoming, active = approaches
-    if not incoming:
+    links, active = approaches
+    incoming, outgoing, _ = links
+    if not incoming and not outgoing:
         return
     faces = set()
     for event in events:
@@ -858,7 +874,7 @@ def _receiving_approaches(approaches, periodic, events, velocity, speed, mesh):
     diagonal = periodic[1]
     faces.difference_update(active)
     active.update(faces)
-    _activate_approaches(diagonal, incoming, active, faces)
+    _activate_approaches(diagonal, links, active, faces)
 
 
 def _moving_faces(cell, velocity):
@@ -873,7 +889,7 @@ def _moving_faces(cell, velocity):
 def _restart_travel(events, live, periodic, velocity, mesh, speed, blocked):
     """Trace each live particle's shared transfers back to a periodic path."""
     travel = {}
-    paths, diagonal = periodic
+    paths, diagonal, _ = periodic
     # Recover the approach before suppressing the saved wall normal.
     # Even a partial wall on the approach can start a timed slide.
     for key, axis in blocked:
@@ -1040,7 +1056,7 @@ def _periodic_flight(
     flight on the device while retaining its identity for the next launch.
     """
     faces = _moving_faces(cell, velocity)
-    paths, diagonal = paths
+    paths, diagonal, _ = paths
     periodic = {a for a in faces if faces[a] in paths}
     on_path = bool(periodic)
     # A direct seam or a previous turn does not exclude an independent
@@ -1432,9 +1448,26 @@ class _DeferredEntry:
     waiting_axes: set[int]
 
 
-def _resident_cells(residents):
-    """Return cells with at least one excluded departure."""
-    return {row.cell for row, departs in residents.values() if departs}
+def _resident_cells(residents, first=None, entries=None):
+    """Keep excluded departures until a real transfer can free the slot."""
+    # Transfers on one axis can exchange slots. A different exit on
+    # a higher axis still has to commit before a lower axis can enter.
+    if not residents:
+        return set()
+    incoming = {
+        cell: min(first[key] for key in keys)
+        for cell, keys in (entries or {}).items()
+    }
+    return {
+        row.cell
+        for (key, _), (row, departs) in residents.items()
+        if departs
+        and (
+            not first
+            or key not in first
+            or first[key] > incoming.get(row.cell, -1)
+        )
+    }
 
 
 def _release_routes(live, routes, residents):
@@ -1786,6 +1819,7 @@ def _advance_to_face(
                     timed_slots,
                     wide_starts,
                     travel=travel,
+                    anchors=reaches_endpoint if secondary else None,
                 )
                 window = _EndpointWindow() if window is None else window
                 window.secondary = secondary
@@ -1908,6 +1942,9 @@ def _slide_entries(
     endpoint,
 ):
     """Apply ordinary pending-slot checks to late hits during slide tracking."""
+    # _flight_batch already checked the exact local allowance. An
+    # eligible partner that rounds onto the cut still needs a slot
+    # there, just as it does in _late_hits without a slide.
     late = {
         (i, a)
         for i, a in hits
@@ -1983,6 +2020,7 @@ def _dependent_entries(
     *,
     deferred=None,
     travel=None,
+    anchors=None,
 ):
     """Let an earlier contact resolve before an entry needs its slot."""
     # A slide can reserve a later same-axis departure for a slot
@@ -2024,6 +2062,7 @@ def _dependent_entries(
         if kind in ("open", "deposit") or (dst is not None and dst != cell):
             releases.append((arrival, False, cell))
     transfers = {}
+    changes = set()
     times = {}
     windows = {}
     for i, a in sorted(candidates, key=lambda hit: hit[1]):
@@ -2051,7 +2090,7 @@ def _dependent_entries(
             boxes[cell],
             deferred is not None or tracked,
         )
-        dst, _, _ = _face_rule(
+        dst, _, kind = _face_rule(
             cluster,
             cell,
             a,
@@ -2061,6 +2100,8 @@ def _dependent_entries(
             policies,
             validate=False,
         )
+        if anchors and kind != "retain":
+            changes.add((i, a))
         if dst != cell:
             timed = (
                 i in periodic_rows
@@ -2069,12 +2110,14 @@ def _dependent_entries(
             normal = tracked or entry - endpoint <= window
             transfers[i, a] = cell, dst, entry, timed, normal
     waiting = _slot_deferrals(
-        transfers, releases, windows, timed_slots, keys, origins
+        transfers, releases, windows, timed_slots, keys, origins, endpoint
     )
-    return _admitted_slots(hits, deferred, times, waiting)
+    return _admitted_slots(hits, deferred, times, waiting, changes, anchors)
 
 
-def _slot_deferrals(transfers, releases, windows, timed_slots, keys, origins):
+def _slot_deferrals(
+    transfers, releases, windows, timed_slots, keys, origins, endpoint
+):
     """Recheck the first transfer when deferral exposes another axis."""
     waiting = {}
     # If a blocked transfer exposed an earlier contact, that contact
@@ -2100,27 +2143,46 @@ def _slot_deferrals(transfers, releases, windows, timed_slots, keys, origins):
             key = keys[i]
             timed_slots[key] = origins[key], active[i][0]
         blocked = _order_transfers(
-            active, releases.copy(), windows, timed_slots, keys, origins
+            active,
+            releases.copy(),
+            windows,
+            timed_slots,
+            keys,
+            origins,
+            endpoint,
         )
-        # Each retry excludes at least one more transfer. With just
-        # one per particle there can be no other destination to check.
-        waiting.update(blocked)
-        if not blocked or len(active) == len(transfers):
+        # A switch can free the slot needed by another blocked entry.
+        # Each retry drops at least one transfer. Recompute the other
+        # waits and releases using the new destinations.
+        switches = (
+            {
+                i: blocked[i]
+                for (i, _), (_, _, at, _, _) in transfers.items()
+                if i in blocked and at < blocked[i]
+            }
+            if blocked and len(active) < len(transfers)
+            else {}
+        )
+        if not switches:
+            waiting.update(blocked)
             return waiting
-        # New destinations can depend on a departure still waiting
-        # in the previous selection.
-        releases.extend((at, False, active[i][1]) for i, at in blocked.items())
+        waiting.update(switches)
 
 
-def _order_transfers(transfers, releases, windows, timed_slots, keys, origins):
+def _order_transfers(
+    transfers, releases, windows, timed_slots, keys, origins, endpoint
+):
     """Order the first remaining cell change of each participant."""
     departures = {}
     rounded = {}
     incoming_axes = set()
     late = set()
     entries = {}
+    # A resident can leave through an outlet without moving toward
+    # the seam. Its release still orders an incoming periodic flight.
+    targets = {dst for _, _, dst, _, timed, _ in transfers.values() if timed}
     for i, (a, cell, dst, entry, timed, normal) in transfers.items():
-        if timed:
+        if timed or cell in targets:
             slots = departures if normal else rounded
             slots.setdefault(cell if normal else (cell, a), []).append(
                 (entry, i)
@@ -2135,7 +2197,7 @@ def _order_transfers(transfers, releases, windows, timed_slots, keys, origins):
     # shared face even if its flight exceeds the local time allowance.
     _upstream_slots(departures, entries, timed_slots, keys, origins)
     waiting = _ordered_slots(departures, entries, releases, windows)
-    _earlier_releases(transfers, entries, departures, waiting)
+    _earlier_releases(transfers, entries, departures, waiting, endpoint)
     # An ordered entry still occupies its upstream slot, just like
     # a transfer that depends on an intervening contact.
     releases.extend((at, False, transfers[i][1]) for i, at in waiting.items())
@@ -2143,13 +2205,17 @@ def _order_transfers(transfers, releases, windows, timed_slots, keys, origins):
     return waiting
 
 
-def _earlier_releases(transfers, entries, departures, waiting):
+def _earlier_releases(transfers, entries, departures, waiting, endpoint):
     """Let an earlier departure on a higher axis commit before entry."""
     # Different axes cannot exchange slots in a single commit. Exact
     # ties retain ordinary axis order.
     for cell in entries.keys() & departures.keys():
         prior = [np.inf] * 3
         for at, i in departures[cell]:
+            # Two hits admitted only by grouping after the cutoff
+            # retain axis order. Neither freed its slot during the step.
+            if at > endpoint:
+                continue
             for axis in range(transfers[i][0]):
                 prior[axis] = min(prior[axis], at)
         for at, _, i in entries[cell]:
@@ -2165,7 +2231,7 @@ def _rounded_departures(departures, incoming_axes, rounded, late):
             departures.setdefault(cell, []).extend(rounded[cell, axis])
 
 
-def _admitted_slots(hits, deferred, times, waiting):
+def _admitted_slots(hits, deferred, times, waiting, changes, anchors):
     """Apply the same slot decision to immediate and reserved transfers."""
     if deferred:
         for key, rows in deferred.items():
@@ -2177,11 +2243,19 @@ def _admitted_slots(hits, deferred, times, waiting):
             ]
     # A deferred transfer can change the wind or remove a wall. Only
     # earlier contacts in this cell may proceed while the entry waits.
-    return [
+    admitted = [
         (i, a)
         for i, a in hits
         if i not in waiting or times.get((i, a), -np.inf) < waiting[i]
     ]
+    # A pending exit or transfer can set the next batch time itself,
+    # but no later axis of that flight can do so. A retain keeps it.
+    if anchors and changes:
+        for i, a in admitted:
+            if (i, a) in changes:
+                for axis in range(a + 1, 3):
+                    anchors.pop((i, axis), None)
+    return admitted
 
 
 def _upstream_slots(departures, entries, timed_slots, keys, origins):
@@ -2300,10 +2374,13 @@ def _pending_slots(
     first = {}
     entries = {}
     contacts = set()
-    candidates = {i for i, _ in late}
+    candidates = {keys[i] for i, _ in late}
+    # A resident missing one departure can have another face in
+    # this batch. Check its actual route before reserving the slot.
+    candidates.update(key for key, _ in residents)
     for i, axis in hits:
         key = keys[i]
-        if i not in candidates or key in first:
+        if key not in candidates or key in first:
             continue
         cell = live[key].cell
         sign = 1 if v[i, axis] > 0 else -1
@@ -2350,7 +2427,9 @@ def _pending_slots(
         for k, route in routes.items()
         if first.get(k) != route.first_axis
     }
-    waiting = _resident_cells(residents)
+    # A resident leaving through an admitted face cannot still block
+    # that slot through a later, excluded face of its old flight.
+    waiting = _resident_cells(residents, first, entries)
     waiting.update(live[k].cell for k in routes)
     blocked = _blocked_entries(entries, waiting, live)
     # A later window can expose another late face of a waiting particle.
@@ -2901,8 +2980,9 @@ def advance_motion(
     If a coordinate rounded onto a face, the remaining distance and
     exact impact time cannot in general be recovered from the checkpoint.
     A slide elsewhere preserves the local time allowance for an
-    ordinary periodic exchange. A position rounded onto a face alone
-    cannot add a later transfer to a tracked slide batch.
+    ordinary periodic exchange. Slide tracking checks the unrounded
+    flight time even when both the position and the absolute clock
+    round onto the endpoint.
     In the largest float64 exponent range, endpoint admission still
     uses rounded times as described below.
     Fused multiply-add can round differently across devices at
@@ -2930,8 +3010,10 @@ def advance_motion(
     solver rechecks dependent entries against the remaining occupants.
     Deferring a transfer can expose an earlier contact on another
     axis. That contact stays first while its destination waits for
-    a prior release. Otherwise ordinary axis order applies, including
-    when a rounded position already lies on the same receiving patch.
+    a prior release. A resident can leave on a different axis during
+    the step even when its velocity toward the seam is zero. Contacts
+    grouped only beyond the cutoff keep ordinary axis order, as do
+    eligible exchanges on an unchanged receiving patch.
     A narrower window does not release a slot, even if an entry first
     targets that cell after the window shrinks. If already deferred
     transfers form a cycle, each waits until a route changes or a
@@ -3036,7 +3118,7 @@ def advance_motion(
     patches = _wall_patches(cluster, boxes)
     periodic = _periodic_paths(cluster, policies, boxes, patches)
     approaches = _extend_periodic_paths(
-        periodic, patches, live, velocity, mesh, speed, events
+        periodic, live, velocity, mesh, speed, events
     )
     travel = (
         _restart_travel(events, live, periodic, velocity, mesh, speed, blocked)
