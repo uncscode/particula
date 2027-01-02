@@ -232,14 +232,19 @@ _POWERS = wp.constant(_Powers(*(2.0 ** (1 << i) for i in range(10))))
 
 
 @wp.func
-def _weak_product(gas: F, exposure: _Exposure):
+def _weak_product(gas: F, exposure: _Exposure, scale: F):
     """Round the weak transfer once, at its local float64 spacing."""
-    # The exposure scale is at most 2**53. Divide first to avoid
-    # overflow. Any underflow here implies a zero transfer. Fold
-    # powers of two into the unit to put scaled in [2**53, 2**54)
-    # unless the unit has already reached its minimum of 2**-1074 kg.
-    reduced = (gas / _TWO54) * exposure[0]
     unit = _MIN_PRODUCT
+    # When scale > 1 the multiplier is 2**53. For gas >= 1 kg,
+    # reduced is then at least 0.5 and we can enlarge the unit
+    # immediately. For smaller gas, scaling first preserves its bits.
+    if gas >= F(1.0):
+        unit = unit * scale
+    else:
+        gas = gas * scale
+    # Divide first to avoid overflow. Any underflow implies zero
+    # transfer. Normalize to [2**53, 2**54) unless unit is minimal.
+    reduced = (gas / _TWO54) * exposure[0]
     for step in range(10):
         power = _POWERS[9 - step]
         if reduced >= power * F(0.5):
@@ -265,7 +270,7 @@ def _weak_product(gas: F, exposure: _Exposure):
     high = columns[0] * _RADIX
     tail = (columns[2] + carry) / _RADIX
     upper = columns[1] + wp.ceil(tail)
-    # The linear product rounds down on ties. Above 2**53 the spacing
+    # The product rounds down on ties. Above 2**53 the spacing
     # doubles, so round the ceiling down to an even integer. Compare
     # before adding high to avoid losing the deciding low bit.
     if upper > _TWO53 - high:
@@ -299,8 +304,11 @@ def _uptake_occupied(
                 remaining = initial * fraction * scale
                 state[i, gas] = remaining
                 state[i, material] += initial - remaining
-            elif exposure[0] > F(0.0):
-                amount = _weak_product(state[i, gas], exposure)
+            elif (
+                exposure[0] > F(0.0)
+                and state[i, gas] * fraction <= F(2.0) * _MIN_NORMAL
+            ):
+                amount = _weak_product(state[i, gas], exposure, scale)
                 state[i, gas] -= amount
                 state[i, material] += amount
             else:

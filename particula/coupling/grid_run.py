@@ -4,6 +4,7 @@ import hashlib
 import json
 from copy import copy
 from dataclasses import asdict, dataclass
+from decimal import Context, Decimal, localcontext
 from fractions import Fraction
 
 import numpy as np
@@ -23,67 +24,74 @@ from particula.coupling.flows import _interval_duration
 from particula.coupling.grid_inventory import _host_field, _lost_nonzero
 from particula.dynamics.parcel_motion import Particle
 
+# Leave one bit of headroom for rounding rate * duration at dispatch.
+_LINEAR_LIMIT = 2.0**-220
+
 
 def _uptake_units(rate, dt):
-    """Return exact linear transfer per kg in units of 2**-1074 kg."""
-    return (
-        Fraction(*rate.as_integer_ratio())
-        * Fraction(*dt.as_integer_ratio())
-        * (1 << 1074)
-    )
+    """Resolve transfer per kg in units of the minimum float64 cell mass."""
+    x = Fraction(*rate.as_integer_ratio()) * Fraction(*dt.as_integer_ratio())
+    if x <= 2 * _LINEAR_LIMIT:
+        # M*x has at most 53 + 53 + 113 significant bits. The relative
+        # reduction is less than x/2, smaller than the distance
+        # to any distinct rounding midpoint. At a tie, round down.
+        return x * (1 << 1074)
+
+    # For larger exposures the nonlinear correction can change more
+    # than ties. Subtraction costs at most 66 decimal places. Keep
+    # guard digits beyond the 192 bits shared with the device.
+    with localcontext(Context(prec=140)):
+        transfer = 1 - (-Decimal(x.numerator) / x.denominator).exp()
+    n, d = transfer.as_integer_ratio()
+    # Use up to 192 significant bits. Round upward because the product
+    # code treats equality with a midpoint as just below that midpoint.
+    shift = 191 + d.bit_length() - n.bit_length()
+    upper = ((n << shift) + d - 1) // d
+    return Fraction(upper << (1074 - shift))
 
 
-def _uptake_factors(rate, dt):
-    """Return retain, fraction, scale and exact weak exposure for Warp.
-
-    For survival (retain=True), apply scale after multiplying the gas
-    by fraction. A positive first digit selects exact weak transfer in
-    place of the ordinary transfer fraction.
-    """
-    digits = kernels._Exposure()
-    # Compute the smaller component directly to avoid cancellation. An
-    # overflowing exposure is saturated, with no surviving gas.
+def _uptake_partition(rate, dt):
+    """Return the smaller share and survival scale, deferring tiny exposures."""
     with np.errstate(over="ignore", under="ignore"):
         exposure = rate * dt
-    with np.errstate(under="ignore"):
-        # Include exposures that round to the smallest normal on device.
-        if float(exposure) <= np.finfo(float).tiny and rate > 0 and dt > 0:
-            # Pack the exposure in subnormal mass units as a power of
-            # two times a binary fraction in [0.5, 1). Eight 24-bit
-            # digits cover even a float64 rate and a 113-bit clock.
-            units = _uptake_units(rate, dt)
-            bits = units.numerator.bit_length()
-            exponent = bits - units.denominator.bit_length() + 1
-            if exponent < -1024:
-                # Even the largest finite gas transfers less than half
-                # the smallest positive float64 mass.
-                return False, 0.0, 1.0, digits
-            digits[0] = 2.0**exponent
-            packed = units.numerator << (192 - bits)
-            for i in range(8):
-                digits[8 - i] = packed & 0xFFFFFF
-                packed >>= 24
-            return False, 0.0, 1.0, digits
+        if exposure <= _LINEAR_LIMIT:
+            return False, 0.0, 1.0
         if exposure <= np.log(2.0):
-            return False, -np.expm1(-exposure), 1.0, digits
+            return False, -np.expm1(-exposure), 1.0
         survival = np.exp(-exposure)
         if survival < np.finfo(float).tiny:
             # A large inventory can leave a representable gas mass even
             # when the survival fraction alone would underflow.
             half = np.exp(-exposure / 2)
-            return True, half, half, digits
-        return True, survival, 1.0, digits
+            return True, half, half
+        return True, survival, 1.0
+
+
+def _uptake_factors(rate, dt):
+    """Pack a shared transfer factor for Warp without reading cell data."""
+    digits = kernels._Exposure()
+    retain, fraction, scale = _uptake_partition(rate, dt)
+    if retain or rate == 0 or dt == 0:
+        return retain, fraction, scale, digits
+    units = _uptake_units(rate, dt)
+    bits = units.numerator.bit_length()
+    exponent = bits - units.denominator.bit_length() + 1
+    if exponent < -1024:
+        # No finite gas transfers half the smallest positive mass.
+        return False, 0.0, 1.0, digits
+    # Keep at most 2**53 in the digit multiplier. The kernel absorbs
+    # any extra power of two into the gas or its local rounding unit.
+    digits[0] = 2.0 ** min(exponent, 53)
+    scale = 2.0 ** max(exponent - 53, 0)
+    packed = (units.numerator << 192) >> bits
+    for i in range(8):
+        digits[8 - i] = packed & 0xFFFFFF
+        packed >>= 24
+    return False, fraction, scale, digits
 
 
 def _weak_product(initial, units):
-    """Round weak transfer to the local float64 spacing in kg per cell.
-
-    For x = rate * dt at most about 2**-1022, the correction from x to
-    1 - exp(-x) is negative and at most x/2 relative to x. A linear
-    product of float64 gas and rate with even a 113-bit clock has at
-    most 219 significant bits. Only at an exact midpoint can the
-    correction affect rounding, and then the lower mass wins.
-    """
+    """Round transfer once at the local float64 spacing, ties downward."""
     product = np.zeros_like(initial)
     for i in np.flatnonzero(initial > 0):
         n, d = initial[i].as_integer_ratio()
@@ -763,7 +771,7 @@ class GridRun:
                 self.state += increment
 
     def _apply_uptake(self, dt):
-        factors = _uptake_factors(self.uptake.rate, dt)
+        rate = self.uptake.rate
         # Leave a count without material untouched for interval validation.
         # Adding product would hide the mismatch created by transport.
         gas, num, mat = self.lanes
@@ -772,6 +780,7 @@ class GridRun:
         first = gases + len(self.layout.bins) + (num - gases) * width
         stop = first + width
         if self.gpu:
+            factors = _uptake_factors(rate, dt)
             wp.launch(
                 kernels._uptake_occupied,
                 len(self.grid.volume),
@@ -782,20 +791,22 @@ class GridRun:
             occupied = (self.state[:, num] > 0) & np.any(
                 self.state[:, first:stop] > 0, axis=1
             )
-            retain, fraction, scale, digits = factors
+            retain, fraction, scale = _uptake_partition(rate, dt)
             initial = self.state[occupied, gas]
-            if digits[0] > 0:
-                # Even a normal cell mass can vanish per particle.
-                small = _weak_product(
-                    initial, _uptake_units(self.uptake.rate, dt)
-                )
-            else:
-                with np.errstate(under="ignore"):
-                    # Round the smaller mass before taking its complement.
-                    small = initial * fraction
-                    if retain:
-                        small *= scale
-                    small = np.asarray(small, dtype=initial.dtype)
+            with np.errstate(under="ignore"):
+                # Round the smaller mass before taking its complement.
+                small = initial * fraction
+                if retain:
+                    small *= scale
+                small = np.asarray(small, dtype=initial.dtype)
+            if not retain and rate > 0:
+                # Include the normal boundary and any estimate that
+                # rounded to zero. Deferred exposures select every cell.
+                refine = (initial > 0) & (small <= 2 * np.finfo(float).tiny)
+                if np.any(refine):
+                    small[refine] = _weak_product(
+                        initial[refine], _uptake_units(rate, dt)
+                    )
             large = initial - small
             self.state[occupied, gas] = small if retain else large
             self.state[occupied, mat] += large if retain else small

@@ -6,6 +6,7 @@
   "imports": [
     "from copy import copy",
     "from dataclasses import asdict, dataclass",
+    "from decimal import Context, Decimal, localcontext",
     "from fractions import Fraction",
     "from particula.coupling import grid_warp as kernels",
     "from particula.coupling import surface_emission",
@@ -29,35 +30,51 @@
     },
     "_uptake_units": {
       "decisions": [
-        {"branch": "linear transfer units", "status": "no-independent-claim", "reason": "Express a prescribed exposure as an exact ratio in units of the smallest stored mass per kg of gas."}
+        {"branch": "transfer units", "status": "no-independent-claim", "reason": "Represent the same first-order transfer with an exact linear product for extremely weak exposures and a higher-precision exponential otherwise."}
       ],
       "calls": {
-        "Fraction": {"status": "reviewed", "reason": "Multiply the two input ratios without intermediate rounding."},
+        "(-Decimal(x.numerator) / x.denominator).exp": {"status": "reviewed", "reason": "Resolve the nonlinear correction before projecting the factor onto binary digits."},
+        "Context": {"status": "reviewed", "reason": "Reserve precision for subtraction from one."},
+        "Decimal": {"status": "reviewed", "reason": "Convert the exact numerator."},
+        "Fraction": {"status": "reviewed", "reason": "Preserve the input ratios and binary scaling."},
+        "d.bit_length": {"status": "reviewed", "reason": "Measure the denominator for binary scaling."},
         "dt.as_integer_ratio": {"status": "reviewed", "reason": "Preserve the accepted duration including wider clocks."},
-        "rate.as_integer_ratio": {"status": "reviewed", "reason": "Preserve the supplied rate."}
+        "localcontext": {"status": "reviewed", "reason": "Isolate arithmetic settings."},
+        "n.bit_length": {"status": "reviewed", "reason": "Measure the numerator for binary scaling."},
+        "rate.as_integer_ratio": {"status": "reviewed", "reason": "Preserve the supplied rate."},
+        "transfer.as_integer_ratio": {"status": "reviewed", "reason": "Keep the higher-precision fraction through conversion to fixed binary digits."}
       }
     },
-    "_uptake_factors": {
+    "_uptake_partition": {
       "decisions": [
         {"branch": "first-order partition", "status": "pending", "scope": "coupling.grid.uptake", "reason": "Evaluate the smaller of the transferred and surviving fractions for the same prescribed sink. Its split after transport remains unverified."}
       ],
       "calls": {
-        "_uptake_units": {"status": "reviewed", "reason": "Compute exact linear transfer units for an extremely weak sink."},
-        "float": {"status": "reviewed", "reason": "Check the exposure at device precision."},
-        "kernels._Exposure": {"status": "reviewed", "reason": "Hold the scale and digits in a fixed Warp argument."},
         "np.errstate": {"status": "reviewed", "reason": "Allow the exposure to overflow or round to zero before selecting the corresponding transfer calculation."},
         "np.exp": {"status": "reviewed", "reason": "Compute survival for the full interval or two half intervals when the fraction is subnormal or zero."},
         "np.expm1": {"status": "reviewed", "reason": "Retain accuracy for small first-order transfer fractions."},
-        "np.finfo": {"status": "reviewed", "reason": "Locate the normal boundary for weak exposure and strong survival."},
-        "np.log": {"status": "reviewed", "reason": "Select the smaller mass share at one half-life."},
+        "np.finfo": {"status": "reviewed", "reason": "Locate the normal boundary for strong survival."},
+        "np.log": {"status": "reviewed", "reason": "Select the smaller mass share at one half-life."}
+      }
+    },
+    "_uptake_factors": {
+      "decisions": [
+        {"branch": "device factors", "status": "no-independent-claim", "reason": "Pack the scalar transfer for device use without reading cell inventories."}
+      ],
+      "calls": {
+        "_uptake_partition": {"status": "reviewed", "reason": "Choose the smaller mass share."},
+        "_uptake_units": {"status": "reviewed", "reason": "Prepare extra precision for tiny cell transfers."},
+        "kernels._Exposure": {"status": "reviewed", "reason": "Hold the scale and digits in a fixed Warp argument."},
+        "max": {"status": "reviewed", "reason": "Keep the remaining power of two for the local rounding unit or gas."},
+        "min": {"status": "reviewed", "reason": "Bound the digit multiplier to avoid overflow."},
         "range": {"status": "reviewed", "reason": "Pack eight base-2²⁴ digits."},
         "units.denominator.bit_length": {"status": "reviewed", "reason": "Recover the power of two in the denominator."},
-        "units.numerator.bit_length": {"status": "reviewed", "reason": "Normalize the exact numerator without losing low bits."}
+        "units.numerator.bit_length": {"status": "reviewed", "reason": "Normalize the numerator without losing low bits."}
       }
     },
     "_weak_product": {
       "decisions": [
-        {"branch": "weak transfer", "status": "no-independent-claim", "reason": "Round the exact linear product to the local mass spacing. The exponential correction puts exact linear midpoints below the tie."}
+        {"branch": "weak transfer", "status": "no-independent-claim", "reason": "Round the scaled product to the local mass spacing. The exponential correction puts exact linear midpoints below the tie."}
       ],
       "calls": {
         "d.bit_length": {"status": "reviewed", "reason": "Recover the binary denominator exponent."},
@@ -425,12 +442,14 @@
       ],
       "calls": {
         "_uptake_factors": {"status": "reviewed", "reason": "Prepare the shared transfer or survival factors for this interval."},
+        "_uptake_partition": {"status": "reviewed", "reason": "Choose the smaller mass share for NumPy."},
         "_uptake_units": {"status": "reviewed", "reason": "Keep the original rate and duration for a weak transfer."},
         "_weak_product": {"status": "reviewed", "reason": "Round weak transfer in kg per cell before per-particle validation."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "np.any": {"status": "reviewed", "reason": "Check all materials in the receiving bin before depositing product."},
         "np.asarray": {"status": "reviewed", "reason": "Round the smaller mass to inventory precision before calculating its complement."},
         "np.errstate": {"status": "reviewed", "reason": "Allow tiny surviving gas or transferred product to round to subnormal mass or zero."},
+        "np.finfo": {"status": "reviewed", "reason": "Include the transition to normal cell masses in the refinement."},
         "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},
         "wp.launch": {"status": "reviewed", "reason": "Transfer to the occupied material lane."}
       }
