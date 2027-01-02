@@ -704,6 +704,15 @@ If rounding moves that position onto a rim, a grazing path can cross on
 restart even when the uninterrupted path would miss by less than one
 coordinate spacing.
 
+When checking periodic motion, count the crossings along the path and
+compare the final position with the distance travelled. For example, a
+particle starting at x = 0.5 m in a 1 m periodic cell at 1 m/s wraps after
+0.5 s and 1.5 s. After 2 s it returns to x = 0.5 m. Stopping at 1.5 s
+instead leaves it at x = 0 m, ready to continue from the receiving face.
+This also applies when the absolute clock is so large that several events
+can share a recorded time. The solver checks travel to the seam and
+across intermediate cells from each particle's own flight origin.
+
 At a periodic crossing, the source face must overlap the receiving face
 on the opposite side of the domain over a positive area. A particle sliding
 along a wall can wrap at the edge of that overlap. A cell that touches the
