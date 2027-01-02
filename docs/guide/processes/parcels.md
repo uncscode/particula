@@ -1158,6 +1158,37 @@ Read `surface.moving[run.index]` for the motion at a completed boundary.
 For restart, rebuild the same source with the original inputs and restore
 the grid checkpoint. Omitting the start keeps the single-threshold law.
 
+For motion, supply the drag coefficient and both speeds as individual
+integer or floating-point values. Arrays and booleans are invalid.
+The start also accepts a Python `Fraction`. Integer and rational starts
+must convert to a Python float without overflow. A NumPy floating start
+can use the full finite range of its dtype. For example, on systems with
+extended exponents, `np.longdouble("1e400")` is finite but converting
+the Python integer `10**400` to float overflows.
+
+The schedule compares squared speeds using the supplied values, including
+the extra bits of a wider `longdouble`. A rounded `friction_velocity` can
+appear to reach the start while the sand stays at rest. At exact contact
+a resting patch starts if the stop is lower. At the stop, motion ceases.
+
+A short time above the start can still produce a measurable release.
+For patches with motion enabled, the schedule retries a crossing if its
+duration or integrated excess loses float64 range. It keeps the ratio
+for an out-of-range integral until it applies the area, coefficient and
+elapsed time. Irrational crossing roots still use a rounded factor.
+Check the released kg and slot count even if motion begins just before
+the frame ends.
+
+In a mixed schedule, each memoryless patch still uses the wind samples'
+arithmetic for its shear calculation. If converting an integer such as
+twice the drag or the squared class threshold overflows, construction
+raises `ValueError` for the entire schedule.
+
+Rebuild from the original thresholds and drag before restoring an older
+checkpoint. A previously rounded start can change the schedule identifier
+even in calm air. If the identifier changes, replay from the beginning
+and check the required slot count again.
+
 For an independent CFD comparison, import the pressure-corrected face fluxes
 and compare the replay with the scalar transported by the host at the same
 time. The example download supplies the frozen cavity data. [OpenFOAM cavity replay](../../studies/validation/prescribed-flow/cavity_replay.py)

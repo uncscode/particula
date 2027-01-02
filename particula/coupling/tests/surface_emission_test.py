@@ -4,6 +4,7 @@ import pickle
 from copy import deepcopy
 from dataclasses import replace
 from decimal import Decimal, localcontext
+from fractions import Fraction
 from math import fsum, ulp
 from types import SimpleNamespace
 
@@ -2845,6 +2846,502 @@ def test_motion_validation_and_replay_identity():
     for surf in sources[1:]:
         assert not surf.moving.flags.writeable
         assert not surf.moving.any()
+
+
+def _steady_sand(
+    mode, clock, speed, drag, start, *, stop=0.5, moving=False, capacity=None
+):
+    flow = UniformFlow((speed, 0.0, 0.0), 290.0, 1e5, 0.005)
+    forcing = GridReplay.record(
+        GRID, flow, [clock(0), clock(1)], provenance="steady"
+    )
+    patch = BedPatch("bed", 0, 1.0, (4.0,), start, moving)
+    surf = SurfaceEmission(
+        forcing,
+        flow,
+        [patch],
+        [DustClass("fine", stop, 1.0, 2e-6, 2500.0, (1.0, 0.0))],
+        LAYOUT.materials,
+        drag_coefficient=drag,
+        reference_height=1.0,
+        ejection_height=0.25,
+        representation=mode,
+        capacity=capacity,
+    )
+    return forcing, surf
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+@pytest.mark.parametrize("clock", [np.float64, np.longdouble])
+@pytest.mark.parametrize("parameter", ["integer drag", "wide start"])
+@pytest.mark.parametrize(
+    ("side", "moving"), [(-1, False), (0, False), (1, False), (-1, True)]
+)
+def test_sand_onset_precision(mode, clock, parameter, side, moving):
+    """A miss by 2⁻⁶⁰ keeps the previous state, contact starts motion."""
+    if parameter == "integer drag":
+        speed, drag, start = 2.0**-30, 2**60 + side, 1.0
+    else:
+        if np.finfo(np.longdouble).nmant < 60:
+            pytest.skip("requires extended precision")
+        speed, drag, start = 1.0, 1.0, np.longdouble(1) - side * 2.0**-60
+    args = mode, clock, speed, drag, start
+    forcing, surf = _steady_sand(*args, moving=moving)
+    active = side >= 0 or moving
+    # The moving rate is 4 * u_star² - 1, rounding to 3 kg/s on both sides.
+    kg = 3.0 if active else 0.0
+    np.testing.assert_array_equal(surf.moving, [[active], [active]])
+    np.testing.assert_array_equal(surf.emitted, [[[kg]]])
+    np.testing.assert_array_equal(surf.remaining[:, 0, 0], [4, 4 - kg])
+    slots = int(active and mode == "resolved")
+    assert surf.records.shape == (slots, 3)
+    if slots:
+        np.testing.assert_array_equal(surf.records, [[0, 0, 0]])
+        with pytest.raises(ValueError, match="capacity"):
+            _steady_sand(*args, moving=moving, capacity=0)
+    rebuilt = _steady_sand(*args, moving=moving, capacity=slots)[1]
+    assert rebuilt.identity == surf.identity
+    run = GridRun(forcing, LAYOUT, np.zeros((1, LAYOUT.width)), surface=surf)
+    run.advance()
+    budget = run.budget()
+    np.testing.assert_array_equal(budget["surface_bed_kg"], [[4 - kg]])
+    np.testing.assert_array_equal(budget["surface_emitted_kg"], [[kg]])
+    airborne = budget["airborne"] if mode == "resolved" else budget["state"]
+    assert airborne[2] == kg
+
+
+def test_sand_onset_at_gust_peak():
+    """Touching the start at a single knot activates the whole falling leg."""
+    forcing, flow = setup([0, 1, 0.75], [0, 1, 2])
+    dust = replace(CLASSES[0], threshold=0.5)
+    for start, active in ((1.0, True), (Fraction(2**60 + 1, 2**60), False)):
+        patch = BedPatch("bed", 0, 1.0, (4.0,), start)
+        surf = source(
+            forcing,
+            flow,
+            "resolved",
+            patches=[patch],
+            classes=[dust],
+            capacity=int(active),
+        )
+        np.testing.assert_array_equal(
+            surf.moving[:, 0], [False, active, active]
+        )
+        # Integrate 4(1 - t/4)² - 1 over the second frame only.
+        np.testing.assert_array_equal(
+            surf.emitted[:, 0, 0], [0, 25 / 12 if active else 0]
+        )
+
+
+def test_stop_and_drag_preserve_the_motion_band():
+    """Even when the displayed speed equals the stop, motion can persist."""
+    if np.finfo(np.longdouble).nmant < 60:
+        pytest.skip("requires extended precision")
+    one = np.longdouble(1)
+    delta = 2.0**-60
+    for drag, stop, kg in (
+        (one + delta, 1.0, delta),
+        (1.0, one - delta, 2 * delta),
+        (1.0, one, 0.0),
+        (1.0, one + delta, 0.0),
+    ):
+        _, surf = _steady_sand(
+            "resolved", float, 1.0, drag, 2.0, stop=stop, moving=True
+        )
+        np.testing.assert_array_equal(surf.moving, kg > 0)
+        assert surf.emitted.item() == kg
+        assert len(surf.records) == int(kg > 0)
+
+
+def test_motion_threshold_order_is_exact():
+    """A mixed integer and floating pair may compare equal after promotion."""
+    forcing, flow = setup([0, 0], [0, 1])
+    stop = 2**60 + 1
+    patch = replace(PATCH, start_threshold=np.float64(2**60))
+    classes = tuple(replace(d, threshold=stop) for d in CLASSES)
+    with pytest.raises(ValueError, match="common class threshold"):
+        source(forcing, flow, "binned", patches=[patch], classes=classes)
+    with pytest.raises(ValueError, match="common class threshold"):
+        source(
+            forcing,
+            flow,
+            "binned",
+            patches=[replace(patch, start_threshold=2**61)],
+            classes=[
+                classes[0],
+                replace(classes[1], threshold=np.float64(2**60)),
+            ],
+        )
+
+
+@pytest.mark.parametrize("wide", [False, True])
+def test_motion_restart_binds_unrounded_inputs(tmp_path, wide):
+    """Identical still beds cannot exchange distinct motion parameters."""
+
+    def fresh(**params):
+        forcing, surf = _steady_sand("resolved", float, 0.0, **params)
+        return GridRun(
+            forcing, LAYOUT, np.zeros((1, LAYOUT.width)), surface=surf
+        )
+
+    if wide and np.finfo(np.longdouble).nmant < 60:
+        pytest.skip("requires extended precision")
+    if wide:
+        args = dict(drag=1.0, start=1.0, stop=0.5)
+        delta = np.longdouble(2) ** -60
+    else:
+        args = dict(drag=2**60, start=2**60, stop=2**59)
+        delta = 1
+    run = fresh(**args)
+    run.advance()
+    path = tmp_path / "rest.npz"
+    run.checkpoint(path)
+    same = fresh(**{**args, "start": float(args["start"])})
+    same.restore(path)
+    assert same.index == 1
+    for key in args:
+        other = fresh(**{**args, key: args[key] + delta})
+        before = other.snapshot()
+        with pytest.raises(ValueError, match="configuration"):
+            other.restore(path)
+        assert other.index == 0
+        for name, value in other.snapshot().items():
+            np.testing.assert_array_equal(value, before[name])
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        True,
+        np.bool_(True),
+        1j,
+        np.array(1.0),
+        np.array([1.0]),
+        [1],
+        np.nan,
+        np.inf,
+        2**1024,
+    ],
+)
+def test_motion_parameter_requires_finite_real_scalars(bad):
+    """Reject ambiguous input before comparison or identity generation."""
+    with pytest.raises(ValueError, match="start threshold"):
+        replace(PATCH, start_threshold=bad)
+    with pytest.raises(ValueError, match="dust threshold"):
+        replace(CLASSES[0], threshold=bad)
+    with pytest.raises(ValueError, match="drag coefficient"):
+        _steady_sand("binned", float, 1.0, bad, 1.0)
+
+
+@pytest.mark.parametrize("integer", [int, np.int64, np.uint64])
+def test_motion_parameter_scalar_types(integer):
+    """Retain rational starts and NumPy integer drag without integer overflow."""
+    start = Fraction(integer(2**60 + 1), 2**60)
+    _, surf = _steady_sand(
+        "resolved",
+        float,
+        2.0**-30,
+        np.uint64(2**60),
+        start,
+        stop=np.float32(0.5),
+        capacity=0,
+    )
+    assert surf.patches[0].start_threshold == start
+    assert not surf.moving.any()
+    assert surf.emitted.item() == 0.0
+
+
+def test_motion_start_rounds_to_largest_float(tmp_path):
+    """Previously accepted starts must remain distinct even in calm air."""
+    limit = int(np.finfo(float).max)
+
+    def fresh(start):
+        forcing, surf = _steady_sand(
+            "resolved", float, 0.0, 1.0, start, capacity=0
+        )
+        assert surf.patches[0].start_threshold == start
+        assert not surf.moving.any()
+        assert surf.remaining[-1].item() == 4.0
+        return GridRun(
+            forcing, LAYOUT, np.zeros((1, LAYOUT.width)), surface=surf
+        )
+
+    path = tmp_path / "rounded.npz"
+    original = fresh(float(limit))
+    original.advance()
+    original.checkpoint(path)
+    fresh(limit).restore(path)
+    integer = fresh(limit + 1)
+    rational = fresh(Fraction(3 * limit + 1, 3))
+    for run in (integer, rational):
+        with pytest.raises(ValueError, match="configuration"):
+            run.restore(path)
+        assert run.index == 0
+    integer.checkpoint(path)
+    with pytest.raises(ValueError, match="configuration"):
+        rational.restore(path)
+    for overflow in (2**1024, Fraction(2**1024)):
+        with pytest.raises(ValueError, match="start threshold"):
+            replace(PATCH, start_threshold=overflow)
+
+
+def test_motion_contact_at_largest_float():
+    """A wind exactly at float64 max misses starts a fraction above it."""
+    if np.finfo(np.longdouble).maxexp < 2048:
+        pytest.skip("squared wind needs extended exponent range")
+    limit = int(np.finfo(float).max)
+    forcing, _ = setup([0, 0], np.array([0, 1], dtype=np.longdouble))
+    flow = _ClockWind()
+    flow.velocity = (float(limit), 0.0)
+    dust = replace(CLASSES[0], threshold=limit // 2)
+    for start in (limit, limit + 1, Fraction(3 * limit + 1, 3)):
+        surf = source(
+            forcing,
+            flow,
+            "resolved",
+            patches=[BedPatch("bed", 0, 1.0, (4.0,), start)],
+            classes=[dust],
+        )
+        np.testing.assert_array_equal(surf.moving, start == limit)
+        assert surf.emitted.item() == (3.0 if start == limit else 0.0)
+
+
+def _range_source(
+    mode,
+    start,
+    stop,
+    coefficient,
+    *,
+    velocity=(0.0, 1.0),
+    drag=1.0,
+    capacity=None,
+    clock=np.float64,
+    area=1.0,
+    duration=1.0,
+):
+    times = [clock(0), clock(duration)]
+    # Keep one transport frame even during a reversal.
+    forcing, _ = setup([0, 0], times)
+    _, flow = setup(velocity, times)
+    surf = SurfaceEmission(
+        forcing,
+        flow,
+        [BedPatch("bed", 0, area, (4.0,), start_threshold=start)],
+        # One kg per grain isolates the debit from count conversion.
+        [DustClass("fine", stop, coefficient, 1.0, 6 / np.pi, (1.0,))],
+        ("dry",),
+        drag_coefficient=drag,
+        reference_height=1.0,
+        ejection_height=0.25,
+        representation=mode,
+        capacity=capacity,
+    )
+    return forcing, surf
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+@pytest.mark.parametrize("clock", [np.float64, np.longdouble])
+@pytest.mark.parametrize("exponent", [1073, 1074, 1075, 1076, 1077])
+@pytest.mark.parametrize(
+    ("stop", "coefficient"), [(2.0**-510, 2.0**55), (0.5, 1e10)]
+)
+def test_motion_short_rising_release(mode, clock, exponent, stop, coefficient):
+    """Integrate (t/stop)² - 1 from an exact late start to one second."""
+    start = 1 - Fraction(1, 2**exponent)
+    kg = float(
+        Fraction(coefficient)
+        * ((1 - start**3) / (3 * Fraction(stop) ** 2) - (1 - start))
+    )
+    args = mode, start, stop, coefficient
+    slots = int(mode == "resolved")
+    with np.errstate(all="raise"):
+        _, surf = _range_source(*args, capacity=slots, clock=clock)
+    np.testing.assert_array_equal(surf.moving[:, 0], [False, True])
+    assert surf.emitted.item() == kg
+    assert surf.remaining[-1].item() == 4 - kg
+    assert len(surf.records) == slots
+    if slots:
+        with pytest.raises(ValueError, match="capacity"):
+            _range_source(*args, capacity=0, clock=clock)
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+def test_motion_short_release_delivery(mode, tmp_path):
+    """One kg lifted in the final 2⁻¹⁰⁷⁵ s must reach the air."""
+    start = 1 - Fraction(1, 2**1075)
+    layout = InventoryLayout((), ("fine",), ("dry",))
+
+    def fresh():
+        forcing, surf = _range_source(mode, start, 2.0**-510, 2.0**55)
+        return GridRun(
+            forcing, layout, np.zeros((1, layout.width)), surface=surf
+        )
+
+    run = fresh()
+    path = tmp_path / "short.npz"
+    run.checkpoint(path)
+    clone = fresh()
+    clone.restore(path)
+    clone.advance()
+    budget = clone.budget()
+    assert budget["surface_bed_kg"].item() == 3.0
+    assert budget["surface_emitted_kg"].item() == 1.0
+    delivered = budget["airborne" if mode == "resolved" else "state"]
+    assert delivered[-1] == 1.0
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+@pytest.mark.parametrize("rising", [False, True])
+def test_motion_tiny_mean_survives_scaling(mode, rising):
+    """A brief rising or falling leg can have a sub-float64 integral."""
+
+    # With u=1 and a tiny perpendicular component the speed just exceeds
+    # the unit stop. A change in the east component crosses it near u=1.
+    class Wind(SpatialFlow):
+        def sample(self, xyz, time, *, device="cpu"):
+            east = float(time) if rising else 1.0 - float(time)
+            return np.tile(
+                [east, 2.0**-275, 0.0, 290.0, 1e5, 0.005], (len(xyz), 1)
+            )
+
+    forcing, _ = setup([0, 0], [0, 1])
+    surf = SurfaceEmission(
+        forcing,
+        Wind(),
+        [BedPatch("bed", 0, 1.0, (4.0,), 1.0)],
+        [DustClass("fine", 1.0, 2.0**1022, 2e-6, 2500.0, (1.0,))],
+        ("dry",),
+        drag_coefficient=1.0,
+        reference_height=1.0,
+        ejection_height=0.25,
+        representation=mode,
+    )
+    # Excess on the active leg is 2⁻⁵⁵⁰ - 2t + t² from the high end.
+    # Its leading integral is 2⁻¹¹⁰² before multiplying by 2¹⁰²².
+    assert surf.emitted.item() == 2.0**-80
+    np.testing.assert_array_equal(surf.moving[:, 0], [not rising, rising])
+
+
+@pytest.mark.parametrize(
+    "velocity", [(1.0, 1.0), (0.0, 1.0), (1.0, 0.0), (-1.0, 1.0)]
+)
+def test_motion_overflow_before_scaling(velocity):
+    """Tiny coefficients can keep the debit below stock despite huge shear."""
+    stop = 2.0**-520
+    _, surf = _range_source(
+        "resolved", 2 * stop, stop, 2.0**-1040, velocity=velocity
+    )
+    # The tiny omitted region near u=0 is below the precision of either mass.
+    kg = 1.0 if velocity == (1.0, 1.0) else 1 / 3
+    assert surf.emitted.item() == kg
+    assert surf.remaining[-1].item() == 4 - kg
+
+
+@pytest.mark.parametrize(
+    ("exponent", "units"), [(1075, 1), (1076, 1), (1077, 0)]
+)
+def test_motion_range_near_minimum_mass(exponent, units):
+    """At 1075 the true demand is just below 1.5 minimum mass units."""
+    start = 1 - Fraction(1, 2**exponent)
+    _, surf = _range_source("resolved", start, 0.5, 1.0, capacity=units)
+    assert surf.emitted.item() == units * ulp(0.0)
+    assert len(surf.records) == units
+    assert surf.remaining[-1].item() == 4.0
+
+
+def test_motion_range_extended_drag_and_stop():
+    """A wide normalized flux need not empty a bed after area and time scaling."""
+    if np.finfo(np.longdouble).maxexp < 2048:
+        pytest.skip("requires extended exponent range")
+    wide = np.longdouble(2)
+    for drag, stop in ((wide**1200, 1.0), (1.0, wide**-600)):
+        _, surf = _range_source(
+            "resolved",
+            2 * stop,
+            stop,
+            2.0**-400,
+            velocity=(1.0, 1.0),
+            drag=drag,
+            area=2.0**-400,
+            duration=2.0**-400,
+        )
+        assert surf.emitted.item() == 1.0
+        assert surf.remaining[-1].item() == 3.0
+        _, empty = _range_source(
+            "resolved", 2 * stop, stop, 1.0, velocity=(1.0, 1.0), drag=drag
+        )
+        assert empty.emitted.item() == 4.0
+        assert empty.remaining[-1].item() == 0.0
+
+
+def test_motion_range_small_constant_excess():
+    """A perpendicular component can matter after physical scaling."""
+    wind = _ClockWind()
+    wind.velocity = (1.0, 2.0**-600)
+    forcing, _ = setup([0, 0], [0.0, 1.0])
+    surf = source(
+        forcing,
+        wind,
+        "resolved",
+        patches=[BedPatch("bed", 0, 1.0, (4.0,), 1.0)],
+        classes=[replace(CLASSES[0], coefficient=2.0**1020)],
+    )
+    assert surf.emitted.item() == 2.0**-180
+    assert len(surf.records) == 1
+
+
+@pytest.mark.parametrize(
+    ("speed", "drag", "stop", "start", "kg"),
+    [
+        (0.0, 2**1023, 0.5, 0.7, 0.0),
+        (2.0**-512, 2**1023, 0.5, 0.7, 1.0),
+        (1.0, 1.0, 2**512, 2**513, 0.0),
+    ],
+    ids=["calm", "moving", "large-stop"],
+)
+def test_motion_range_memoryless_limits(speed, drag, stop, start, kg):
+    """An unsupported memoryless patch rejects the whole mixed schedule."""
+    flow = UniformFlow((speed, 0.0, 0.0), 290.0, 1e5, 0.005)
+    forcing = GridReplay.record(GRID, flow, [0.0, 1.0], provenance="steady")
+    motion = BedPatch("motion", 0, 1.0, (4.0,), start)
+    plain = BedPatch("plain", 0, 1.0, (4.0,))
+
+    def schedule(*patches, cd=drag):
+        return SurfaceEmission(
+            forcing,
+            flow,
+            patches,
+            [replace(CLASSES[0], threshold=stop)],
+            LAYOUT.materials,
+            drag_coefficient=cd,
+            reference_height=1.0,
+            ejection_height=0.25,
+            representation="resolved",
+        )
+
+    surf = schedule(motion)
+    assert surf.emitted.item() == kg
+    for patches in ((plain,), (motion, plain), (plain, motion)):
+        with pytest.raises(ValueError, match="memoryless shear"):
+            schedule(*patches)
+    assert schedule(motion).identity == surf.identity
+    if kg:
+        # Halving the drag brings the doubled coefficient in range and
+        # puts both patches exactly at the stop.
+        mixed = schedule(plain, motion, cd=drag // 2)
+        assert not mixed.moving.any()
+        assert not mixed.emitted.any()
+
+
+def test_motion_range_native_wide_start():
+    """A finite extended scalar can exceed the Python float exponent range."""
+    if np.finfo(np.longdouble).maxexp < 2048:
+        pytest.skip("requires extended exponent range")
+    start = np.longdouble("1e400")
+    _, surf = _range_source("resolved", start, 0.5, 1.0, capacity=0)
+    assert surf.patches[0].start_threshold == start
+    assert not surf.moving.any()
+    assert surf.remaining[-1].item() == 4.0
 
 
 def test_scaled_tangent_stops_before_band():
