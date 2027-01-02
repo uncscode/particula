@@ -1177,25 +1177,40 @@ def _check_particle_jacobian(state, strategy):
         )
 
 
-def test_finite_pressure_unrepresentable_jacobian():
+@pytest.mark.parametrize("method", ["ros2", "ros3"])
+def test_finite_pressure_unrepresentable_jacobian(method):
     """Finite rates can still have a mass derivative outside float64."""
     state, strategy = _mapped_equilibrium_state()
     state.particles.masses[:] = 1e-17
     state.gas.concentration[0, 1] = 3e307 * 0.018 / (GAS_CONSTANT * 295.0)
     ref = CondensationODE(
-        state, strategy, method="ros3", algorithm_mode="reference"
+        state, strategy, method=method, algorithm_mode="reference"
     )
-    fast = CondensationODE(state, strategy, method="ros3")
+    end = 1e-306
+    fast = CondensationODE(
+        state,
+        strategy,
+        method=method,
+        first_step=end,
+        min_step=end / 8,
+        max_step=end,
+    )
     x = ref.solver.state
     step = np.array([1e-5, 0.0])
     change = ref.problem.rate(0, x + step) - ref.problem.rate(0, x - step)
     assert np.isfinite(change[0])
     assert abs(change[0]) / np.finfo(float).max > 2 * step[0]
-    with (
-        np.errstate(over="ignore"),
-        pytest.raises(TrialDomainError, match="nonfinite analytic"),
-    ):
-        fast.problem.linear_solver(0, x, 2.0, 0.5)
+    before = arrays(fast.snapshot())
+    with np.errstate(over="raise", invalid="raise"):
+        with pytest.raises(TrialDomainError, match="nonfinite analytic"):
+            fast.problem.linear_solver(0, x, 2.0, 0.5)
+        with pytest.raises(
+            RuntimeError, match="below min_step: nonfinite analytic"
+        ):
+            fast.step(end)
+    assert fast.time == 0
+    for name, value in arrays(fast.snapshot()).items():
+        np.testing.assert_array_equal(value, before[name], err_msg=name)
 
 
 def test_finite_pressure_tiny_transport_jacobian():
@@ -1230,7 +1245,7 @@ def _mapped_limit_state(total, concentration, pressure):
 @pytest.mark.parametrize("method", ["ros2", "ros3"])
 @pytest.mark.parametrize("lower", [False, True])
 def test_finite_pressure_mapped_term_endpoint(method, lower):
-    """A single mass increment brings the equilibrium term back in range."""
+    """The derivative fits on both sides of equilibrium term overflow."""
     mass = 5.496776592250203e-17
     state, strategy = _mapped_limit_state(
         np.nextafter(mass, 0.0) if lower else mass,
@@ -1252,18 +1267,10 @@ def test_finite_pressure_mapped_term_endpoint(method, lower):
         )
 
     fast = solver("optimized")
-    if lower:
-        before = arrays(fast.snapshot())
-        with pytest.raises(RuntimeError, match="below min_step"):
-            fast.step(end)
-        assert fast.time == 0
-        for name, value in arrays(fast.snapshot()).items():
-            np.testing.assert_array_equal(value, before[name], err_msg=name)
-        return
-
     ref = solver("reference")
-    assert ref.step(end) == end
-    assert fast.step(end) == end
+    with np.errstate(over="raise", invalid="raise"):
+        assert ref.step(end) == end
+        assert fast.step(end) == end
     result = fast.snapshot()
     np.testing.assert_array_equal(
         result.gas.concentration, state.gas.concentration
@@ -1294,7 +1301,7 @@ def test_finite_pressure_mapped_subtraction():
 
 @pytest.mark.parametrize("sign", [1.0, -1.0])
 def test_finite_pressure_signed_product_limits(sign):
-    """Check both rounding directions even when cancellation hides overflow."""
+    """Only the signed difference needs to fit after cancellation."""
     from particula.execution._condensation_cpu_ros3 import (
         _recover_mass_derivative,
     )
@@ -1319,7 +1326,7 @@ def test_finite_pressure_signed_product_limits(sign):
         k, p, g, conversion = factors
         values = tuple(np.array([x]) for x in (k, sign * p, g, conversion))
         half = (values[0], values[1] / 2, *values[2:])
-        with localcontext() as ctx:
+        with localcontext() as ctx, np.errstate(all="raise"):
             ctx.prec = 400
             exact = (
                 Decimal(k)
@@ -1327,22 +1334,38 @@ def test_finite_pressure_signed_product_limits(sign):
                 * Decimal(g)
                 * Decimal(conversion)
             )
+            np.testing.assert_array_equal(
+                _recover_mass_derivative(values, half), float(exact / 2)
+            )
+            zero = (values[0], np.zeros(1), *values[2:])
             if abs(exact) > Decimal(float(np.finfo(float).max)):
                 with pytest.raises(
                     TrialDomainError, match="nonfinite analytic"
                 ):
-                    _recover_mass_derivative(values, half)
+                    _recover_mass_derivative(values, zero)
             else:
                 np.testing.assert_array_equal(
-                    _recover_mass_derivative(values, half), float(exact / 2)
+                    _recover_mass_derivative(values, zero), float(exact)
                 )
 
     # A quarter ulp outside the limit rounds back to a finite float.
     one = np.ones(1)
     limit = (one, np.array([sign * np.finfo(float).max]), one, one)
     small = (one, np.array([-sign * 2.0**969]), one, one)
-    with pytest.raises(TrialDomainError, match="nonfinite analytic"):
-        _recover_mass_derivative(limit, small)
+    with np.errstate(all="raise"):
+        with pytest.raises(TrialDomainError, match="nonfinite analytic"):
+            _recover_mass_derivative(limit, small)
+
+        # Even two overflowing terms can have a finite difference.
+        twice = (*limit[:3], 2 * one)
+        other = (*limit[:3], 1.5 * one)
+        np.testing.assert_array_equal(
+            _recover_mass_derivative(twice, other), limit[1] / 2
+        )
+        for invalid in (np.nan, sign * np.inf):
+            bad = (one, np.array([invalid]), one, one)
+            with pytest.raises(TrialDomainError, match="nonfinite analytic"):
+                _recover_mass_derivative(bad, bad)
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
@@ -2411,16 +2434,16 @@ def test_invalid_kappa_plan_preserves_multibox_inventory(field, value, message):
 
 
 @pytest.mark.parametrize("mode", ["optimized", "mixed_precision"])
-def test_blocked_independent_heat_preserves_small_finite_rates(mode):
+@pytest.mark.parametrize("ratio", [1e13, 1e6])
+def test_blocked_independent_heat_preserves_small_finite_rates(mode, ratio):
     """Small heat factors must not overflow the blocked intermediate."""
     state, strategy = _multivapor_fixture(
-        # Keep per-particle rates above the subnormal rounding floor.
         boxes=1,
         slots=25_000,
         n_vol=4,
         n_mat=4,
         latent=True,
-        ratio=1e6,
+        ratio=ratio,
     )
     strategy.heat_transition_factor = 1e-306
     expected = par.dynamics.MassCondensation(
@@ -2429,7 +2452,21 @@ def test_blocked_independent_heat_preserves_small_finite_rates(mode):
     actual = par.dynamics.MassCondensation(strategy, algorithm_mode=mode).rate(
         state
     )
-    assert np.all(expected > 0)
+    # The heat correction rounds per particle, before division by volume.
+    # At the lower concentration one subnormal step can exceed 1e-12
+    # relative error even when the two inputs differ by only a few ulps.
+    volume = state.particles.volume[0]
+    assert np.all(np.isfinite(expected) & (expected > 0))
+    assert np.all(np.isfinite(actual) & (actual > 0))
+    if ratio == 1e6:
+        assert np.all(expected * volume < np.finfo(float).tiny)
+        if mode == "optimized":
+            np.testing.assert_array_max_ulp(
+                actual * volume, expected * volume, maxulp=1
+            )
+            return
+    else:
+        assert np.all(expected * volume >= np.finfo(float).tiny)
     np.testing.assert_allclose(
         actual,
         expected,

@@ -534,12 +534,14 @@ the concentration by R and then by T before dividing by M, just as the
 pressure check does. The optimized CPU Jacobian for ROS2 and ROS3 uses
 the same order. Multiplying by a rounded RT/M instead could overflow near
 the float64 limit and suppress a finite transfer or its derivative.
-If a product in the particle mass derivative overflows before conversion
-by M/(RT), the Jacobian recomputes that entry with separate binary
-exponents. Near the float64 limit it checks the two converted terms and
-their difference using the exact values of the stored factors. Each term
-and the difference must fit in float64. Otherwise the solver rejects the
-trial.
+If a particle mass derivative is nonfinite, the Jacobian recomputes that
+entry with separate binary exponents. Near the float64 limit it subtracts
+the two converted products using the exact values of the stored factors
+and rounds the difference once. The products can exceed the limit if
+their difference fits. A nonfinite factor or an out-of-range difference
+at the accepted state causes repeated trial rejection. The step raises
+`RuntimeError` below the minimum step size without advancing time or
+changing the accepted state.
 
 Evaporation can leave a finite concentration whose pressure overflows on
 the next evaluation. In that case, a direct `execute` call retains completed
