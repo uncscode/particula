@@ -11,6 +11,7 @@ from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import dataclass
 from functools import wraps
+from hashlib import sha256
 
 import numpy as np
 
@@ -26,17 +27,91 @@ from particula.execution._nucleation_saturation import (
 from particula.execution.cpu_configuration import cpu_process_identity
 from particula.execution.cpu_context import CPUExecutionContext
 from particula.execution.statistical_coupling import StatisticalCoupling
+from particula.gas import EnvironmentData, GasData
+from particula.particles.bulk_particle_data import BulkLayout, BulkParticleData
 from particula.particles.statistical_particle_data import (
     StatisticalParticleData,
 )
-from particula.runnable import RunnableSequence, _cycle_options, _gas_budget
+from particula.runnable import (
+    RunnableSequence,
+    _cycle_options,
+    _gas_budget,
+    _preflight_bulk_sequence,
+)
+
+
+def _bulk_digest(volume, dry_air_mass, values):
+    """Bind equal-shaped vectors to their positions across disk and memory."""
+    digest = sha256()
+    for vector in (volume, dry_air_mass, *values):
+        digest.update(vector.tobytes())
+    return digest.digest()
+
+
+@dataclass(frozen=True, slots=True)
+class _BulkMoments:
+    """Store geometry and one per-kg-dry-air vector per ordered layout key."""
+
+    layout: BulkLayout
+    volume: np.ndarray
+    dry_air_mass: np.ndarray
+    values: tuple[np.ndarray, ...]
+    digest: bytes
+
+    @classmethod
+    def pack(cls, particles):
+        """Take ownership of an already detached bulk population."""
+        volume, dry = particles.volume, particles.dry_air_mass
+        values = tuple(particles.values[s.key] for s in particles.layout.fields)
+        return cls(
+            particles.layout,
+            volume,
+            dry,
+            values,
+            _bulk_digest(volume, dry, values),
+        )
+
+    def unpack(self):
+        """Check order and storage before constructing the keyed population."""
+        if type(self.layout) is not BulkLayout:
+            raise ValueError("expected a bulk layout")
+        self.layout.__post_init__()
+        keys = tuple(spec.key for spec in self.layout.fields)
+        if type(self.values) is not tuple or len(self.values) != len(keys):
+            raise ValueError("bulk moment count differs from layout")
+        for vector in (self.volume, self.dry_air_mass, *self.values):
+            if (
+                type(vector) is not np.ndarray
+                or vector.dtype != np.float64
+                or vector.ndim != 1
+                or vector.shape != self.volume.shape
+            ):
+                raise ValueError("invalid bulk checkpoint vector")
+        if type(self.digest) is not bytes or self.digest != _bulk_digest(
+            self.volume, self.dry_air_mass, self.values
+        ):
+            raise ValueError("bulk checkpoint vector order or data differs")
+        return BulkParticleData(
+            self.layout,
+            self.volume,
+            self.dry_air_mass,
+            dict(zip(keys, self.values, strict=True)),
+        )
+
+
+def _bulk_layout(state):
+    """Return the accepted layout for a bulk cycle, or the native default."""
+    particles = getattr(state, "particles", None)
+    return particles.layout if isinstance(particles, BulkParticleData) else None
 
 
 def pack_native(state):
     """Detach native carriers, auxiliary field schemas, values and budgets."""
     copy = _cpu_batch.detached(state)
     return (
-        copy.particles,
+        _BulkMoments.pack(copy.particles)
+        if isinstance(copy.particles, BulkParticleData)
+        else copy.particles,
         copy.gas,
         copy.environment,
         tuple(
@@ -50,11 +125,33 @@ def pack_native(state):
     )
 
 
-def unpack_native(saved):
+def unpack_native(saved, *, bulk=False):
     """Validate and reconstruct native fields with explicit names and shapes."""
     particles, gas, environment, fields, ledgers = saved
+    if bulk:
+        if (
+            type(saved) is not tuple
+            or type(particles) is not _BulkMoments
+            or type(gas) is not GasData
+            or type(environment) is not EnvironmentData
+            or type(fields) is not tuple
+            or type(ledgers) is not tuple
+            or ledgers != ()
+            or any(
+                type(entry) is not tuple
+                or len(entry) != 2
+                or type(entry[1]) is not np.ndarray
+                for entry in fields
+            )
+        ):
+            raise ValueError("invalid bulk CPU checkpoint state")
+        particles = particles.unpack()
+    elif isinstance(particles, _BulkMoments):
+        raise ValueError("bulk state requires CPU checkpoint schema 4")
+    else:
+        particles = particles.copy()
     result = Aerosol(
-        particles=particles.copy(),
+        particles=particles,
         gas=gas.copy(),
         environment=environment.copy(),
     )
@@ -73,13 +170,17 @@ def unpack_native(saved):
         ):
             raise ValueError("CPU restart field inventory payload differs")
         target[:] = value
-    _cpu_batch.validate(result)
+    _cpu_batch.validate(result, bulk_layout=particles.layout if bulk else None)
     return result
 
 
 @dataclass(frozen=True)
 class CPUCheckpoint:
-    """Retain native carriers and canonical CPU random continuation."""
+    """Retain accepted carriers and canonical CPU random continuation.
+
+    Schema 2 stores ordinary particles, 3 stores statistical coupling and
+    4 stores ordered bulk moments. Each requires matching process identities.
+    """
 
     schema_version: int
     state: tuple
@@ -226,7 +327,7 @@ class CPUSimulation:
                 raise TypeError(
                     "statistical coupling requires statistical particles"
                 )
-            _cpu_batch.validate(aerosol)
+            _cpu_batch.validate(aerosol, bulk_layout=_bulk_layout(aerosol))
         leaves = (
             tuple(process._leaf_processes())
             if isinstance(process, RunnableSequence)
@@ -248,8 +349,6 @@ class CPUSimulation:
             self._plans += (self._coupling.identity(aerosol.particles),)
         else:
             nucleation_provider(leaves)
-        self._processes = deepcopy(leaves)
-        self._state = _cpu_batch.detached(aerosol)
         self.time_step = _cpu_batch.duration(time_step, 1)
         if self.time_step <= 0:
             raise ValueError("time_step must be positive")
@@ -260,6 +359,10 @@ class CPUSimulation:
         )
         self._context = CPUExecutionContext(root_seed, ids)
         self._context._begin(aerosol.particles.n_boxes)
+        if _bulk_layout(aerosol) is not None:
+            _preflight_bulk_sequence(leaves, aerosol, self._context)
+        self._processes = deepcopy(leaves)
+        self._state = _cpu_batch.detached(aerosol)
         self.completed_steps = 0
         self._citations = AcceptedEvidence() if capture_citations else None
 
@@ -352,6 +455,9 @@ class CPUSimulation:
     def _advance_native(
         self, candidate, context, processes, duration, stop, stage
     ):
+        layout = _bulk_layout(self._state)
+        if layout is not None:
+            _preflight_bulk_sequence(processes, candidate, context)
         owner = _gas_budget(processes, candidate, self.time)
         if owner is not None:
             owner._budget.check_time(stop)
@@ -386,7 +492,7 @@ class CPUSimulation:
                     "CPU process replaced native state unexpectedly"
                 )
         refresh_saturation(candidate, provider)
-        _cpu_batch.validate(candidate)
+        _cpu_batch.validate(candidate, bulk_layout=layout)
         if owner is not None:
             owner._budget.validate_boundary(owner, candidate, stop)
 
@@ -482,11 +588,14 @@ class CPUSimulation:
 
     def checkpoint(self):
         """Detach native state and RNG bytes between accepted cycles."""
+        if self._coupling is not None:
+            version, state = 3, self._coupling.pack(self._state)
+        else:
+            version = 4 if _bulk_layout(self._state) is not None else 2
+            state = pack_native(self._state)
         return CPUCheckpoint(
-            3 if self._coupling is not None else 2,
-            self._coupling.pack(self._state)
-            if self._coupling is not None
-            else pack_native(self._state),
+            version,
+            state,
             self._plans,
             self.time,
             self.time_step,
@@ -558,7 +667,7 @@ class CPUSimulation:
         if (
             type(checkpoint) is not CPUCheckpoint
             or type(checkpoint.schema_version) is not int
-            or checkpoint.schema_version not in (2, 3)
+            or checkpoint.schema_version not in (2, 3, 4)
         ):
             raise ValueError("unsupported native CPU checkpoint")
         if (
@@ -574,7 +683,9 @@ class CPUSimulation:
                 checkpoint.state, checkpoint.processes[-1]
             )
         else:
-            state = unpack_native(checkpoint.state)
+            state = unpack_native(
+                checkpoint.state, bulk=checkpoint.schema_version == 4
+            )
         options = dict(
             time_step=checkpoint.time_step,
             time=checkpoint.time,

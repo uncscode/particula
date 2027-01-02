@@ -335,6 +335,14 @@ accepted native state, process configuration, time/cycle count, timestep,
 CPU RNG, supported extension fields and additive ledgers, and latent-energy
 diagnostics. State and RNG from a failed current cycle are discarded together.
 
+For [warm-cloud moments](../data-model/index.md#warm-cloud-moments-on-the-cpu),
+fixed-step CPU checkpoint schema 4 stores the layout and one vector per
+field in layout order. Each vector keeps its dry-air basis. Box volume
+(m³) and dry air mass (kg) remain separate. Resume checks the vector order
+and requires the same ordered process configurations. A direct bulk hook
+alone cannot supply a restart identity. No built-in bulk process is
+available yet.
+
 For `SplitSimulation`, use `checkpoint_split(simulation)` and
 `resume_split(load_cpu_checkpoint(path), group)` from
 `particula.execution.split_restart`, with the same CPU save function. The

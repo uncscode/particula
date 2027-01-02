@@ -94,8 +94,9 @@ In SB2001, zero mass requires zero drops and vice versa for each category.
 The `bulk_moment` tag identifies this container. Only direct CPU hooks
 that explicitly accept its layout can advance it. A process substep
 publishes all boxes together. An error leaves earlier successful substeps
-in place. No bulk physics, simulation owner, recording, restart or prepared
-device execution is available through this interface.
+in place. [Fixed-step CPU restart](../getting-started/recording-restart.md#restart-accepted-cpu-or-adaptive-gpu-state)
+also requires a supported process identity. No built-in bulk physics,
+recording or prepared device execution is available through this interface.
 
 ### CPU particle population interpretation
 
