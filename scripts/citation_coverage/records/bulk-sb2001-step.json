@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/bulk/sb2001_step.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "sb2001/methods.json",
+  "imports": [
+    "from fractions import Fraction",
+    "from particula.citations._collection import attempt, suppress",
+    "from particula.dynamics.sb2001 import CollectionRates, _scalar, collection_rates",
+    "from typing import NamedTuple",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [{"branch": "import", "status": "no-independent-claim", "reason": "Declare a concrete single-box calculation."}],
+      "calls": {}
+    },
+    "CollectionStep": {
+      "decisions": [{"branch": "output", "status": "no-independent-claim", "reason": "Return immutable moments and step statistics."}],
+      "calls": {}
+    },
+    "_increments": {
+      "decisions": [{"branch": "step selection", "status": "no-independent-claim", "reason": "Forward Euler and the half-donor bound are numerical choices."}],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Preserve binary64 increments for exact addition."},
+        "float": {"status": "reviewed", "reason": "Use binary64 donor ratios and increments."},
+        "min": {"status": "reviewed", "reason": "Respect all three donor bounds."}
+      }
+    },
+    "advance_sb2001_collection": {
+      "decisions": [
+        {"branch": "cloud", "status": "mapped", "scope": "coagulation.sb2001.cloud", "reason": "Apply conversion and the signed residual together."},
+        {"branch": "mixed", "status": "mapped", "scope": "coagulation.sb2001.accretion", "reason": "Sweep up cloud mass and number."},
+        {"branch": "rain", "status": "mapped", "scope": "coagulation.sb2001.rain", "reason": "Reduce rain number by self-collection."},
+        {"branch": "validation, no update or failure", "status": "no-independent-claim", "reason": "Exclude probes and unsuccessful calls. No simulation owner is enrolled."}
+      ],
+      "calls": {
+        "CollectionStep": {"status": "reviewed", "reason": "Publish the complete result."},
+        "FloatingPointError": {"status": "reviewed", "reason": "Reject a stalled clock or increasing number."},
+        "Fraction": {"status": "reviewed", "reason": "Track remaining time."},
+        "RuntimeError": {"status": "reviewed", "reason": "Enforce the work limit."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid controls."},
+        "_increments": {"status": "reviewed", "reason": "Stage one shared water transfer and both number changes."},
+        "_scalar": {"status": "reviewed", "reason": "Use the scalar reference's precision and sign checks."},
+        "accept": {"status": "reviewed", "reason": "Commit only after the final check."},
+        "attempt": {"status": "reviewed", "reason": "Stage the contributing scalar observations."},
+        "collection_rates": {"status": "reviewed", "reason": "Use the audited Appendix A terms and domain."},
+        "float": {"status": "reviewed", "reason": "Represent moments and time in binary64."},
+        "map": {"status": "reviewed", "reason": "Convert between exact totals and binary64 moments."},
+        "max": {"status": "reviewed", "reason": "Record the largest actual interval."},
+        "min": {"status": "reviewed", "reason": "Respect the requested ceiling."},
+        "np.errstate": {"status": "reviewed", "reason": "Reject arithmetic range errors."},
+        "suppress": {"status": "reviewed", "reason": "Exclude validation-only calls."},
+        "type": {"status": "reviewed", "reason": "Require an integer work budget."}
+      }
+    }
+  }
+}
