@@ -56,6 +56,26 @@ Position3 = Any
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L25-L25)
 
+## particula.coupling.grid_warp._Columns
+
+*attribute* · *module attribute*
+
+```python
+_Columns = wp.types.vector(length=13, dtype=wp.float64)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L227-L227)
+
+## particula.coupling.grid_warp._Exposure
+
+*attribute* · *module attribute*
+
+```python
+_Exposure = Any
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L27-L27)
+
 ## particula.coupling.grid_warp._FACE_SCALE
 
 *attribute* · *module attribute*
@@ -64,7 +84,7 @@ Position3 = Any
 _FACE_SCALE = wp.constant(wp.float64(2.0 ** 540))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L42-L42)
 
 ## particula.coupling.grid_warp._MIN_NORMAL
 
@@ -74,7 +94,17 @@ _FACE_SCALE = wp.constant(wp.float64(2.0 ** 540))
 _MIN_NORMAL = wp.constant(wp.float64(2.0 ** -1022))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L41-L41)
+
+## particula.coupling.grid_warp._MIN_PRODUCT
+
+*attribute* · *module attribute*
+
+```python
+_MIN_PRODUCT = wp.constant(wp.float64(2.0 ** -1074))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L225-L225)
 
 ## particula.coupling.grid_warp._MIX_FIRST
 
@@ -84,7 +114,7 @@ _MIN_NORMAL = wp.constant(wp.float64(2.0 ** -1022))
 _MIX_FIRST = wp.constant(wp.uint64(13787848793156543929))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L252-L252)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L312-L312)
 
 ## particula.coupling.grid_warp._MIX_SECOND
 
@@ -94,7 +124,57 @@ _MIX_FIRST = wp.constant(wp.uint64(13787848793156543929))
 _MIX_SECOND = wp.constant(wp.uint64(10723151780598845931))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L253-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L313-L313)
+
+## particula.coupling.grid_warp._POWERS
+
+*attribute* · *module attribute*
+
+```python
+_POWERS = wp.constant(_Powers(*(2.0 ** 1 << i for i in range(10))))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L231-L231)
+
+## particula.coupling.grid_warp._Powers
+
+*attribute* · *module attribute*
+
+```python
+_Powers = wp.types.vector(length=10, dtype=wp.float64)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L230-L230)
+
+## particula.coupling.grid_warp._RADIX
+
+*attribute* · *module attribute*
+
+```python
+_RADIX = wp.constant(wp.float64(2.0 ** 24))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L226-L226)
+
+## particula.coupling.grid_warp._TWO53
+
+*attribute* · *module attribute*
+
+```python
+_TWO53 = wp.constant(wp.float64(2.0 ** 53))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L228-L228)
+
+## particula.coupling.grid_warp._TWO54
+
+*attribute* · *module attribute*
+
+```python
+_TWO54 = wp.constant(wp.float64(2.0 ** 54))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L229-L229)
 
 ## particula.coupling.grid_warp._TWO_PI
 
@@ -104,7 +184,7 @@ _MIX_SECOND = wp.constant(wp.uint64(10723151780598845931))
 _TWO_PI = wp.constant(wp.float64(2.0 * np.pi))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L254-L254)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L314-L314)
 
 ## particula.coupling.grid_warp._array
 
@@ -114,7 +194,7 @@ _TWO_PI = wp.constant(wp.float64(2.0 * np.pi))
 def _array(values, device, dtype=F)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L35-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L37-L38)
 
 ## particula.coupling.grid_warp._contact_time
 
@@ -126,7 +206,7 @@ def _contact_time(start: F, residual: F, elapsed: F, end: F)
 
 Add an interior flight to the split substep clock in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L284-L298)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L344-L358)
 
 ## particula.coupling.grid_warp._deposit
 
@@ -136,7 +216,7 @@ Add an interior flight to the split substep clock in seconds.
 def _deposit(state: FloatMatrix, i: int, gas: int, material: int, fraction: F)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L197-L201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L199-L203)
 
 ## particula.coupling.grid_warp._face_amount
 
@@ -148,7 +228,7 @@ def _face_amount(transfer: F, measure: F, inventory: F, steps: F)
 
 Apply the same scaled small-fraction calculation as NumPy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L43-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L45-L54)
 
 ## particula.coupling.grid_warp._gather
 
@@ -160,7 +240,7 @@ def _gather(i: int, j: int, nb: IntMatrix, incoming: FloatMatrix, outgoing: Floa
 
 Gather one conservative substep per cell and inventory lane.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L55-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L57-L90)
 
 ## particula.coupling.grid_warp._mix64
 
@@ -170,7 +250,7 @@ Gather one conservative substep per cell and inventory lane.
 def _mix64(x: wp.uint64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L257-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L317-L322)
 
 ## particula.coupling.grid_warp._normal_draw
 
@@ -180,7 +260,7 @@ def _mix64(x: wp.uint64)
 def _normal_draw(key: wp.uint64, interval: int, step: int, axis: int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L277-L281)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L337-L341)
 
 ## particula.coupling.grid_warp._uniform_draw
 
@@ -190,19 +270,31 @@ def _normal_draw(key: wp.uint64, interval: int, step: int, axis: int)
 def _uniform_draw(key: wp.uint64, interval: int, step: int, lane: int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L265-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L325-L334)
 
 ## particula.coupling.grid_warp._uptake_occupied
 
 *function*
 
 ```python
-def _uptake_occupied(state: FloatMatrix, gas: int, number: int, material: int, retain: bool, fraction: F, scale: F, first: int, stop: int)
+def _uptake_occupied(state: FloatMatrix, gas: int, number: int, material: int, retain: bool, fraction: F, scale: F, exposure: _Exposure, first: int, stop: int)
 ```
 
 Require both count and existing material in the destination bin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L223-L248)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L278-L308)
+
+## particula.coupling.grid_warp._weak_product
+
+*function*
+
+```python
+def _weak_product(gas: F, exposure: _Exposure)
+```
+
+Round the weak transfer once, at its local float64 spacing.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L234-L275)
 
 ## particula.coupling.grid_warp.accumulate
 
@@ -214,7 +306,7 @@ def accumulate(ledger: FloatMatrix, increment: FloatMatrix)
 
 Accumulate host-reported boundary totals on device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L504-L508)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L564-L568)
 
 ## particula.coupling.grid_warp.check_inventory
 
@@ -226,7 +318,7 @@ def check_inventory(state: FloatMatrix, imports: FloatMatrix, exports: FloatMatr
 
 Mirror the host inventory checks and report only a failure code.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L156-L194)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L158-L196)
 
 ## particula.coupling.grid_warp.diffuse_cells
 
@@ -238,7 +330,7 @@ def diffuse_cells(interval: int, step: int, end: F, keys: Keys, fraction: FloatM
 
 Sample conservative face exchanges on variable-K or mapped cells.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L417-L483)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L477-L543)
 
 ## particula.coupling.grid_warp.field_totals
 
@@ -250,7 +342,7 @@ def field_totals(state: FloatMatrix, total: FloatVector)
 
 Reduce extensive fields at an observation boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L486-L490)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L546-L550)
 
 ## particula.coupling.grid_warp.move_particles
 
@@ -262,7 +354,7 @@ def move_particles(interval: int, step: int, keys: Keys, diffusivity: Position3,
 
 Advance each stable record through mapped cell faces.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L301-L414)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L361-L474)
 
 ## particula.coupling.grid_warp.particle_totals
 
@@ -274,7 +366,7 @@ def particle_totals(state: IntVector, inventory: FloatMatrix, total: FloatMatrix
 
 Reduce particle payloads by transport fate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L493-L501)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L553-L561)
 
 ## particula.coupling.grid_warp.transport
 
@@ -286,7 +378,7 @@ def transport(nb: IntMatrix, incoming: FloatMatrix, outgoing: FloatMatrix, volum
 
 Gather face transfers already expressed per substep.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L91-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L93-L120)
 
 ## particula.coupling.grid_warp.transport_interval
 
@@ -301,7 +393,7 @@ Gather one equal share of the supplied interval's face transfers.
 For indivisible subnormal inflows, GridRun supplies the rounded
 substep inlet amount and a unit multiplier after division by steps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L121-L153)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L123-L155)
 
 ## particula.coupling.grid_warp.uptake
 
@@ -317,4 +409,4 @@ This kernel subtracts the transfer from the gas. A fraction rounded
 to one leaves zero gas. Use GridRun with Uptake to resolve small
 surviving masses from a first-order rate and interval duration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L204-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L206-L222)

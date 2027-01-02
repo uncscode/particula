@@ -628,6 +628,22 @@ in the grid’s float64 inventory.
 After all transport substeps, <code dir="auto">GridRun</code> applies uptake once over the full
 forcing interval. Only cells where the bin is occupied at the end of
 transport undergo uptake.</p>
+<p>For weak uptake, check the receiving material in <code dir="auto">run.snapshot()["state"]</code>
+in kg per cell. If that material starts at zero, its mass shows the
+transfer even when the gas loss is too small to change the stored gas.
+When the exposure (rate times duration) rounds to the smallest normal float64
+value or below, <code dir="auto">GridRun</code> uses the original rate, duration and gas mass
+to round the transfer once in kg per cell. In this exposure range,
+transfers at or below half the smallest positive float64 mass round
+to zero. Above this exposure cutoff, intermediate rounding near the
+storage limit can change whether an interval passes the per-particle
+mass check. A positive transfer can still be too small to change an
+existing material inventory.</p>
+<p>Even a normal cell mass can round to zero when divided among many
+particles. If a newly resolved product would vanish per particle,
+<code dir="auto">GridRun</code> raises <code dir="auto">ValueError</code> and leaves the interval uncommitted.
+You can retry a live interval with revised forcing. For strong uptake,
+read the remaining gas directly.</p>
 <p>Consider three equal cells in a row with 8 mg of gas on the left and
 seed particles on the right. One 3 s forcing interval contains two 1.5 s
 transport substeps. On each substep, neighboring cells exchange a quarter
