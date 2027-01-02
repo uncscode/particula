@@ -738,11 +738,12 @@ the distance to a face matters at that scale.
 Ordinary grouping still allows nearby contacts. A second contact just
 outside the local timing window can join a batch only if the first
 arrival is close enough to both the checkpoint and that contact.
-An independent exit or a retaining wall leaves the original window
-in effect for unchanged motion on the other axes of a particle in the
-batch. If only other particles reach the batch, the solver checks this
-particle's window when it reaches its own first contact. A transfer starts
-a new flight and the solver checks its contacts again.
+A retain preserves that decision for unchanged motion when the
+particle reaches the endpoint in the batch. A later grouped contact
+cannot start another window after the retain. If a particle reaches
+only an earlier wall, a peer exiting exactly at the checkpoint leaves
+the particle's later contacts undecided. A transfer starts a new flight
+and the solver checks its contacts again.
 A peer can set the reported time of a batch. To choose a patch on a
 periodic path, the solver evaluates all coordinates at the particle's
 first contact or the checkpoint, whichever comes first.
@@ -758,21 +759,32 @@ which slot is needed. While the entrant waits, it keeps its own slot.
 The solver checks each upstream slot until its occupant leaves, even if
 the original periodic departure has already occurred on another axis.
 It follows the direction of active flights and saved shared crossings,
-including turns. For example, an upstream entry due at +0.515625 s
+including turns that start when a transfer reaches a new wind.
+For example, an upstream entry due at +0.515625 s
 stays in its source cell at a +0.5 s checkpoint even when both times
 round to the same value on the absolute clock.
 
-Transfers committed together on one axis can exchange slots. For ordinary
-float64 motion, measure each arrival from the first change in the connected
-exchange.
-Allow 16 float64 spacings of the individual flight duration (minimum
-scale 1 s) only when this allowance is shorter than the flight. This
-keeps small rounding differences in a ring of transfers from blocking
-the exchange. A large clock value cannot widen the allowance, and a
-chain of near ties cannot extend it. If a participant's starting coordinate
-needs more precision than float64, the entire connected exchange uses
-exact slot ordering. A separate ordinary exchange in the same batch keeps
-its own window. Tracked clocks also require exact ordering.
+Transfers committed together on one axis can exchange slots. First the
+solver groups contacts into a batch. An earlier hit, even in an unrelated
+cell, can end that batch before both transfers qualify. Within the batch,
+measure each arrival from the first change in the connected exchange.
+An entry into a free slot can set this time.
+
+For ordinary float64 motion, allow 16 float64 spacings of the individual
+flight duration (minimum scale 1 s) only when the allowance is shorter
+than the flight. A large clock value cannot widen the allowance, and a
+chain of near ties cannot extend it. A restart begins a new flight. For
+example, two arrivals about 512 s into a flight and about 9 × 10⁻¹³ s
+apart can exchange slots. An exact checkpoint at 500 s leaves about 12 s
+of travel. Its smaller allowance can make the same exchange fail a
+capacity check.
+
+If a participant's starting coordinate needs more precision than float64,
+the entire connected exchange uses exact slot ordering. This also
+applies when both arrivals round into the batch just after the cut.
+Independent ordinary exchanges keep their own windows, even when a particle elsewhere
+slides along a wall. Wider clocks and clocks in the largest float64
+exponent range require exact slot ordering.
 
 Rounding a position onto a face can still allow an ordinary exchange
 between cells. Where a shared patch covers part of a periodic face,
