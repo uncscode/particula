@@ -11,6 +11,7 @@ from copy import deepcopy
 import numpy as np
 
 from particula import _cpu_batch
+from particula.particles.bulk_particle_data import BulkLayout, BulkParticleData
 
 # Public observation keys map to native property, SI unit, and named axes.
 OBSERVABLES = {
@@ -37,6 +38,66 @@ OBSERVABLES = {
         ("box", "slot"),
     ),
 }
+
+
+# Recipes and the analysis schema share OBSERVABLES. Only the native
+# recorder can bind these additional names to a particular bulk layout.
+_BULK_SHARED = {"gas_concentration", "temperature", "pressure", "volume"}
+_BULK_ONLY = {"dry_air_mass"} | {
+    "values." + ".".join(spec.key)
+    for profile in ("kessler1969", "sb2001")
+    for spec in BulkLayout.for_profile(profile).fields
+}
+
+
+def _gas_metadata(gas):
+    """Retain all gas lanes, including nonpartitioning species."""
+    return {
+        "gas_names": list(gas.name),
+        "gas_molar_mass_kg_mol": gas.molar_mass.tolist(),
+        "gas_partitioning": gas.partitioning.tolist(),
+    }
+
+
+def _bulk_observation(state, variables):
+    """Resolve selected moments and both sample measures before copying."""
+    particles = state.particles
+    layout = particles.layout
+    _cpu_batch.validate(state, bulk_layout=layout)
+    fields = {"values." + ".".join(spec.key): spec for spec in layout.fields}
+    row = {}
+    observables = {}
+    axes: tuple[str, ...]
+    for name in variables:
+        if name in fields:
+            spec = fields[name]
+            row[name] = particles.values[spec.key]
+            unit, axes = spec.units, ("box",)
+        elif name == "dry_air_mass":
+            row[name] = particles.dry_air_mass
+            unit, axes = "kg", ("box",)
+        elif name in _BULK_SHARED:
+            path, unit, axes = OBSERVABLES[name]
+            container, field = path.split(".")
+            row[name] = getattr(getattr(state, container), field)
+        elif name in _BULK_ONLY:
+            raise ValueError(f"{layout.profile_id} does not store {name}")
+        else:
+            raise NotImplementedError(f"bulk_moment does not support {name}")
+        observables[name] = {"unit": unit, "axes": ["time", *axes]}
+    metadata = {
+        **_gas_metadata(state.gas),
+        "distribution_type": particles.distribution_type,
+        "population_storage": "per_kg_dry_air",
+        "bulk_layout": {
+            "profile_id": layout.profile_id,
+            "schema_version": layout.schema_version,
+            "field_keys": [list(spec.key) for spec in layout.fields],
+        },
+        "dimensions": {"box": particles.n_boxes, "gas": len(state.gas.name)},
+        "observables": observables,
+    }
+    return metadata, row
 
 
 def _statistical_identity(particles):
@@ -68,11 +129,15 @@ def _validate_statistical_observables(state, variables):
 class Recorder:
     """Collect selected detached observations with explicit storage limits.
 
-    metadata retains full gas order, distribution interpretation, material
-    densities and dimensions. It is analysis provenance, not a restart state.
-    max_bytes bounds retained numeric observations including times; Python
-    object overhead is additional. Full slot arrays are opt-in. Volume is always
-    recorded so population measures remain interpretable.
+    Metadata retains full gas order and population-specific dimensions.
+    For bulk moments, select explicit names such as `values.mass.cloud`
+    and `values.number.rain` (SB2001 only). Each field has shape (time, box)
+    in kg/kg or #/kg of dry air. In-memory bulk histories always include
+    volume (m³) and dry_air_mass (kg), even for gas-only selections.
+    The max_bytes limit includes observation times and numeric arrays.
+    Python object overhead is additional. Full slot arrays are opt-in.
+    All populations retain volume. Metadata describes observations only
+    and cannot restore a simulation.
     """
 
     def __init__(
@@ -92,7 +157,10 @@ class Recorder:
             self.variables
         ):
             raise ValueError("choose nonempty unique observation names")
-        if any(name not in OBSERVABLES for name in self.variables):
+        if any(
+            name not in OBSERVABLES and name not in _BULK_ONLY
+            for name in self.variables
+        ):
             raise ValueError("unknown observation name")
         if "volume" not in self.variables:
             self.variables += ("volume",)
@@ -103,9 +171,7 @@ class Recorder:
                 )
         self.max_records, self.max_bytes = max_records, max_bytes
         self._times: list[float] = []
-        self._rows: dict[str, list[np.ndarray]] = {
-            name: [] for name in self.variables
-        }
+        self._rows: dict[str, list[np.ndarray]] = {}
         self._metadata = None
         self._bytes = 0
 
@@ -119,6 +185,13 @@ class Recorder:
         """Return the last observation time or None for an empty history."""
         return self._times[-1] if self._times else None
 
+    def _new_time(self, time):
+        """Validate seconds and skip a repeated resume boundary."""
+        time = _cpu_batch.duration(time, 1)
+        if self.last_time is not None and time < self.last_time:
+            raise ValueError("observation time must not move backwards")
+        return None if time == self.last_time else time
+
     def record(self, time, state):
         """Append one accepted native observation; equal-time resume is a no-op.
 
@@ -126,12 +199,15 @@ class Recorder:
         changes require a new recorder. Statistical mass densities include
         dry materials only. Statistical slots have no persistent identity.
         """
-        time = _cpu_batch.duration(time, 1)
-        if self.last_time is not None:
-            if time < self.last_time:
-                raise ValueError("observation time must not move backwards")
-            if time == self.last_time:
-                return
+        time = self._new_time(time)
+        if time is None:
+            return
+        if isinstance(state.particles, BulkParticleData):
+            metadata, row = _bulk_observation(state, self._bulk_variables())
+            self._append(time, metadata, row)
+            return
+        if _BULK_ONLY.intersection(self.variables):
+            raise ValueError("bulk observations require bulk_moment storage")
         metadata = self._get_metadata(state)
         if self._metadata is not None and metadata != self._metadata:
             raise ValueError("observation layout or species provenance changed")
@@ -146,6 +222,12 @@ class Recorder:
             row[name] = value
         self._append(time, metadata, row)
 
+    def _bulk_variables(self):
+        """Include dry mass without binding the recorder on a failed sample."""
+        if "dry_air_mass" in self.variables:
+            return self.variables
+        return (*self.variables, "dry_air_mass")
+
     def _get_metadata(self, state):
         """Check layout and record stable material and physical box order."""
         from particula.particles import StatisticalParticleData
@@ -157,10 +239,8 @@ class Recorder:
         else:
             _cpu_batch.validate(state)
         metadata = {
-            "gas_names": list(state.gas.name),
+            **_gas_metadata(state.gas),
             "distribution_type": particle.distribution_type,
-            "gas_molar_mass_kg_mol": state.gas.molar_mass.tolist(),
-            "gas_partitioning": state.gas.partitioning.tolist(),
             "radius_grid_m": (
                 None
                 if statistical or particle.radius_grid is None
@@ -200,21 +280,20 @@ class Recorder:
 
     def _append(self, time, metadata, row):
         """Append native/reduced values through one atomic boundary."""
-        time = _cpu_batch.duration(time, 1)
-        if self.last_time is not None:
-            if time < self.last_time:
-                raise ValueError("observation time must not move backwards")
-            if time == self.last_time:
-                return
+        time = self._new_time(time)
+        if time is None:
+            return
         if self._metadata is not None and metadata != self._metadata:
             raise ValueError("observation layout or species provenance changed")
-        if set(row) != set(self.variables):
+        variables = self.variables
+        if metadata["distribution_type"] == "bulk_moment":
+            variables = self._bulk_variables()
+        if set(row) != set(variables):
             raise ValueError("observation variables changed")
         row = {name: np.array(value, copy=True) for name, value in row.items()}
         for name, value in row.items():
-            shape = tuple(
-                metadata["dimensions"][axis] for axis in OBSERVABLES[name][2]
-            )
+            axes = metadata["observables"][name]["axes"][1:]
+            shape = tuple(metadata["dimensions"][axis] for axis in axes)
             if value.shape != shape or not np.all(np.isfinite(value)):
                 raise ValueError("observations require finite native shapes")
         size = 8 + sum(value.nbytes for value in row.values())
@@ -223,7 +302,10 @@ class Recorder:
             or self._bytes + size > self.max_bytes
         ):
             raise ValueError("recording storage limit exceeded")
-        self._metadata = deepcopy(metadata)
+        if self._metadata is None:
+            self._metadata = deepcopy(metadata)
+            self.variables = variables
+            self._rows = {name: [] for name in variables}
         self._times.append(time)
         for name, value in row.items():
             self._rows[name].append(value)

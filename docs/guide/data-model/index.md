@@ -94,8 +94,27 @@ In SB2001, zero mass requires zero drops and vice versa for each category.
 The `bulk_moment` tag identifies this container. Only direct CPU hooks
 that explicitly accept its layout can advance it. A process substep
 publishes all boxes together. An error leaves earlier successful substeps
-in place. No bulk physics, simulation owner, recording, restart or prepared
+in place. No bulk physics, simulation owner, restart or prepared
 device execution is available through this interface.
+
+#### Record warm-cloud moments in memory
+
+Import `Recorder` from `particula.execution.recording`. For example, create
+`history = Recorder(("values.mass.cloud", "values.mass.rain"))` and call
+`history.record(time_s, aerosol)` at each accepted state. Choose fields
+explicitly because the default recorder asks for particle densities. SB2001
+also supports `values.number.cloud` and `values.number.rain`. Kessler rejects
+both number keys.
+
+Each moment in `history.arrays()` has axes `(time, box)`. Multiply
+`arrays["values.mass.rain"]` by `arrays["dry_air_mass"]` to recover rain
+water in kg per box. Even if you select only `gas_concentration`, the
+recorder keeps `dry_air_mass` and `volume` at every time. Gas concentrations
+have axes `(time, box, gas)` in `history.metadata["gas_names"]` order.
+Metadata includes the full ordered field keys and version in `bulk_layout`,
+the `per_kg_dry_air` storage basis and units for each selected variable.
+Start a new recorder if the layout or gas order changes. Analysis file
+export does not support bulk moments.
 
 ### CPU particle population interpretation
 
