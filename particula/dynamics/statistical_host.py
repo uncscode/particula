@@ -83,6 +83,8 @@ def _check_opening(state: Aerosol[StatisticalParticleData]) -> None:
         count = np.asarray(box.packet.get("count"))
         if count.ndim != 1:
             raise ValueError("expected a vector of statistical subgroup counts")
+        if np.asarray(box.packet.get("total")).ndim != 1:
+            raise ValueError("expected a vector of statistical row totals")
         if count.dtype.kind in "iu" and any(
             int(float(n)) != int(n) for n in count
         ):
@@ -108,10 +110,43 @@ def _gamma(operations):
     return product / (1 - product)
 
 
-def _check_counts(
+def _check_row_inventories(layout, i, box, nodes):
+    """Check each cached row against the physical nodes at one boundary."""
+    packet = layout.packets[i]
+    active = layout.indices[i]
+    groups = packet["edge_group"][active // 2]
+    rows = packet["row"][groups].astype(np.intp, copy=False)
+    size = len(box.weight)
+    terms = np.bincount(rows[layout.node_index[i]], minlength=size)
+    # For n endpoints each path has at most n-1 count or mass additions
+    # and two products (weight and mass). Allow both paths and final fsum.
+    bound = np.maximum(16 * np.finfo(float).eps, _gamma(2 * terms + 3))
+    counts = nodes.population[i, : len(active)]
+    for key, material, lane in (
+        ("water", "water", layout.water_index),
+        ("total", "dry", 1 - layout.water_index),
+    ):
+        # The cache applies row weight last. A per-unit product can
+        # underflow there even when the physical inventory is normal.
+        mass = nodes.masses[i, : len(active), lane]
+        products = counts * mass
+        physical = _group_sums(rows, products, size)
+        cached = box.weight * box.packet[key]
+        if (
+            np.any((mass > 0) & (products == 0))
+            or not np.isfinite((physical, cached)).all()
+            or np.any(np.abs(physical - cached) > bound * physical)
+        ):
+            raise ValueError(
+                f"statistical {material} inventory disagrees with nodes"
+            )
+    return rows, terms
+
+
+def _check_layout(
     layout: StatisticalCondensationLayout, nodes: ParticleData
 ) -> None:
-    """Check physical counts after flank splitting and node grouping."""
+    """Check physical counts and inventories before advancing the nodes."""
     # Individual rows can be finite while their cell total overflows.
     with np.errstate(over="ignore"):
         if not np.isfinite(layout.template.population.sum(axis=1)).all():
@@ -121,7 +156,7 @@ def _check_counts(
         # A valid compact fit can have too little weight for its flanks.
         packet_ops.validate_physical_multiplicities(packet, box.weight)
         active = layout.indices[i]
-        groups = packet["edge_group"][active // 2]
+        groups = packet["edge_group"][active // 2].astype(np.intp, copy=False)
         expected = box.weight[box.packet["row"]] * box.packet["count"]
         actual = _group_sums(
             groups, nodes.population[i, : len(active)], len(expected)
@@ -135,6 +170,7 @@ def _check_counts(
         bound = np.maximum(16 * np.finfo(float).eps, _gamma(2 * endpoints + 1))
         if np.any(np.abs(actual - expected) > bound * expected):
             raise ValueError("unrepresentable statistical node counts")
+        _check_row_inventories(layout, i, box, nodes)
 
 
 def _check_endpoints(layout, i, restored, advanced):
@@ -198,14 +234,10 @@ def _check_restore(
     ):
         # Map only live nodes. Their physical counts already include the
         # row weight. Applying that weight again would change the transfer.
-        packet = layout.packets[i]
         active = layout.indices[i]
-        rows = packet["row"][packet["edge_group"][active // 2]]
         _check_endpoints(layout, i, new.packet, trial.particles.masses[i])
+        rows, terms = _check_row_inventories(layout, i, new, trial.particles)
         by_row = _group_sums(rows, gain[i, : len(active)], len(old.weight))
-        terms = np.bincount(
-            rows[layout.node_index[i]], minlength=len(old.weight)
-        )
         cell_terms[i] = terms.sum()
         if fsum(gain[i, : len(active)]) != -trial.vapor_kg[i]:
             raise ValueError("statistical node gains disagree with vapor")
@@ -283,7 +315,7 @@ def advance_statistical_host_interval(
             layout, nodes = StatisticalCondensationLayout.from_particles(
                 state.particles, water_index=process.liquid_lane
             )
-            _check_counts(layout, nodes)
+            _check_layout(layout, nodes)
             batch = ParcelBatch(
                 state=Aerosol(
                     particles=nodes,

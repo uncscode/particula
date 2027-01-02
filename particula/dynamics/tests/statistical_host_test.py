@@ -473,3 +473,103 @@ def test_lost_endpoint_bit(monkeypatch):
     with pytest.raises(ValueError, match="endpoint masses"):
         _advance(state, forcing)
     assert pickle.dumps((state, forcing)) == before
+
+
+@pytest.mark.parametrize("shape", [False, True])
+def test_scalar_total(shape):
+    """Reject scalar row metadata for both compact and evolved storage."""
+    state, forcing = _opening()
+    box = state.particles.boxes[0]
+    if shape:
+        layout, _ = StatisticalCondensationLayout.from_particles(
+            state.particles
+        )
+        box.packet = layout.packets[0]
+    box.packet["total"] = np.array(box.packet["total"][0])
+    with pytest.raises(ValueError, match="total"):
+        _advance(state, forcing)
+
+
+def _scaled_rows(unit, liquid=3.2e-16, dry=5e-17):
+    """Keep physical masses and counts fixed while scaling stored counts."""
+    from particula.particles._statistical.condensation_shape import (
+        _populate_shape_caches,
+    )
+
+    state, forcing = _opening()
+    particles = state.particles
+    layout, _ = StatisticalCondensationLayout.from_particles(particles)
+    box = particles.boxes[0]
+    box.packet = layout.packets[0]
+    box.packet["node_count"][:, 1] = unit
+    box.weight[:] = 0.25 / unit
+    box.packet["node_mass"][:, 1] = [dry, liquid]
+    _populate_shape_caches(box.packet)
+    particles.validate_representation()
+    forcing.q[:, 0] = 0.015550999427618985
+    forcing.pressure[:] = _pressure(
+        forcing.temperature, forcing.q, forcing.density
+    )
+    return _native(
+        particles, forcing.temperature[0], forcing.q[0], forcing.density[0]
+    ), forcing
+
+
+@pytest.mark.parametrize("liquid, material", [(3.2e-16, "water"), (0.0, "dry")])
+def test_cached_inventory_loss(liquid, material):
+    """A shared error at both boundaries can cancel in the net transfer."""
+    state, forcing = _scaled_rows(np.finfo(float).tiny, liquid)
+    assert state.particles.species_mass_inventory[0, 0] == 0
+    if liquid:
+        assert state.particles.water_mass_inventory[0] != 0.5 * liquid
+    before = pickle.dumps((state, forcing))
+    with patch(
+        "particula.dynamics.statistical_host.advance_host_interval",
+        wraps=advance_host_interval,
+    ) as solver:
+        with pytest.raises(ValueError, match=f"{material} inventory"):
+            _advance(state, forcing)
+        solver.assert_not_called()
+    assert pickle.dumps((state, forcing)) == before
+
+
+def test_restored_inventory_loss():
+    """The opening dry product fits exactly but newly acquired water vanishes."""
+    info = np.finfo(float)
+    state, forcing = _scaled_rows(info.tiny, liquid=0.0, dry=info.eps)
+    assert state.particles.species_mass_inventory[0, 0] == 0.5 * info.eps
+    before = pickle.dumps((state, forcing))
+    direct, restored = _reference(state, forcing, "fixed_relaxed")
+    assert direct.vapor_kg[0] < 0 and restored.water_mass_inventory[0] == 0
+    with pytest.raises(
+        ValueError, match="water inventory disagrees with nodes"
+    ):
+        _advance(state, forcing)
+    assert pickle.dumps((state, forcing)) == before
+
+
+def test_representable_row_scaling():
+    """Reciprocal scaling leaves solver nodes and both transfers unchanged."""
+    reference = _advance(*_scaled_rows(1.0))
+    state, forcing = _scaled_rows(1e-286)
+    before = pickle.dumps((state, forcing))
+    trial = _advance(state, forcing)
+    np.testing.assert_array_equal(trial.vapor_kg, reference.vapor_kg)
+    np.testing.assert_array_equal(trial.heat_net_J, reference.heat_net_J)
+    np.testing.assert_array_equal(
+        trial.particles.boxes[0].packet["node_mass"],
+        reference.particles.boxes[0].packet["node_mass"],
+    )
+    np.testing.assert_allclose(
+        trial.particles.species_mass_inventory[0, 0],
+        2.5e-17,
+        rtol=2e-15,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        trial.particles.water_mass_inventory[0],
+        1.6e-16 - trial.vapor_kg[0],
+        rtol=2e-15,
+        atol=0,
+    )
+    assert pickle.dumps((state, forcing)) == before
