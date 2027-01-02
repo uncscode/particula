@@ -439,11 +439,24 @@ particles/bins:</p>
 <p>Before a rate query or each fixed substep, CPU <code dir="auto">MassCondensation</code> checks
 the ambient partial pressure of every gas species, including unmapped
 species. The ideal gas law uses each box’s current concentration and
-temperature in cRT/M (Pa). Evaporation can leave a finite concentration
-whose pressure overflows on the next evaluation. In that case, a direct
-<code dir="auto">execute</code> call retains completed substeps and rejects the next substep
-in all boxes. <code dir="auto">CPUSimulation.step</code> rejects the entire failing cycle without
-changing the state, time or completed step count.</p>
+temperature in cRT/M (Pa). Optimized and mixed-precision CPU rates multiply
+the concentration by R and then by T before dividing by M, just as the
+pressure check does. The optimized CPU Jacobian for ROS2 and ROS3 uses
+the same order. Multiplying by a rounded RT/M instead could overflow near
+the float64 limit and suppress a finite transfer or its derivative.
+If a particle mass derivative is nonfinite, the Jacobian recomputes that
+entry with separate binary exponents. Near the float64 limit it subtracts
+the two converted products using the exact values of the stored factors
+and rounds the difference once. The products can exceed the limit if
+their difference fits. A nonfinite factor or an out-of-range difference
+at the accepted state causes repeated trial rejection. The step raises
+<code dir="auto">RuntimeError</code> below the minimum step size without advancing time or
+changing the accepted state.</p>
+<p>Evaporation can leave a finite concentration whose pressure overflows on
+the next evaluation. In that case, a direct <code dir="auto">execute</code> call retains completed
+substeps and rejects the next substep in all boxes. <code dir="auto">CPUSimulation.step</code>
+rejects the entire failing cycle without changing the state, time or
+completed step count.</p>
 <p>The calculation fills zero radii and enforces a minimum radius of <code dir="auto">1e-10 m</code>.
 If a pressure difference (Δp) becomes nonfinite after the input pressures
 pass validation, the affected transfer rate is zero. Gas mass is optionally
