@@ -95,6 +95,15 @@ def build_arrowhead_layouts(owner: Any) -> tuple[_BoxArrowheadLayout, ...]:
     return tuple(layouts)
 
 
+def _scaled_derivative_term(transport, pressure, gradient, conversion):
+    """Combine a Jacobian term and M/(RT) before restoring its exponent."""
+    k, ek = np.frexp(transport)
+    p, ep = np.frexp(pressure)
+    g, eg = np.frexp(gradient)
+    m, em = np.frexp(conversion)
+    return np.ldexp(k * p * g * m, ek + ep + eg + em)
+
+
 @unqualified
 def _analytic_box_blocks(  # noqa: C901
     plan: FastCPUPlan,
@@ -285,20 +294,30 @@ def _analytic_box_blocks(  # noqa: C901
     if not np.all(np.isfinite(delta)):
         delta = np.nan_to_num(delta, nan=0.0, posinf=0.0, neginf=0.0)
 
-    # Assemble unscaled df_r / dm_c: shape (N, V, V)
-    # Term 1: d(K_tr)/dr * dr/dm_c * delta
-    df_dm = (dktr_dr * delta)[:, :, None] * dr_dm[:, None, :]
-    # Term 2: -K_tr * vap * (da/dm_c * kel + act * dkel/dm_c)
+    # Differentiate the activity times the Kelvin factor.
     dkel_dm = -kel_r_coeff[:, :, None] * dr_dm[:, None, :]
     if dsigma_dm is not None:
         dkel_dm = dkel_dm + kel_sigma_coeff[:, :, None] * dsigma_dm
     dkel_dm = np.where(
         kel_unclamped[:, :, None], kel[:, :, None] * dkel_dm, 0.0
     )
-    df_dm = df_dm - (k_tr * vap)[:, :, None] * (
-        da_dm * kel[:, :, None] + acts[:, :, None] * dkel_dm
-    )
-    df_dm *= mm_inv_rt[None, :, None]
+    dact_kel = da_dm * kel[:, :, None] + acts[:, :, None] * dkel_dm
+
+    # Preserve ordinary rounding, including tiny transport coefficients
+    # that could underflow if multiplied by M/(RT) first. Either chain
+    # product can overflow before the conversion to a mass derivative.
+    with np.errstate(over="ignore", invalid="ignore"):
+        df_dm = (dktr_dr * delta)[:, :, None] * dr_dm[:, None, :]
+        df_dm -= (k_tr * vap)[:, :, None] * dact_kel
+        df_dm *= mm_inv_rt[None, :, None]
+    finite = np.isfinite(df_dm)
+    if not np.all(finite):
+        n, r, c = np.nonzero(~finite)
+        df_dm[n, r, c] = _scaled_derivative_term(
+            dktr_dr[n, r], delta[n, r], dr_dm[n, c], mm_inv_rt[r]
+        ) - _scaled_derivative_term(
+            k_tr[n, r], pure_vp[r], dact_kel[n, r, c], mm_inv_rt[r]
+        )
 
     # Scale J_pp[n, r, c] = df_dm[n, r, c] * scale[n, c] / scale[n, r]
     j_pp = df_dm * (mass_scale[:, None, :] / mass_scale[:, :, None])
