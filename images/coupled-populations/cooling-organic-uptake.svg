@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
   <title id="title">Follow organic uptake onto seeds during imposed cooling</title>
   <desc id="desc">Cooling moves organic material from vapor onto pre-existing seeds. The schematic shows fewer vapor marks and a thicker organic coating around the same dark core.</desc>
-  <rect width="300" height="300" rx="16" fill="#fbf2e3"/>
+  <rect width="300" height="300" fill="#fbf2e3"/>
   <g font-family="sans-serif" font-weight="600">
     <text x="76" y="63" text-anchor="middle" font-size="22" fill="#243e43">Warm</text>
     <text x="226" y="63" text-anchor="middle" font-size="22" fill="#243e43">Cool</text>

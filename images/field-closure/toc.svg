@@ -2,7 +2,7 @@
 <title id="title">Two instruments behind one inlet agree and are both wrong</title>
 <desc id="desc">Air with many particles has an extinction of 84. It enters one inlet that stops some of the particles on its walls. Behind the inlet the line splits in two. The predicted and the measured extinction are both 67, so they agree, and both are 20% low.</desc>
 <defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;font-weight:bold;fill:#243e43;font-size:40px}.n{font-size:84px}.s{font-size:34px}.w{fill:#fffefb}.m{text-anchor:middle}.e2{text-anchor:middle}</style></defs>
-<rect width="600" height="600" fill="#dbe9ee"/>
+<rect width="600" height="600" fill="#FBF2E3"/>
 <text x="300" y="52" class="m">extinction outside</text>
 <text x="300" y="128" class="n m">84</text>
 <circle cx="464.8" cy="166.2" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>

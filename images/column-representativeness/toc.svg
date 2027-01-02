@@ -2,7 +2,7 @@
 <title id="title">Same optical depth, different air at the ground</title>
 <desc id="desc">Two air columns stand side by side, each two kilometres tall and each with optical depth 0.20. In the left column the haze fills the lower kilometre, around a person at the ground. In the right column the same haze fills the upper kilometre and the person stands in nearly clear air. Dry particle mass at the ground is 21 micrograms per cubic metre on the left and 2.4 on the right. The number of dots in each layer follows its extinction, 0.18 or 0.02 per kilometre. Synthetic case.</desc>
 <defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#243e43;font-weight:bold}.h{font-size:20px}.x{font-size:25px}.y{font-size:33px;fill:#fffefb}.u{font-size:18px;fill:#fffefb}.m{text-anchor:middle}</style></defs>
-<rect width="300" height="300" fill="#dcebf0"/>
+<rect width="300" height="300" fill="#FBF2E3"/>
 <rect id="ground" y="232" width="300" height="68" fill="#243e43"/>
 <circle cx="26.0" cy="26.0" r="8.5" fill="#e0a526" stroke="none" stroke-width="0"/><path d="M38.5 26.0L42.0 26.0M34.8 34.8L37.3 37.3M26.0 38.5L26.0 42.0M17.2 34.8L14.7 37.3M13.5 26.0L10.0 26.0M17.2 17.2L14.7 14.7M26.0 13.5L26.0 10.0M34.8 17.2L37.3 14.7" fill="none" stroke="#b9812a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="50" y="32" class="h">same optical depth</text>
