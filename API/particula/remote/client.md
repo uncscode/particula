@@ -49,7 +49,7 @@ Plan, submit and inspect private jobs using versioned JSON responses.
 A store belongs to one local OS account and machine. Keep the store
 private and retain it for as long as submission recovery is needed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L306-L460)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L307-L461)
 
 ### particula.remote.client.ComputeClient._alias
 
@@ -59,7 +59,7 @@ private and retain it for as long as submission recovery is needed.
 _alias = _local.configured_alias(root, self.root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L324-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L325-L325)
 
 ### particula.remote.client.ComputeClient.root
 
@@ -69,7 +69,7 @@ _alias = _local.configured_alias(root, self.root)
 root = resolve_store(root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L323-L323)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L324-L324)
 
 ### particula.remote.client.ComputeClient.__init__
 
@@ -90,7 +90,7 @@ Select a run store without creating it.
 - `OSError` — The store path cannot be resolved, for example
 because of a symlink loop or an ambiguous Windows store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L313-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L314-L325)
 
 ### particula.remote.client.ComputeClient.request
 
@@ -124,7 +124,7 @@ Perform one operation synchronously.
 - (`dict`) — reservation. Inspect lookup and sweep before resuming.
 - (`dict`) — Status remains available to inspect the reservation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L326-L460)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L327-L461)
 
 ## particula.remote.client._capabilities
 
@@ -144,7 +144,7 @@ def _capabilities() -> dict
 def _colab_response(operation: str, result: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L171-L218)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L172-L219)
 
 ## particula.remote.client._dispatch
 
@@ -154,7 +154,7 @@ def _colab_response(operation: str, result: dict) -> dict
 def _dispatch(root: Path, operation: str, args: dict, alias: str | None) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L72-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L72-L124)
 
 ## particula.remote.client._error
 
@@ -164,7 +164,7 @@ def _dispatch(root: Path, operation: str, args: dict, alias: str | None) -> dict
 def _error(operation: str, code: str, message: str) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L162-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L163-L169)
 
 ## particula.remote.client._inspect
 
@@ -174,7 +174,7 @@ def _error(operation: str, code: str, message: str) -> dict
 def _inspect(root: Path, operation: str, args: dict, alias: str | None) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L126-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L127-L160)
 
 ## particula.remote.client._response
 
@@ -184,7 +184,7 @@ def _inspect(root: Path, operation: str, args: dict, alias: str | None) -> dict
 def _response(operation: str, result: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L274-L303)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L275-L304)
 
 ## particula.remote.client._slurm_response
 
@@ -196,4 +196,4 @@ def _slurm_response(operation: str, result: dict) -> dict
 
 Report the requested submission outcome alongside the whole sweep.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L221-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L222-L272)

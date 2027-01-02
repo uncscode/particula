@@ -2,7 +2,7 @@
 
 *module*
 
-Optional stdio tools for the local Brownian experiment.
+Optional stdio tools for local experiments.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/experiments/mcp.py#L1-L1)
 
@@ -11,7 +11,7 @@ Optional stdio tools for the local Brownian experiment.
 *attribute* · *module attribute*
 
 ```python
-_DOCUMENT = {'document': {'type': 'object'}}
+_DOCUMENT = {'document': {'type': ['object', 'string']}}
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/experiments/mcp.py#L15-L15)
@@ -31,7 +31,7 @@ _REVIEW = {'handle': {'type': 'string', 'pattern': '^[a-f0-9]{32}$'}, 'plan_sha2
 *attribute* · *module attribute*
 
 ```python
-_TOOLS = {'list_processes': ('List supported local experiment operations.', {}), 'describe_process': ('Describe a supported operation.', {'operation': {'type': 'string'}}), 'validate_experiment': ('Check one tutorial-v1 experiment without staging.', _DOCUMENT), 'plan_experiment': ('Prepare and preview one case without launching.', _DOCUMENT), 'run_experiment': ('Run the explicitly reviewed local plan once.', _REVIEW), 'inspect_results': ('Recover verified results without submitting.', _REVIEW), 'export_experiment': ('Save verified replay inputs and history within the case.', _REVIEW)}
+_TOOLS = {'list_processes': ('List operations for tutorial-v1 only.', {}), 'describe_process': ('Describe an operation for tutorial-v1 only.', {'operation': {'type': 'string'}}), 'validate_experiment': ('Check a local experiment without staging.', _DOCUMENT), 'plan_experiment': ('Prepare and preview local cases without launching.', _DOCUMENT), 'run_experiment': ('Run the explicitly reviewed local plan once.', _REVIEW), 'inspect_results': ('Recover verified results without submitting.', _REVIEW), 'export_experiment': ('Save verified replay inputs and history within the case.', _REVIEW)}
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/experiments/mcp.py#L20-L43)
@@ -44,7 +44,7 @@ _TOOLS = {'list_processes': ('List supported local experiment operations.', {}),
 def _call(name: str, arguments: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/mcp.py#L46-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/mcp.py#L46-L77)
 
 ## particula.experiments.mcp.main
 
@@ -56,4 +56,4 @@ async def main() -> None
 
 Serve only the closed recipe operations on standard input/output.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/mcp.py#L73-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/mcp.py#L80-L136)

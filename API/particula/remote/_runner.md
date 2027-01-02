@@ -14,7 +14,7 @@ Private child process for one explicitly authorized local attempt.
 def _publish(run: dict, work: Path) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L97-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L98-L112)
 
 ## particula.remote._runner._run_script
 
@@ -38,7 +38,7 @@ def execute(run: dict, work: Path, trusted: bool) -> None
 
 Execute a verified reservation in the fresh child process.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L58-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L59-L76)
 
 ## particula.remote._runner.finalize_script
 
@@ -50,7 +50,7 @@ def finalize_script(reservation_sha256: str) -> None
 
 Publish final script outputs without importing or running it again.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L78-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L79-L95)
 
 ## particula.remote._runner.main
 
@@ -62,4 +62,4 @@ def main(approved: str, trusted: bool) -> None
 
 Recompute from staged bytes before invoking any workload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L40-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L40-L56)

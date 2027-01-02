@@ -43,7 +43,7 @@ def __getattr__(name: str)
 
 Expose prepared simulation types without loading optional runtimes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/__init__.py#L68-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/__init__.py#L68-L92)
 
 **Modules**
 

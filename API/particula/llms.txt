@@ -48,7 +48,7 @@ def __getattr__(name: str)
 
 Expose prepared simulation types without loading optional runtimes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/__init__.py#L68-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/__init__.py#L68-L92)
 
 **Modules**
 
@@ -176492,7 +176492,7 @@ continuation of a checkpoint.
 
 *module*
 
-Prepare a single discrete Brownian case for local recipe execution.
+Prepare local Brownian and paired dry chamber experiments.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/experiments/__init__.py#L1-L1)
 
@@ -176508,7 +176508,7 @@ Re-exported from: `particula.experiments.model`
 
 Request the profile's discrete, optimized CPU Brownian recipe.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L99-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L127-L129)
 
 ### particula.experiments.BrownianCoagulation.__init__
 
@@ -176516,6 +176516,60 @@ Request the profile's discrete, optimized CPU Brownian recipe.
 
 ```python
 def __init__() -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L0-L0)
+
+## particula.experiments.Environment
+
+*class* · *dataclass*
+
+```python
+class Environment
+```
+
+Re-exported from: `particula.experiments.model`
+
+Fixed temperature (K), pressure (Pa or atm) and explicit RH (%).
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L132-L138)
+
+### particula.experiments.Environment.pressure
+
+*attribute* · *instance attribute*
+
+```python
+pressure: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L137-L137)
+
+### particula.experiments.Environment.relative_humidity
+
+*attribute* · *instance attribute*
+
+```python
+relative_humidity: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L138-L138)
+
+### particula.experiments.Environment.temperature
+
+*attribute* · *instance attribute*
+
+```python
+temperature: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L136-L136)
+
+### particula.experiments.Environment.__init__
+
+*method*
+
+```python
+def __init__(temperature: str, pressure: str, relative_humidity: str) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L0-L0)
@@ -176530,22 +176584,23 @@ class Experiment
 
 Re-exported from: `particula.experiments.model`
 
-Describe one local case without constructing a strategy or running it.
+Describe a local tutorial or paired dry chamber calculation.
 
-Use profile "tutorial-v1" and a duration in s, min or hours. The fixed
-step is 0.1 s. Planning can describe longer runs than admission permits.
+Use s, min or hours for time fields. The tutorial fixes a 0.1 s step.
+The chamber requires explicit environment, step, recording interval,
+ammonium sulfate material and CPU backend. All cases share one mode.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L104-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L231-L619)
 
-### particula.experiments.Experiment._case
+### particula.experiments.Experiment._cases
 
 *attribute* · *class attribute* · *instance attribute*
 
 ```python
-_case: str | None = field(default=None, init=False)
+_cases: dict[str, SphericalWallLoss | None] = field(default_factory=dict, init=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L116-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L248-L250)
 
 ### particula.experiments.Experiment.aerosol
 
@@ -176555,7 +176610,17 @@ _case: str | None = field(default=None, init=False)
 aerosol: Lognormal
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L114-L114)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L242-L242)
+
+### particula.experiments.Experiment.backend
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+backend: str | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L247-L247)
 
 ### particula.experiments.Experiment.duration
 
@@ -176565,7 +176630,17 @@ aerosol: Lognormal
 duration: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L115-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L243-L243)
+
+### particula.experiments.Experiment.environment
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+environment: Environment | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L244-L244)
 
 ### particula.experiments.Experiment.name
 
@@ -176575,7 +176650,7 @@ duration: str
 name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L112-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L240-L240)
 
 ### particula.experiments.Experiment.profile
 
@@ -176585,17 +176660,61 @@ name: str
 profile: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L113-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L241-L241)
+
+### particula.experiments.Experiment.record_every
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+record_every: str | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L246-L246)
+
+### particula.experiments.Experiment.time_step
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+time_step: str | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L245-L245)
 
 ### particula.experiments.Experiment.__init__
 
 *method*
 
 ```python
-def __init__(name: str, profile: str, aerosol: Lognormal, duration: str) -> None
+def __init__(name: str, profile: str, aerosol: Lognormal, duration: str, environment: Environment | None = None, time_step: str | None = None, record_every: str | None = None, backend: str | None = None) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L0-L0)
+
+### particula.experiments.Experiment._chamber
+
+*method*
+
+```python
+def _chamber() -> tuple[Aerosol, dict, dict]
+```
+
+Check independent inputs before deriving the common state.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L511-L607)
+
+### particula.experiments.Experiment._descriptions
+
+*method*
+
+```python
+def _descriptions() -> tuple[dict, dict]
+```
+
+Bind each case before assigning names to distinct wall settings.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L386-L419)
 
 ### particula.experiments.Experiment._prepare
 
@@ -176605,19 +176724,39 @@ def __init__(name: str, profile: str, aerosol: Lognormal, duration: str) -> None
 def _prepare() -> tuple[Aerosol, dict, dict]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L210-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L482-L509)
+
+### particula.experiments.Experiment._read_cases
+
+*method*
+
+```python
+def _read_cases(data: dict, chamber: bool) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L357-L384)
+
+### particula.experiments.Experiment._tutorial
+
+*method*
+
+```python
+def _tutorial() -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L454-L472)
 
 ### particula.experiments.Experiment.add_case
 
 *method*
 
 ```python
-def add_case(name: str, processes: list[BrownianCoagulation]) -> None
+def add_case(name: str, processes: list[BrownianCoagulation | SphericalWallLoss]) -> None
 ```
 
-Attach exactly one named case with one Brownian process.
+Add Brownian alone or Brownian followed by spherical deposition.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L118-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L252-L286)
 
 ### particula.experiments.Experiment.from_json
 
@@ -176629,7 +176768,7 @@ def from_json(document: str | bytes) -> Experiment
 
 Parse strict experiment v1 JSON. Use validate for physical checks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L129-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L288-L355)
 
 ### particula.experiments.Experiment.plan
 
@@ -176639,14 +176778,21 @@ Parse strict experiment v1 JSON. Use validate for physical checks.
 def plan() -> ExperimentPlan
 ```
 
-Prepare a local case without submitting it.
+Prepare reviewed local inputs under .artifacts/experiments.
 
-Writes the request, recipe, aerosol, job and review under
-`.artifacts/experiments/<handle>` in the working directory. Returns
-an ExperimentPlan with the handle and review digest. Invalid inputs
-raise ValueError. File operations can raise OSError.
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L609-L615)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L264-L274)
+### particula.experiments.Experiment.run
+
+*method*
+
+```python
+def run() -> ExperimentResults | PairedResults
+```
+
+Plan the current definition and submit under its local limits.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L617-L619)
 
 ### particula.experiments.Experiment.to_json
 
@@ -176658,7 +176804,7 @@ def to_json() -> str
 
 Export the user choices in the original units as experiment v1.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L177-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L421-L452)
 
 ### particula.experiments.Experiment.validate
 
@@ -176668,9 +176814,9 @@ Export the user choices in the original units as experiment v1.
 def validate() -> list[str]
 ```
 
-Return input issues together without writing files or launching.
+Report independent input issues before staging or launching.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L202-L208)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L474-L480)
 
 ## particula.experiments.ExperimentError
 
@@ -176684,9 +176830,9 @@ Bases: `ValueError`
 
 Re-exported from: `particula.experiments.local`
 
-Retain Compute's error code and known run and attempt identifiers.
+Expose the error code, known IDs and any case budget details.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L28-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L32-L51)
 
 ### particula.experiments.ExperimentError.code
 
@@ -176696,7 +176842,17 @@ Retain Compute's error code and known run and attempt identifiers.
 code = code
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L47-L47)
+
+### particula.experiments.ExperimentError.details
+
+*attribute* · *instance attribute*
+
+```python
+details = details
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L51-L51)
 
 ### particula.experiments.ExperimentError.ids
 
@@ -176706,19 +176862,39 @@ code = code
 ids = ids
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L48-L48)
+
+### particula.experiments.ExperimentError.operation
+
+*attribute* · *instance attribute*
+
+```python
+operation = operation
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L50-L50)
+
+### particula.experiments.ExperimentError.state
+
+*attribute* · *instance attribute*
+
+```python
+state = state
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L49-L49)
 
 ### particula.experiments.ExperimentError.__init__
 
 *method*
 
 ```python
-def __init__(code: str, message: str, **ids: str)
+def __init__(code: str, message: str, *, state: str | None = None, operation: str | None = None, details: dict | None = None, **ids: str)
 ```
 
 Bind a failed operation to the available identifiers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L31-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L35-L51)
 
 ## particula.experiments.ExperimentPlan
 
@@ -176732,7 +176908,7 @@ Re-exported from: `particula.experiments.local`
 
 Reopen with the handle and plan_sha256 in the same working directory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L132-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L162-L327)
 
 ### particula.experiments.ExperimentPlan.handle
 
@@ -176742,7 +176918,7 @@ Reopen with the handle and plan_sha256 in the same working directory.
 handle: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L136-L136)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L166-L166)
 
 ### particula.experiments.ExperimentPlan.plan_sha256
 
@@ -176752,7 +176928,7 @@ handle: str
 plan_sha256: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L137-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L167-L167)
 
 ### particula.experiments.ExperimentPlan.directory
 
@@ -176764,7 +176940,7 @@ directory: Path
 
 Return the private case directory within the fixed workspace.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L140-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L170-L174)
 
 ### particula.experiments.ExperimentPlan.summary
 
@@ -176776,7 +176952,7 @@ summary: dict
 
 Return the verified review plus its SHA-256 digest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L157-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L190-L193)
 
 ### particula.experiments.ExperimentPlan.__init__
 
@@ -176796,7 +176972,7 @@ def __init__(handle: str, plan_sha256: str) -> None
 def _inputs(review: dict) -> dict[str, bytes]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L162-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L195-L212)
 
 ### particula.experiments.ExperimentPlan._read_result
 
@@ -176806,7 +176982,7 @@ def _inputs(review: dict) -> dict[str, bytes]
 def _read_result(client: ComputeClient, ref: dict, review: dict) -> ExperimentResults
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L238-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L285-L327)
 
 ### particula.experiments.ExperimentPlan._review
 
@@ -176818,39 +176994,42 @@ def _review() -> tuple[bytes, dict]
 
 Keep the verified source bytes separate from the public summary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L146-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L176-L187)
 
 ### particula.experiments.ExperimentPlan.inspect
 
 *method*
 
 ```python
-def inspect() -> ExperimentResults
+def inspect() -> ExperimentResults | PairedResults
 ```
 
 Look up the submission and fetch a verified copy into the case.
 
-Raises ExperimentError for a missing or unsuccessful attempt, a
-changed review or a mismatch between the job and the returned data.
+Single-case failures raise ExperimentError. Paired inspection
+reports each outcome, including failed, unknown and unstarted cases.
+Changed reviews raise ExperimentError for both profiles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L214-L236)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L253-L283)
 
 ### particula.experiments.ExperimentPlan.run
 
 *method*
 
 ```python
-def run() -> ExperimentResults
+def run() -> ExperimentResults | PairedResults
 ```
 
-Submit once and reopen the verified local history.
+Submit once and reopen the verified local histories.
 
 The first call checks the inputs and budget, then writes a claim in
 the case directory before submission. Even after interruption, later
 calls only inspect that submission. ExperimentError carries the
-failure code and any known run and attempt IDs.
+failure code and any known run and attempt IDs. For a paired mass
+budget failure, its details include the case, signed relative
+residuals, record times in seconds and exclusive limit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L181-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L214-L251)
 
 ## particula.experiments.ExperimentResults
 
@@ -176864,7 +177043,7 @@ Re-exported from: `particula.experiments.local`
 
 Expose the reopened AnalysisResult and concise one-box diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L282-L340)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L330-L390)
 
 ### particula.experiments.ExperimentResults._path
 
@@ -176874,7 +177053,7 @@ Expose the reopened AnalysisResult and concise one-box diagnostics.
 _path: Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L289-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L337-L337)
 
 ### particula.experiments.ExperimentResults.history
 
@@ -176884,7 +177063,7 @@ _path: Path
 history: AnalysisResult
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L288-L288)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L336-L336)
 
 ### particula.experiments.ExperimentResults.ids
 
@@ -176894,7 +177073,7 @@ history: AnalysisResult
 ids: dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L287-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L335-L335)
 
 ### particula.experiments.ExperimentResults.plan
 
@@ -176904,7 +177083,7 @@ ids: dict
 plan: ExperimentPlan
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L286-L286)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L334-L334)
 
 ### particula.experiments.ExperimentResults.__init__
 
@@ -176931,7 +177110,7 @@ FileExistsError. Changed inputs raise ExperimentError before writing.
 An I/O failure can leave a partial directory. The final replay.py
 appears only after all bundle files have been written and closed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L316-L340)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L364-L390)
 
 ### particula.experiments.ExperimentResults.summary
 
@@ -176946,7 +177125,7 @@ Report initial and final time (s) and densities (m⁻³ and kg/m³).
 Maximum relative mass drift is the largest absolute fractional
 change from the initial particle mass density across saved times.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L291-L314)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L339-L362)
 
 ## particula.experiments.Lognormal
 
@@ -176963,7 +177142,7 @@ Dry number median (nm or m), dimensionless GSD and counts per air volume.
 Supply exactly one of median_radius and median_diameter. Number density
 takes /cm^3 or /m^3. Missing inputs can be inspected with validate().
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L85-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L112-L124)
 
 ### particula.experiments.Lognormal.geometric_std
 
@@ -176973,7 +177152,17 @@ takes /cm^3 or /m^3. Missing inputs can be inspected with validate().
 geometric_std: float | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L95-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L122-L122)
+
+### particula.experiments.Lognormal.material
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+material: str | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L124-L124)
 
 ### particula.experiments.Lognormal.median_diameter
 
@@ -176983,7 +177172,7 @@ geometric_std: float | None = None
 median_diameter: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L93-L93)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L120-L120)
 
 ### particula.experiments.Lognormal.median_radius
 
@@ -176993,7 +177182,7 @@ median_diameter: str | None = None
 median_radius: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L94-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L121-L121)
 
 ### particula.experiments.Lognormal.number_density
 
@@ -177003,17 +177192,171 @@ median_radius: str | None = None
 number_density: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L96-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L123-L123)
 
 ### particula.experiments.Lognormal.__init__
 
 *method*
 
 ```python
-def __init__(median_diameter: str | None = None, median_radius: str | None = None, geometric_std: float | None = None, number_density: str | None = None) -> None
+def __init__(median_diameter: str | None = None, median_radius: str | None = None, geometric_std: float | None = None, number_density: str | None = None, material: str | None = None) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L0-L0)
+
+## particula.experiments.PairedResults
+
+*class* · *dataclass*
+
+```python
+class PairedResults
+```
+
+Re-exported from: `particula.experiments.paired`
+
+Access verified histories by name, including after partial execution.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L381-L426)
+
+### particula.experiments.PairedResults._summary
+
+*attribute* · *instance attribute*
+
+```python
+_summary: dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L387-L387)
+
+### particula.experiments.PairedResults._verified
+
+*attribute* · *instance attribute*
+
+```python
+_verified: dict[str, ExperimentResults]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L386-L386)
+
+### particula.experiments.PairedResults.plan
+
+*attribute* · *instance attribute*
+
+```python
+plan: ExperimentPlan
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L385-L385)
+
+### particula.experiments.PairedResults.histories
+
+*property*
+
+```python
+histories: dict[str, AnalysisResult]
+```
+
+Return the complete arrays and metadata for each verified case.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L390-L392)
+
+### particula.experiments.PairedResults.__init__
+
+*method*
+
+```python
+def __init__(plan: ExperimentPlan, _verified: dict[str, ExperimentResults], _summary: dict) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L0-L0)
+
+### particula.experiments.PairedResults.save
+
+*method*
+
+```python
+def save(directory: str | Path) -> Path
+```
+
+Reverify both cases and publish the replay script last.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L398-L426)
+
+### particula.experiments.PairedResults.summary
+
+*method*
+
+```python
+def summary() -> dict
+```
+
+Report both outcomes and compare only complete verified histories.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L394-L396)
+
+## particula.experiments.SphericalWallLoss
+
+*class* · *dataclass*
+
+```python
+class SphericalWallLoss
+```
+
+Re-exported from: `particula.experiments.model`
+
+Neutral deposition with internal radius (m) and eddy rate (1/s).
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L141-L163)
+
+### particula.experiments.SphericalWallLoss.chamber_radius
+
+*attribute* · *instance attribute*
+
+```python
+chamber_radius: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L145-L145)
+
+### particula.experiments.SphericalWallLoss.wall_eddy_diffusivity
+
+*attribute* · *instance attribute*
+
+```python
+wall_eddy_diffusivity: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L146-L146)
+
+### particula.experiments.SphericalWallLoss.__init__
+
+*method*
+
+```python
+def __init__(chamber_radius: str, wall_eddy_diffusivity: str) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L0-L0)
+
+### particula.experiments.SphericalWallLoss._key
+
+*method*
+
+```python
+def _key() -> bytes
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L151-L163)
+
+### particula.experiments.SphericalWallLoss._parameters
+
+*method*
+
+```python
+def _parameters() -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L148-L149)
 
 ## particula.experiments.describe_process
 
@@ -177025,9 +177368,9 @@ def describe_process(operation: str) -> dict
 
 Re-exported from: `particula.experiments.model`
 
-Show the accepted case entry and its underlying factory schema.
+Show the case entry and factory schema for tutorial-v1 only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L53-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L80-L88)
 
 ## particula.experiments.list_processes
 
@@ -177039,15 +177382,16 @@ def list_processes() -> list[str]
 
 Re-exported from: `particula.experiments.model`
 
-List the factory operations supported by this profile and target.
+List supported operations for the tutorial-v1 profile only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L46-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L73-L77)
 
 **Modules**
 
 - `particula.experiments.local`
 - `particula.experiments.mcp`
 - `particula.experiments.model`
+- `particula.experiments.paired`
 
 ---
 
@@ -177055,7 +177399,7 @@ List the factory operations supported by this profile and target.
 
 *module*
 
-Bind a reviewed experiment to one recoverable Local Compute submission.
+Bind a reviewed experiment to recoverable Local Compute submissions.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L1-L1)
 
@@ -177067,7 +177411,7 @@ Bind a reviewed experiment to one recoverable Local Compute submission.
 _LIMITS = {'slot_pair_steps': 2250000, 'output_bytes': 26752}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L23-L23)
 
 ## particula.experiments.local._RESOURCES
 
@@ -177077,7 +177421,7 @@ _LIMITS = {'slot_pair_steps': 2250000, 'output_bytes': 26752}
 _RESOURCES = {'backend': 'numpy', 'cpus': 1, 'memory_mib': 1024, 'walltime_s': 60}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L20-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L24-L29)
 
 ## particula.experiments.local.ExperimentError
 
@@ -177089,9 +177433,9 @@ class ExperimentError(ValueError)
 
 Bases: `ValueError`
 
-Retain Compute's error code and known run and attempt identifiers.
+Expose the error code, known IDs and any case budget details.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L28-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L32-L51)
 
 ### particula.experiments.local.ExperimentError.code
 
@@ -177101,7 +177445,17 @@ Retain Compute's error code and known run and attempt identifiers.
 code = code
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L47-L47)
+
+### particula.experiments.local.ExperimentError.details
+
+*attribute* · *instance attribute*
+
+```python
+details = details
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L51-L51)
 
 ### particula.experiments.local.ExperimentError.ids
 
@@ -177111,19 +177465,39 @@ code = code
 ids = ids
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L48-L48)
+
+### particula.experiments.local.ExperimentError.operation
+
+*attribute* · *instance attribute*
+
+```python
+operation = operation
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L50-L50)
+
+### particula.experiments.local.ExperimentError.state
+
+*attribute* · *instance attribute*
+
+```python
+state = state
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L49-L49)
 
 ### particula.experiments.local.ExperimentError.__init__
 
 *method*
 
 ```python
-def __init__(code: str, message: str, **ids: str)
+def __init__(code: str, message: str, *, state: str | None = None, operation: str | None = None, details: dict | None = None, **ids: str)
 ```
 
 Bind a failed operation to the available identifiers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L31-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L35-L51)
 
 ## particula.experiments.local.ExperimentPlan
 
@@ -177135,7 +177509,7 @@ class ExperimentPlan
 
 Reopen with the handle and plan_sha256 in the same working directory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L132-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L162-L327)
 
 ### particula.experiments.local.ExperimentPlan.handle
 
@@ -177145,7 +177519,7 @@ Reopen with the handle and plan_sha256 in the same working directory.
 handle: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L136-L136)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L166-L166)
 
 ### particula.experiments.local.ExperimentPlan.plan_sha256
 
@@ -177155,7 +177529,7 @@ handle: str
 plan_sha256: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L137-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L167-L167)
 
 ### particula.experiments.local.ExperimentPlan.directory
 
@@ -177167,7 +177541,7 @@ directory: Path
 
 Return the private case directory within the fixed workspace.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L140-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L170-L174)
 
 ### particula.experiments.local.ExperimentPlan.summary
 
@@ -177179,7 +177553,7 @@ summary: dict
 
 Return the verified review plus its SHA-256 digest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L157-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L190-L193)
 
 ### particula.experiments.local.ExperimentPlan.__init__
 
@@ -177199,7 +177573,7 @@ def __init__(handle: str, plan_sha256: str) -> None
 def _inputs(review: dict) -> dict[str, bytes]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L162-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L195-L212)
 
 ### particula.experiments.local.ExperimentPlan._read_result
 
@@ -177209,7 +177583,7 @@ def _inputs(review: dict) -> dict[str, bytes]
 def _read_result(client: ComputeClient, ref: dict, review: dict) -> ExperimentResults
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L238-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L285-L327)
 
 ### particula.experiments.local.ExperimentPlan._review
 
@@ -177221,39 +177595,42 @@ def _review() -> tuple[bytes, dict]
 
 Keep the verified source bytes separate from the public summary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L146-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L176-L187)
 
 ### particula.experiments.local.ExperimentPlan.inspect
 
 *method*
 
 ```python
-def inspect() -> ExperimentResults
+def inspect() -> ExperimentResults | PairedResults
 ```
 
 Look up the submission and fetch a verified copy into the case.
 
-Raises ExperimentError for a missing or unsuccessful attempt, a
-changed review or a mismatch between the job and the returned data.
+Single-case failures raise ExperimentError. Paired inspection
+reports each outcome, including failed, unknown and unstarted cases.
+Changed reviews raise ExperimentError for both profiles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L214-L236)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L253-L283)
 
 ### particula.experiments.local.ExperimentPlan.run
 
 *method*
 
 ```python
-def run() -> ExperimentResults
+def run() -> ExperimentResults | PairedResults
 ```
 
-Submit once and reopen the verified local history.
+Submit once and reopen the verified local histories.
 
 The first call checks the inputs and budget, then writes a claim in
 the case directory before submission. Even after interruption, later
 calls only inspect that submission. ExperimentError carries the
-failure code and any known run and attempt IDs.
+failure code and any known run and attempt IDs. For a paired mass
+budget failure, its details include the case, signed relative
+residuals, record times in seconds and exclusive limit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L181-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L214-L251)
 
 ## particula.experiments.local.ExperimentResults
 
@@ -177265,7 +177642,7 @@ class ExperimentResults
 
 Expose the reopened AnalysisResult and concise one-box diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L282-L340)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L330-L390)
 
 ### particula.experiments.local.ExperimentResults._path
 
@@ -177275,7 +177652,7 @@ Expose the reopened AnalysisResult and concise one-box diagnostics.
 _path: Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L289-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L337-L337)
 
 ### particula.experiments.local.ExperimentResults.history
 
@@ -177285,7 +177662,7 @@ _path: Path
 history: AnalysisResult
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L288-L288)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L336-L336)
 
 ### particula.experiments.local.ExperimentResults.ids
 
@@ -177295,7 +177672,7 @@ history: AnalysisResult
 ids: dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L287-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L335-L335)
 
 ### particula.experiments.local.ExperimentResults.plan
 
@@ -177305,7 +177682,7 @@ ids: dict
 plan: ExperimentPlan
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L286-L286)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L334-L334)
 
 ### particula.experiments.local.ExperimentResults.__init__
 
@@ -177332,7 +177709,7 @@ FileExistsError. Changed inputs raise ExperimentError before writing.
 An I/O failure can leave a partial directory. The final replay.py
 appears only after all bundle files have been written and closed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L316-L340)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L364-L390)
 
 ### particula.experiments.local.ExperimentResults.summary
 
@@ -177347,7 +177724,7 @@ Report initial and final time (s) and densities (m⁻³ and kg/m³).
 Maximum relative mass drift is the largest absolute fractional
 change from the initial particle mass density across saved times.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L291-L314)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L339-L362)
 
 ## particula.experiments.local._allowed
 
@@ -177357,7 +177734,7 @@ change from the initial particle mass density across saved times.
 def _allowed(estimates: dict) -> bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L71-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L92-L93)
 
 ## particula.experiments.local._declare
 
@@ -177367,7 +177744,7 @@ def _allowed(estimates: dict) -> bool
 def _declare(path: Path, kind: str) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L61-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L82-L89)
 
 ## particula.experiments.local._ordinary
 
@@ -177377,7 +177754,7 @@ def _declare(path: Path, kind: str) -> dict
 def _ordinary(path: Path) -> Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L51-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L72-L75)
 
 ## particula.experiments.local._request
 
@@ -177387,7 +177764,7 @@ def _ordinary(path: Path) -> Path
 def _request(client: ComputeClient, action: str, **options) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L38-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L54-L65)
 
 ## particula.experiments.local._sha
 
@@ -177397,7 +177774,19 @@ def _request(client: ComputeClient, action: str, **options) -> dict
 def _sha(data: bytes) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L47-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L68-L69)
+
+## particula.experiments.local._stage
+
+*function*
+
+```python
+def _stage(client: ComputeClient, case: Path, submission_id: str, resources: dict) -> dict
+```
+
+Declare exactly two inputs and resolve the local Compute job.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L96-L112)
 
 ## particula.experiments.local._workspace
 
@@ -177407,7 +177796,7 @@ def _sha(data: bytes) -> str
 def _workspace() -> Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L57-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L78-L79)
 
 ## particula.experiments.local.prepare
 
@@ -177419,7 +177808,7 @@ def prepare(experiment: Experiment, state: Aerosol, recipe: dict, assumptions: d
 
 Stage the original executable v1 inputs separately from the review.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L75-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/local.py#L115-L159)
 
 ---
 
@@ -177427,7 +177816,7 @@ Stage the original executable v1 inputs separately from the review.
 
 *module*
 
-Optional stdio tools for the local Brownian experiment.
+Optional stdio tools for local experiments.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/experiments/mcp.py#L1-L1)
 
@@ -177436,7 +177825,7 @@ Optional stdio tools for the local Brownian experiment.
 *attribute* · *module attribute*
 
 ```python
-_DOCUMENT = {'document': {'type': 'object'}}
+_DOCUMENT = {'document': {'type': ['object', 'string']}}
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/experiments/mcp.py#L15-L15)
@@ -177456,7 +177845,7 @@ _REVIEW = {'handle': {'type': 'string', 'pattern': '^[a-f0-9]{32}$'}, 'plan_sha2
 *attribute* · *module attribute*
 
 ```python
-_TOOLS = {'list_processes': ('List supported local experiment operations.', {}), 'describe_process': ('Describe a supported operation.', {'operation': {'type': 'string'}}), 'validate_experiment': ('Check one tutorial-v1 experiment without staging.', _DOCUMENT), 'plan_experiment': ('Prepare and preview one case without launching.', _DOCUMENT), 'run_experiment': ('Run the explicitly reviewed local plan once.', _REVIEW), 'inspect_results': ('Recover verified results without submitting.', _REVIEW), 'export_experiment': ('Save verified replay inputs and history within the case.', _REVIEW)}
+_TOOLS = {'list_processes': ('List operations for tutorial-v1 only.', {}), 'describe_process': ('Describe an operation for tutorial-v1 only.', {'operation': {'type': 'string'}}), 'validate_experiment': ('Check a local experiment without staging.', _DOCUMENT), 'plan_experiment': ('Prepare and preview local cases without launching.', _DOCUMENT), 'run_experiment': ('Run the explicitly reviewed local plan once.', _REVIEW), 'inspect_results': ('Recover verified results without submitting.', _REVIEW), 'export_experiment': ('Save verified replay inputs and history within the case.', _REVIEW)}
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/experiments/mcp.py#L20-L43)
@@ -177469,7 +177858,7 @@ _TOOLS = {'list_processes': ('List supported local experiment operations.', {}),
 def _call(name: str, arguments: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/mcp.py#L46-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/mcp.py#L46-L77)
 
 ## particula.experiments.mcp.main
 
@@ -177481,7 +177870,7 @@ async def main() -> None
 
 Serve only the closed recipe operations on standard input/output.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/mcp.py#L73-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/mcp.py#L80-L136)
 
 ---
 
@@ -177489,9 +177878,39 @@ Serve only the closed recipe operations on standard input/output.
 
 *module*
 
-One dry lognormal mode and one fixed tutorial-v1 Brownian process.
+Author local Brownian and dry chamber experiments in Python or JSON.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L1-L1)
+
+## particula.experiments.model.CHAMBER
+
+*attribute* · *module attribute*
+
+```python
+CHAMBER = 'dry_chamber_v1'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L52-L52)
+
+## particula.experiments.model._COMMON
+
+*attribute* · *module attribute*
+
+```python
+_COMMON: dict = {'volume_m3': 0.25, 'shape': 'dry spheres', 'charge_e': 0, 'carrier': 'inert', 'molar_mass_kg_mol': 0.02897, 'concentration_kg_m3': 0, 'saturation_ratio': 0, 'bins': 150, 'forcing': None}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L34-L44)
+
+## particula.experiments.model._DRY
+
+*attribute* · *module attribute*
+
+```python
+_DRY = {: _COMMON, 'material_density_kg_m3': 1770, 'radius_bounds_m': [5e-09, 5e-06], 'grid': 'log-spaced radii', 'phase': 'dry solid', 'carrier': 'inert nonpartitioning air', 'mixing': 'well mixed', 'sources': False, 'dilution': False, 'water_uptake': False}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L53-L64)
 
 ## particula.experiments.model._HEADER
 
@@ -177501,7 +177920,7 @@ One dry lognormal mode and one fixed tutorial-v1 Brownian process.
 _HEADER = {'schema_version': '1', 'kind': 'experiment'}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L66-L66)
 
 ## particula.experiments.model._LENGTH
 
@@ -177511,7 +177930,7 @@ _HEADER = {'schema_version': '1', 'kind': 'experiment'}
 _LENGTH = {'nm': '1e-9', 'm': '1'}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L68-L68)
 
 ## particula.experiments.model._NUMBER
 
@@ -177521,7 +177940,7 @@ _LENGTH = {'nm': '1e-9', 'm': '1'}
 _NUMBER = {'/cm^3': '1e6', '/m^3': '1'}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L69-L69)
 
 ## particula.experiments.model._PROCESS
 
@@ -177531,17 +177950,17 @@ _NUMBER = {'/cm^3': '1e6', '/m^3': '1'}
 _PROCESS = {'type': BROWNIAN_V1.operation, 'parameters': {}}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L67-L67)
 
 ## particula.experiments.model._PROFILE
 
 *attribute* · *module attribute*
 
 ```python
-_PROFILE: dict = {'volume_m3': 0.25, 'material_density_kg_m3': 1000, 'shape': 'dry spheres', 'charge_e': 0, 'carrier': 'inert', 'molar_mass_kg_mol': 0.02897, 'concentration_kg_m3': 0, 'saturation_ratio': 0, 'temperature_K': 298.15, 'pressure_Pa': 101325, 'radius_bounds_m': [1e-08, 1e-05], 'bins': 150, 'forcing': None}
+_PROFILE = {: _COMMON, 'material_density_kg_m3': 1000, 'temperature_K': 298.15, 'pressure_Pa': 101325, 'radius_bounds_m': [1e-08, 1e-05]}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L24-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L45-L51)
 
 ## particula.experiments.model._TIME
 
@@ -177551,7 +177970,7 @@ _PROFILE: dict = {'volume_m3': 0.25, 'material_density_kg_m3': 1000, 'shape': 'd
 _TIME = {'s': '1', 'min': '60', 'hours': '3600'}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L70-L70)
 
 ## particula.experiments.model.BrownianCoagulation
 
@@ -177563,7 +177982,7 @@ class BrownianCoagulation
 
 Request the profile's discrete, optimized CPU Brownian recipe.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L99-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L127-L129)
 
 ### particula.experiments.model.BrownianCoagulation.__init__
 
@@ -177571,6 +177990,58 @@ Request the profile's discrete, optimized CPU Brownian recipe.
 
 ```python
 def __init__() -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L0-L0)
+
+## particula.experiments.model.Environment
+
+*class* · *dataclass*
+
+```python
+class Environment
+```
+
+Fixed temperature (K), pressure (Pa or atm) and explicit RH (%).
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L132-L138)
+
+### particula.experiments.model.Environment.pressure
+
+*attribute* · *instance attribute*
+
+```python
+pressure: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L137-L137)
+
+### particula.experiments.model.Environment.relative_humidity
+
+*attribute* · *instance attribute*
+
+```python
+relative_humidity: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L138-L138)
+
+### particula.experiments.model.Environment.temperature
+
+*attribute* · *instance attribute*
+
+```python
+temperature: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L136-L136)
+
+### particula.experiments.model.Environment.__init__
+
+*method*
+
+```python
+def __init__(temperature: str, pressure: str, relative_humidity: str) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L0-L0)
@@ -177583,22 +178054,23 @@ def __init__() -> None
 class Experiment
 ```
 
-Describe one local case without constructing a strategy or running it.
+Describe a local tutorial or paired dry chamber calculation.
 
-Use profile "tutorial-v1" and a duration in s, min or hours. The fixed
-step is 0.1 s. Planning can describe longer runs than admission permits.
+Use s, min or hours for time fields. The tutorial fixes a 0.1 s step.
+The chamber requires explicit environment, step, recording interval,
+ammonium sulfate material and CPU backend. All cases share one mode.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L104-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L231-L619)
 
-### particula.experiments.model.Experiment._case
+### particula.experiments.model.Experiment._cases
 
 *attribute* · *class attribute* · *instance attribute*
 
 ```python
-_case: str | None = field(default=None, init=False)
+_cases: dict[str, SphericalWallLoss | None] = field(default_factory=dict, init=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L116-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L248-L250)
 
 ### particula.experiments.model.Experiment.aerosol
 
@@ -177608,7 +178080,17 @@ _case: str | None = field(default=None, init=False)
 aerosol: Lognormal
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L114-L114)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L242-L242)
+
+### particula.experiments.model.Experiment.backend
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+backend: str | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L247-L247)
 
 ### particula.experiments.model.Experiment.duration
 
@@ -177618,7 +178100,17 @@ aerosol: Lognormal
 duration: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L115-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L243-L243)
+
+### particula.experiments.model.Experiment.environment
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+environment: Environment | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L244-L244)
 
 ### particula.experiments.model.Experiment.name
 
@@ -177628,7 +178120,7 @@ duration: str
 name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L112-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L240-L240)
 
 ### particula.experiments.model.Experiment.profile
 
@@ -177638,17 +178130,61 @@ name: str
 profile: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L113-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L241-L241)
+
+### particula.experiments.model.Experiment.record_every
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+record_every: str | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L246-L246)
+
+### particula.experiments.model.Experiment.time_step
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+time_step: str | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L245-L245)
 
 ### particula.experiments.model.Experiment.__init__
 
 *method*
 
 ```python
-def __init__(name: str, profile: str, aerosol: Lognormal, duration: str) -> None
+def __init__(name: str, profile: str, aerosol: Lognormal, duration: str, environment: Environment | None = None, time_step: str | None = None, record_every: str | None = None, backend: str | None = None) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L0-L0)
+
+### particula.experiments.model.Experiment._chamber
+
+*method*
+
+```python
+def _chamber() -> tuple[Aerosol, dict, dict]
+```
+
+Check independent inputs before deriving the common state.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L511-L607)
+
+### particula.experiments.model.Experiment._descriptions
+
+*method*
+
+```python
+def _descriptions() -> tuple[dict, dict]
+```
+
+Bind each case before assigning names to distinct wall settings.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L386-L419)
 
 ### particula.experiments.model.Experiment._prepare
 
@@ -177658,19 +178194,39 @@ def __init__(name: str, profile: str, aerosol: Lognormal, duration: str) -> None
 def _prepare() -> tuple[Aerosol, dict, dict]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L210-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L482-L509)
+
+### particula.experiments.model.Experiment._read_cases
+
+*method*
+
+```python
+def _read_cases(data: dict, chamber: bool) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L357-L384)
+
+### particula.experiments.model.Experiment._tutorial
+
+*method*
+
+```python
+def _tutorial() -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L454-L472)
 
 ### particula.experiments.model.Experiment.add_case
 
 *method*
 
 ```python
-def add_case(name: str, processes: list[BrownianCoagulation]) -> None
+def add_case(name: str, processes: list[BrownianCoagulation | SphericalWallLoss]) -> None
 ```
 
-Attach exactly one named case with one Brownian process.
+Add Brownian alone or Brownian followed by spherical deposition.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L118-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L252-L286)
 
 ### particula.experiments.model.Experiment.from_json
 
@@ -177682,7 +178238,7 @@ def from_json(document: str | bytes) -> Experiment
 
 Parse strict experiment v1 JSON. Use validate for physical checks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L129-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L288-L355)
 
 ### particula.experiments.model.Experiment.plan
 
@@ -177692,14 +178248,21 @@ Parse strict experiment v1 JSON. Use validate for physical checks.
 def plan() -> ExperimentPlan
 ```
 
-Prepare a local case without submitting it.
+Prepare reviewed local inputs under .artifacts/experiments.
 
-Writes the request, recipe, aerosol, job and review under
-`.artifacts/experiments/<handle>` in the working directory. Returns
-an ExperimentPlan with the handle and review digest. Invalid inputs
-raise ValueError. File operations can raise OSError.
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L609-L615)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L264-L274)
+### particula.experiments.model.Experiment.run
+
+*method*
+
+```python
+def run() -> ExperimentResults | PairedResults
+```
+
+Plan the current definition and submit under its local limits.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L617-L619)
 
 ### particula.experiments.model.Experiment.to_json
 
@@ -177711,7 +178274,7 @@ def to_json() -> str
 
 Export the user choices in the original units as experiment v1.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L177-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L421-L452)
 
 ### particula.experiments.model.Experiment.validate
 
@@ -177721,9 +178284,9 @@ Export the user choices in the original units as experiment v1.
 def validate() -> list[str]
 ```
 
-Return input issues together without writing files or launching.
+Report independent input issues before staging or launching.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L202-L208)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L474-L480)
 
 ## particula.experiments.model.Lognormal
 
@@ -177738,7 +178301,7 @@ Dry number median (nm or m), dimensionless GSD and counts per air volume.
 Supply exactly one of median_radius and median_diameter. Number density
 takes /cm^3 or /m^3. Missing inputs can be inspected with validate().
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L85-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L112-L124)
 
 ### particula.experiments.model.Lognormal.geometric_std
 
@@ -177748,7 +178311,17 @@ takes /cm^3 or /m^3. Missing inputs can be inspected with validate().
 geometric_std: float | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L95-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L122-L122)
+
+### particula.experiments.model.Lognormal.material
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+material: str | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L124-L124)
 
 ### particula.experiments.model.Lognormal.median_diameter
 
@@ -177758,7 +178331,7 @@ geometric_std: float | None = None
 median_diameter: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L93-L93)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L120-L120)
 
 ### particula.experiments.model.Lognormal.median_radius
 
@@ -177768,7 +178341,7 @@ median_diameter: str | None = None
 median_radius: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L94-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L121-L121)
 
 ### particula.experiments.model.Lognormal.number_density
 
@@ -177778,29 +178351,103 @@ median_radius: str | None = None
 number_density: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L96-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L123-L123)
 
 ### particula.experiments.model.Lognormal.__init__
 
 *method*
 
 ```python
-def __init__(median_diameter: str | None = None, median_radius: str | None = None, geometric_std: float | None = None, number_density: str | None = None) -> None
+def __init__(median_diameter: str | None = None, median_radius: str | None = None, geometric_std: float | None = None, number_density: str | None = None, material: str | None = None) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L0-L0)
+
+## particula.experiments.model.SphericalWallLoss
+
+*class* · *dataclass*
+
+```python
+class SphericalWallLoss
+```
+
+Neutral deposition with internal radius (m) and eddy rate (1/s).
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L141-L163)
+
+### particula.experiments.model.SphericalWallLoss.chamber_radius
+
+*attribute* · *instance attribute*
+
+```python
+chamber_radius: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L145-L145)
+
+### particula.experiments.model.SphericalWallLoss.wall_eddy_diffusivity
+
+*attribute* · *instance attribute*
+
+```python
+wall_eddy_diffusivity: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L146-L146)
+
+### particula.experiments.model.SphericalWallLoss.__init__
+
+*method*
+
+```python
+def __init__(chamber_radius: str, wall_eddy_diffusivity: str) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L0-L0)
+
+### particula.experiments.model.SphericalWallLoss._key
+
+*method*
+
+```python
+def _key() -> bytes
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L151-L163)
+
+### particula.experiments.model.SphericalWallLoss._parameters
+
+*method*
+
+```python
+def _parameters() -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L148-L149)
+
+## particula.experiments.model._collect
+
+*function*
+
+```python
+def _collect(issues: list[str], check: Callable, *args)
+```
+
+Record one independent input error and defer dependent checks.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L622-L628)
 
 ## particula.experiments.model._initial
 
 *function*
 
 ```python
-def _initial(parameters: dict) -> Aerosol
+def _initial(parameters: dict, profile: dict) -> Aerosol
 ```
 
 Check coverage in log radius for both number and r³-weighted mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L317-L371)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L671-L723)
 
 ## particula.experiments.model._label
 
@@ -177810,7 +178457,7 @@ Check coverage in log radius for both number and r³-weighted mass.
 def _label(value: object, path: str) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L277-L281)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L631-L635)
 
 ## particula.experiments.model._normalize
 
@@ -177820,7 +178467,17 @@ def _label(value: object, path: str) -> None
 def _normalize(mode: Lognormal) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L284-L314)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L638-L668)
+
+## particula.experiments.model._process
+
+*function*
+
+```python
+def _process(entry: dict) -> BrownianCoagulation | SphericalWallLoss
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L166-L174)
 
 ## particula.experiments.model._quantity
 
@@ -177832,7 +178489,27 @@ def _quantity(value: object, units: dict, path: str, scale: int = 1) -> Decimal
 
 Scale a bounded decimal exactly, before binary64 conversion.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L64-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L91-L109)
+
+## particula.experiments.model._recipe
+
+*function*
+
+```python
+def _recipe(steps: int, step: float, stride: int, wall: SphericalWallLoss | None) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L185-L228)
+
+## particula.experiments.model._steps
+
+*function*
+
+```python
+def _steps(value: Decimal, dt: Decimal, field: str) -> int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L177-L182)
 
 ## particula.experiments.model.describe_process
 
@@ -177842,9 +178519,9 @@ Scale a bounded decimal exactly, before binary64 conversion.
 def describe_process(operation: str) -> dict
 ```
 
-Show the accepted case entry and its underlying factory schema.
+Show the case entry and factory schema for tutorial-v1 only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L53-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L80-L88)
 
 ## particula.experiments.model.list_processes
 
@@ -177854,9 +178531,237 @@ Show the accepted case entry and its underlying factory schema.
 def list_processes() -> list[str]
 ```
 
-List the factory operations supported by this profile and target.
+List supported operations for the tutorial-v1 profile only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L46-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/model.py#L73-L77)
+
+---
+
+# particula.experiments.paired
+
+*module*
+
+Review, admit and recover two dry chamber cases in one local store.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L1-L1)
+
+## particula.experiments.paired._CASE
+
+*attribute* · *module attribute*
+
+```python
+_CASE = {'slot_pair_steps': 54000000, 'wall_slot_steps': 360000, 'total_substeps': 4800, 'output_bytes': 1000000, 'walltime_s': 120}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L29-L35)
+
+## particula.experiments.paired._MASS_LIMIT
+
+*attribute* · *module attribute*
+
+```python
+_MASS_LIMIT = 0.00013
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L43-L43)
+
+## particula.experiments.paired._TOTAL
+
+*attribute* · *module attribute*
+
+```python
+_TOTAL = {'slot_pair_steps': 97200000, 'wall_slot_steps': 648000, 'total_substeps': 8640, 'output_bytes': 1800000, 'walltime_s': 240}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L36-L42)
+
+## particula.experiments.paired._WARNINGS
+
+*attribute* · *module attribute*
+
+```python
+_WARNINGS = ['Illustrative dry spheres. Check grid, tails, step and process order for convergence before scientific use.', 'Admission checks resources only. Dense populations can fail or lose accuracy. CPU and memory are advisory. Numeric bytes exclude overhead.', The exclusive {_MASS_LIMIT} mass residual limit is calibrated on the six-hour example. Other inputs can fail even when runnable. Check grid and time-step refinement before interpreting results., 'The airborne gap includes altered coagulation. Use cumulative deposition for wall removal per air volume.']
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L44-L55)
+
+## particula.experiments.paired.PairedResults
+
+*class* · *dataclass*
+
+```python
+class PairedResults
+```
+
+Access verified histories by name, including after partial execution.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L381-L426)
+
+### particula.experiments.paired.PairedResults._summary
+
+*attribute* · *instance attribute*
+
+```python
+_summary: dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L387-L387)
+
+### particula.experiments.paired.PairedResults._verified
+
+*attribute* · *instance attribute*
+
+```python
+_verified: dict[str, ExperimentResults]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L386-L386)
+
+### particula.experiments.paired.PairedResults.plan
+
+*attribute* · *instance attribute*
+
+```python
+plan: ExperimentPlan
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L385-L385)
+
+### particula.experiments.paired.PairedResults.histories
+
+*property*
+
+```python
+histories: dict[str, AnalysisResult]
+```
+
+Return the complete arrays and metadata for each verified case.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L390-L392)
+
+### particula.experiments.paired.PairedResults.__init__
+
+*method*
+
+```python
+def __init__(plan: ExperimentPlan, _verified: dict[str, ExperimentResults], _summary: dict) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L0-L0)
+
+### particula.experiments.paired.PairedResults.save
+
+*method*
+
+```python
+def save(directory: str | Path) -> Path
+```
+
+Reverify both cases and publish the replay script last.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L398-L426)
+
+### particula.experiments.paired.PairedResults.summary
+
+*method*
+
+```python
+def summary() -> dict
+```
+
+Report both outcomes and compare only complete verified histories.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L394-L396)
+
+## particula.experiments.paired._budget
+
+*function*
+
+```python
+def _budget(cases: dict) -> tuple[dict, bool]
+```
+
+Count work even on sparse schedules and sum foreground deadlines.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L58-L72)
+
+## particula.experiments.paired._case_dir
+
+*function*
+
+```python
+def _case_dir(root: Path, name: str) -> Path
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L75-L76)
+
+## particula.experiments.paired._checked
+
+*function*
+
+```python
+def _checked(path: Path, expected: str) -> bytes
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L154-L158)
+
+## particula.experiments.paired._inputs
+
+*function*
+
+```python
+def _inputs(root: Path, review: dict) -> dict[str, bytes]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L161-L175)
+
+## particula.experiments.paired._metrics
+
+*function*
+
+```python
+def _metrics(result: ExperimentResults, case: dict, name: str) -> dict
+```
+
+Check both bin sums and the signed residual at every saved time.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L221-L298)
+
+## particula.experiments.paired.inspect_pair
+
+*function*
+
+```python
+def inspect_pair(plan: ExperimentPlan, review: dict) -> PairedResults
+```
+
+Look up both IDs even if the first case failed or has no reservation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L301-L378)
+
+## particula.experiments.paired.prepare_pair
+
+*function*
+
+```python
+def prepare_pair(experiment: Experiment, state: Aerosol, recipes: dict, assumptions: dict) -> ExperimentPlan
+```
+
+Pin both local approvals before admitting either job.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L79-L151)
+
+## particula.experiments.paired.submit_pair
+
+*function*
+
+```python
+def submit_pair(plan: ExperimentPlan, review: dict) -> PairedResults
+```
+
+Claim once, then stop on the first uncertain or unverified outcome.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experiments/paired.py#L178-L218)
 
 ---
 
@@ -266791,7 +267696,7 @@ Validate a simulation and its single named input offline.
 - `ValueError` — For invalid JSON, unsupported settings or invalid state.
 - `OSError` — If the input file cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L345-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L353-L377)
 
 ## particula.recipes.run_analysis
 
@@ -266853,7 +267758,7 @@ Execute a fixed-step native CPU simulation and reopen its analysis.
 or a populated water bin depleted before the final substep.
 - `OSError` — If an input or output file cannot be accessed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L372-L448)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L380-L456)
 
 ## particula.recipes.save_aerosol
 
@@ -268151,7 +269056,19 @@ def _check_output_paths(aerosol, output, citations_path)
 
 Reject shared names, links and resolved paths before either write.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L471-L482)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L479-L490)
+
+## particula.recipes.simulation._check_state
+
+*function*
+
+```python
+def _check_state(config, state)
+```
+
+Check transport and step constraints before staging or execution.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L307-L324)
 
 ## particula.recipes.simulation._check_transport
 
@@ -268229,7 +269146,7 @@ def _resolve_bound(config, indices, binding) -> ResolvedSimulation
 
 Resolve a validated document against one immutable input snapshot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L307-L342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L327-L350)
 
 ## particula.recipes.simulation._run_steps
 
@@ -268241,7 +269158,7 @@ def _run_steps(config, output_bytes, state, evidence)
 
 Advance the detached state and retain evidence only for this recipe.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L485-L530)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L493-L538)
 
 ## particula.recipes.simulation._solver_settings
 
@@ -268251,7 +269168,7 @@ Advance the detached state and retain evidence only for this recipe.
 def _solver_settings(config)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L451-L468)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L459-L476)
 
 ## particula.recipes.simulation._validate
 
@@ -268289,7 +269206,7 @@ Validate a simulation and its single named input offline.
 - `ValueError` — For invalid JSON, unsupported settings or invalid state.
 - `OSError` — If the input file cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L345-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L353-L377)
 
 ## particula.recipes.simulation.run_simulation
 
@@ -268320,7 +269237,7 @@ Execute a fixed-step native CPU simulation and reopen its analysis.
 or a populated water bin depleted before the final substep.
 - `OSError` — If an input or output file cannot be accessed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L372-L448)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L380-L456)
 
 ---
 
@@ -268568,7 +269485,7 @@ Plan, submit and inspect private jobs using versioned JSON responses.
 A store belongs to one local OS account and machine. Keep the store
 private and retain it for as long as submission recovery is needed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L306-L460)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L307-L461)
 
 ### particula.remote.ComputeClient._alias
 
@@ -268578,7 +269495,7 @@ private and retain it for as long as submission recovery is needed.
 _alias = _local.configured_alias(root, self.root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L324-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L325-L325)
 
 ### particula.remote.ComputeClient.root
 
@@ -268588,7 +269505,7 @@ _alias = _local.configured_alias(root, self.root)
 root = resolve_store(root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L323-L323)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L324-L324)
 
 ### particula.remote.ComputeClient.__init__
 
@@ -268609,7 +269526,7 @@ Select a run store without creating it.
 - `OSError` — The store path cannot be resolved, for example
 because of a symlink loop or an ambiguous Windows store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L313-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L314-L325)
 
 ### particula.remote.ComputeClient.request
 
@@ -268643,7 +269560,7 @@ Perform one operation synchronously.
 - (`dict`) — reservation. Inspect lookup and sweep before resuming.
 - (`dict`) — Status remains available to inspect the reservation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L326-L460)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L327-L461)
 
 **Modules**
 
@@ -270459,7 +271376,7 @@ Reconstruct expected evidence independently of manifest-provided paths.
 _ARCHIVE_ERRORS: tuple[type[Exception], ...] = (zlib.error, NotImplementedError, AttributeError, IndexError, OverflowError, RecursionError)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L29-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L30-L37)
 
 ## particula.remote._evidence._ArchiveIOError
 
@@ -270473,7 +271390,7 @@ Bases: `Exception`
 
 Carry a file error past zipfile's OSError-to-bad-ZIP conversion.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L93-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L108-L112)
 
 ### particula.remote._evidence._ArchiveIOError.error
 
@@ -270483,7 +271400,7 @@ Carry a file error past zipfile's OSError-to-bad-ZIP conversion.
 error = error
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L97-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L112-L112)
 
 ### particula.remote._evidence._ArchiveIOError.__init__
 
@@ -270493,7 +271410,7 @@ error = error
 def __init__(error: OSError)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L96-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L111-L112)
 
 ## particula.remote._evidence._ArchiveReader
 
@@ -270505,7 +271422,7 @@ class _ArchiveReader
 
 Forward seekable reads without buffering the archive in memory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L100-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L115-L141)
 
 ### particula.remote._evidence._ArchiveReader.seekable
 
@@ -270515,7 +271432,7 @@ Forward seekable reads without buffering the archive in memory.
 seekable = stream.seekable
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L105-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L120-L120)
 
 ### particula.remote._evidence._ArchiveReader.stream
 
@@ -270525,7 +271442,7 @@ seekable = stream.seekable
 stream = stream
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L104-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L119-L119)
 
 ### particula.remote._evidence._ArchiveReader.__init__
 
@@ -270535,7 +271452,7 @@ stream = stream
 def __init__(stream)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L103-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L118-L120)
 
 ### particula.remote._evidence._ArchiveReader.read
 
@@ -270545,7 +271462,7 @@ def __init__(stream)
 def read(size=-1)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L107-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L122-L126)
 
 ### particula.remote._evidence._ArchiveReader.seek
 
@@ -270555,7 +271472,7 @@ def read(size=-1)
 def seek(offset, whence=0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L119-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L134-L141)
 
 ### particula.remote._evidence._ArchiveReader.tell
 
@@ -270565,7 +271482,7 @@ def seek(offset, whence=0)
 def tell()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L113-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L128-L132)
 
 ## particula.remote._evidence._initial_record
 
@@ -270577,7 +271494,7 @@ def _initial_record(run: dict, work: Path) -> Recorder
 
 Reconstruct the first row from the approved staged bytes only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L56-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L57-L74)
 
 ## particula.remote._evidence._metadata
 
@@ -270587,7 +271504,7 @@ Reconstruct the first row from the approved staged bytes only.
 def _metadata(run: dict, initial: Recorder) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L69-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L77-L105)
 
 ## particula.remote._evidence._verify_histogram
 
@@ -270597,7 +271514,7 @@ def _metadata(run: dict, initial: Recorder) -> dict
 def _verify_histogram(run, attempt)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L300-L316)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L315-L331)
 
 ## particula.remote._evidence._water_inventory
 
@@ -270607,7 +271524,7 @@ def _verify_histogram(run, attempt)
 def _water_inventory(run, arrays)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L197-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L212-L235)
 
 ## particula.remote._evidence.config_water
 
@@ -270617,7 +271534,7 @@ def _water_inventory(run, arrays)
 def config_water(run: dict) -> bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L189-L194)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L204-L209)
 
 ## particula.remote._evidence.copy_record
 
@@ -270629,7 +271546,7 @@ def copy_record(run: dict, manifest_data: dict, *, fetched: bool) -> dict
 
 Derive expected local locations from verified outputs and attempt IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L363-L378)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L378-L393)
 
 ## particula.remote._evidence.descriptor
 
@@ -270641,7 +271558,7 @@ def descriptor(run: dict, filename: str) -> dict
 
 Derive trusted metadata from the declared output, never the wire.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L223-L245)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L238-L260)
 
 ## particula.remote._evidence.identifiers
 
@@ -270651,7 +271568,7 @@ Derive trusted metadata from the declared output, never the wire.
 def identifiers(run: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L49-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L50-L54)
 
 ## particula.remote._evidence.manifest
 
@@ -270663,7 +271580,7 @@ def manifest(run: dict, work: Path) -> dict
 
 Build from declared names, never from untrusted manifest entries.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L248-L263)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L263-L278)
 
 ## particula.remote._evidence.receipt
 
@@ -270673,7 +271590,7 @@ Build from declared names, never from untrusted manifest entries.
 def receipt(run: dict, attempt: Path) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L266-L269)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L281-L284)
 
 ## particula.remote._evidence.receipt_for_manifest
 
@@ -270685,7 +271602,7 @@ def receipt_for_manifest(run: dict, manifest_sha256: str) -> dict
 
 Build the exact receipt for a verified manifest before publication.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L272-L297)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L287-L312)
 
 ## particula.remote._evidence.record_copies
 
@@ -270697,7 +271614,7 @@ def record_copies(run: dict, path: Path, manifest_data: dict, *, fetched: bool) 
 
 Keep a complete snapshot of observed local locations by hash.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L381-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L396-L402)
 
 ## particula.remote._evidence.summary
 
@@ -270709,7 +271626,7 @@ def summary(run: dict, work: Path) -> dict
 
 Check native v2 provenance, sampling, initial values and air volume.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L129-L186)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L144-L201)
 
 ## particula.remote._evidence.verify
 
@@ -270721,7 +271638,7 @@ def verify(run: dict, attempt: Path) -> dict
 
 Recheck the closed outputs and every required success field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L333-L360)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L348-L375)
 
 ## particula.remote._evidence.verify_science
 
@@ -270733,7 +271650,7 @@ def verify_science(run: dict, attempt: Path) -> None
 
 Check the history or derived product before certifying success.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L319-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L334-L345)
 
 ---
 
@@ -270753,7 +271670,7 @@ Durable local admission, foreground supervision and verified retrieval.
 _BOOTSTRAP = '\nimport importlib.util, sys\nimport numpy, scipy, typing_extensions, yaml\nspec = importlib.util.spec_from_file_location("particula", sys.argv[1])\npackage = importlib.util.module_from_spec(spec)\nsys.modules["particula"] = package\nspec.loader.exec_module(package)\nfrom particula.remote._runner import finalize_script, main\n'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L410-L418)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L412-L420)
 
 ## particula.remote._local._check_store_paths
 
@@ -270765,7 +271682,7 @@ def _check_store_paths(path: Path, attempt: Path | None = None, folder: Path | N
 
 Check the bound store and ordinary directories before local writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L658-L669)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L660-L671)
 
 ## particula.remote._local._dos_device
 
@@ -270777,7 +271694,7 @@ def _dos_device(drive: str) -> str | None
 
 Read only the current target of a caller or bound drive letter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L148-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L150-L158)
 
 ## particula.remote._local._existing
 
@@ -270787,7 +271704,7 @@ Read only the current target of a caller or bound drive letter.
 def _existing(root: Path, run: dict, job: dict, parent: dict | None = None) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L608-L626)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L610-L628)
 
 ## particula.remote._local._fetch
 
@@ -270797,7 +271714,7 @@ def _existing(root: Path, run: dict, job: dict, parent: dict | None = None) -> d
 def _fetch(run: dict, path: Path, attempt: Path, expected: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L672-L716)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L674-L718)
 
 ## particula.remote._local._finalize_script
 
@@ -270809,7 +271726,7 @@ def _finalize_script(run: dict, attempt: Path) -> None
 
 Run the installed receipt writer after the timed script has exited.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L493-L507)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L495-L509)
 
 ## particula.remote._local._initial
 
@@ -270819,7 +271736,7 @@ Run the installed receipt writer after the timed script has exited.
 def _initial(run: dict, started: str) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L277-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L279-L295)
 
 ## particula.remote._local._isolated
 
@@ -270829,7 +271746,7 @@ def _initial(run: dict, started: str) -> dict
 def _isolated(run: dict, action: str, *args: str, **options) -> int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L421-L442)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L423-L444)
 
 ## particula.remote._local._launch
 
@@ -270839,7 +271756,7 @@ def _isolated(run: dict, action: str, *args: str, **options) -> int
 def _launch(run: dict, attempt: Path, trusted: bool) -> int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L479-L490)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L481-L492)
 
 ## particula.remote._local._legacy_windows_store
 
@@ -270851,7 +271768,7 @@ def _legacy_windows_store(recorded: dict, current: dict, alias: str | None = Non
 
 Recognize legacy spellings of the bound Windows drive during recovery.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L190-L221)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L192-L223)
 
 ## particula.remote._local._now
 
@@ -270861,7 +271778,7 @@ Recognize legacy spellings of the bound Windows drive during recovery.
 def _now() -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L47-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L49-L50)
 
 ## particula.remote._local._preflight
 
@@ -270873,7 +271790,7 @@ def _preflight(run: dict) -> None
 
 Verify the isolated base runtime without importing submitted code.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L445-L476)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L447-L478)
 
 ## particula.remote._local._reserve
 
@@ -270885,7 +271802,7 @@ def _reserve(root: Path, run: dict, files: Path) -> bool
 
 Publish a nonempty run directory once, even with concurrent clients.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L360-L405)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L362-L407)
 
 ## particula.remote._local._same_directory
 
@@ -270895,7 +271812,7 @@ Publish a nonempty run directory once, even with concurrent clients.
 def _same_directory(left: PureWindowsPath, right: PureWindowsPath) -> bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L116-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L118-L130)
 
 ## particula.remote._local._status
 
@@ -270907,7 +271824,7 @@ def _status(run: dict, attempt: Path) -> dict
 
 Accept only states the supervisor can publish for this reservation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L318-L357)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L320-L359)
 
 ## particula.remote._local._submission
 
@@ -270917,7 +271834,7 @@ Accept only states the supervisor can publish for this reservation.
 def _submission(run: dict, status: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L629-L636)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L631-L638)
 
 ## particula.remote._local._subst_store
 
@@ -270929,7 +271846,7 @@ def _subst_store(alias: str, root: str) -> bool
 
 Verify one direct SUBST to a plain directory on a local disk.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L159-L187)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L161-L189)
 
 ## particula.remote._local._supervise
 
@@ -270939,7 +271856,7 @@ Verify one direct SUBST to a plain directory on a local disk.
 def _supervise(run: dict, path: Path, trusted: bool) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L510-L549)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L512-L551)
 
 ## particula.remote._local._timestamp
 
@@ -270949,7 +271866,7 @@ def _supervise(run: dict, path: Path, trusted: bool) -> dict
 def _timestamp(value: str) -> datetime
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L296-L302)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L298-L304)
 
 ## particula.remote._local._valid_failure
 
@@ -270959,7 +271876,7 @@ def _timestamp(value: str) -> datetime
 def _valid_failure(error: str, code: int | None, child: bool) -> bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L305-L315)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L307-L317)
 
 ## particula.remote._local._verify_copy
 
@@ -270971,7 +271888,7 @@ def _verify_copy(run: dict, folder: Path, expected: dict) -> None
 
 Verify staged and published copies, preserving unrelated I/O errors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L639-L655)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L641-L657)
 
 ## particula.remote._local._windows_name_equal
 
@@ -270983,7 +271900,7 @@ def _windows_name_equal(left: str, right: str) -> bool
 
 Filter candidate names using Windows ordinal case equivalence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L69-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L71-L89)
 
 ## particula.remote._local._windows_short_path
 
@@ -270995,7 +271912,7 @@ def _windows_short_path(root: str) -> str | None
 
 Ask Windows for the DOS spelling of the bound store only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L57-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L59-L68)
 
 ## particula.remote._local._windows_store_spelling
 
@@ -271007,7 +271924,7 @@ def _windows_store_spelling(root: str, names: tuple[str, ...], prior: tuple[str,
 
 Match long and DOS components positionally, before probing any name.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L90-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L92-L115)
 
 ## particula.remote._local.configured_alias
 
@@ -271019,7 +271936,7 @@ def configured_alias(configured: str | Path, root: Path) -> str | None
 
 Keep only an explicitly selected absolute Windows drive alias.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L131-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L133-L147)
 
 ## particula.remote._local.inspect_attempt
 
@@ -271031,7 +271948,7 @@ def inspect_attempt(root: Path, run: dict, attempt_id: str, operation: str, limi
 
 Never act on an implicit latest attempt or an unchecked manifest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L719-L756)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L721-L758)
 
 ## particula.remote._local.lookup
 
@@ -271043,7 +271960,7 @@ def lookup(root: Path, key: str, alias: str | None = None) -> dict
 
 Read an immutable reservation without creating a directory or index.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L224-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L226-L266)
 
 ## particula.remote._local.reference
 
@@ -271053,7 +271970,7 @@ Read an immutable reservation without creating a directory or index.
 def reference(run: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L267-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L269-L276)
 
 ## particula.remote._local.run_id
 
@@ -271063,7 +271980,7 @@ def reference(run: dict) -> dict
 def run_id(submission_id: str) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L51-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L53-L56)
 
 ## particula.remote._local.submit
 
@@ -271075,7 +271992,7 @@ def submit(root: Path, job_path: Path, approved: str, trusted: bool, alias: str 
 
 Atomically reserve before launch and never retry uncertain work.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L552-L605)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L554-L607)
 
 ---
 
@@ -271095,7 +272012,7 @@ Resolve a closed, local-only v1 job before copying or launching it.
 BACKENDS = {'numpy': 'cpu_native', 'cpu_native': 'cpu_native'}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L39-L39)
 
 ## particula.remote._plan.PACKAGE
 
@@ -271105,7 +272022,7 @@ BACKENDS = {'numpy': 'cpu_native', 'cpu_native': 'cpu_native'}
 PACKAGE = Path(particula.__file__).resolve().parent
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L37-L37)
 
 ## particula.remote._plan.RECIPE_OPERATION
 
@@ -271115,7 +272032,7 @@ PACKAGE = Path(particula.__file__).resolve().parent
 RECIPE_OPERATION = 'coagulation.brownian'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L38-L38)
 
 ## particula.remote._plan._ALLOW_MISSING
 
@@ -271125,7 +272042,7 @@ RECIPE_OPERATION = 'coagulation.brownian'
 _ALLOW_MISSING = getattr(os.path, 'ALLOW_MISSING', None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L36-L36)
 
 ## particula.remote._plan._SECRET
 
@@ -271135,7 +272052,7 @@ _ALLOW_MISSING = getattr(os.path, 'ALLOW_MISSING', None)
 _SECRET = re.compile('(?i)private key-----|password|secret|api[_-]?key|token|credential|bearer |://|gh[pousr]_|AKIA[A-Z0-9]{16}')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L46-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L47-L50)
 
 ## particula.remote._plan._SUFFIXES
 
@@ -271145,7 +272062,7 @@ _SECRET = re.compile('(?i)private key-----|password|secret|api[_-]?key|token|cre
 _SUFFIXES = {'simulation': ('.json'), 'aerosol': ('.aerosol'), 'python': ('.py'), 'text': ('.txt', '.csv', '.json'), 'binary': ('.npz', '.png')}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L39-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L40-L46)
 
 ## particula.remote._plan.AmbiguousStoreError
 
@@ -271159,7 +272076,7 @@ Bases: `OSError`
 
 An older Windows resolver selected a different store with run data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L83-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L84-L85)
 
 ## particula.remote._plan._bundle_path
 
@@ -271171,7 +272088,7 @@ def _bundle_path(path: Path) -> Path | PureWindowsPath
 
 Compare drive anchors for containment, independent of the suffix.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L165-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L166-L170)
 
 ## particula.remote._plan._canonical
 
@@ -271181,7 +272098,7 @@ Compare drive anchors for containment, independent of the suffix.
 def _canonical(path: str | Path) -> Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L87-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L88-L91)
 
 ## particula.remote._plan._check_previous_store
 
@@ -271193,7 +272110,7 @@ def _check_previous_store(previous: Path, current: Path) -> None
 
 Never bypass retained runs at a formerly selected lexical path.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L93-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L94-L111)
 
 ## particula.remote._plan._expand_store
 
@@ -271205,7 +272122,7 @@ def _expand_store(path: Path) -> Path
 
 Expand links before processing '..' so a loop cannot disappear.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L134-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L135-L163)
 
 ## particula.remote._plan._file
 
@@ -271215,7 +272132,7 @@ Expand links before processing '..' so a loop cannot disappear.
 def _file(files: Path, spec: dict, role: str) -> Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L316-L336)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L317-L337)
 
 ## particula.remote._plan._ordinary_drive
 
@@ -271227,7 +272144,7 @@ def _ordinary_drive(path: Path) -> Path
 
 Drop an extended prefix only for an unambiguous local drive.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L74-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L75-L81)
 
 ## particula.remote._plan._owner
 
@@ -271239,7 +272156,7 @@ def _owner() -> str
 
 Read the effective account without trusting environment variables.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L188-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L189-L213)
 
 ## particula.remote._plan._public
 
@@ -271249,17 +272166,17 @@ Read the effective account without trusting environment variables.
 def _public(text: str) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L307-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L308-L314)
 
 ## particula.remote._plan._recipe
 
 *function*
 
 ```python
-def _recipe(job: dict, files: Path, *, operation: str | None = RECIPE_OPERATION) -> dict
+def _recipe(job: dict, files: Path, *, operation: str | None = RECIPE_OPERATION, allow_ordered: bool = False) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L390-L424)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L391-L437)
 
 ## particula.remote._plan._recipe_error
 
@@ -271271,7 +272188,7 @@ def _recipe_error(error: ValueError) -> ComputeError
 
 Translate known resolver fields without echoing submitted content.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L339-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L340-L388)
 
 ## particula.remote._plan._script
 
@@ -271281,7 +272198,7 @@ Translate known resolver fields without echoing submitted content.
 def _script(job: dict, versions: dict | None = None) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L427-L458)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L440-L471)
 
 ## particula.remote._plan._validate
 
@@ -271291,7 +272208,7 @@ def _script(job: dict, versions: dict | None = None) -> dict
 def _validate(job: dict) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L461-L494)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L474-L507)
 
 ## particula.remote._plan._wheel_hash
 
@@ -271301,7 +272218,7 @@ def _validate(job: dict) -> None
 def _wheel_hash() -> str | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L273-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L274-L286)
 
 ## particula.remote._plan._windows_drive_parts
 
@@ -271313,7 +272230,7 @@ def _windows_drive_parts(path: str) -> tuple[str, ...]
 
 Compare one optional extended prefix only on ordinary drive paths.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L52-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L53-L72)
 
 ## particula.remote._plan.bundle
 
@@ -271325,7 +272242,7 @@ def bundle(job: dict, files: Path, root: Path) -> list[dict]
 
 Check declared bytes independently of the current runtime.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L497-L522)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L510-L535)
 
 ## particula.remote._plan.check_profile_versions
 
@@ -271337,7 +272254,7 @@ def check_profile_versions(versions: dict, *, stored: bool = False) -> None
 
 Validate all pins and require the live build outside offline reads.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L252-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L253-L271)
 
 ## particula.remote._plan.check_store
 
@@ -271349,7 +272266,7 @@ def check_store(root: Path, files: Path | None = None) -> None
 
 Recheck the bound endpoint before accessing a local reservation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L172-L185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L173-L186)
 
 ## particula.remote._plan.check_workspace
 
@@ -271361,7 +272278,7 @@ def check_workspace(run: dict, work: Path) -> None
 
 Check the actual launch or publication path against the reservation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L225-L240)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L226-L241)
 
 ## particula.remote._plan.environment
 
@@ -271371,7 +272288,7 @@ Check the actual launch or publication path against the reservation.
 def environment() -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L288-L304)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L289-L305)
 
 ## particula.remote._plan.identity
 
@@ -271383,7 +272300,19 @@ def identity(root: Path) -> dict
 
 Scope recovery to the same machine, OS user and resolved store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L215-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L216-L223)
+
+## particula.remote._plan.local_plan
+
+*function*
+
+```python
+def local_plan(job: dict, files: Path, root: Path) -> dict
+```
+
+Enable ordered recipes only for the local foreground supervisor.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L538-L540)
 
 ## particula.remote._plan.pins
 
@@ -271393,19 +272322,19 @@ Scope recovery to the same machine, OS user and resolved store.
 def pins() -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L243-L249)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L244-L250)
 
 ## particula.remote._plan.plan
 
 *function*
 
 ```python
-def plan(job: dict, files: Path, root: Path, *, operation: str | None = RECIPE_OPERATION) -> dict
+def plan(job: dict, files: Path, root: Path, *, operation: str | None = RECIPE_OPERATION, allow_ordered: bool = False) -> dict
 ```
 
 Resolve only explicitly bound files. Never invoke the submitted code.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L525-L553)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L543-L572)
 
 ## particula.remote._plan.resolve_store
 
@@ -271417,7 +272346,7 @@ def resolve_store(root: str | Path) -> Path
 
 Allow a new store without suppressing symlink loops or access errors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L113-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L114-L132)
 
 ---
 
@@ -272154,7 +273083,7 @@ Private child process for one explicitly authorized local attempt.
 def _publish(run: dict, work: Path) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L97-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L98-L112)
 
 ## particula.remote._runner._run_script
 
@@ -272178,7 +273107,7 @@ def execute(run: dict, work: Path, trusted: bool) -> None
 
 Execute a verified reservation in the fresh child process.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L58-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L59-L76)
 
 ## particula.remote._runner.finalize_script
 
@@ -272190,7 +273119,7 @@ def finalize_script(reservation_sha256: str) -> None
 
 Publish final script outputs without importing or running it again.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L78-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L79-L95)
 
 ## particula.remote._runner.main
 
@@ -272202,7 +273131,7 @@ def main(approved: str, trusted: bool) -> None
 
 Recompute from staged bytes before invoking any workload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L40-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L40-L56)
 
 ---
 
@@ -274323,7 +275252,7 @@ Plan, submit and inspect private jobs using versioned JSON responses.
 A store belongs to one local OS account and machine. Keep the store
 private and retain it for as long as submission recovery is needed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L306-L460)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L307-L461)
 
 ### particula.remote.client.ComputeClient._alias
 
@@ -274333,7 +275262,7 @@ private and retain it for as long as submission recovery is needed.
 _alias = _local.configured_alias(root, self.root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L324-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L325-L325)
 
 ### particula.remote.client.ComputeClient.root
 
@@ -274343,7 +275272,7 @@ _alias = _local.configured_alias(root, self.root)
 root = resolve_store(root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L323-L323)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L324-L324)
 
 ### particula.remote.client.ComputeClient.__init__
 
@@ -274364,7 +275293,7 @@ Select a run store without creating it.
 - `OSError` — The store path cannot be resolved, for example
 because of a symlink loop or an ambiguous Windows store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L313-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L314-L325)
 
 ### particula.remote.client.ComputeClient.request
 
@@ -274398,7 +275327,7 @@ Perform one operation synchronously.
 - (`dict`) — reservation. Inspect lookup and sweep before resuming.
 - (`dict`) — Status remains available to inspect the reservation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L326-L460)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L327-L461)
 
 ## particula.remote.client._capabilities
 
@@ -274418,7 +275347,7 @@ def _capabilities() -> dict
 def _colab_response(operation: str, result: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L171-L218)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L172-L219)
 
 ## particula.remote.client._dispatch
 
@@ -274428,7 +275357,7 @@ def _colab_response(operation: str, result: dict) -> dict
 def _dispatch(root: Path, operation: str, args: dict, alias: str | None) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L72-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L72-L124)
 
 ## particula.remote.client._error
 
@@ -274438,7 +275367,7 @@ def _dispatch(root: Path, operation: str, args: dict, alias: str | None) -> dict
 def _error(operation: str, code: str, message: str) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L162-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L163-L169)
 
 ## particula.remote.client._inspect
 
@@ -274448,7 +275377,7 @@ def _error(operation: str, code: str, message: str) -> dict
 def _inspect(root: Path, operation: str, args: dict, alias: str | None) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L126-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L127-L160)
 
 ## particula.remote.client._response
 
@@ -274458,7 +275387,7 @@ def _inspect(root: Path, operation: str, args: dict, alias: str | None) -> dict
 def _response(operation: str, result: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L274-L303)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L275-L304)
 
 ## particula.remote.client._slurm_response
 
@@ -274470,7 +275399,7 @@ def _slurm_response(operation: str, result: dict) -> dict
 
 Report the requested submission outcome alongside the whole sweep.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L221-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L222-L272)
 
 ---
 

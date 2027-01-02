@@ -162,7 +162,19 @@ def _check_output_paths(aerosol, output, citations_path)
 
 Reject shared names, links and resolved paths before either write.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L471-L482)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L479-L490)
+
+## particula.recipes.simulation._check_state
+
+*function*
+
+```python
+def _check_state(config, state)
+```
+
+Check transport and step constraints before staging or execution.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L307-L324)
 
 ## particula.recipes.simulation._check_transport
 
@@ -240,7 +252,7 @@ def _resolve_bound(config, indices, binding) -> ResolvedSimulation
 
 Resolve a validated document against one immutable input snapshot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L307-L342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L327-L350)
 
 ## particula.recipes.simulation._run_steps
 
@@ -252,7 +264,7 @@ def _run_steps(config, output_bytes, state, evidence)
 
 Advance the detached state and retain evidence only for this recipe.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L485-L530)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L493-L538)
 
 ## particula.recipes.simulation._solver_settings
 
@@ -262,7 +274,7 @@ Advance the detached state and retain evidence only for this recipe.
 def _solver_settings(config)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L451-L468)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L459-L476)
 
 ## particula.recipes.simulation._validate
 
@@ -300,7 +312,7 @@ Validate a simulation and its single named input offline.
 - `ValueError` — For invalid JSON, unsupported settings or invalid state.
 - `OSError` — If the input file cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L345-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L353-L377)
 
 ## particula.recipes.simulation.run_simulation
 
@@ -331,4 +343,4 @@ Execute a fixed-step native CPU simulation and reopen its analysis.
 or a populated water bin depleted before the final substep.
 - `OSError` — If an input or output file cannot be accessed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L372-L448)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L380-L456)
