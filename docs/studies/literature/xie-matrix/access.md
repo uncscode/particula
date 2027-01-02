@@ -26,7 +26,9 @@ At 298 K and 200 nm we kept the two saturation concentrations from the uniform s
 | $K/a$ (µg/m³) | 21.58 | 21.58 |
 | Apparent $ME/U$ (µg/m³) | 4.7863 | 4.7863 |
 
-In the higher-$K$ population the slow material carries 5.32 times the tracer per unit mass of the fast material. Neither the [thermal records](measurement.md) nor the [aircraft data](field.md) measure it.
+For the higher-$K$ case, take 100 g of host containing 100 ng of particle tracer. The fast particles hold 22.18 ng in 60.24 g, or 0.368 ng/g. The slow particles hold 77.82 ng in 39.76 g, or 1.96 ng/g. This **5.32-fold enrichment** is an assumed starting condition. Neither the [thermal records](measurement.md) nor the [aircraft data](field.md) measure it.
+
+Using the host fraction for both $a$ and $b$ would give $ME/U=13$ µg/m³. With the tracer allocation above, the ratio instead gives $13\times0.22179/0.60240\approx4.79$ µg/m³. An independent measurement of tracer per gram in each class would tell us which starting condition to use.
 
 We chose the second accommodation probability to match $ak$ exactly. At 5 µg/m³ in a closed vessel both release 17.83% and take up 18.62% in 15 minutes. The equivalence holds at any host loading because $k$ scales with $M$. Changing the vapor wall loss in both experiments together leaves the equivalence intact. We checked all four phase histories at five loadings from 2.5 to 50 µg/m³ with zero loss and vapor lifetimes of 10 and 30 minutes. A two-rate analytic solution and the discrete propagator agree to within $10^{-8}$ of the dose.
 

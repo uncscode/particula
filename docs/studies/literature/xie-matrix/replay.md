@@ -11,6 +11,29 @@ The input archive contains 21 tables. The results archive contains 85 tables, in
 75a028cd8f35c847da1928913c27f0de220e1c9defeb8b7d16691bc5fdb45310  figure-data.zip
 ```
 
+## Check the two doses without a simulation
+
+Download [figure-data.zip](../../../../website/public/study-data/xie-matrix/figure-data.zip) and open a terminal in the directory containing it. This check uses only the Python standard library. Leave the archive compressed. At 5 µg/m³ and 900 s the table contains **three** W1c rows. Choose `literal` and `blocked` for the [headline comparison](index.md). The `diffusion` row tests a [different explanation for slow release](transport.md#a-later-sample-can-expose-slow-diffusion-throughout-the-particle).
+
+```bash
+python - <<'PYTHON'
+import csv
+from io import TextIOWrapper
+from zipfile import ZipFile
+
+with ZipFile("figure-data.zip") as archive:
+    with archive.open("pulses.csv") as data:
+        for row in csv.DictReader(TextIOWrapper(data, encoding="utf-8")):
+            if (row["sample"] == "W1c" and float(row["mass"]) == 5
+                    and float(row["t_s"]) == 900
+                    and row["model"] in {"literal", "blocked"}):
+                print(row["model"], round(float(row["escape"]), 5),
+                      round(float(row["uptake"]), 5))
+PYTHON
+```
+
+Expect `literal 0.48885 0.51068` and `blocked 0.48885 0.18802`. The first number is the fraction of a particle dose released. The second is the fraction of a separate vapor dose taken up. To compute what stayed in the starting phase, subtract each number from one.
+
 ## Redraw or rerun
 
 Work at the repository root in a Python environment with `particula[data]` and Pillow. Keep the full `studies/xie-matrix` folder together. The one-file chamber example is independent of these data archives. We used Python 3.12.12, Particula 0.5.0, NumPy 2.3.4, SciPy 1.16.2, Polars 2.2.0, Matplotlib 3.10.7 and Pillow 13.0.0. The library revision was `c4e8c951090ff7c018a81cddef6ed74732e1b20a` with the local study sources added. The repository's [environment pins](../../../../website/requirements-lock.txt) record the numerical dependencies. The analysis takes about 35 seconds on one AMD Ryzen AI 9 HX 370 CPU core, excluding installation and rendering. It requires neither a GPU nor pandas.

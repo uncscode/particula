@@ -52,7 +52,18 @@ Seven of the 79 expanded reconstructions enclose the measured growth factor. For
 
 ![Growth-factor comparisons across four site and season groups show the winter foothill bias increasing from the literature pure-salt reconstruction to the AIOMFAC pure-salt and full-mixture calculations.](../../../../../website/results/mixture-activity/figure-2-1.png)
 
-The first three result columns are mean predicted minus measured diameter growth factors. Applying the same volume-additive ZSR equation to the 15 AIOMFAC pure-salt controls separates the change of pure-salt reference from the additional effect of mixing. At the winter foothill the two changes are +0.250 and +0.173. The +0.289 bias in the earlier comparison used a volume-weighted κ before solving for growth. The +0.292 value applies Equation 5 directly to the pure growth factors.
+### Why the last column gives +0.173
+
+In the [sample table](../../../../../website/public/study-data/mt-hua/sample-growth.csv), select the 18 rows with `site` equal to `Foothill` and `season` equal to `winter`. Subtract `observed` from each prediction and average the residuals. The three mean biases are +0.291961 for `zsr`, +0.542407 for `zsr_web_pure` and +0.715849 for `growth`. The earlier +0.289 calculation averaged κ by dry volume before solving for growth. Here `zsr` applies Equation 5 directly to the pure growth factors.
+
+To separate the two changes, take differences within each extract. The same observation cancels in each subtraction.
+
+| What changes? | Difference to average | Mean change |
+| --- | --- | ---: |
+| Pure-salt inputs, keeping the ZSR volume sum | `zsr_web_pure - zsr` | +0.250446 |
+| Mixing, keeping the AIOMFAC reference | `growth - zsr_web_pure` (also saved as `mixing_effect`) | +0.173442 |
+
+Subtracting the rounded entries above gives 0.716 − 0.542 = 0.174. Rounding **after** averaging gives +0.173, or about 17.3 nm of extra wet diameter for a 100 nm dry particle.
 
 We submitted the same proportionally charge-balanced dry mass inventory used above, including divalent-ion stoichiometry. All 94 compositions have 33 web calculations at 298.15 K over water-to-dry mass ratios of 0.35–30. The downloadable inputs preserve each form submission, the server’s input and output text, the version (**AIOMFAC-web 3.15**) and flags. Particula interpolates water activity linearly in log mass ratio, adds water volume at 997 kg m⁻³ to the same anhydrous dry volume, and solves the Kelvin-corrected equilibrium for the same 100 nm dry diameter and 90% RH. Every composition brackets one increasing equilibrium crossing with unflagged endpoints. Halving the table resolution changes sample growth factors by less than 0.017. CPU root finding independently reproduces the GPU values. A separate web submission at 15% NaCl by mass gives water activity 0.891330, reproduced by interpolation within 0.001. The saved output includes the activities, sample identifiers, measured growth, both paired residuals and interpolation sensitivity. [AIOMFAC-web conventions](https://www.aiomfac.lab.mcgill.ca/help.html)
 

@@ -41,6 +41,15 @@ At the final mass of 1.38 µg/m³, C₇H₆O₄ and C₁₆H₁₄O₄ together 
 
 For a single identified tracer, several loadings can cover the same range of unknown scales. We constrained $M$ to 1–50 µg/m³ and centered each measurement on an equal segment of the log range, clipping to the allowed loadings. Among the 45 formulas C₇H₆O₄ gives the largest minimum gap. A single loading at 14.07 gives 46.6 points. Repeating at 2.5 and 50 gives 75.3 points on at least one loading. A third cannot improve the limiting endpoint at 50. Opposing errors of up to 0.2 or 0.5 decade on each entry reduce the two-loading result to 65.6 or 48.3 points. The calculation assumes equilibrium and unchanged host composition across loadings. It says nothing about detection limits.
 
+Read the two-loading result by holding the multiplier fixed and comparing the loadings **at that multiplier**. In [`loading_curves.csv`](replay.md), multiply `gap` by 100 to get percentage points for C₇H₆O₄.
+
+| Multiplier (`log_factor`) | Gap at 2.5 µg/m³ | Gap at 50 µg/m³ |
+| --- | ---: | ---: |
+| 0.001 (−3) | 82.5 | 19.7 |
+| 1 (0) | 13.4 | 75.3 |
+
+At the lower multiplier, the heavier loading drives both hosts toward particle retention and hides much of the contrast. At the upper multiplier the lighter loading leaves both mostly in the gas. The 75.3-point guarantee applies to the better of the two measurements at each scale. The endpoint rows illustrate why the preferred loading changes. The interval calculation above covers the scales between them.
+
 ## Different isomers could explain the 767-fold contrast
 
 Rows 589 and 1218 give 16.07 and 12,324 µg/m³, a 767-fold contrast. The [pressure reconstruction](measurement.md) puts the corresponding peaks at 512.8 and 509.8 K. The fitted enthalpies, 96.7 and 57.9 kJ/mol, differ much more. Splitting the log contrast at the mean reciprocal peak temperature assigns 2.838 decades to the slope difference and 0.047 to peak separation. This decomposition is algebraic. We have no measured peak temperatures for this pair.

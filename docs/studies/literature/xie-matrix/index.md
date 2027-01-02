@@ -30,6 +30,8 @@ The two curves describe alternative models of **one hypothetical aerosol** at $M
 
 *Simulated pulses in a closed chamber at 298 K with 200 nm particles. Each curve shows the fraction of the initial dose that reaches the opposite phase. The release experiment starts with tracer distributed in proportion to particle mass. The uptake experiment starts entirely in air.*
 
+**Where did the rest of the dose go?** Imagine two separate injections of 100 units into the partly blocked aerosol. Starting on particles, about 49 units reach the gas and 51 stay on particles. Starting in air, only 19 reach particles and 81 stay in the gas. In the first run, about 40 of the 51 remaining units started in particles that cannot exchange. In the second run, that same material starts empty and cannot collect vapor. The [two pulse records](replay.md#check-the-two-doses-without-a-simulation) let you check each balance separately.
+
 We then diluted the aerosol from 5 to 1.38 µg/m³ over three hours, giving each model its own equilibrium amount of initial vapor. After correcting for dilution, the two retain 44.5% and 59.3% of their initial particle tracer. The partly blocked aerosol begins with more vapor available to return to particles. Counting **all** initial tracer in the denominator reverses the ranking to 22.7% and 16.5%. [The transport calculation](transport.md) explains why the source gas fraction matters.
 
 ## An enriched start can make both pulses agree
