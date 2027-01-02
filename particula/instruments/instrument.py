@@ -2,10 +2,11 @@
 
 from dataclasses import dataclass, field
 from os import PathLike
+from typing import TypeVar
 
 import polars as pl
 
-from particula.citations._collection import _current, mark
+from particula.citations._collection import _current, attempt, mark
 from particula.data._binding import _affine
 from particula.data.deployment import Deployment, utc_time
 from particula.data.measurement import Measurement
@@ -14,6 +15,8 @@ from particula.data.product import FieldContract, product_fields
 from particula.data.profile import ProfileSource, describe_profile
 from particula.data.registry import OperationRegistry
 from particula.data.storage import read_measurement
+
+_Product = TypeVar("_Product", bound=Measurement)
 
 
 def _mark_profile(product: Measurement) -> None:
@@ -113,6 +116,24 @@ class Instrument:
         ):
             _mark_profile(product)
         return product
+
+    @classmethod
+    def _read_typed(
+        cls,
+        source: str | PathLike[str],
+        profile: ProfileSource,
+        limits: dict[str, int],
+        *,
+        expected: type[_Product],
+        mismatch: str,
+    ) -> _Product:
+        """Keep profile citations only for the expected measurement type."""
+        with attempt() as accept:
+            product = cls(profile).read(source, as_product=None, **limits)
+            if not isinstance(product, expected):
+                raise ValueError(mismatch)
+            accept()
+            return product
 
     def product(self, name: str) -> Measurement:
         """Return the named product previously read for this instrument."""

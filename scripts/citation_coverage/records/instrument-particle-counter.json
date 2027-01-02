@@ -6,7 +6,6 @@
   "imports": [
     "from dataclasses import dataclass",
     "from os import PathLike",
-    "from particula.citations._collection import attempt",
     "from particula.data.measurement import ParticleCountRate",
     "from particula.data.profile import ProfileSource",
     "from particula.instruments.instrument import Instrument"
@@ -30,12 +29,7 @@
         {"branch": "other", "status": "unresolved", "reason": "Custom count fields need their own detector evidence. Wrong product types discard the nested marks."}
       ],
       "calls": {
-        "ParticleCounter": {"status": "reviewed", "reason": "Construct the requested counter reader."},
-        "ParticleCounter(profile).read": {"status": "reviewed", "reason": "Accept a ParticleCountRate in the declared output units."},
-        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
-        "accept": {"status": "reviewed", "reason": "Commit the staged reader marks on successful exit."},
-        "attempt": {"status": "reviewed", "reason": "Stage inner reader evidence until the wrapper verifies the product type."},
-        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_particle_counter."}
+        "ParticleCounter._read_typed": {"status": "reviewed", "reason": "Require a ParticleCountRate before accepting the profile evidence from Instrument.read."}
       }
     }
   }

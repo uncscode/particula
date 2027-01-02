@@ -6,7 +6,6 @@
   "imports": [
     "from dataclasses import dataclass",
     "from os import PathLike",
-    "from particula.citations._collection import attempt",
     "from particula.data.measurement import MobilityNumberSpectrum",
     "from particula.data.profile import ProfileSource",
     "from particula.instruments.instrument import Instrument"
@@ -32,12 +31,7 @@
         {"branch": "other", "status": "unresolved", "reason": "Reject other diameter bases without committing inner evidence. A custom profile matching the result type alone does not establish an SMPS."}
       ],
       "calls": {
-        "MobilitySizer": {"status": "reviewed", "reason": "Construct the requested mobility reader."},
-        "MobilitySizer(profile).read": {"status": "reviewed", "reason": "Require a MobilityNumberSpectrum."},
-        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
-        "accept": {"status": "reviewed", "reason": "Commit the staged reader marks on successful exit."},
-        "attempt": {"status": "reviewed", "reason": "Stage inner reader evidence until the wrapper verifies the product type."},
-        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_mobility_sizer."}
+        "MobilitySizer._read_typed": {"status": "reviewed", "reason": "Require a MobilityNumberSpectrum before accepting the profile evidence from Instrument.read."}
       }
     }
   }

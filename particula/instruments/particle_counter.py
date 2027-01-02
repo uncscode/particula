@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 from os import PathLike
 
-from particula.citations._collection import attempt
 from particula.data.measurement import ParticleCountRate
 from particula.data.profile import ProfileSource
 from particula.instruments.instrument import Instrument
@@ -42,13 +41,10 @@ def read_particle_counter(
     Raises:
         ValueError: The profile produces a different measurement type.
     """
-    with attempt() as accept:
-        result = ParticleCounter(profile).read(
-            source, as_product=None, **limits
-        )
-        if not isinstance(result, ParticleCountRate):
-            raise ValueError(
-                "The supplied profile did not produce a count rate"
-            )
-        accept()
-        return result
+    return ParticleCounter._read_typed(
+        source,
+        profile,
+        limits,
+        expected=ParticleCountRate,
+        mismatch="The supplied profile did not produce a count rate",
+    )

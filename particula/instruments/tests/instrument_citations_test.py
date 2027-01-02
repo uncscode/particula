@@ -8,7 +8,7 @@ pytest.importorskip("polars")
 pytest.importorskip("pint")
 pytest.importorskip("jsonschema")
 
-from particula.data import describe_profile
+from particula.data import OpticalNumberSpectrum, describe_profile
 from particula.instruments import (
     Instrument,
     MobilitySizer,
@@ -83,6 +83,20 @@ def test_no_credit_from_labels_or_failed_type_checks():
         with pytest.raises(ValueError, match="count rate"):
             read_particle_counter(_FILES / "mobility.csv", profile="smps-aim")
     assert not run.cite().data()["works"]
+
+
+def test_mobility_reader_rejects_optical_diameter():
+    """Use the same file layout to isolate the diameter basis check."""
+    profile = describe_profile("smps-aim")
+    profile["spectrum"]["axis"]["basis"] = "optical"
+    path = _FILES / "mobility.csv"
+    assert isinstance(Instrument(profile).read(path), OpticalNumberSpectrum)
+
+    with citations.collect() as run:
+        read_particle_counter(_FILES / "counter.csv")
+        with pytest.raises(ValueError, match="mobility number spectrum"):
+            read_mobility_sizer(path, profile=profile)
+    assert _observed(run) == {"instrument.cpc3010"}
 
 
 @pytest.mark.parametrize(
