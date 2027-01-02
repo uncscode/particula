@@ -717,10 +717,17 @@ particle exits or slides through an opening. An earlier contact on
 another axis can stop the particle before its next wrap. When a batch
 records the wrap early, the receiving wind still starts at the particle's
 own impact time. This matters even if the new wind runs along the face.
+Even when the next wrap lies beyond the checkpoint, the solver checks
+travel to walls and outlets on the other axes, including after restart.
+Ordinary grouping still allows nearby contacts. If a coordinate rounds
+onto an outlet, the receiving wind acts only from the actual wrap time
+when locating the particle along that outlet.
 
 A periodic departure that misses the endpoint keeps its slot occupied.
 If a resident touches another wall before leaving, the solver checks
 its new path before allowing an entry that depends on that departure.
+While the entrant waits, it keeps its own slot. The same rule applies
+to particles waiting to enter that cell.
 Rounding a position onto a face can still allow an ordinary exchange
 between cells. Where a shared patch covers part of a periodic face,
 the patch takes precedence at the crossing point. Outside the patch,

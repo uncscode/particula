@@ -4574,6 +4574,200 @@ def test_periodic_slot_after_contact(
     assert retry.particles == (cut.particles[0], full.particles[1])
 
 
+@pytest.mark.parametrize("start", [2.0**47, 2.0**48])
+@pytest.mark.parametrize("length", [2, 4])
+def test_periodic_slot_chain(
+    trace, device, bounded_crossings, tmp_path, start, length
+):
+    """A pending departure leaves each upstream slot occupied in turn."""
+    cells = "cdef"[:length]
+    boxes = {"a": ((1, 0, 0), (2, 1, 3)), "b": ((0, 0, 0), (1, 1, 3))}
+    p = tracer("p", "a", (2 - 0.546875, 0.5, 2.75))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = {"a": (1, 0, slip + 1), "b": (0, 0, slip)}
+    rows = [p]
+    expected = [replace(p, cell="b", position=(0, 0.5, 3))]
+    for i, cell in enumerate(cells):
+        boxes[cell] = ((1, -i - 1, 0), (2, -i, 3))
+        wind[cell] = (0, 0.5, slip)
+        row = replace(
+            p,
+            id=f"q{length - i}",
+            cell=cell,
+            position=(1.5, -i - 0.28125, 0.5),
+            count=7 + i,
+            charge=i + 2,
+        )
+        rows.append(row)
+        expected.append(
+            replace(row, cell=rows[i].cell, position=(1.5, -i, 0.5))
+        )
+    cluster = _motion_cluster(trace, boxes)
+    opts = dict(
+        device=device, air_velocity=wind, boundaries={("a", 0, 1): "periodic"}
+    )
+    state = MotionState(start, tuple(rows))
+    full = advance_motion(cluster, state, duration=0.5625, capacity=1, **opts)
+    cut = advance_motion(cluster, state, duration=0.5, capacity=1, **opts)
+    path = tmp_path / "chain.json"
+    cut.save(path)
+    assert full == advance_motion(
+        cluster, MotionState.load(path), duration=0.0625, capacity=1, **opts
+    )
+    assert full.particles == tuple(sorted(expected, key=lambda row: row.id))
+    assert [(e.kind, e.time - start) for e in full.events] == [
+        ("retain", 0.25),
+        ("periodic", start + 0.546875 - start),
+        *[("cross", 0.5625)] * length,
+    ]
+    # The last entrant cannot use a slot before its occupant leaves.
+    bounded_crossings.clear()
+    early = replace(rows[-1], position=(1.5, 0.875 - length, 0.5))
+    due = MotionState(start, (*rows[:-1], early))
+    with pytest.raises(ValueError, match="capacity"):
+        advance_motion(cluster, due, duration=0.5625, capacity=1, **opts)
+    assert due == MotionState(start, (*rows[:-1], early))
+    retry = advance_motion(cluster, due, duration=0.5625, capacity=2, **opts)
+    assert retry.particles[1] == replace(
+        early, cell=cells[-2], position=(1.5, 1.15625 - length, 0.5)
+    )
+    # A different occupant really leaving at +0.25 s frees this slot.
+    bounded_crossings.clear()
+    leaving = replace(rows[-2], id="s", position=(1.25, 1.875 - length, 0.5))
+    shared = MotionState(start, (*due.particles, leaving))
+    released = advance_motion(
+        cluster, shared, duration=0.5625, capacity=2, **opts
+    )
+    assert released.particles[:-1] == retry.particles
+    assert released.particles[-1].cell == rows[-3].cell
+
+
+@pytest.mark.parametrize("start", [2.0**47, 2.0**48])
+def test_periodic_rounded_outlet(
+    trace, device, bounded_crossings, tmp_path, start
+):
+    """The receiving wind determines which patch a rounded contact reaches."""
+    lo = 2.0**50
+    cluster = _motion_cluster(
+        trace,
+        {
+            "a": ((0, lo, 0), (1, lo + 1, 2)),
+            "b": ((1, lo, 0), (2, lo + 1, 2)),
+            "c": ((0, lo + 1, 0), (1, lo + 2, 0.40625)),
+            "e": ((0, lo + 1, 0.40625), (1, lo + 2, 2)),
+            "d": ((0, lo + 3, 0), (2, lo + 4, 2)),
+        },
+    )
+    p = tracer("p", "b", (1.5, lo + 0.5, 0.25))
+    q = replace(p, id="q", cell="d", position=(1.75, lo + 3.5, 0.5))
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        device=device,
+        capacity=1,
+        air_velocity={
+            "a": (0, 1, slip + 0.5),
+            "b": (1, 0, slip),
+            "c": (0, 0, slip),
+            "e": (0, 0, slip),
+            "d": (1, 0, slip),
+        },
+        boundaries={("b", 0, 1): "periodic", ("d", 0, 1): "open"},
+    )
+    state = MotionState(start, (p, q))
+    solo = advance_motion(
+        cluster, MotionState(start, (p,)), duration=0.875, **opts
+    )
+    full = advance_motion(cluster, state, duration=0.875, **opts)
+    cut = advance_motion(cluster, state, duration=0.5, **opts)
+    path = tmp_path / "rounded.json"
+    cut.save(path)
+    assert full == advance_motion(
+        cluster, MotionState.load(path), duration=0.375, **opts
+    )
+    assert (
+        full.particles
+        == solo.particles
+        == (replace(p, cell="e", position=(0, lo + 1, 0.4375)),)
+    )
+    assert full.events[-1] == solo.events[-1]
+    assert full.events[-1].time == start + 0.875
+    bounded_crossings.clear()
+    wide = advance_motion(cluster, state, duration=np.longdouble(0.875), **opts)
+    assert wide.particles[0].cell == "a"
+    assert wide.particles[0].position[2] == 0.4375
+    end = advance_motion(cluster, state, duration=np.longdouble(1), **opts)
+    assert end.particles == (replace(p, cell="e", position=(0, lo + 1, 0.5)),)
+
+
+@pytest.mark.parametrize("start", [2.0**47, 2.0**48])
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("peer", [False, True])
+@pytest.mark.parametrize("duration", [0.8125, 1.375])
+def test_periodic_transverse_outlet(
+    trace, device, bounded_crossings, tmp_path, start, sign, peer, duration
+):
+    """The outlet needs 1.375 s even when the next wrap is out of reach."""
+    cluster = _motion_cluster(
+        trace, {"a": ((0, 0, 0), (1, 1, 1)), "d": ((0, 3, 0), (1, 4, 1))}
+    )
+    p = tracer("p", "a", (0.5, 0.5 - sign * 0.1875, 0.5))
+    q = replace(
+        p, id="q", cell="d", position=(0.75, 3.5, 0.5), count=7, charge=3
+    )
+    slip = get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        device=device,
+        capacity=1,
+        air_velocity={"a": (sign, sign * 0.5, slip), "d": (1, 0, slip)},
+        boundaries={
+            ("a", 0, sign): "periodic",
+            ("a", 1, sign): "open",
+            ("d", 0, 1): "open",
+        },
+    )
+    state = MotionState(start, (p, q) if peer else (p,))
+    full = advance_motion(cluster, state, duration=duration, **opts)
+    cut = advance_motion(cluster, state, duration=0.5, **opts)
+    side = (1 + sign) / 2
+    assert cut.particles == (
+        replace(p, position=(1 - side, 0.5 + sign * 0.0625, 0.5)),
+    )
+    path = tmp_path / "outlet.json"
+    cut.save(path)
+    assert full == advance_motion(
+        cluster, MotionState.load(path), duration=duration - 0.5, **opts
+    )
+    assert full.time == start + duration
+    assert [e.record for e in full.events if e.particle == "q"] == (
+        [replace(q, position=(1, 3.5, 0.5))] if peer else []
+    )
+    events = [e for e in full.events if e.particle == "p"]
+    assert events[0].kind == "periodic"
+    assert events[0].time == start + (0.25 if peer else 0.5)
+    if duration < 1.375:
+        assert len(events) == 1
+        assert full.particles == (
+            replace(
+                p, position=(0.5 - sign * 0.1875, 0.5 + sign * 0.21875, 0.5)
+            ),
+        )
+    else:
+        assert not full.particles
+        assert [(e.kind, e.time, e.record) for e in events[1:]] == [
+            (
+                "open",
+                start + 1.375,
+                replace(p, position=(0.5 + sign * 0.375, side, 0.5)),
+            )
+        ]
+
+
 @pytest.mark.parametrize("mode", ["open", "retain", "split"])
 @pytest.mark.parametrize("duration", [0.8, 1.375, 1.4, 1.5])
 def test_periodic_shifted_outlet(

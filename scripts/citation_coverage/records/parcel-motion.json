@@ -20,6 +20,7 @@
     "from particula.particles.properties.settling_velocity import get_particle_settling_velocity_via_system_state",
     "from pathlib import Path",
     "import hashlib",
+    "import heapq",
     "import json",
     "import math",
     "import numpy as np",
@@ -496,10 +497,13 @@
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Check travel to the next periodic face or checkpoint from each particle's flight origin before grouping arrivals."}
       ],
       "calls": {
+        "any": {"status": "reviewed", "reason": "Check for a reachable periodic approach."},
+        "_float64_instant": {"status": "reviewed", "reason": "Measure the duration before grouping a transverse flight."},
+        "math.ulp": {"status": "reviewed", "reason": "Bound ordinary time grouping at the local flight scale."},
+        "max": {"status": "reviewed", "reason": "Apply the one-second minimum scale."},
         "_face_time": {"status": "reviewed", "reason": "Locate each competing face hit from the individual flight origin."},
         "_grouped_contact": {"status": "reviewed", "reason": "Keep ordinary near ties within local time or position resolution."},
         "_device_flight": {"status": "reviewed", "reason": "Keep unshifted, unambiguous displacements on the selected device."},
-        "any": {"status": "reviewed", "reason": "Check for a reachable periodic approach."},
         "arrivals.items": {"status": "reviewed", "reason": "Compare arrivals for each moving axis."},
         "bool": {"status": "reviewed", "reason": "Identify the receiving flight after a periodic approach."},
         "checks.append": {"status": "reviewed", "reason": "Keep physical limits and pending patch checks together."},
@@ -557,6 +561,9 @@
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Select a batch and its elapsed travel before rounding the event time."}
       ],
       "calls": {
+        "grouped.get": {"status": "reviewed", "reason": "Retrieve the physical arrival of a grouped flight."},
+        "grouped.items": {"status": "reviewed", "reason": "Recover timing after an early batch without changing ordinary admission."},
+        "math.isfinite": {"status": "reviewed", "reason": "Keep withheld arrivals out of the batch."},
         "Fraction": {"status": "reviewed", "reason": "Add the original device duration to its launch time before rounding."},
         "arrivals.get": {"status": "reviewed", "reason": "Use the precise instant when a wider start required correction."},
         "arrivals.items": {"status": "reviewed", "reason": "Correct wide starts and periodic travel before applying the ordinary grouping window."},
@@ -608,7 +615,6 @@
         "impacts.get": {"status": "reviewed", "reason": "Recover transverse periodic positions at the particle's own hit time."},
         "list": {"status": "reviewed", "reason": "Select wider survivors by row for checkpoint recovery."},
         "max": {"status": "reviewed", "reason": "Prevent negative travel after a grouped arrival."},
-        "set": {"status": "reviewed", "reason": "Collect trajectories launched at a different time than their batch."},
         "shifted.add": {"status": "reviewed", "reason": "Mark all coordinates for consistent recovery."},
         "recover.any": {"status": "reviewed", "reason": "Skip recovery when no displacement needs correction."},
         "np.argwhere": {"status": "reviewed", "reason": "Locate the coordinates to recover."},
@@ -745,15 +751,29 @@
         {"branch": "event handling", "status": "no-independent-claim", "reason": "Order dependent entries after the contact preceding a periodic departure."}
       ],
       "calls": {
+        "_waiting_entries": {"status": "reviewed", "reason": "Follow pending slot dependencies through a chain of arrivals."},
+        "releases.append": {"status": "reviewed", "reason": "Collect potential releases after the resident changes course."},
+        "entries.setdefault": {"status": "reviewed", "reason": "Collect incoming transfers by receiving cell."},
+        "entries.setdefault(dst, []).append": {"status": "reviewed", "reason": "Remember the particle and axis for the release check."},
         "_face_rule": {"status": "reviewed", "reason": "Identify the candidate destination without committing the transfer."},
         "_face_time": {"status": "reviewed", "reason": "Check when the entrant reaches its target."},
         "_pending_face": {"status": "reviewed", "reason": "Identify potential slot releases behind an earlier contact."},
         "int": {"status": "reviewed", "reason": "Select the outward face."},
         "len": {"status": "reviewed", "reason": "Skip batches without competing entries."},
-        "min": {"status": "reviewed", "reason": "Find the first potential release in a cell."},
-        "ready.append": {"status": "reviewed", "reason": "Keep arrivals that do not require another event first."},
-        "releases.get": {"status": "reviewed", "reason": "Read the previous prospective release."},
         "traversals.items": {"status": "reviewed", "reason": "Locate contacts excluded by earlier events within this step."}
+      }
+    },
+    "_waiting_entries": {
+      "decisions": [
+        {"branch": "event handling", "status": "no-independent-claim", "reason": "Propagate waiting entries through occupied source slots in time order."}
+      ],
+      "calls": {
+        "entries.pop": {"status": "reviewed", "reason": "Process each receiving cell once even in cyclic transfers."},
+        "heapq.heapify": {"status": "reviewed", "reason": "Order prospective releases by time."},
+        "heapq.heappop": {"status": "reviewed", "reason": "Visit the earliest release before later arrivals."},
+        "heapq.heappush": {"status": "reviewed", "reason": "Propagate a dependency through the occupied source slot."},
+        "set": {"status": "reviewed", "reason": "Index the waiting axes."},
+        "waiting.add": {"status": "reviewed", "reason": "Delay an entrant that depends on an unresolved release."}
       }
     },
     "_endpoint_entries": {
