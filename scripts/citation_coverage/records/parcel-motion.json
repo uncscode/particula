@@ -523,9 +523,33 @@
         "destinations.items": {"status": "reviewed", "reason": "Match directed transfers to the current mesh."},
         "outgoing.setdefault": {"status": "reviewed", "reason": "Group possible transfers by source cell."},
         "outgoing.setdefault(face[0], []).append": {"status": "reviewed", "reason": "Keep the possible departure faces of a resident."},
-        "_side_competitors": {"status": "reviewed", "reason": "Identify competing entries exposed by possible receiving winds before a checkpoint."},
         "arrivals.add": {"status": "reviewed", "reason": "Carry the settling speed of the actual approach into possible receiving cells."},
-        "destinations.get": {"status": "reviewed", "reason": "Identify the cells reached by this directed face."}
+        "destinations.get": {"status": "reviewed", "reason": "Identify the cells reached by this directed face."},
+        "_upstream_approaches": {"status": "reviewed", "reason": "Identify moving approaches through intermediate cells using each settling speed."}
+      }
+    },
+    "_upstream_approaches": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Follow directed cell links to find particles that can reach a periodic path."}
+      ],
+      "calls": {
+        "_side_competitors": {"status": "reviewed", "reason": "Check for competing side entries from the reachable landings."},
+        "_moving_faces": {"status": "reviewed", "reason": "Identify outward motion on each axis."},
+        "_moving_faces(cell, relative).values": {"status": "reviewed", "reason": "Follow the faces selected by the receiving velocity."},
+        "_relative_velocity": {"status": "reviewed", "reason": "Carry the approaching particle\u2019s settling velocity into the receiving cell."},
+        "set": {"status": "reviewed", "reason": "Track distinct landings and cells already traced."},
+        "pending.add": {"status": "reviewed", "reason": "Queue a possible transfer with its source face and settling speed."},
+        "pending.pop": {"status": "reviewed", "reason": "Inspect the next candidate arrival."},
+        "parents[link].add": {"status": "reviewed", "reason": "Keep all incoming faces for this cell and speed."},
+        "arrivals.add": {"status": "reviewed", "reason": "Save a possible landing on the periodic route."},
+        "destinations.get": {"status": "reviewed", "reason": "Find neighbors across a moving face."},
+        "list": {"status": "reviewed", "reason": "Retain landing states for the reverse traversal."},
+        "visited.add": {"status": "reviewed", "reason": "Stop repeated visits to the same cell and speed."},
+        "reached.pop": {"status": "reviewed", "reason": "Take a reachable landing for reverse traversal."},
+        "reached.append": {"status": "reviewed", "reason": "Trace one link toward the original particle."},
+        "diagonal.add": {"status": "reviewed", "reason": "Apply timing checks along connected approaches."},
+        "extensions.setdefault": {"status": "reviewed", "reason": "Group reachable directions by upstream cell."},
+        "downstream.update": {"status": "reviewed", "reason": "Include the intermediate cells in subsequent arrival checks."}
       }
     },
     "_side_competitors": {
@@ -959,9 +983,22 @@
         "secondary.pop": {"status": "reviewed", "reason": "Keep a deferred face out of the second timing window."},
         "moved[i].copy": {"status": "reviewed", "reason": "Save the provisional batch position before recovering the physical impact."},
         "_pending_slots": {"status": "reviewed", "reason": "Test late exchanges before committing the physical crossing."},
-        "_slide_entries": {"status": "reviewed", "reason": "Preserve occupied slots during a tracked slide."},
         "_EndpointWindow": {"status": "reviewed", "reason": "Keep endpoint candidates when selecting a batch independently."},
-        "_slide_partners": {"status": "reviewed", "reason": "Check the actual impact patch and other transfers admitted to the slide batch."}
+        "_slide_partners": {"status": "reviewed", "reason": "Check the actual impact patch and other transfers admitted to the slide batch."},
+        "_slide_batch_slots": {"status": "reviewed", "reason": "Resolve pending slot choices for a batch with slide tracking."}
+      }
+    },
+    "_slide_batch_slots": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Recheck pending slots when deferring an entry exposes a different release."}
+      ],
+      "calls": {
+        "_slide_entries": {"status": "reviewed", "reason": "Keep occupied slots through an excluded release."},
+        "_dependent_entries": {"status": "reviewed", "reason": "Resolve the order of interacting transfers."},
+        "grouped.values": {"status": "reviewed", "reason": "Inspect individual arrival times for the current batch."},
+        "any": {"status": "reviewed", "reason": "Check whether any proposed exchange falls after the cut."},
+        "len": {"status": "reviewed", "reason": "Detect removal of candidate transfers."},
+        "_slide_partners": {"status": "reviewed", "reason": "Recheck support after eliminating rejected axes."}
       }
     },
     "_slide_partners": {
@@ -1088,7 +1125,8 @@
         "changes.add": {"status": "reviewed", "reason": "Mark the last eligible axis for this flight."},
         "_transfer_position": {"status": "reviewed", "reason": "Recover the private landing point before computing the receiving flight."},
         "_turn_targets": {"status": "reviewed", "reason": "Project possible slot competition using the actual receiving wind and remaining time."},
-        "_pending_releases": {"status": "reviewed", "reason": "Identify transfers and outlets hidden behind earlier contacts."}
+        "_pending_releases": {"status": "reviewed", "reason": "Identify transfers and outlets hidden behind earlier contacts."},
+        "min": {"status": "reviewed", "reason": "Keep the earliest unresolved contact of the continuing flight."}
       }
     },
     "_turn_targets": {
@@ -1098,7 +1136,11 @@
       "calls": {
         "_relative_velocity": {"status": "reviewed", "reason": "Include mesh motion and this particle\u2019s settling at each landing."},
         "_next_turn": {"status": "reviewed", "reason": "Find the next transfer from this landing before the checkpoint."},
-        "downstream[cell].get": {"status": "reviewed", "reason": "Stop at a contact outside the directed route."}
+        "downstream[cell].get": {"status": "reviewed", "reason": "Stop at a contact outside the directed route."},
+        "range": {"status": "reviewed", "reason": "Visit the three coordinate axes."},
+        "max": {"status": "reviewed", "reason": "Start the wall projection after the most recent retained contact."},
+        "blocked.get": {"status": "reviewed", "reason": "Read the outward sign of an already held wall."},
+        "held.append": {"status": "reviewed", "reason": "Keep walls whose openings can still be reached."}
       }
     },
     "_next_turn": {
@@ -1116,7 +1158,8 @@
         "_turn_point": {"status": "reviewed", "reason": "Include completed wraps of transverse components before choosing a patch."},
         "Fraction": {"status": "reviewed", "reason": "Measure the exact period between returns to the same face."},
         "walls.append": {"status": "reviewed", "reason": "Keep faces with an opening on a later slide or return."},
-        "_turn_opening": {"status": "reviewed", "reason": "Compare the first later shared opening with the earliest ordinary transfer."}
+        "_turn_opening": {"status": "reviewed", "reason": "Compare the first later shared opening with the earliest ordinary transfer."},
+        "list": {"status": "reviewed", "reason": "Copy existing wall contacts before adding projected ones."}
       }
     },
     "_turn_opening": {
@@ -1144,9 +1187,10 @@
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Project transverse coordinates from the private landing through same-cell wraps."}
       ],
       "calls": {
-        "_impact_position": {"status": "reviewed", "reason": "Recover the straight flight before applying any completed wraps."},
         "wraps.items": {"status": "reviewed", "reason": "Check each moving transverse component with an active periodic seam."},
-        "Fraction": {"status": "reviewed", "reason": "Keep the residual travel and landing exact through patch selection."}
+        "Fraction": {"status": "reviewed", "reason": "Keep the residual travel and landing exact through patch selection."},
+        "np.array": {"status": "reviewed", "reason": "Keep exact transverse coordinates while testing shared patches."},
+        "_transfer_position": {"status": "reviewed", "reason": "Locate the transverse flight even when the normal speed is zero."}
       }
     },
     "_turn_patch_times": {

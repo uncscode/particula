@@ -829,7 +829,12 @@ toward the opening.
 
 At simultaneous x and y wraps, the x contact sees the position
 before y wraps. A particle retained at the x wall can also enter
-an opening immediately after the y wrap.
+an opening immediately after the y wrap. At a three-way tie this
+opening can take precedence over a z outlet. A wall held from
+an earlier contact or a saved checkpoint also remains active.
+For example, a particle can stay on the y wall, wrap in x at
++0.25 s and slide into a shared strip at +0.375 s. A resident
+due to deposit at +0.5625 s still occupies the destination then.
 The solver checks shared strips at each possible return within the
 flight, skipping periods that cannot reach them. Searching for a
 narrow opening can still take many steps when wrap periods differ
@@ -839,7 +844,9 @@ When two approaches reach the same cell, the first turn and the
 first arrival can belong to different particles. Both times matter.
 An occupant waits for the earlier turn to be resolved. A competitor
 must respect the checkpoint even before the other particle reaches
-the side opening. Each approach keeps its own settling speed. Motion
+the side opening. This applies even when a particle must first
+cross several cells to reach the seam.
+Each approach keeps its own settling speed. Motion
 parallel to the opening leaves independent entries alone. If a
 projected turn delays both axes of a resident, that delay alone
 does not change which axis goes first.
@@ -940,7 +947,11 @@ the late z transfer eligible, so the proposed z transfer cannot justify
 a late x release. An on-time z transfer can still support x.
 If that partner takes an earlier x transfer instead, its abandoned
 z entry cannot support another release. Check each affected release
-again using the surviving routes. This restriction can change which
+again using the surviving routes. For example, an earlier z departure
+can delay a proposed x entry and expose a y transfer by the same
+particle. If the y transfer has a partner, it can support releases
+in the y destination. The abandoned x entry supplies no slot.
+This restriction can change which
 cell a parcel wraps into compared with ordinary grouping, where
 the side contacts can go first.
 
