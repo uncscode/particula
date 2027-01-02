@@ -714,26 +714,37 @@ can share a recorded time. The solver checks travel to the seam and
 across intermediate cells from each particle's own flight origin.
 It uses that origin to locate the next crossing even when a different
 particle exits or slides through an opening. An earlier contact on
-another axis can stop the particle before its next wrap. When a batch
-records the wrap early, the receiving wind still starts at the particle's
-own impact time. This matters even if the new wind runs along the face.
+another axis can stop the particle before its next wrap. Within a call,
+the receiving wind starts at the particle's own impact time, even if a
+batch records the wrap early or the new wind runs along the face.
 Even when the next wrap lies beyond the checkpoint, the solver checks
 travel to walls and outlets on the other axes, including after restart.
-The saved events identify a transfer between periodic cells even after
-a retaining contact. Keep this history when restarting a particle whose
-new wind runs along the seam.
+Keep the event history when restarting. The solver uses the last
+transfer and the current relative wind to recognize a receiving flight,
+even after a turn through a shared face and a retaining contact.
+
+A restart begins at the saved position and time. For example, at an
+offset of 2⁵⁰ m, neighboring float64 coordinates are 0.25 m apart.
+A particle 0.0625 m short of a face can round onto it. Its checkpoint
+can then be identical to one from a different flight. The solver cannot
+recover the missing distance, so the receiving wind can act earlier
+on restart than in an uninterrupted call. Use local coordinates when
+the distance to a face matters at that scale.
 
 Ordinary grouping still allows nearby contacts. A second contact just
 outside the local timing window can join a batch only if the first
 arrival is close enough to both the checkpoint and that contact.
-A peer can set the reported time of a batch. When a position rounds
-onto an outlet, the solver uses the travel up to the checkpoint to
-choose the patch, even if the peer left earlier.
+An independent exit on a lower axis leaves that admission intact.
+A peer can set the reported time of a batch. To choose a patch on a
+periodic path, the solver evaluates all coordinates at the particle's
+first contact or the checkpoint, whichever comes first.
 
 A periodic departure that misses the endpoint keeps its slot occupied.
 If a resident touches another wall before leaving, the solver checks
 its new path before allowing an entry that depends on that departure.
 An open or depositing face can free the slot before the next wrap.
+An earlier entrant cannot use that slot, even if both events share an
+axis and a recorded time.
 For a diagonal entry the crossing point determines which slot is needed.
 While the entrant waits, it keeps its own slot. Later contacts in its
 old cell must wait too, since the transfer can change its wind and walls.
