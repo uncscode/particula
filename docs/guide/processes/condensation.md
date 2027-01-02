@@ -529,7 +529,12 @@ particles/bins:
 Before a rate query or each fixed substep, CPU `MassCondensation` checks
 the ambient partial pressure of every gas species, including unmapped
 species. The ideal gas law uses each box's current concentration and
-temperature in cRT/M (Pa). Evaporation can leave a finite concentration
+temperature in cRT/M (Pa). Optimized and mixed-precision CPU rates multiply
+the concentration by R and then by T before dividing by M, just as the
+pressure check does. Near the float64 limit, multiplying by a rounded RT/M
+can overflow and suppress a finite transfer.
+
+Evaporation can leave a finite concentration
 whose pressure overflows on the next evaluation. In that case, a direct
 `execute` call retains completed substeps and rejects the next substep
 in all boxes. `CPUSimulation.step` rejects the entire failing cycle without

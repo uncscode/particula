@@ -1,6 +1,7 @@
 """Verify CPU fixed-step and adaptive condensation algorithm modes."""
 
 from contextlib import nullcontext
+from decimal import Decimal, localcontext
 
 import numpy as np
 import particula as par
@@ -912,6 +913,152 @@ def test_multibox_gas_preflight_precedes_all_writes(mode, invalid):
         process.execute(state, 1e-4)
     np.testing.assert_array_equal(state.particles.masses, masses)
     np.testing.assert_array_equal(state.gas.concentration, gas)
+
+
+_BOUNDARY_CONCENTRATION = 1.552695059059473e303
+
+
+def _pressure_limit_state(boxes=4, slots=1, *, staggered=False):
+    """Five members per slot in 1 m³, with one vapor at 250.65 K."""
+    state, iso = _multivapor_fixture(
+        boxes=boxes, slots=slots, n_mat=1, n_vol=1, activity_kind="ideal_mass"
+    )
+    state.particles.masses[:] = 2e-20
+    state.particles.population[:] = 5.0
+    state.particles.volume[:] = 1.0
+    state.gas.concentration[:] = _BOUNDARY_CONCENTRATION
+    state.environment.temperature[:] = 250.65
+    cls = (
+        par.dynamics.CondensationIsothermalStaggered
+        if staggered
+        else par.dynamics.CondensationIsothermal
+    )
+    return state, cls(
+        molar_mass=iso.molar_mass,
+        activity_strategy=iso.activity_strategy,
+        surface_strategy=iso.surface_strategy,
+        vapor_pressure_strategy=par.gas.ConstantVaporPressureStrategy(0.01),
+        species_map=iso.species_map,
+    )
+
+
+def _pressure_limit_flux(concentration):
+    """Independent ideal-gas and unit-accommodation flux in kg/member/s."""
+    with localcontext() as ctx:
+        ctx.prec = 90
+        rt = Decimal(float(GAS_CONSTANT)) * Decimal(250.65)
+        molar = Decimal(0.018)
+        pressure = Decimal(float(concentration)) * rt / molar
+        assert pressure < Decimal(float(np.finfo(float).max))
+        pi = Decimal(np.pi)
+        radius = (3 * Decimal(2e-20) / (4 * pi * 1000)) ** (Decimal(1) / 3)
+        speed = (8 * rt / (pi * molar)).sqrt()
+        diffusion = Decimal(2e-5)
+        kn = 3 * diffusion / (radius * speed)
+        correction = (1 + kn) / (1 + 4 * kn * (Decimal("1.283") + kn) / 3)
+        equilibrium = (
+            Decimal(0.01)
+            * (2 * Decimal(0.072) * molar / (rt * 1000 * radius)).exp()
+        )
+        conductance = 4 * pi * radius * diffusion * correction
+        return float(conductance * (pressure - equilibrium) * molar / rt)
+
+
+# Allow rounding in FP64 transport or a few FP32 ulps in mixed geometry.
+@pytest.mark.parametrize(
+    "mode,rtol",
+    [("reference", 1e-13), ("optimized", 1e-13), ("mixed_precision", 1e-6)],
+)
+@pytest.mark.parametrize(
+    "boxes,slots,staggered",
+    [(3, 1, False), (4, 1, False), (1, 100_000, False), (1, 1, True)],
+)
+def test_finite_pressure_flux(mode, rtol, boxes, slots, staggered):
+    """Check both neighbors across per-box, batched, blocked and swept rates."""
+    for concentration in (
+        np.nextafter(_BOUNDARY_CONCENTRATION, 0.0),
+        _BOUNDARY_CONCENTRATION,
+    ):
+        state, strategy = _pressure_limit_state(
+            boxes, slots, staggered=staggered
+        )
+        state.gas.concentration[:] = concentration
+        expected = _pressure_limit_flux(concentration)
+        process = par.dynamics.MassCondensation(strategy, algorithm_mode=mode)
+        with np.errstate(over="raise"):
+            rate = process.rate(state)
+            process.execute(state, 1e-307)
+        gain = state.particles.masses - 2e-20
+        for actual, target in ((rate, 5 * expected), (gain, expected * 1e-307)):
+            assert np.all(np.isfinite(actual) & (actual > 0))
+            np.testing.assert_allclose(actual, target, rtol=rtol, atol=0)
+
+
+@pytest.mark.parametrize(
+    "mode,rtol", [("optimized", 1e-13), ("mixed_precision", 1e-6)]
+)
+def test_finite_pressure_mapped_box(mode, rtol):
+    """Only gas 1 in the last box hits the boundary, feeding material 0."""
+    state, strategy = _multivapor_fixture(
+        boxes=4, slots=1, n_mat=2, n_vol=2, permute=True
+    )
+    state.particles.volume[:] = 1.0
+    state.gas.concentration[:] = [1e302, 3e302]
+    state.environment.temperature[-1] = 250.65
+    state.gas.concentration[-1, 1] = _BOUNDARY_CONCENTRATION
+    before = state.particles.masses.copy()
+    reference = detached(state)
+    results = []
+    for sample, algorithm in ((reference, "reference"), (state, mode)):
+        process = par.dynamics.MassCondensation(
+            strategy, algorithm_mode=algorithm
+        )
+        rate = process.rate(sample)
+        process.execute(sample, 1e-307)
+        results.append((rate, sample.particles.masses - before))
+    for actual, expected in zip(results[1], results[0], strict=True):
+        assert np.all(np.isfinite(actual) & (actual > 0))
+        np.testing.assert_allclose(actual, expected, rtol=rtol, atol=0)
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+def test_finite_pressure_upper_neighbor_rejected(mode):
+    """The next float up really does exceed the limit in the last box."""
+    state, strategy = _pressure_limit_state()
+    upper = np.nextafter(_BOUNDARY_CONCENTRATION, np.inf)
+    with localcontext() as ctx:
+        ctx.prec = 90
+        pressure = Decimal(float(upper)) * Decimal(float(GAS_CONSTANT))
+        assert pressure * Decimal(250.65) / Decimal(0.018) > Decimal(
+            float(np.finfo(float).max)
+        )
+    state.gas.concentration[-1, 0] = upper
+    before = arrays(detached(state))
+    process = par.dynamics.MassCondensation(strategy, algorithm_mode=mode)
+    with np.errstate(over="ignore"):
+        with pytest.raises(
+            ValueError, match="partial gas pressure must be finite"
+        ):
+            process.rate(state)
+        with pytest.raises(
+            ValueError, match="partial gas pressure must be finite"
+        ):
+            process.execute(state, 1e-307)
+    for name, value in arrays(state).items():
+        np.testing.assert_array_equal(value, before[name], err_msg=name)
+
+
+@pytest.mark.parametrize("boxes", [3, 4])
+def test_finite_pressure_ode_rate(boxes):
+    """Use larger particles so even the scaled mass derivatives fit FP64."""
+    state, strategy = _pressure_limit_state(boxes)
+    state.particles.masses[:] = 1e-6
+    rates = []
+    for mode in ("reference", "optimized"):
+        ode = CondensationODE(state, strategy, algorithm_mode=mode)
+        rates.append(ode.problem.rate(0.0, ode.solver.state))
+    assert np.all(np.isfinite(rates[1]) & (rates[1] != 0))
+    np.testing.assert_allclose(rates[1], rates[0], rtol=1e-13, atol=0)
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
