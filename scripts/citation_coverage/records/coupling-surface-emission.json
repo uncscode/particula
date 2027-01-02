@@ -108,7 +108,6 @@
         "int": {"status": "reviewed", "reason": "Avoid fixed-width overflow in the supplied numerator or denominator."},
         "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
         "min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
-        "np.finfo": {"status": "reviewed", "reason": "Check the range before converting a rational start to float."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
         "np.isfinite([self.area, *self.available]).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
         "object.__setattr__": {"status": "reviewed", "reason": "Read or bind a named attribute."},

@@ -3051,6 +3051,61 @@ def test_motion_parameter_scalar_types(integer):
     assert surf.emitted.item() == 0.0
 
 
+def test_motion_start_rounds_to_largest_float(tmp_path):
+    """Previously accepted starts must remain distinct even in calm air."""
+    limit = int(np.finfo(float).max)
+
+    def fresh(start):
+        forcing, surf = _steady_sand(
+            "resolved", float, 0.0, 1.0, start, capacity=0
+        )
+        assert surf.patches[0].start_threshold == start
+        assert not surf.moving.any()
+        assert surf.remaining[-1].item() == 4.0
+        return GridRun(
+            forcing, LAYOUT, np.zeros((1, LAYOUT.width)), surface=surf
+        )
+
+    path = tmp_path / "rounded.npz"
+    original = fresh(float(limit))
+    original.advance()
+    original.checkpoint(path)
+    fresh(limit).restore(path)
+    integer = fresh(limit + 1)
+    rational = fresh(Fraction(3 * limit + 1, 3))
+    for run in (integer, rational):
+        with pytest.raises(ValueError, match="configuration"):
+            run.restore(path)
+        assert run.index == 0
+    integer.checkpoint(path)
+    with pytest.raises(ValueError, match="configuration"):
+        rational.restore(path)
+    for overflow in (2**1024, Fraction(2**1024)):
+        with pytest.raises(ValueError, match="start threshold"):
+            replace(PATCH, start_threshold=overflow)
+
+
+def test_motion_contact_at_largest_float():
+    """A wind exactly at float64 max misses starts a fraction above it."""
+    if np.finfo(np.longdouble).maxexp < 2048:
+        pytest.skip("squared wind needs extended exponent range")
+    limit = int(np.finfo(float).max)
+    forcing, _ = setup([0, 0], np.array([0, 1], dtype=np.longdouble))
+    flow = _ClockWind()
+    flow.velocity = (float(limit), 0.0)
+    dust = replace(CLASSES[0], threshold=limit // 2)
+    for start in (limit, limit + 1, Fraction(3 * limit + 1, 3)):
+        surf = source(
+            forcing,
+            flow,
+            "resolved",
+            patches=[BedPatch("bed", 0, 1.0, (4.0,), start)],
+            classes=[dust],
+        )
+        np.testing.assert_array_equal(surf.moving, start == limit)
+        assert surf.emitted.item() == (3.0 if start == limit else 0.0)
+
+
 def test_scaled_tangent_stops_before_band():
     """A non-unit drag must not round a tangent above the stop level."""
     cd = 0.0016313
