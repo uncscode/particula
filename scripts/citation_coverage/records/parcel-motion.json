@@ -477,6 +477,27 @@
         "range": {"status": "reviewed", "reason": "Select axes perpendicular to a periodic direction."}
       }
     },
+    "_extend_periodic_paths": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Trace directed approaches upstream so clock rounding cannot advance a connected arrival."}
+      ],
+      "calls": {
+        "_moving_faces": {"status": "reviewed", "reason": "Identify the faces approached by each resident."},
+        "_moving_faces(row.cell, relative).values": {"status": "reviewed", "reason": "Collect directed approaches independent of the axis order."},
+        "_relative_velocity": {"status": "reviewed", "reason": "Use the current motion relative to the mesh."},
+        "active.add": {"status": "reviewed", "reason": "Include a directed face already crossed before this checkpoint."},
+        "active.update": {"status": "reviewed", "reason": "Record active resident directions."},
+        "diagonal.add": {"status": "reviewed", "reason": "Apply the periodic travel check to a connected upstream entry."},
+        "incoming.pop": {"status": "reviewed", "reason": "Follow arrivals to each occupied source once, including cycles."},
+        "incoming.setdefault": {"status": "reviewed", "reason": "Collect openings by receiving cell."},
+        "incoming.setdefault(dst, []).append": {"status": "reviewed", "reason": "Index the source face of a shared opening."},
+        "live.items": {"status": "reviewed", "reason": "Visit the live records at launch."},
+        "patches.items": {"status": "reviewed", "reason": "Match directed transfers to the current mesh."},
+        "pending.append": {"status": "reviewed", "reason": "Continue the search through a directed connection."},
+        "pending.pop": {"status": "reviewed", "reason": "Process the next connected receiving cell."},
+        "set": {"status": "reviewed", "reason": "Track distinct active faces."}
+      }
+    },
     "_moving_faces": {
       "decisions": [
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Use the same directed faces in live motion and restart checks."}
@@ -497,7 +518,8 @@
         "reversed": {"status": "reviewed", "reason": "Search the event ledger from the checkpoint backwards."},
         "pending.pop": {"status": "reviewed", "reason": "Check that the next older transfer ends where the newer one began."},
         "live.items": {"status": "reviewed", "reason": "Start each search in the particle\u2019s current cell."},
-        "_diagonal_approach": {"status": "reviewed", "reason": "Recognize the same candidate openings before and after a restart."}
+        "_diagonal_approach": {"status": "reviewed", "reason": "Recognize the same candidate openings before and after a restart."},
+        "faces.get": {"status": "reviewed", "reason": "Recover a slide retained on the solid part of a periodic approach."}
       }
     },
     "_device_flight": {
@@ -531,7 +553,10 @@
       "calls": {
         "travel.get": {"status": "reviewed", "reason": "Look up the previous record and any retained transverse admissions."},
         "max": {"status": "reviewed", "reason": "Check whether the physical launch follows the batch clock."},
-        "_periodic_flight": {"status": "reviewed", "reason": "Recompute changed motions through successive transfers."}
+        "_periodic_flight": {"status": "reviewed", "reason": "Recompute changed motions through successive transfers."},
+        "_moving_faces": {"status": "reviewed", "reason": "Inspect active directions after an earlier retain."},
+        "_moving_faces(record.cell, velocity).values": {"status": "reviewed", "reason": "Check the remaining faces after a normal stops."},
+        "any": {"status": "reviewed", "reason": "Keep timing a slide when a retain removes the last direct approach."}
       }
     },
     "_periodic_flight": {
@@ -864,7 +889,9 @@
         "waiting.items": {"status": "reviewed", "reason": "Propagate all pending changes through the chain."},
         "timed_slots.get": {"status": "reviewed", "reason": "Identify a continuing upstream flight after another axis commits."},
         "_upstream_slots": {"status": "reviewed", "reason": "Identify transfers that still occupy slots along the periodic exchange."},
-        "_slot_window": {"status": "reviewed", "reason": "Measure the local allowance for each ordinary slot change."}
+        "_slot_window": {"status": "reviewed", "reason": "Measure the local allowance for each ordinary slot change."},
+        "exchange.setdefault": {"status": "reviewed", "reason": "Index an exchange by destination."},
+        "exchange.setdefault(dst, []).append": {"status": "reviewed", "reason": "Include local near ties across the endpoint in the exchange."}
       }
     },
     "_upstream_slots": {
@@ -916,7 +943,8 @@
         "waiting.get": {"status": "reviewed", "reason": "Retain earlier deferrals on competing axes."},
         "releases.append": {"status": "reviewed", "reason": "Hold later upstream entries through the earliest change without blocking simultaneous exchanges."},
         "_exchange_starts": {"status": "reviewed", "reason": "Anchor each connected exchange to its earliest change."},
-        "windows.get": {"status": "reviewed", "reason": "Use exact ordering when the local allowance does not apply."}
+        "any": {"status": "reviewed", "reason": "Detect whether an exchange needs exact ordering."},
+        "changes.update": {"status": "reviewed", "reason": "Include departures from every participating cell."}
       }
     },
     "_waiting_entries": {
@@ -924,13 +952,14 @@
         {"branch": "event handling", "status": "no-independent-claim", "reason": "Propagate waiting entries through occupied source slots in time order."}
       ],
       "calls": {
-        "entries.pop": {"status": "reviewed", "reason": "Process each receiving cell once even in cyclic transfers."},
         "heapq.heapify": {"status": "reviewed", "reason": "Order prospective releases by time."},
         "heapq.heappop": {"status": "reviewed", "reason": "Visit the earliest release before later arrivals."},
         "heapq.heappush": {"status": "reviewed", "reason": "Propagate a dependency through the occupied source slot."},
         "min": {"status": "reviewed", "reason": "Keep the earliest waiting time for each entrant."},
         "waiting.get": {"status": "reviewed", "reason": "Check for another deferred face on the same particle."},
-        "windows.get": {"status": "reviewed", "reason": "Keep ordinary ties with the first eligible release."}
+        "entries.get": {"status": "reviewed", "reason": "Check the same entrants against both kinds of release."},
+        "set": {"status": "reviewed", "reason": "Track visited cells independently for each release rule."},
+        "visited.add": {"status": "reviewed", "reason": "Avoid revisiting the same cell under the same rule."}
       }
     },
     "_pending_slots": {
@@ -952,12 +981,13 @@
         "routes[keys[i]].waiting_axes.add": {"status": "reviewed", "reason": "Keep every dependent late face with its blocked transfer."},
         "set": {"status": "reviewed", "reason": "Track cells and transfers without duplicates."},
         "waiting.update": {"status": "reviewed", "reason": "Account for occupied slots after an earlier deferral."},
-        "_pending_cycles": {"status": "reviewed", "reason": "Check provisional dependencies within actual cycles of deferred transfers."}
+        "_pending_cycles": {"status": "reviewed", "reason": "Check provisional dependencies within actual cycles of deferred transfers."},
+        "residents.items": {"status": "reviewed", "reason": "Identify occupied patches with an excluded wider departure."}
       }
     },
     "_pending_cycles": {
       "decisions": [
-        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Restrict provisional dependencies to cycles so a resident on an unused patch cannot block a one-way transfer."}
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Check only provisional dependencies on excluded wider residents in a deferred cycle."}
       ],
       "calls": {
         "_blocked_entries": {"status": "reviewed", "reason": "Check for a path back to the particle\u2019s own occupied cell."},
@@ -1204,7 +1234,8 @@
         "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
         "sorted": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
-        "_restart_travel": {"status": "reviewed", "reason": "Restore the receiving flight through connected transfers and retained walls."}
+        "_restart_travel": {"status": "reviewed", "reason": "Restore the receiving flight through connected transfers and retained walls."},
+        "_extend_periodic_paths": {"status": "reviewed", "reason": "Include active upstream approaches and shared transfers saved before restart."}
       }
     }
   }

@@ -739,7 +739,9 @@ Ordinary grouping still allows nearby contacts. A second contact just
 outside the local timing window can join a batch only if the first
 arrival is close enough to both the checkpoint and that contact.
 An independent exit or a retaining wall leaves the original window
-in effect for unchanged motion on the other axes. A transfer starts
+in effect for unchanged motion on the other axes of a particle in the
+batch. If only other particles reach the batch, the solver checks this
+particle's window when it reaches its own first contact. A transfer starts
 a new flight and the solver checks its contacts again.
 A peer can set the reported time of a batch. To choose a patch on a
 periodic path, the solver evaluates all coordinates at the particle's
@@ -755,15 +757,22 @@ same recorded time. For a diagonal entry the crossing point determines
 which slot is needed. While the entrant waits, it keeps its own slot.
 The solver checks each upstream slot until its occupant leaves, even if
 the original periodic departure has already occurred on another axis.
+It follows the direction of active flights and saved shared crossings,
+including turns. For example, an upstream entry due at +0.515625 s
+stays in its source cell at a +0.5 s checkpoint even when both times
+round to the same value on the absolute clock.
 
-Simultaneous transfers can exchange slots. For ordinary float64 motion,
-measure each arrival from the first change in the connected exchange.
+Transfers committed together on one axis can exchange slots. For ordinary
+float64 motion, measure each arrival from the first change in the connected
+exchange.
 Allow 16 float64 spacings of the individual flight duration (minimum
 scale 1 s) only when this allowance is shorter than the flight. This
 keeps small rounding differences in a ring of transfers from blocking
 the exchange. A large clock value cannot widen the allowance, and a
-chain of near ties cannot extend it. Wider starting coordinates and
-tracked clocks require exact ordering of these slot changes.
+chain of near ties cannot extend it. If a participant's starting coordinate
+needs more precision than float64, the entire connected exchange uses
+exact slot ordering. A separate ordinary exchange in the same batch keeps
+its own window. Tracked clocks also require exact ordering.
 
 Rounding a position onto a face can still allow an ordinary exchange
 between cells. Where a shared patch covers part of a periodic face,
