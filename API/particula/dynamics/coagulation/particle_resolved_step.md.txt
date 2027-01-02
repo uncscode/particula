@@ -13,4 +13,5 @@ Particle-resolved coagulation step sub-package.
 - `particula.dynamics.coagulation.particle_resolved_step._super_droplet`
 - `particula.dynamics.coagulation.particle_resolved_step._super_droplet_brownian`
 - `particula.dynamics.coagulation.particle_resolved_step.particle_resolved_method`
+- `particula.dynamics.coagulation.particle_resolved_step.sequential`
 - `particula.dynamics.coagulation.particle_resolved_step.super_droplet_method`

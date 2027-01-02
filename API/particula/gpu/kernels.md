@@ -43,7 +43,7 @@ Lazily resolve a supported public direct-kernel entry point.
 
 - `AttributeError` — If ``name`` is not a supported public entry point.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/__init__.py#L49-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/__init__.py#L51-L70)
 
 **Modules**
 
@@ -92,6 +92,7 @@ Lazily resolve a supported public direct-kernel entry point.
 - `particula.gpu.kernels.parcel_replay`
 - `particula.gpu.kernels.parcel_rk23`
 - `particula.gpu.kernels.parcel_ros3`
+- `particula.gpu.kernels.sequential`
 - `particula.gpu.kernels.slot_management`
 - `particula.gpu.kernels.statistical_transport`
 - `particula.gpu.kernels.super_droplet`
