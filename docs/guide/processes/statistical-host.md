@@ -159,6 +159,11 @@ repeated exchanges without intervening growth, keep using the same
 Near equilibrium, a change in a member's water mass can be smaller than
 one spacing of the cell inventory. Use the signed transfers returned by
 the solver for air feedback. Subtracting two rounded cell inventories
-can lose that change. If a node count, clock increment or
-restored liquid inventory cannot represent the interval consistently,
-the call fails for the batch and leaves the opening unchanged.
+can lose that change.
+
+The call checks each row's dry mass and water mass against the physical
+nodes both before growth and after restoring the statistical particles.
+It rejects the whole batch if either inventory disagrees beyond rounding
+error, if a node count or clock increment cannot be represented consistently,
+or if a count times a member mass underflows and loses precision. The
+opening state stays unchanged on failure.

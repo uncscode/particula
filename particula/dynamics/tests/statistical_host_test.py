@@ -573,3 +573,45 @@ def test_representable_row_scaling():
         atol=0,
     )
     assert pickle.dumps((state, forcing)) == before
+
+
+def test_small_relative_dry_loss():
+    """A nonzero packet mass can still be inaccurate after weighting."""
+    state, forcing = _scaled_rows(1e-300, liquid=0.0)
+    error = state.particles.species_mass_inventory[0, 0] / 2.5e-17 - 1
+    assert 1e-8 < abs(error) < 1e-7
+    with pytest.raises(ValueError, match="dry inventory"):
+        _advance(state, forcing, phase_exchange=False)
+
+
+def test_subnormal_node_inventory():
+    """Four rounded products can hide a full spacing of dry mass."""
+    from particula.particles._statistical.condensation_shape import (
+        _populate_shape_caches,
+    )
+
+    state, forcing = _scaled_rows(1.0)
+    box = state.particles.boxes[0]
+    box.weight[0] = 1.0
+    packet = box.packet
+    for key in ("edge_group", "node_mass", "node_count", "draws", "resolution"):
+        packet[key] = packet[key][[0, 0, 1]]
+    packet["node_count"][:2] = 2.0**-1010
+    packet["node_mass"][:2, :, 1] = 2.0**-48
+    dry = packet["node_mass"][:2, :, 0]
+    dry[:] = np.array([[10, 11], [13, 14]]) * 2.0**-68
+    _populate_shape_caches(packet)
+    state.particles.validate_representation()
+    quantum = np.finfo(float).smallest_subnormal
+    assert dry.sum() * 2.0**-1010 == 3 * quantum
+    assert box.get_row_inventory()[0, 0] == 4 * quantum
+    before = pickle.dumps((state, forcing))
+    with pytest.raises(ValueError, match="outside numerical range"):
+        _advance(state, forcing, phase_exchange=False)
+    assert pickle.dumps((state, forcing)) == before
+
+    # Exact subnormal products are still valid.
+    dry[:] = np.array([[1, 2], [3, 4]]) * 2.0**-64
+    _populate_shape_caches(packet)
+    trial = _advance(state, forcing, phase_exchange=False)
+    assert trial.particles.boxes[0].get_row_inventory()[0, 0] == 10 * quantum

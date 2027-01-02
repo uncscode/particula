@@ -118,8 +118,9 @@ def _check_row_inventories(layout, i, box, nodes):
     rows = packet["row"][groups].astype(np.intp, copy=False)
     size = len(box.weight)
     terms = np.bincount(rows[layout.node_index[i]], minlength=size)
-    # For n endpoints each path has at most n-1 count or mass additions
-    # and two products (weight and mass). Allow both paths and final fsum.
+    # For n evolved endpoints each path has at most n-1 additions and
+    # two products (weight and mass). Allow both paths and final fsum.
+    # Keep the 16-epsilon floor for roundoff in decoding compact fits.
     bound = np.maximum(16 * np.finfo(float).eps, _gamma(2 * terms + 3))
     counts = nodes.population[i, : len(active)]
     for key, material, lane in (
@@ -129,7 +130,10 @@ def _check_row_inventories(layout, i, box, nodes):
         # The cache applies row weight last. A per-unit product can
         # underflow there even when the physical inventory is normal.
         mass = nodes.masses[i, : len(active), lane]
-        products = counts * mass
+        # Both paths can round the same subnormal products before
+        # summation. The relative error bound requires no underflow.
+        with np.errstate(under="raise"):
+            products = counts * mass
         physical = _group_sums(rows, products, size)
         cached = box.weight * box.packet[key]
         if (
