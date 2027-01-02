@@ -1,4 +1,4 @@
-"""Optional stdio tools for the local Brownian experiment."""
+"""Optional stdio tools for local experiments."""
 
 import asyncio
 import json
@@ -12,7 +12,7 @@ from particula.experiments import (
     list_processes,
 )
 
-_DOCUMENT = {"document": {"type": "object"}}
+_DOCUMENT = {"document": {"type": ["object", "string"]}}
 _REVIEW = {
     "handle": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
     "plan_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
@@ -24,11 +24,11 @@ _TOOLS = {
         {"operation": {"type": "string"}},
     ),
     "validate_experiment": (
-        "Check one tutorial-v1 experiment without staging.",
+        "Check a local experiment without staging.",
         _DOCUMENT,
     ),
     "plan_experiment": (
-        "Prepare and preview one case without launching.",
+        "Prepare and preview local cases without launching.",
         _DOCUMENT,
     ),
     "run_experiment": ("Run the explicitly reviewed local plan once.", _REVIEW),
@@ -49,8 +49,11 @@ def _call(name: str, arguments: dict) -> dict:
     if name == "describe_process":
         return describe_process(arguments["operation"])
     if name in ("plan_experiment", "validate_experiment"):
+        document = arguments["document"]
         experiment = Experiment.from_json(
-            json.dumps(arguments["document"], allow_nan=False)
+            document
+            if isinstance(document, str)
+            else json.dumps(document, allow_nan=False)
         )
         if name == "validate_experiment":
             return {"issues": experiment.validate()}

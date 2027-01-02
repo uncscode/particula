@@ -27,7 +27,9 @@ from particula.remote._plan import (
     check_store,
     check_workspace,
     identity,
-    plan,
+)
+from particula.remote._plan import (
+    local_plan as plan,
 )
 from particula.remote._records import (
     FINALIZER_IO_EXIT,

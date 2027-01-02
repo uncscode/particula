@@ -508,9 +508,133 @@ the private directory and run the client. It starts
 python -m particula.experiments.examples.stdio_client
 ```
 
-Use `list_processes` and `describe_process` for discovery.
+Use `list_processes` and `describe_process` for tutorial-v1 discovery.
 `validate_experiment` and `plan_experiment` take the experiment JSON object
-as `document`. Pass only the returned `handle` and `plan_sha256` to
+or raw JSON text as `document`. Prefer text to preserve duplicate-key and
+exact-number checks. Pass only the returned `handle` and `plan_sha256` to
 `run_experiment`, `inspect_results` or `export_experiment`. Export returns
 a bundle name and file names under the original case directory. No service
 registration, remote target, script or caller-supplied file path is needed.
+
+## Compare dry chamber cases
+
+How much of the decline in airborne particle number is due to deposition?
+The development checkout can run two cases from the same dry ammonium
+sulfate aerosol. One case has only Brownian coagulation. The other applies
+the same coagulation step followed by neutral
+[spherical wall loss](../processes/wall-loss.md). Only the foreground
+local target accepts the [ordered v2 recipe](simulation-recipes.md#measure-wall-deposition).
+The tutorial and the v1 operation catalog are unchanged.
+
+Use an editable checkout and a private working directory. The runnable
+[Python example](https://github.com/uncscode/particula/blob/main/particula/experiments/examples/chamber.py)
+and [JSON input](https://github.com/uncscode/particula/blob/main/particula/experiments/examples/chamber.json)
+describe the same six-hour calculation. To compare the previews without
+starting either, read the packaged JSON explicitly.
+
+```python
+from importlib.resources import files
+
+import particula as par
+from particula.experiments.examples.chamber import chamber
+
+experiment = chamber()
+source = files("particula.experiments").joinpath("examples", "chamber.json")
+restored = par.Experiment.from_json(source.read_bytes())
+assert restored.to_json() == experiment.to_json()
+plan = restored.plan()
+print(plan.summary)
+```
+
+Check these assumptions before running.
+
+- The user supplies a dry **number median diameter** of 100 nm (50 nm
+  radius), GSD 1.5 and 10,000 particles/cm³ (10¹⁰ m⁻³), with temperature
+  298.15 K, pressure 1 atm (101,325 Pa) and RH `"0 %"`. Use K and Pa or
+  atm. Bare humidity and nonzero RH are rejected. Use a separate experiment
+  to change the number density.
+- `dry_chamber_v1` assumes neutral solid spheres with illustrative density
+  1,770 kg/m³, inert nonpartitioning air, no sources, dilution, forcing or
+  water uptake. It distributes counts across 150 log-spaced radii from
+  5 nm to 5 µm in **0.25 m³ of sampled air**.
+- The well-mixed chamber has internal radius 0.5 m and wall eddy
+  diffusivity 0.001 s⁻¹. Supply both explicitly in m and 1/s. To compare
+  two radii, give each case its own `par.SphericalWallLoss` after
+  `par.BrownianCoagulation()`. Distinct normalized configurations get
+  `wall_loss_1` and `wall_loss_2` in canonical JSON order.
+- Each native CPU case takes 2,160 steps of 10 s. Every step has one
+  optimized Brownian update and, where requested, one forward Euler wall
+  update. Record every minute, giving 361 observations including both
+  endpoints. All three time inputs take s, min or hours. Duration and
+  record interval must span whole steps. A final partial interval is saved.
+
+The plan counts all work even with sparse output. The combined work cap
+fits the example and also permits two wall cases at the same resolution.
+Per-case caps allow up to 2,400 steps on this grid. Storage allows a small
+margin above two full histories. Each foreground deadline allows for
+startup and verification in addition to stepping. Neither CPU nor memory
+requests guarantee available resources.
+
+| Quantity | Example pair | Per-case limit | Combined limit |
+| --- | ---: | ---: | ---: |
+| Brownian bin-pair steps | 97,200,000 | 54,000,000 | 97,200,000 |
+| Wall bin updates | 324,000 | 360,000 | 648,000 |
+| Total substeps | 6,480 | 4,800 | 8,640 |
+| Numeric history bytes | 1,764,568 | 1,000,000 | 1,800,000 |
+| Requested foreground seconds | 240 | 120 | 240 |
+
+The paired scientific digest uses normalized assumptions and the two
+recipe identities, independent of case labels and insertion order.
+`experiment_sha256` covers the exported author document including labels
+and unit choices. The private `plan_sha256` binds the bytes of
+`experiment_plan.json`, including both named cases, file hashes, submission
+IDs and Compute plans. Keep the handle and this digest for recovery.
+
+After review, run the pinned plan. Admission rechecks both jobs before
+reserving either. `experiment.run()` makes a **new** plan each time.
+
+```python
+results = plan.run()
+print(results.summary())
+wall = results.histories["with_wall_loss"]
+print(wall.arrays["deposited_mass_density"][-1, 0, 0] * 1e9)  # µg/m³
+results.save("chamber-bundle")
+```
+
+For this example, number falls by 15.4% with coagulation alone and 22.8%
+with walls. The 7.4 percentage-point difference includes the change in
+coagulation as the chamber empties. The wall steps themselves remove
+8.7% of initial number and 12.3% of initial mass (about 2.39 µg/m³).
+Multiply deposited densities by the **chamber** volume, 4πr³/3 ≈ 0.524 m³,
+only for whole-chamber totals. Each case checks the signed residual
+(airborne plus deposited minus initial mass) at every saved time. Its
+absolute value must stay below 0.013% of initial mass. The final residuals
+are −0.0121% and −0.0108%, respectively. Check grid, tails, step and
+process order again before interpreting other inputs or finer differences.
+
+### Recover or replay the pair
+
+Run `python -m particula.experiments.examples.chamber` for the interactive
+Python example. With the optional MCP extra, use
+`python -m particula.experiments.examples.stdio_client chamber` to send
+the raw JSON to the same planner. Review the preview before answering
+`y`. Use the same handle and digest for the stdio tools above.
+
+If a reply is lost, call `plan.inspect()` or `inspect_results` in the
+original workspace. Cases run sequentially in name order. After the
+initial claim, calling `plan.run()` again only inspects. A case with no
+submission claim or reservation is unstarted. A claimed submission
+without a known outcome is unknown. Retain failed cases' error codes
+and attempt IDs for diagnosis. Inspection starts no work. Comparison
+and export require two verified histories with matching starting state
+and times. Gaps are first minus second, relative to the initial value.
+The control comes first when present, otherwise use case name order.
+
+Keep local handles private. The export contains `experiment.json`, one
+`initial.aerosol` and `cases/<name>/` with the original `simulation.json`,
+`scientific_sha256.txt`, `receipt.json` and `history.analysis`. Follow
+[the replay steps](#replay-the-exported-result) twice, using separate
+empty directories, the bundle's replay script and shared aerosol, and
+each case's own recipe and scientific digest. Check every array, axis
+and unit against its exported history, including the three wall
+diagnostics in the ordered case.

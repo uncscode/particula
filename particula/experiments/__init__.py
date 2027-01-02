@@ -1,4 +1,4 @@
-"""Prepare a single discrete Brownian case for local recipe execution."""
+"""Prepare local Brownian and paired dry chamber experiments."""
 
 from particula.experiments.local import (
     ExperimentError,
@@ -7,14 +7,20 @@ from particula.experiments.local import (
 )
 from particula.experiments.model import (
     BrownianCoagulation,
+    Environment,
     Experiment,
     Lognormal,
+    SphericalWallLoss,
     describe_process,
     list_processes,
 )
+from particula.experiments.paired import PairedResults
 
 __all__ = [
+    "PairedResults",
     "BrownianCoagulation",
+    "Environment",
+    "SphericalWallLoss",
     "Experiment",
     "ExperimentError",
     "ExperimentPlan",

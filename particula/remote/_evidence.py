@@ -12,6 +12,7 @@ from particula._citation_guard import unqualified
 from particula.execution.analysis_io import load_analysis
 from particula.execution.recording import Recorder
 from particula.recipes import load_aerosol
+from particula.recipes._chamber import ChamberRecorder
 from particula.remote._plan import _SUFFIXES
 from particula.remote._records import (
     VERSION,
@@ -61,7 +62,14 @@ def _initial_record(run: dict, work: Path) -> Recorder:
         fingerprint(path) == {"bytes": spec["bytes"], "sha256": spec["sha256"]},
         "Changed staged aerosol",
     )
-    initial = Recorder(run["resolved"]["observations"]["fields"], max_records=1)
+    fields = run["resolved"]["observations"]["fields"]
+    initial: Recorder
+    if run["resolved"]["schema_version"] == "2":
+        initial = ChamberRecorder(
+            fields, max_records=1, max_bytes=run["estimates"]["output_bytes"]
+        )
+    else:
+        initial = Recorder(fields, max_records=1)
     initial.record(0.0, load_aerosol(path))
     return initial
 
@@ -69,6 +77,14 @@ def _initial_record(run: dict, work: Path) -> Recorder:
 def _metadata(run: dict, initial: Recorder) -> dict:
     config = run["resolved"]
     process = config["processes"][0]
+    controls = (
+        {"processes": config["processes"], "wall_integration": "forward_euler"}
+        if config["schema_version"] == "2"
+        else {
+            "sub_steps": process["sub_steps"],
+            "algorithm_mode": process["algorithm_mode"],
+        }
+    )
     return {
         "schema": "particula-analysis",
         "version": 2,
@@ -82,8 +98,7 @@ def _metadata(run: dict, initial: Recorder) -> dict:
         },
         "numerical_settings": {
             **config["integration"],
-            "sub_steps": process["sub_steps"],
-            "algorithm_mode": process["algorithm_mode"],
+            **controls,
             "backend": run["backend"],
             "device": "cpu",
         },

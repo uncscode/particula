@@ -198,3 +198,99 @@ with patch.object(
             assert (
                 failed.structuredContent[field] == run.structuredContent[field]
             )
+
+
+def test_chamber_stdio(tmp_path, monkeypatch):
+    """Round-trip raw JSON over stdio and compare independent Python runs."""
+    pytest.importorskip("mcp")
+    monkeypatch.chdir(tmp_path)
+    asyncio.run(_chamber_stdio())
+
+
+async def _chamber_stdio():
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    from particula.experiments.examples.chamber import chamber
+    from particula.experiments.tests.paired_test import (
+        DOCUMENT as PAIRED,
+    )
+    from particula.experiments.tests.paired_test import check_histories
+
+    server = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "particula.experiments.mcp"],
+        env={"PYTHONPATH": str(ROOT), "OPENBLAS_NUM_THREADS": "1"},
+    )
+    document = PAIRED.read_text(encoding="utf-8").replace("6 hours", "130 s")
+    async with (
+        stdio_client(server) as streams,
+        ClientSession(*streams) as session,
+    ):
+        await session.initialize()
+        for invalid in (
+            document.replace('"0 %"', "0.5"),
+            document.replace("0 %", "50 %"),
+            document.replace('"backend":', '"backend": "cpu", "backend":'),
+        ):
+            error = await session.call_tool(
+                "plan_experiment", {"document": invalid}
+            )
+            assert error.isError
+            assert error.structuredContent["code"] == "invalid"
+            if "relative_humidity" in invalid and "0 %" not in invalid:
+                assert "relative_humidity" in error.structuredContent["message"]
+        assert not Path(".artifacts").exists()
+        experiment = chamber()
+        experiment.duration = "130 s"
+        python = experiment.plan()
+        preview = await session.call_tool(
+            "plan_experiment", {"document": document}
+        )
+        assert not preview.isError, preview
+        review = preview.structuredContent
+        for key in (
+            "assumptions",
+            "scientific_sha256",
+            "estimates",
+            "aerosol_sha256",
+            "warnings",
+        ):
+            assert review[key] == python.summary[key]
+        reference = {key: review[key] for key in ("handle", "plan_sha256")}
+        plan = ExperimentPlan(**reference)
+        for name, case in review["cases"].items():
+            path = f"cases/{name}/files/simulation.json"
+            assert (python.directory / path).read_bytes() == (
+                plan.directory / path
+            ).read_bytes()
+            for key in (
+                "processes",
+                "estimates",
+                "scientific_sha256",
+                "warnings",
+            ):
+                assert case[key] == python.summary["cases"][name][key]
+        response = await session.call_tool("run_experiment", reference)
+        assert not response.isError, response
+        assert len(json.dumps(response.structuredContent)) < 8192
+    async with (
+        stdio_client(server) as streams,
+        ClientSession(*streams) as session,
+    ):
+        await session.initialize()
+        recovered = await session.call_tool("inspect_results", reference)
+        assert recovered.structuredContent == response.structuredContent
+        export = await session.call_tool("export_experiment", reference)
+        assert not export.isError, export
+        bundle = plan.directory / export.structuredContent["bundle"]
+        expected = python.run()
+        assert (
+            expected.summary()["comparison"]
+            == response.structuredContent["comparison"]
+        )
+        for name, history in expected.histories.items():
+            observed = load_analysis(
+                bundle / "cases" / name / "history.analysis"
+            )
+            check_histories(history, observed)

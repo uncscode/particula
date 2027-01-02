@@ -304,9 +304,8 @@ def _check_chamber_provenance(metadata, arrays):
         raise ValueError("inconsistent chamber provenance")
 
 
-def _resolve_bound(config, indices, binding) -> ResolvedSimulation:
-    """Resolve a validated document against one immutable input snapshot."""
-    state, digest, state_bytes = binding
+def _check_state(config, state):
+    """Check transport and step constraints before staging or execution."""
     process = config["processes"][0]
     water = process["operation"] == ISOTHERMAL
     ordered = config["schema_version"] == "2"
@@ -323,6 +322,15 @@ def _resolve_bound(config, indices, binding) -> ResolvedSimulation:
                     config["processes"][1]["parameters"],
                     config["integration"]["time_step_s"],
                 )
+
+
+def _resolve_bound(config, indices, binding) -> ResolvedSimulation:
+    """Resolve a validated document against one immutable input snapshot."""
+    state, digest, state_bytes = binding
+    process = config["processes"][0]
+    water = process["operation"] == ISOTHERMAL
+    ordered = config["schema_version"] == "2"
+    _check_state(config, state)
     obs = config["observations"]
     slots = state.particles.n_particles
     output_bytes = _history_bytes(state, obs, indices)

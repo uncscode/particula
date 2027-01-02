@@ -9,7 +9,7 @@ from types import ModuleType
 from particula.recipes import run_simulation
 from particula.remote import _analysis
 from particula.remote._evidence import manifest, receipt, summary
-from particula.remote._plan import check_workspace, plan
+from particula.remote._plan import check_workspace, local_plan
 from particula.remote._records import (
     FINALIZER_IO_EXIT,
     digest,
@@ -45,7 +45,8 @@ def main(approved: str, trusted: bool) -> None:
     run = read(path / "compute-run.json")
     check_workspace(run, work)
     staged = _analysis.bind(
-        plan(run["job"], work, path.parent), run.get("parent")
+        local_plan(run["job"], work, path.parent),
+        run.get("parent"),
     )
     _analysis.check_parent(run, attempt)
     require(

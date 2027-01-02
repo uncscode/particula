@@ -17,6 +17,7 @@ import numpy
 import scipy
 
 import particula
+from particula._json import _document
 from particula._version import runtime_key
 from particula.recipes import resolve_simulation
 from particula.remote._records import (
@@ -388,7 +389,11 @@ def _recipe_error(error: ValueError) -> ComputeError:
 
 
 def _recipe(
-    job: dict, files: Path, *, operation: str | None = RECIPE_OPERATION
+    job: dict,
+    files: Path,
+    *,
+    operation: str | None = RECIPE_OPERATION,
+    allow_ordered: bool = False,
 ) -> dict:
     require(
         job["outputs"]
@@ -398,18 +403,26 @@ def _recipe(
     source = files / job["recipe"]["file"]
     aerosol = files / job["inputs"]["aerosol"]["file"]
     try:
+        data = source.read_bytes()
+        # Only the foreground local target opts in. Keep the v1 operation
+        # restriction (including rejection before opening the aerosol).
+        header = _document(data, "simulation") if allow_ordered else None
+        ordered = (
+            isinstance(header, dict) and header.get("schema_version") == "2"
+        )
         resolved = asdict(
             resolve_simulation(
-                source.read_bytes(),
+                data,
                 aerosol=aerosol,
-                required_operation=operation,
-                allow_ordered=False,
+                required_operation=None if ordered else operation,
+                allow_ordered=ordered,
             )
         )
     except ValueError as error:
         raise _recipe_error(error) from error
     # Preserve the v1 Compute estimates and plan digest.
-    resolved.pop("wall_slot_steps")
+    if not ordered:
+        resolved.pop("wall_slot_steps")
     config = json.loads(resolved.pop("canonical_json"))
     require(
         BACKENDS.get(job["resources"]["backend"]) == config["execution_mode"],
@@ -522,17 +535,23 @@ def bundle(job: dict, files: Path, root: Path) -> list[dict]:
     return specs
 
 
+def local_plan(job: dict, files: Path, root: Path) -> dict:
+    """Enable ordered recipes only for the local foreground supervisor."""
+    return plan(job, files, root, allow_ordered=True)
+
+
 def plan(
     job: dict,
     files: Path,
     root: Path,
     *,
     operation: str | None = RECIPE_OPERATION,
+    allow_ordered: bool = False,
 ) -> dict:
     """Resolve only explicitly bound files. Never invoke the submitted code."""
     specs = bundle(job, files, root)
     workload = (
-        _recipe(job, files, operation=operation)
+        _recipe(job, files, operation=operation, allow_ordered=allow_ordered)
         if job["kind"] == "recipe"
         else _script(job)
     )
