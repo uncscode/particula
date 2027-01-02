@@ -5,6 +5,8 @@ product. To check a coagulation-only run, follow both total particle number
 and material mass. The [discrete Brownian example](../../studies/tutorials/coagulation-populations/coagulation_1_pmf_pattern.py)
 weights each bin by its single-particle mass and reports the relative mass
 drift. Use that check when varying the bin range or timestep.
+For a transported population with unequal counts, [grow and collect
+super-droplets on the CPU](#grow-and-collect-super-droplets-on-the-cpu).
 
 ## Complete direct-process context
 
@@ -312,6 +314,107 @@ can exhaust the event budget even with few stored rows. CPU strategies include B
 shear, turbulent DNS, van der Waals and supported combinations. See the
 [device execution and restart contract](../gpu/support.md#statistical-coagulation)
 for Warp mechanisms and adaptive work limits.
+
+## Grow and collect super-droplets on the CPU
+
+After a host transports the particles and air, call
+`advance_super_droplet_interval` once for the batch. Particula first
+[integrates water exchange](parcels.md#advance-growth-after-transport)
+across the full interval. It then freezes the resulting wet masses, air
+temperature and pressure for one [Brownian](../../theory/dynamics/brownian-coagulation.md)
+collection pass of the same duration in each cell. Only growth exchanges
+vapor and heat with the air. The two operations advance one clock together.
+
+This small NumPy example uses a constant blank air history and a seed
+chosen to show a collision. Two slots initially represent five and two
+droplets in a tiny sample. Check that collection leaves five droplets
+and that the change in their total liquid mass balances the vapor transfer.
+
+```python
+import numpy as np
+from particula import Aerosol
+from particula.dynamics.forced_parcel import (
+    IntervalControls, IntervalForcing, ParcelBatch, WaterParcel,
+)
+from particula.dynamics.super_droplet_interval import advance_super_droplet_interval
+from particula.gas import EnvironmentData, GasData
+from particula.particles import ParticleData
+from particula.util.constants import GAS_CONSTANT
+
+water = WaterParcel(
+    kappa=0.48, dry_density=1450., dry_lane=0, liquid_lane=1,
+    gas_names=("water",), vapor_lane=0, rd=287., rv=461.505, cp=1004.5,
+)
+drops = ParticleData(
+    masses=np.array([[[6e-21, 2e-21], [4e-20, 4e-21]]]),  # kg per droplet
+    population=np.array([[5., 2.]]), charge=np.zeros((1, 2)),
+    density=np.array([1450., 1000.]), volume=np.array([1e-16]),  # m³
+    distribution_type="particle_resolved",
+)
+temp = np.full((2, 1), 289.)  # K
+q = np.full_like(temp, 0.011)  # kg vapor per kg dry air
+rho = np.ones_like(temp)  # kg dry air per m³
+pressure = rho * (water.rd + water.rv * q) * temp
+es = 611.2 * np.exp(2.5e6 * 0.01801528 / GAS_CONSTANT * (1/273.15 - 1/temp))
+rh = rho * q * water.rv * temp / es
+opening = ParcelBatch(
+    state=Aerosol(
+        particles=drops,
+        gas=GasData(
+            name=["water"], molar_mass=np.array([0.01801528]),
+            concentration=(rho * q)[:1], partitioning=np.array([True]),
+        ),
+        environment=EnvironmentData(temp[0], pressure[0], rh[:1]),
+    ),
+    epoch=0, time_s=0., cell_id=np.array([7]),
+    occupied=drops.population > 0, class_id=np.array([[42, 19]]),
+)
+blank = IntervalForcing(
+    epoch=0, cell_id=opening.cell_id, volume=drops.volume,
+    dry_mass=rho[0] * drops.volume, time_s=np.array([0., 0.0003]),
+    temperature=temp, q=q, density=rho, pressure=pressure,
+)
+streams = {7: np.random.default_rng(25)}
+trial = advance_super_droplet_interval(
+    opening, blank, process=water, rng_by_cell=streams,
+    controls=IntervalControls(end_s=0.0003, max_step_s=0.00003, method="rk23"),
+)
+np.testing.assert_array_equal(trial.particles.population, [[3., 2.]])
+change = trial.particles.species_mass_inventory - drops.species_mass_inventory
+np.testing.assert_allclose(change[:, 1], -trial.vapor_kg, rtol=1e-13, atol=0)
+next_q = q[-1] + trial.vapor_kg / blank.dry_mass
+next_temp = temp[-1] + trial.heat_net_J / (blank.dry_mass * water.cp)
+```
+
+Each member of the smaller group collected one member of the larger
+group. The two products carry the sum of both parents' dry and liquid
+masses. For equal counts the two slots share the products, with the
+smaller half at the lower slot index. A pair of singletons frees that
+lower slot. IDs label slots, so both occupied halves keep their IDs.
+Read `trial.occupied` to distinguish a free slot (cleared to ID zero)
+from an occupied slot whose ID is zero.
+
+On acceptance use the corrected air above, `trial.particles`,
+`trial.occupied`, `trial.class_id` and `trial.rng_by_cell` together.
+The signed transfers are kg of vapor and J of heat **to the air** in
+`trial.cell_id` order. Apply them once. Keep the generator for each
+cell ID even if the rows change order. Give each cell its own stream,
+including empty cells. On veto discard the trial. Neither success nor
+failure changes the opening or spends its random draws.
+
+Use neutral resolved slots with integral counts below $2^{53}$, one
+dry material and water. The 273.15–308.15 K and 30 µm wet radius limits
+apply even with phase exchange off and include collected products.
+This NumPy path uses a uniform matching of distinct slots with unit
+collection efficiency and at most one collection per matched pair.
+It omits within-slot collisions. The grouped upper bound must be at
+most one and positive sampled probabilities must reach $2^{-53}$.
+An unsupported pass fails the whole batch. Reduce the host interval
+if the bound exceeds one. Reducing only the growth step leaves the
+collection duration unchanged. Check sensitivity to the split interval
+before interpreting results. The separate [resident collection
+solver](#keep-weighted-super-droplets-on-a-warp-device) supports charged
+particles and multiple collections with different pairing rules.
 
 ## Multiple collections with a tabulated kernel
 
