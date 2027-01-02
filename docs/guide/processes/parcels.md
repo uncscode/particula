@@ -845,11 +845,14 @@ transport undergo uptake.
 For weak uptake, check the receiving material in `run.snapshot()["state"]`
 in kg per cell. If that material starts at zero, its mass shows the
 transfer even when the gas loss is too small to change the stored gas.
-When the rate times the duration rounds to the smallest normal float64
+When the exposure (rate times duration) rounds to the smallest normal float64
 value or below, `GridRun` uses the original rate, duration and gas mass
-to round the transfer once in kg per cell. Transfers at or below half
-the smallest positive float64 mass round to zero. A positive transfer
-can still be too small to change an existing material inventory.
+to round the transfer once in kg per cell. In this exposure range,
+transfers at or below half the smallest positive float64 mass round
+to zero. Above this exposure cutoff, intermediate rounding near the
+storage limit can change whether an interval passes the per-particle
+mass check. A positive transfer can still be too small to change an
+existing material inventory.
 
 Even a normal cell mass can round to zero when divided among many
 particles. If a newly resolved product would vanish per particle,
