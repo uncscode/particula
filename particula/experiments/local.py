@@ -33,13 +33,20 @@ class ExperimentError(ValueError):
     """Retain Compute's error code and known run and attempt identifiers."""
 
     def __init__(
-        self, code: str, message: str, *, state: str | None = None, **ids: str
+        self,
+        code: str,
+        message: str,
+        *,
+        state: str | None = None,
+        operation: str | None = None,
+        **ids: str,
     ):
         """Bind a failed operation to the available identifiers."""
         super().__init__(message)
         self.code = code
         self.ids = ids
         self.state = state
+        self.operation = operation
 
 
 def _request(client: ComputeClient, action: str, **options) -> dict:
@@ -48,7 +55,10 @@ def _request(client: ComputeClient, action: str, **options) -> dict:
         reference = {**options, **response.get("result", {})}
         ids = {k: reference[k] for k in ("run_id", "attempt") if k in reference}
         raise ExperimentError(
-            **response["error"], state=reference.get("state"), **ids
+            **response["error"],
+            state=reference.get("state"),
+            operation=action,
+            **ids,
         )
     return response["result"]
 

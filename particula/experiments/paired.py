@@ -289,11 +289,17 @@ def inspect_pair(plan: ExperimentPlan, review: dict) -> "PairedResults":
         except ExperimentError as error:
             state = error.state or "unknown"
             if (
-                error.code == "not_found"
+                error.operation == "lookup"
+                and error.code == "not_found"
                 and not (_case_dir(root, name) / "submitted").exists()
             ):
                 state = "unstarted"
-            elif error.state is None and error.code in ("integrity", "budget"):
+            # A damaged reservation or status cannot prove terminal failure.
+            elif (
+                error.state is None
+                and error.operation not in ("lookup", "status")
+                and error.code in ("integrity", "budget")
+            ):
                 state = "failed"
             reports[name].update(state=state, code=error.code, **error.ids)
     summary = {
