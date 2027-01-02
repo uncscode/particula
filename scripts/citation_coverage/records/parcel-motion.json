@@ -493,13 +493,11 @@
         "_moving_faces": {"status": "reviewed", "reason": "Identify the directed motion in the source cell."},
         "_relative_velocity": {"status": "reviewed", "reason": "Use the same relative wind and settling as the active step."},
         "any": {"status": "reviewed", "reason": "Test whether the transfer came from a periodic approach."},
-        "faces.get": {"status": "reviewed", "reason": "Look up the shared crossing axis."},
         "faces.values": {"status": "reviewed", "reason": "Inspect candidate directions."},
-        "len": {"status": "reviewed", "reason": "Identify diagonal approaches."},
         "reversed": {"status": "reviewed", "reason": "Search the event ledger from the checkpoint backwards."},
         "pending.pop": {"status": "reviewed", "reason": "Check that the next older transfer ends where the newer one began."},
         "live.items": {"status": "reviewed", "reason": "Start each search in the particle\u2019s current cell."},
-        "faces.items": {"status": "reviewed", "reason": "Check for a shared approach along an active retaining wall."}
+        "_diagonal_approach": {"status": "reviewed", "reason": "Recognize the same candidate openings before and after a restart."}
       }
     },
     "_device_flight": {
@@ -575,7 +573,6 @@
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Identify a path entering a periodic cell through a transverse patch."}
       ],
       "calls": {
-        "len": {"status": "reviewed", "reason": "Skip single-axis motion."},
         "faces.items": {"status": "reviewed", "reason": "Include transverse openings approached after another axis retains."}
       }
     },
@@ -866,7 +863,8 @@
         "releases.extend": {"status": "reviewed", "reason": "Include upstream slots occupied by ordered entries."},
         "waiting.items": {"status": "reviewed", "reason": "Propagate all pending changes through the chain."},
         "timed_slots.get": {"status": "reviewed", "reason": "Identify a continuing upstream flight after another axis commits."},
-        "_upstream_slots": {"status": "reviewed", "reason": "Identify transfers that still occupy slots along the periodic exchange."}
+        "_upstream_slots": {"status": "reviewed", "reason": "Identify transfers that still occupy slots along the periodic exchange."},
+        "_slot_window": {"status": "reviewed", "reason": "Measure the local allowance for each ordinary slot change."}
       }
     },
     "_upstream_slots": {
@@ -881,16 +879,44 @@
         "list": {"status": "reviewed", "reason": "Start with cells that have timed departures."}
       }
     },
+    "_slot_window": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Never use the absolute clock or allow a tolerance as long as the flight."}
+      ],
+      "calls": {
+        "_float64_instant": {"status": "reviewed", "reason": "Express the elapsed flight duration in float64 seconds."},
+        "math.ulp": {"status": "reviewed", "reason": "Use the local spacing for the ordinary grouping tolerance."},
+        "max": {"status": "reviewed", "reason": "Apply the one second minimum scale."}
+      }
+    },
+    "_exchange_starts": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Use one time origin across a connected exchange so near ties cannot extend the window."}
+      ],
+      "calls": {
+        "cells.pop": {"status": "reviewed", "reason": "Choose an unvisited exchange."},
+        "cells.remove": {"status": "reviewed", "reason": "Visit each cell only once."},
+        "departures.keys": {"status": "reviewed", "reason": "Identify cells with candidate departures."},
+        "entries.keys": {"status": "reviewed", "reason": "Identify cells with incoming transfers."},
+        "group.add": {"status": "reviewed", "reason": "Collect all cells in this exchange."},
+        "links[cell].add": {"status": "reviewed", "reason": "Connect a destination to its source."},
+        "links[source].add": {"status": "reviewed", "reason": "Connect a source to its destination."},
+        "min": {"status": "reviewed", "reason": "Locate the first occupancy change in each connected exchange."},
+        "pending.append": {"status": "reviewed", "reason": "Schedule a newly reached cell."},
+        "pending.pop": {"status": "reviewed", "reason": "Follow the next connected transfer."},
+        "set": {"status": "reviewed", "reason": "Track membership without duplicates."}
+      }
+    },
     "_ordered_slots": {
       "decisions": [
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Prevent a later departure from granting an earlier arrival a slot in the same batch."}
       ],
       "calls": {
-        "departures.keys": {"status": "reviewed", "reason": "Identify cells with candidate departures."},
-        "entries.keys": {"status": "reviewed", "reason": "Identify cells with incoming transfers."},
         "min": {"status": "reviewed", "reason": "Find the first occupancy change and the earliest waiting contact."},
         "waiting.get": {"status": "reviewed", "reason": "Retain earlier deferrals on competing axes."},
-        "releases.append": {"status": "reviewed", "reason": "Hold later upstream entries through the earliest change without blocking simultaneous exchanges."}
+        "releases.append": {"status": "reviewed", "reason": "Hold later upstream entries through the earliest change without blocking simultaneous exchanges."},
+        "_exchange_starts": {"status": "reviewed", "reason": "Anchor each connected exchange to its earliest change."},
+        "windows.get": {"status": "reviewed", "reason": "Use exact ordering when the local allowance does not apply."}
       }
     },
     "_waiting_entries": {
@@ -903,18 +929,11 @@
         "heapq.heappop": {"status": "reviewed", "reason": "Visit the earliest release before later arrivals."},
         "heapq.heappush": {"status": "reviewed", "reason": "Propagate a dependency through the occupied source slot."},
         "min": {"status": "reviewed", "reason": "Keep the earliest waiting time for each entrant."},
-        "waiting.get": {"status": "reviewed", "reason": "Check for another deferred face on the same particle."}
+        "waiting.get": {"status": "reviewed", "reason": "Check for another deferred face on the same particle."},
+        "windows.get": {"status": "reviewed", "reason": "Keep ordinary ties with the first eligible release."}
       }
     },
     "_pending_slots": {
-      "decisions": [
-        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Keep occupied slot checks separate from the position used to choose a physical crossing."}
-      ],
-      "calls": {
-        "_endpoint_entries": {"status": "reviewed", "reason": "Check a provisional slot dependency before any change of patch."}
-      }
-    },
-    "_endpoint_entries": {
       "decisions": [
         {"branch": "event handling", "status": "unresolved", "reason": "Endpoint admission for transfers sharing capacity with corrected departures needs separate event algorithm evidence."}
       ],
@@ -932,7 +951,23 @@
         "routes.items": {"status": "reviewed", "reason": "Preserve slot dependencies until the first face is reconsidered."},
         "routes[keys[i]].waiting_axes.add": {"status": "reviewed", "reason": "Keep every dependent late face with its blocked transfer."},
         "set": {"status": "reviewed", "reason": "Track cells and transfers without duplicates."},
-        "waiting.update": {"status": "reviewed", "reason": "Account for occupied slots after an earlier deferral."}
+        "waiting.update": {"status": "reviewed", "reason": "Account for occupied slots after an earlier deferral."},
+        "_pending_cycles": {"status": "reviewed", "reason": "Check provisional dependencies within actual cycles of deferred transfers."}
+      }
+    },
+    "_pending_cycles": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Restrict provisional dependencies to cycles so a resident on an unused patch cannot block a one-way transfer."}
+      ],
+      "calls": {
+        "_blocked_entries": {"status": "reviewed", "reason": "Check for a path back to the particle\u2019s own occupied cell."},
+        "_face_rule": {"status": "reviewed", "reason": "Locate the provisional destination at the batch time."},
+        "additional.append": {"status": "reviewed", "reason": "Collect provisional dependencies without modifying the physical destinations during the search."},
+        "entries.copy": {"status": "reviewed", "reason": "Keep the original graph intact while checking a changed patch."},
+        "entries.items": {"status": "reviewed", "reason": "Visit the physical receiving patches."},
+        "entries.setdefault": {"status": "reviewed", "reason": "Include the provisional patch in occupancy checks."},
+        "entries.setdefault(dst, []).append": {"status": "reviewed", "reason": "Preserve the participant in the deferred exchange."},
+        "len": {"status": "reviewed", "reason": "Skip sets too small to contain a cycle."}
       }
     },
     "_excluded_departures": {

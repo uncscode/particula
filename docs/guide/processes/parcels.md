@@ -722,7 +722,9 @@ travel to walls and outlets on the other axes, including after restart.
 Keep the event history when restarting. The solver follows each
 particle's shared transfers back to the periodic path. It uses the
 current relative wind and retained walls to recognize a receiving flight
-even after several turns. A wall stops motion normal to the wall.
+even after several turns. This includes a flight aimed at a shared
+opening into a cell with a transverse periodic path, even if another
+face intercepts the particle first. A wall stops motion normal to the wall.
 Drift along it can still carry the particle into a shared opening.
 
 A restart begins at the saved position and time. For example, at an
@@ -747,13 +749,22 @@ A periodic departure that misses the endpoint keeps its slot occupied.
 If a resident touches another wall before leaving, the solver checks
 its new path before allowing an entry that depends on that departure.
 An open or depositing face can free the slot before the next wrap.
-An earlier entrant cannot use that slot, even if both events share an
-axis and a recorded time.
-For a diagonal entry the crossing point determines which slot is needed.
-While the entrant waits, it keeps its own slot. The solver checks
-each upstream slot until its occupant leaves, even if the original
-periodic departure has already occurred on another axis. Simultaneous
-transfers can exchange slots.
+On a periodic path, an earlier entrant cannot use a later departure
+outside the simultaneous exchange window, even if the events have the
+same recorded time. For a diagonal entry the crossing point determines
+which slot is needed. While the entrant waits, it keeps its own slot.
+The solver checks each upstream slot until its occupant leaves, even if
+the original periodic departure has already occurred on another axis.
+
+Simultaneous transfers can exchange slots. For ordinary float64 motion,
+measure each arrival from the first change in the connected exchange.
+Allow 16 float64 spacings of the individual flight duration (minimum
+scale 1 s) only when this allowance is shorter than the flight. This
+keeps small rounding differences in a ring of transfers from blocking
+the exchange. A large clock value cannot widen the allowance, and a
+chain of near ties cannot extend it. Wider starting coordinates and
+tracked clocks require exact ordering of these slot changes.
+
 Rounding a position onto a face can still allow an ordinary exchange
 between cells. Where a shared patch covers part of a periodic face,
 the patch takes precedence at the crossing point. Outside the patch,
