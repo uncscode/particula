@@ -178,7 +178,7 @@ def _public(text: str) -> None
 def _recipe(job: dict, files: Path, *, operation: str | None = RECIPE_OPERATION) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L390-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L390-L424)
 
 ## particula.remote._plan._recipe_error
 
@@ -200,7 +200,7 @@ Translate known resolver fields without echoing submitted content.
 def _script(job: dict, versions: dict | None = None) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L424-L455)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L427-L458)
 
 ## particula.remote._plan._validate
 
@@ -210,7 +210,7 @@ def _script(job: dict, versions: dict | None = None) -> dict
 def _validate(job: dict) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L458-L491)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L461-L494)
 
 ## particula.remote._plan._wheel_hash
 
@@ -244,7 +244,7 @@ def bundle(job: dict, files: Path, root: Path) -> list[dict]
 
 Check declared bytes independently of the current runtime.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L494-L519)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L497-L522)
 
 ## particula.remote._plan.check_profile_versions
 
@@ -324,7 +324,7 @@ def plan(job: dict, files: Path, root: Path, *, operation: str | None = RECIPE_O
 
 Resolve only explicitly bound files. Never invoke the submitted code.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L522-L550)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L525-L553)
 
 ## particula.remote._plan.resolve_store
 
