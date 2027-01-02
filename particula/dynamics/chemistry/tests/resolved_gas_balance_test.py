@@ -305,6 +305,61 @@ _SEVEN = (
 )
 
 
+def _gas_lane_rates(device, net, fluxes):
+    """Run one Warp gas lane per box without advancing RK23."""
+    wp = pytest.importorskip("warp")
+    from particula.dynamics.chemistry.resolved_device import (
+        Network,
+        Stages,
+        _sum_gas_lane,
+    )
+
+    if device.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA device unavailable")
+
+    @wp.kernel
+    def _read_rate(m: Network, w: Stages):
+        """Read a gas derivative independently of RK23 and mass publication."""
+        b = wp.tid()
+        w.v[b, 0, 0] = _sum_gas_lane(m, w, b, 0)
+
+    boxes, n = fluxes.shape
+    m = Network()
+    m.gas_offsets = wp.array([0, n], dtype=int, device=device)
+    m.gas_rows = wp.array(np.arange(n), dtype=int, device=device)
+    m.gas_net = wp.array(net, dtype=int, device=device)
+    w = Stages()
+    work = np.zeros((boxes, 2, n))
+    work[:, 0] = fluxes
+    w.gas_work = wp.array(work, dtype=wp.float64, device=device)
+    w.v = wp.empty((boxes, 1, 1), dtype=wp.float64, device=device)
+    wp.launch(_read_rate, dim=boxes, inputs=[m, w], device=device)
+    return w.v.numpy().ravel()
+
+
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+@pytest.mark.parametrize("coefficient", [1, 3])
+def test_nonfinite_gas_midpoint(device, coefficient):
+    """An unconsumed NaN must not turn an overflow into a finite rate."""
+    # The finite terms reach the negative overflow midpoint exactly.
+    # The partials cancel before the third loss is read in the fallback.
+    net = np.array([-coefficient, -1, -1, -1, 1, 1])
+    fluxes = np.tile(
+        [2.0**972 / coefficient, _LIMIT - 2.0**971, 0, _FAST, _FAST, 2.0**970],
+        (3, 1),
+    )
+    fluxes[:2, 2] = [np.nan, np.inf]
+    # A slightly larger opposing term makes the third box finite.
+    fluxes[2, -1] = np.nextafter(2.0**970, np.inf)
+    rates = _gas_lane_rates(device, net, fluxes)
+    assert not np.isfinite(rates[:2]).any()
+    assert rates[2] == -_LIMIT
+    # Mirror the lane, keeping losses before gains.
+    mirrored = _gas_lane_rates(device, -net[::-1], fluxes[:, ::-1])
+    assert not np.isfinite(mirrored[:2]).any()
+    assert mirrored[2] == _LIMIT
+
+
 @pytest.mark.parametrize("device", ["cpu", "cuda:0"])
 @pytest.mark.parametrize(
     "terms",
@@ -328,24 +383,7 @@ _SEVEN = (
 )
 def test_gas_midpoint(device, terms):
     """The least partial can decide a half-spacing tie, including overflow."""
-    wp = pytest.importorskip("warp")
-    from particula.dynamics.chemistry.resolved_device import (
-        Network,
-        Stages,
-        _sum_gas_lane,
-    )
-
-    if device.startswith("cuda") and not wp.is_cuda_available():
-        pytest.skip("CUDA device unavailable")
-
-    @wp.kernel
-    def _read_rate(m: Network, w: Stages):
-        """Read a gas derivative independently of RK23 and mass publication."""
-        b = wp.tid()
-        w.v[b, 0, 0] = _sum_gas_lane(m, w, b, 0)
-
     orders = sorted(set(permutations(terms)))
-    n = len(terms)
     for sign in (1, -1):
         # The adapter groups losses before gains, preserving order within
         # each group for unit stoichiometry. Use one box per permutation.
@@ -355,17 +393,7 @@ def test_gas_midpoint(device, terms):
             )
             * sign
         )
-        m = Network()
-        m.gas_offsets = wp.array([0, n], dtype=int, device=device)
-        m.gas_rows = wp.array(np.arange(n), dtype=int, device=device)
-        m.gas_net = wp.array(np.sign(rows[0]), dtype=int, device=device)
-        w = Stages()
-        work = np.zeros((len(orders), 2, n))
-        work[:, 0] = np.abs(rows)
-        w.gas_work = wp.array(work, dtype=wp.float64, device=device)
-        w.v = wp.empty((len(orders), 1, 1), dtype=wp.float64, device=device)
-        wp.launch(_read_rate, dim=len(orders), inputs=[m, w], device=device)
-        out = w.v.numpy()
+        out = _gas_lane_rates(device, np.sign(rows[0]), np.abs(rows))
         exact = sign * sum(map(Fraction, terms))
         try:
             expected = float(exact)

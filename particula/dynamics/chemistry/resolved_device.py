@@ -154,8 +154,6 @@ def _gas_overflow(
     overflow: wp.float64,
 ):
     """Compare the exact remaining sum to the signed overflow midpoint."""
-    if not wp.isfinite(excess):
-        return overflow
     # Only a leading partial can overshoot the midpoint: each lower
     # partial is at most half a spacing. Opposing terms are exhausted.
     # The lower partials together span less than one spacing, so the
@@ -174,6 +172,10 @@ def _gas_overflow(
             value = (
                 wp.float64(m.gas_net[term]) * w.gas_work[b, 0, m.gas_rows[term]]
             )
+        # At an exact midpoint count can be zero. Reject a nonfinite
+        # term even when there are no partials to add it to.
+        if not wp.isfinite(value):
+            return overflow
         used = int(0)
         for j in range(count):
             value, low = _sum_with_error(value, w.gas_work[b, 1, j])
