@@ -1,8 +1,13 @@
 """Instantaneous collection reference for small, pure-water CPU samples.
 
-Each distinct physical pair is an alternative first event. Its probability
-in dt is K dt / V to first order, so its contribution to the expected
-specific tendency is the one-merger inventory change times K / (V Md).
+Each distinct physical pair is an alternative first event. In a well-mixed
+volume V, its probability in dt is K dt / V to first order for collection
+kernel K (Gillespie, 1972, Eqs. 3–4,
+https://doi.org/10.1175/1520-0469(1972)029%3C1496:TSCMFC%3E2.0.CO;2).
+
+Here we divide the one-merger inventory change by the box's dry air mass
+Md and multiply by the pair rate K / V. The resulting contribution to the
+expected specific tendency is the inventory change times K / (V Md).
 This quadratic enumeration neither samples nor evolves the box. A supplied
 manufactured kernel checks bookkeeping only, without qualifying a closure.
 """
