@@ -20,7 +20,7 @@ Lanes contain extensive gas kg, then represented counts by bin, then
 particulate kg in bin-major/material-minor order. Native discrete boxes
 store gas kg/m³, represented counts and kg per individual particle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L58-L232)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L59-L232)
 
 ### particula.coupling.grid_inventory.InventoryLayout.bins
 
@@ -30,7 +30,7 @@ store gas kg/m³, represented counts and kg per individual particle.
 bins: tuple = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L68-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L69-L69)
 
 ### particula.coupling.grid_inventory.InventoryLayout.gases
 
@@ -40,7 +40,7 @@ bins: tuple = ()
 gases: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L67-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L68-L68)
 
 ### particula.coupling.grid_inventory.InventoryLayout.materials
 
@@ -50,7 +50,7 @@ gases: tuple
 materials: tuple = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L69-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L70-L70)
 
 ### particula.coupling.grid_inventory.InventoryLayout._mass_sum_limit
 
@@ -62,7 +62,7 @@ _mass_sum_limit
 
 Leave room for rounding in both serial and native reductions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L95-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L96-L101)
 
 ### particula.coupling.grid_inventory.InventoryLayout.width
 
@@ -74,7 +74,7 @@ width
 
 Number of extensive lanes per cell.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L86-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L87-L89)
 
 ### particula.coupling.grid_inventory.InventoryLayout.__init__
 
@@ -96,7 +96,7 @@ def __post_init__()
 
 Require unique named lanes and coherent bin/material axes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L71-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L72-L84)
 
 ### particula.coupling.grid_inventory.InventoryLayout._check_mass_sum
 
@@ -108,7 +108,7 @@ def _check_mass_sum(masses, counts)
 
 Check native totals and match Warp near the overflow boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L102-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L103-L119)
 
 ### particula.coupling.grid_inventory.InventoryLayout._check_native
 
@@ -118,7 +118,7 @@ Check native totals and match Warp near the overflow boundary.
 def _check_native(grid, gas, particles)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L150-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L151-L166)
 
 ### particula.coupling.grid_inventory.InventoryLayout._validate
 
@@ -130,7 +130,7 @@ def _validate(inventory, n, mass_out=None, *, before_uptake=False)
 
 Check extensive lanes and, at completed boundaries, native masses.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L120-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L121-L149)
 
 ### particula.coupling.grid_inventory.InventoryLayout.pack
 
@@ -145,7 +145,7 @@ Convert native neutral discrete boxes to extensive quantities.
 Gas mass (kg) can be subnormal. Raise ValueError if a nonzero gas
 concentration (kg/m³) would give zero mass in the physical cell.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L167-L186)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L168-L186)
 
 ### particula.coupling.grid_inventory.InventoryLayout.unpack
 
@@ -172,7 +172,7 @@ def validate(inventory, n)
 
 Require matching occupancy and representable per-particle masses.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L90-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L91-L93)
 
 ## particula.coupling.grid_inventory.Uptake
 
@@ -264,7 +264,7 @@ def _host_field(values, error)
 
 Keep a negative host value from rounding to an admissible zero.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L9-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L10-L24)
 
 ## particula.coupling.grid_inventory._lost_nonzero
 
@@ -276,4 +276,16 @@ def _lost_nonzero(source, stored)
 
 Check whether conversion erased a nonzero inventory or inlet value.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L26-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L27-L56)
+
+## particula.coupling.grid_inventory._pack_particles
+
+*function*
+
+```python
+def _pack_particles(particles, cell_volume)
+```
+
+Scale native bin counts and material masses to physical cells.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_inventory.py#L265-L309)
