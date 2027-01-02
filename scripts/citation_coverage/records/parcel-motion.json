@@ -466,6 +466,14 @@
         "upstream.setdefault((right, axis, 1), []).append": {"status": "reviewed", "reason": "Record a neighbor for positive travel."}
       }
     },
+    "_restart_travel": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Recover the receiving flight from the existing crossing history on restart."}
+      ],
+      "calls": {
+        "travel.pop": {"status": "reviewed", "reason": "Discard a receiving marker after a subsequent transfer."}
+      }
+    },
     "_device_flight": {
       "decisions": [
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Skip additional host arithmetic for unshifted device flights safely beyond the interval."}
@@ -498,9 +506,6 @@
       ],
       "calls": {
         "any": {"status": "reviewed", "reason": "Check for a reachable periodic approach."},
-        "_float64_instant": {"status": "reviewed", "reason": "Measure the duration before grouping a transverse flight."},
-        "math.ulp": {"status": "reviewed", "reason": "Bound ordinary time grouping at the local flight scale."},
-        "max": {"status": "reviewed", "reason": "Apply the one-second minimum scale."},
         "_face_time": {"status": "reviewed", "reason": "Locate each competing face hit from the individual flight origin."},
         "_grouped_contact": {"status": "reviewed", "reason": "Keep ordinary near ties within local time or position resolution."},
         "_device_flight": {"status": "reviewed", "reason": "Keep unshifted, unambiguous displacements on the selected device."},
@@ -512,7 +517,37 @@
         "enumerate": {"status": "reviewed", "reason": "Associate velocity components with oriented faces."},
         "int": {"status": "reviewed", "reason": "Select the outward face."},
         "paths.get": {"status": "reviewed", "reason": "Distinguish returns to the same cell from possible slot exchanges."},
-        "min": {"status": "reviewed", "reason": "Find the next competing contact or endpoint."}
+        "min": {"status": "reviewed", "reason": "Find the next competing contact or endpoint."},
+        "_diagonal_approach": {"status": "reviewed", "reason": "Check whether a transverse transfer leads toward a periodic seam."},
+        "_transverse_window": {"status": "reviewed", "reason": "Compare local grouping with ordinary clock precision."}
+      }
+    },
+    "_transverse_window": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Bound near ties by elapsed time when the absolute clock has coarse spacing."}
+      ],
+      "calls": {
+        "_float64_instant": {"status": "reviewed", "reason": "Round the individual flight duration for the local timing window."},
+        "abs": {"status": "reviewed", "reason": "Measure the absolute clock scale."},
+        "float": {"status": "reviewed", "reason": "Measure the ordinary endpoint spacing."},
+        "math.ulp": {"status": "reviewed", "reason": "Compare absolute and duration-based float64 spacings."},
+        "max": {"status": "reviewed", "reason": "Apply the one-second minimum scale."}
+      }
+    },
+    "_diagonal_approach": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Identify a path entering a periodic cell through a transverse patch."}
+      ],
+      "calls": {
+        "_face_time": {"status": "reviewed", "reason": "Order candidate contacts before checking the shared face."},
+        "_on_patch": {"status": "reviewed", "reason": "Check whether the projected point lies in an opening."},
+        "_transfer_position": {"status": "reviewed", "reason": "Project the transverse coordinates at the first contact."},
+        "any": {"status": "reviewed", "reason": "Identify shared faces and prospective periodic directions."},
+        "faces.values": {"status": "reviewed", "reason": "Inspect the moving axes."},
+        "int": {"status": "reviewed", "reason": "Choose the outward boundary."},
+        "len": {"status": "reviewed", "reason": "Skip single-axis motion."},
+        "min": {"status": "reviewed", "reason": "Use the first hit and the lowest matching cell ID."},
+        "patches.get": {"status": "reviewed", "reason": "Look up openings on the first face."}
       }
     },
     "_grouped_contact": {
@@ -556,6 +591,19 @@
         "_float64_instant": {"status": "reviewed", "reason": "Round ordinary corrected arrivals outside the periodic travel check."}
       }
     },
+    "_group_secondary": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Permit a second grouping window only when a first arrival qualifies."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Compare the first arrival against the exact endpoint."},
+        "_remaining_flight_time": {"status": "reviewed", "reason": "Restore an eligible contact to the ordinary batch."},
+        "float": {"status": "reviewed", "reason": "Read the first device duration."},
+        "left.min": {"status": "reviewed", "reason": "Find the first eligible arrival."},
+        "math.isfinite": {"status": "reviewed", "reason": "Require an actual first arrival."},
+        "secondary.items": {"status": "reviewed", "reason": "Inspect only nearby late transverse contacts."}
+      }
+    },
     "_ordinary_step": {
       "decisions": [
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Select a batch and its elapsed travel before rounding the event time."}
@@ -577,7 +625,8 @@
         "math.ulp": {"status": "reviewed", "reason": "Measure spacing of the float64 clock."},
         "max": {"status": "reviewed", "reason": "Bound the scale and prevent the batch clock from moving backwards."},
         "min": {"status": "reviewed", "reason": "Choose the earliest admitted arrival up to the checkpoint."},
-        "times.copy": {"status": "reviewed", "reason": "Keep the original durations while grouping remaining flight times."}
+        "times.copy": {"status": "reviewed", "reason": "Keep the original durations while grouping remaining flight times."},
+        "_group_secondary": {"status": "reviewed", "reason": "Check that a late contact can join a real first arrival."}
       }
     },
     "_late_hits": {
@@ -618,7 +667,11 @@
         "shifted.add": {"status": "reviewed", "reason": "Mark all coordinates for consistent recovery."},
         "recover.any": {"status": "reviewed", "reason": "Skip recovery when no displacement needs correction."},
         "np.argwhere": {"status": "reviewed", "reason": "Locate the coordinates to recover."},
-        "np.isfinite": {"status": "reviewed", "reason": "Identify positions requiring recovery."}
+        "np.isfinite": {"status": "reviewed", "reason": "Identify positions requiring recovery."},
+        "grouped.get": {"status": "reviewed", "reason": "Read the grouped impact time."},
+        "impacts.setdefault": {"status": "reviewed", "reason": "Use the first committing axis of each particle."},
+        "min": {"status": "reviewed", "reason": "Limit displacement to the checkpoint."},
+        "traversals.get": {"status": "reviewed", "reason": "Use the physical limit when applicable."}
       }
     },
     "_blocked_entries": {
@@ -743,7 +796,8 @@
         "wp.array": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
         "wp.empty": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
         "wp.launch": {"status": "reviewed", "reason": "Dispatch the local Warp kernels reviewed in this branch. No kernel implementation paper is assigned."},
-        "zip": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+        "zip": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "secondary.pop": {"status": "reviewed", "reason": "Keep a deferred face out of the second timing window."}
       }
     },
     "_dependent_entries": {
@@ -760,7 +814,9 @@
         "_pending_face": {"status": "reviewed", "reason": "Identify potential slot releases behind an earlier contact."},
         "int": {"status": "reviewed", "reason": "Select the outward face."},
         "len": {"status": "reviewed", "reason": "Skip batches without competing entries."},
-        "traversals.items": {"status": "reviewed", "reason": "Locate contacts excluded by earlier events within this step."}
+        "traversals.items": {"status": "reviewed", "reason": "Locate contacts excluded by earlier events within this step."},
+        "_impact_position": {"status": "reviewed", "reason": "Locate the entry patch at the same point used for crossing."},
+        "times.get": {"status": "reviewed", "reason": "Keep earlier contacts eligible while a transfer waits."}
       }
     },
     "_waiting_entries": {
@@ -772,8 +828,8 @@
         "heapq.heapify": {"status": "reviewed", "reason": "Order prospective releases by time."},
         "heapq.heappop": {"status": "reviewed", "reason": "Visit the earliest release before later arrivals."},
         "heapq.heappush": {"status": "reviewed", "reason": "Propagate a dependency through the occupied source slot."},
-        "set": {"status": "reviewed", "reason": "Index the waiting axes."},
-        "waiting.add": {"status": "reviewed", "reason": "Delay an entrant that depends on an unresolved release."}
+        "min": {"status": "reviewed", "reason": "Keep the earliest waiting time for each entrant."},
+        "waiting.get": {"status": "reviewed", "reason": "Check for another deferred face on the same particle."}
       }
     },
     "_endpoint_entries": {
@@ -1030,7 +1086,8 @@
         "np.finfo": {"status": "reviewed", "reason": "Use the same largest-exponent test for timing and routing."},
         "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
         "sorted": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
-        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "_restart_travel": {"status": "reviewed", "reason": "Restore the receiving flight after a periodic transfer between cells."}
       }
     }
   }

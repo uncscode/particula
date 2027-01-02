@@ -719,15 +719,25 @@ records the wrap early, the receiving wind still starts at the particle's
 own impact time. This matters even if the new wind runs along the face.
 Even when the next wrap lies beyond the checkpoint, the solver checks
 travel to walls and outlets on the other axes, including after restart.
-Ordinary grouping still allows nearby contacts. If a coordinate rounds
-onto an outlet, the receiving wind acts only from the actual wrap time
-when locating the particle along that outlet.
+The saved events identify a transfer between periodic cells even after
+a retaining contact. Keep this history when restarting a particle whose
+new wind runs along the seam.
+
+Ordinary grouping still allows nearby contacts. A second contact just
+outside the local timing window can join a batch only if the first
+arrival is close enough to both the checkpoint and that contact.
+A peer can set the reported time of a batch. When a position rounds
+onto an outlet, the solver uses the travel up to the checkpoint to
+choose the patch, even if the peer left earlier.
 
 A periodic departure that misses the endpoint keeps its slot occupied.
 If a resident touches another wall before leaving, the solver checks
 its new path before allowing an entry that depends on that departure.
-While the entrant waits, it keeps its own slot. The same rule applies
-to particles waiting to enter that cell.
+An open or depositing face can free the slot before the next wrap.
+For a diagonal entry the crossing point determines which slot is needed.
+While the entrant waits, it keeps its own slot. Later contacts in its
+old cell must wait too, since the transfer can change its wind and walls.
+The same rule applies to particles waiting to enter that cell.
 Rounding a position onto a face can still allow an ordinary exchange
 between cells. Where a shared patch covers part of a periodic face,
 the patch takes precedence at the crossing point. Outside the patch,
