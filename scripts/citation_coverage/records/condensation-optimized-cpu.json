@@ -116,6 +116,7 @@
         {"branch": "inventory", "reason": "Clip losses to the donor, share available vapor, then debit representable gains using physical weights. A fixed reservoir retains its vapor concentration.", "scope": "condensation.inventory", "status": "pending"}
       ],
       "calls": {
+        "_mapped_partial_pressure": {"status": "reviewed", "reason": "Read current gas after each batch with frozen geometry."},
         "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
         "_compute_frozen_transport_and_equilibrium": {"status": "reviewed", "reason": "Delegate to _compute_frozen_transport_and_equilibrium within the enclosing branch. No additional independent selection."},
         "_finalize_species_fast": {"status": "reviewed", "reason": "Delegate to _finalize_species_fast within the enclosing branch. No additional independent selection."},
@@ -181,6 +182,14 @@
         "_vapor_path": {"status": "reviewed", "reason": "Delegate to _vapor_path within the enclosing branch. No additional independent selection."},
         "np.stack": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "zip": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "_mapped_partial_pressure": {
+      "decisions": [
+        {"branch": "ambient pressure", "reason": "Evaluate the same ideal gas law in the same order as pressure validation. Selecting mapped gases and preserving finite float64 results adds no independent method.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Read mapped concentrations in kg/m³ using the solver's float64 precision."}
       }
     },
     "_validate_ambient_pressures": {
@@ -321,6 +330,7 @@
         {"branch": "precision", "reason": "Fixed-step plans can use FP64 or mixed geometry. No optimized ventilation path. Adaptive right-hand sides supply no independent observations.", "status": "no-independent-claim"}
       ],
       "calls": {
+        "_mapped_partial_pressure": {"status": "reviewed", "reason": "Share mapped ambient pressures across particle blocks."},
         "(tv * _MASS_SCALE_UP).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
         "_compute_activities": {"status": "reviewed", "reason": "Delegate to _compute_activities within the enclosing branch. No additional independent selection."},
@@ -365,6 +375,7 @@
         {"branch": "precision", "reason": "Fixed-step plans can use FP64 or mixed geometry. No optimized ventilation path. Adaptive right-hand sides supply no independent observations.", "status": "no-independent-claim"}
       ],
       "calls": {
+        "_mapped_partial_pressure": {"status": "reviewed", "reason": "Use the box or trial temperature for each mapped vapor."},
         "(2.0 * sigma * bp.vol_molar[None, :] * inv_rt / surf_rho).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "(_FOUR_PI * bp.vol_diff).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "(r32[:, None] * tr32 * (_FOUR_PI * bp.vol_diff).astype(np.float32)[None, :]).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
@@ -507,6 +518,7 @@
         {"branch": "precision", "reason": "Fixed-step plans can use FP64 or mixed geometry. No optimized ventilation path. Adaptive right-hand sides supply no independent observations.", "status": "no-independent-claim"}
       ],
       "calls": {
+        "_mapped_partial_pressure": {"status": "reviewed", "reason": "Broadcast each box temperature over its mapped vapors."},
         "(2.0 * sigma * bp0.vol_molar[None, None, :] * inv_rts[:, None, None] / surf_rho).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "(_FOUR_PI * bp0.vol_diff).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "(r32[:, :, None] * tr32 * (_FOUR_PI * bp0.vol_diff).astype(np.float32)[None, None, :]).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},

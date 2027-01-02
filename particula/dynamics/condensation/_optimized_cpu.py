@@ -300,7 +300,6 @@ def execute_staggered_box_cpu(  # noqa: C901
     residual = strategy._gas_roundoff
     if strategy.update_gases and residual is None:
         residual = np.zeros_like(working_gas)
-    rt_over_m = (GAS_CONSTANT * bp.temperature) / bp.vol_molar
     is_resolved = particles.distribution_type == "particle_resolved"
 
     transfer = (
@@ -320,7 +319,9 @@ def execute_staggered_box_cpu(  # noqa: C901
             indices = batch[(duration[batch] > 0.0) & occupied[batch]]
             if indices.size == 0:
                 continue
-            partial_gas = working_gas[bp.sources] * rt_over_m
+            partial_gas = _mapped_partial_pressure(
+                working_gas, bp, bp.temperature
+            )
             delta = partial_gas[None, :] - equilibrium[indices]
             if not np.all(np.isfinite(delta)):
                 delta = np.nan_to_num(delta, nan=0.0, posinf=0.0, neginf=0.0)
@@ -416,6 +417,14 @@ def _batched_vapor_paths(molar, diffusion, temps, press, viscosity):
             ]
         )
     return _vapor_path(molar, diffusion, temps[:, None], press, None)
+
+
+def _mapped_partial_pressure(gas_conc, bp, temperature):
+    """Return ideal pressures (Pa) in mapped order for one or more boxes."""
+    # Match get_partial_pressure and preflight. Rounding RT/M first can
+    # turn a finite pressure into infinity and silently zero the flux.
+    concentration = np.asarray(gas_conc[..., bp.sources], dtype=np.float64)
+    return concentration * GAS_CONSTANT * temperature / bp.vol_molar
 
 
 def _validate_ambient_pressures(concentrations, molar_mass, temperatures):
@@ -936,7 +945,7 @@ def _evaluate_box_rates_blocked(  # noqa: C901
     sigma = plan.surface_tension[bp.targets][None, :]
     surf_rho = plan.surface_density[bp.targets][None, :]
     kr_base = (2.0 * sigma * bp.vol_molar[None, :] * inv_rt) / surf_rho
-    p_gas = gas_conc[bp.sources] * (rt / bp.vol_molar)
+    p_gas = _mapped_partial_pressure(gas_conc, bp, temp)
     k_scale = (_FOUR_PI * bp.vol_diff)[None, :]
     m_inv_rt = (bp.vol_molar * inv_rt)[None, :]
     mfp_s = vapor_paths[None, :]
@@ -1213,7 +1222,7 @@ def evaluate_fast_box_rates(  # noqa: C901
         plan, masses, bp.targets, temp, particle_view=particle_view
     )
     equilibrium = acts * (pure_vp[None, :] * kelvin)
-    partial_gas = gas_conc[bp.sources] * (rt / bp.vol_molar)
+    partial_gas = _mapped_partial_pressure(gas_conc, bp, temp)
     delta = partial_gas[None, :] - equilibrium
     if not np.all(np.isfinite(delta)):
         delta = np.nan_to_num(delta, nan=0.0, posinf=0.0, neginf=0.0)
@@ -1595,9 +1604,7 @@ def _evaluate_batched_3d_rates(  # noqa: C901
                 )
             acts[:, :, water_lanes] = water_act[:, :, None]
     equilibrium = acts * (pure_vp[:, None, :] * kelvin)
-    partial_gas = gas_conc[:, bp0.sources] * (
-        rts[:, None] / bp0.vol_molar[None, :]
-    )
+    partial_gas = _mapped_partial_pressure(gas_conc, bp0, temps[:, None])
     delta = partial_gas[:, None, :] - equilibrium
     if not np.all(np.isfinite(delta)):
         delta = np.nan_to_num(delta, nan=0.0, posinf=0.0, neginf=0.0)
@@ -2084,6 +2091,7 @@ _RATE_BINDINGS = {
         "_compute_surface_tension",
         "_vapor_path",
         "_batched_vapor_paths",
+        "_mapped_partial_pressure",
         "_validate_ambient_pressures",
         "get_partial_pressure",
         "get_thermal_conductivity",
