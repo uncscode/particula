@@ -21,7 +21,7 @@
       "category": "Parameterization",
       "priority": "P1",
       "locator": "pp. 268–272, Eqs. (10), (14), (24)–(25), (28), pp. 279–280, Eqs. (A.1), (A.3), (A.5), (A.7), (A.9)",
-      "evidence": "Correct gamma-spectrum autoconversion with the fitted rain fraction dependence. A new threshold drop removes two cloud droplets. Deduct those losses from the combined cloud sink to obtain self-collection."
+      "evidence": "Correct gamma-spectrum autoconversion with the fitted rain fraction dependence. Each new threshold drop removes two cloud droplets. Equation (A.9) assigns the residual of the approximate combined sink to cloud self-collection."
     },
     {
       "scope": "coagulation.sb2001.accretion",

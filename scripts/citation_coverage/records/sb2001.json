@@ -7,6 +7,7 @@
     "from particula._citation_guard import native_real",
     "from particula.citations._collection import mark",
     "from typing import NamedTuple",
+    "import math",
     "import numpy as np"
   ],
   "symbols": {
@@ -61,13 +62,13 @@
     },
     "_cloud_rates": {
       "decisions": [
-        {"branch": "cloud pairs", "status": "mapped", "scope": "coagulation.sb2001.cloud", "reason": "Equation (14) contains the crossing loss. Appendix A splits it into conversion and the residual self-collection."},
+        {"branch": "cloud pairs", "status": "mapped", "scope": "coagulation.sb2001.cloud", "reason": "Equation (14) approximates the combined cloud sink. Appendix A splits it into conversion and the modeled residual self-collection."},
         {"branch": "mixed pairs", "status": "mapped", "scope": "coagulation.sb2001.accretion", "reason": "Transfer equal and opposite mass and remove the corresponding mean cloud drops."}
       ],
       "calls": {
         "_similarity": {"status": "reviewed", "reason": "Use the original fitted factors."},
-        "Tendency": {"status": "reviewed", "reason": "Separate conversion, accretion and non-crossing loss."},
-        "ValueError": {"status": "reviewed", "reason": "Exclude negative non-crossing counts."}
+        "Tendency": {"status": "reviewed", "reason": "Separate conversion, accretion and modeled cloud self-collection."},
+        "ValueError": {"status": "reviewed", "reason": "Exclude a positive (A.9) cloud number tendency."}
       }
     },
     "collection_rates": {
@@ -84,6 +85,7 @@
         "_cloud_rates": {"status": "reviewed", "reason": "Evaluate cloud contributions after admission."},
         "_scalar": {"status": "reviewed", "reason": "Validate all numeric inputs."},
         "mark": {"status": "reviewed", "reason": "Credit contributing branches only after successful arithmetic."},
+        "math.nextafter": {"status": "reviewed", "reason": "Allow four predecessor values for rounded rain moments without moving the individual drop cutoff."},
         "np.errstate": {"status": "reviewed", "reason": "Reject arithmetic range errors."}
       }
     }
