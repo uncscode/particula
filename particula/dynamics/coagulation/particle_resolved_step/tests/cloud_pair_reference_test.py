@@ -243,7 +243,7 @@ def test_invalid_metadata(overrides):
 @pytest.mark.parametrize("bad", [-1.0, np.inf, np.nan, True, np.array([1.0])])
 def test_invalid_kernel_value(bad):
     """Check the reverse evaluation independently."""
-    with pytest.raises(ValueError, match="kernel"):
+    with pytest.raises(ValueError, match="finite nonnegative"):
         _rates(_drops([0.25, 0.75]), kernel=lambda x, y: _K0 if x < y else bad)
 
 
