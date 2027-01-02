@@ -104,7 +104,7 @@
     },
     "_weak_product": {
       "decisions": [
-        {"branch": "weak transfer", "status": "no-independent-claim", "reason": "Round the scaled transfer in float64 mass units. The exponential correction puts exact linear midpoints below the tie."}
+        {"branch": "tiny mass", "status": "no-independent-claim", "reason": "Round the scaled transfer or survivor in float64 mass units. The exponential correction puts exact linear midpoints below the tie."}
       ],
       "calls": {
         "F": {"status": "reviewed", "reason": "Preserve float64 constants."},
@@ -121,7 +121,7 @@
       "calls": {
         "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
         "_deposit": {"status": "reviewed", "reason": "Apply the ordinary fraction, including zero for an inactive rate or a transfer below storage range for all finite gas masses."},
-        "_weak_product": {"status": "reviewed", "reason": "Resolve weak transfer at the local cell mass spacing before per-particle validation."},
+        "_weak_product": {"status": "reviewed", "reason": "Resolve the smaller share at the local cell mass spacing before per-particle validation."},
         "range": {"status": "reviewed", "reason": "Scan only the receiving bin's material lanes."},
         "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
       }

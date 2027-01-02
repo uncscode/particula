@@ -26,10 +26,11 @@ from particula.dynamics.parcel_motion import Particle
 
 # Leave one bit of headroom for rounding rate * duration at dispatch.
 _LINEAR_LIMIT = 2.0**-220
+_FACTOR_BITS = 24 * kernels._EXPOSURE_DIGITS
 
 
-def _uptake_units(rate, dt):
-    """Resolve transfer per kg in units of the minimum float64 cell mass."""
+def _uptake_units(rate, dt, retain=False):
+    """Resolve transfer or survival per kg in minimum float64 mass units."""
     x = Fraction(*rate.as_integer_ratio()) * Fraction(*dt.as_integer_ratio())
     if x <= 2 * _LINEAR_LIMIT:
         # M*x has at most 53 + 53 + 113 significant bits. The relative
@@ -38,42 +39,51 @@ def _uptake_units(rate, dt):
         return x * (1 << 1074)
 
     # For larger exposures the nonlinear correction can change more
-    # than ties. Subtraction costs at most 66 decimal places. Keep
-    # guard digits beyond the 192 bits shared with the device.
-    with localcontext(Context(prec=140)):
-        transfer = 1 - (-Decimal(x.numerator) / x.denominator).exp()
-    n, d = transfer.as_integer_ratio()
-    # Use up to 192 significant bits. Round upward because the product
-    # code treats equality with a midpoint as just below that midpoint.
-    shift = 191 + d.bit_length() - n.bit_length()
+    # than ties. Subtraction costs at most 66 decimal places, leaving
+    # over 300 bits before packing. The 240-bit factor retains guard
+    # bits beyond the 219-bit linear product even for a binary128 clock.
+    with localcontext(Context(prec=160)):
+        survival = (-Decimal(x.numerator) / x.denominator).exp()
+        share = survival if retain else 1 - survival
+    n, d = share.as_integer_ratio()
+    # Round upward because the product code treats equality with a
+    # midpoint as just below that midpoint.
+    shift = _FACTOR_BITS - 1 + d.bit_length() - n.bit_length()
     upper = ((n << shift) + d - 1) // d
     return Fraction(upper << (1074 - shift))
 
 
 def _uptake_partition(rate, dt):
-    """Return the smaller share and survival scale, deferring tiny exposures."""
+    """Return the smaller share, its scale and whether to refine tiny masses."""
     with np.errstate(over="ignore", under="ignore"):
         exposure = rate * dt
         if exposure <= _LINEAR_LIMIT:
-            return False, 0.0, 1.0
+            return False, 0.0, 1.0, rate > 0 and dt > 0
         if exposure <= np.log(2.0):
-            return False, -np.expm1(-exposure), 1.0
+            return False, -np.expm1(-exposure), 1.0, True
         survival = np.exp(-exposure)
         if survival < np.finfo(float).tiny:
             # A large inventory can leave a representable gas mass even
             # when the survival fraction alone would underflow.
             half = np.exp(-exposure / 2)
-            return True, half, half
-        return True, survival, 1.0
+            return True, half, half, False
+        # For initial gas <= twice the smallest normal, at most 2**53
+        # minimum mass units remain to partition. At x >= 40 the
+        # survivor is below 0.039 units and already rounds to zero.
+        return True, survival, 1.0, exposure < 40
 
 
 def _uptake_factors(rate, dt):
-    """Pack a shared transfer factor for Warp without reading cell data."""
+    """Pack the smaller share for Warp without reading cell data.
+
+    With packed digits, scale belongs to the high-precision product.
+    Otherwise it supplies the second factor for strong survival.
+    """
     digits = kernels._Exposure()
-    retain, fraction, scale = _uptake_partition(rate, dt)
-    if retain or rate == 0 or dt == 0:
+    retain, fraction, scale, refine = _uptake_partition(rate, dt)
+    if not refine:
         return retain, fraction, scale, digits
-    units = _uptake_units(rate, dt)
+    units = _uptake_units(rate, dt, retain)
     bits = units.numerator.bit_length()
     exponent = bits - units.denominator.bit_length() + 1
     if exponent < -1024:
@@ -83,15 +93,15 @@ def _uptake_factors(rate, dt):
     # any extra power of two into the gas or its local rounding unit.
     digits[0] = 2.0 ** min(exponent, 53)
     scale = 2.0 ** max(exponent - 53, 0)
-    packed = (units.numerator << 192) >> bits
-    for i in range(8):
-        digits[8 - i] = packed & 0xFFFFFF
+    packed = (units.numerator << _FACTOR_BITS) >> bits
+    for i in range(kernels._EXPOSURE_DIGITS, 0, -1):
+        digits[i] = packed & 0xFFFFFF
         packed >>= 24
-    return False, fraction, scale, digits
+    return retain, fraction, scale, digits
 
 
 def _weak_product(initial, units):
-    """Round transfer once at the local float64 spacing, ties downward."""
+    """Round the smaller mass at the local float64 spacing, ties downward."""
     product = np.zeros_like(initial)
     for i in np.flatnonzero(initial > 0):
         n, d = initial[i].as_integer_ratio()
@@ -791,7 +801,7 @@ class GridRun:
             occupied = (self.state[:, num] > 0) & np.any(
                 self.state[:, first:stop] > 0, axis=1
             )
-            retain, fraction, scale = _uptake_partition(rate, dt)
+            retain, fraction, scale, refine = _uptake_partition(rate, dt)
             initial = self.state[occupied, gas]
             with np.errstate(under="ignore"):
                 # Round the smaller mass before taking its complement.
@@ -799,13 +809,18 @@ class GridRun:
                 if retain:
                     small *= scale
                 small = np.asarray(small, dtype=initial.dtype)
-            if not retain and rate > 0:
-                # Include the normal boundary and any estimate that
-                # rounded to zero. Deferred exposures select every cell.
-                refine = (initial > 0) & (small <= 2 * np.finfo(float).tiny)
-                if np.any(refine):
-                    small[refine] = _weak_product(
-                        initial[refine], _uptake_units(rate, dt)
+            if refine:
+                # For survival, bound the initial inventory so both
+                # masses share the minimum spacing and subtraction is
+                # exact. For transfer, include estimates rounded to zero.
+                tiny = (
+                    initial <= 2 * np.finfo(float).tiny
+                    if retain
+                    else small <= kernels._TRANSFER_LIMIT_KG
+                ) & (initial > 0)
+                if np.any(tiny):
+                    small[tiny] = _weak_product(
+                        initial[tiny], _uptake_units(rate, dt, retain)
                     )
             large = initial - small
             self.state[occupied, gas] = small if retain else large

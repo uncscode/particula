@@ -42,7 +42,7 @@
         "localcontext": {"status": "reviewed", "reason": "Isolate arithmetic settings."},
         "n.bit_length": {"status": "reviewed", "reason": "Measure the numerator for binary scaling."},
         "rate.as_integer_ratio": {"status": "reviewed", "reason": "Preserve the supplied rate."},
-        "transfer.as_integer_ratio": {"status": "reviewed", "reason": "Keep the higher-precision fraction through conversion to fixed binary digits."}
+        "share.as_integer_ratio": {"status": "reviewed", "reason": "Keep the higher-precision fraction through conversion to fixed binary digits."}
       }
     },
     "_uptake_partition": {
@@ -63,18 +63,18 @@
       ],
       "calls": {
         "_uptake_partition": {"status": "reviewed", "reason": "Choose the smaller mass share."},
-        "_uptake_units": {"status": "reviewed", "reason": "Prepare extra precision for tiny cell transfers."},
+        "_uptake_units": {"status": "reviewed", "reason": "Prepare extra precision for tiny transfers or surviving gas."},
         "kernels._Exposure": {"status": "reviewed", "reason": "Hold the scale and digits in a fixed Warp argument."},
         "max": {"status": "reviewed", "reason": "Keep the remaining power of two for the local rounding unit or gas."},
         "min": {"status": "reviewed", "reason": "Bound the digit multiplier to avoid overflow."},
-        "range": {"status": "reviewed", "reason": "Pack eight base-2²⁴ digits."},
+        "range": {"status": "reviewed", "reason": "Pack ten base-2²⁴ digits."},
         "units.denominator.bit_length": {"status": "reviewed", "reason": "Recover the power of two in the denominator."},
         "units.numerator.bit_length": {"status": "reviewed", "reason": "Normalize the numerator without losing low bits."}
       }
     },
     "_weak_product": {
       "decisions": [
-        {"branch": "weak transfer", "status": "no-independent-claim", "reason": "Round the scaled product to the local mass spacing. The exponential correction puts exact linear midpoints below the tie."}
+        {"branch": "tiny mass", "status": "no-independent-claim", "reason": "Round the scaled product to the local mass spacing. The exponential correction puts exact linear midpoints below the tie."}
       ],
       "calls": {
         "d.bit_length": {"status": "reviewed", "reason": "Recover the binary denominator exponent."},
@@ -443,8 +443,8 @@
       "calls": {
         "_uptake_factors": {"status": "reviewed", "reason": "Prepare the shared transfer or survival factors for this interval."},
         "_uptake_partition": {"status": "reviewed", "reason": "Choose the smaller mass share for NumPy."},
-        "_uptake_units": {"status": "reviewed", "reason": "Keep the original rate and duration for a weak transfer."},
-        "_weak_product": {"status": "reviewed", "reason": "Round weak transfer in kg per cell before per-particle validation."},
+        "_uptake_units": {"status": "reviewed", "reason": "Keep the original rate and duration for tiny transfers or survivors."},
+        "_weak_product": {"status": "reviewed", "reason": "Round the smaller share in kg per cell before per-particle validation."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "np.any": {"status": "reviewed", "reason": "Check all materials in the receiving bin before depositing product."},
         "np.asarray": {"status": "reviewed", "reason": "Round the smaller mass to inventory precision before calculating its complement."},

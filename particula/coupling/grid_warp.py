@@ -18,6 +18,12 @@ from particula.flow._sampling_warp import (
     uniform_sample as uniform_sample,
 )
 
+_EXPOSURE_DIGITS = wp.constant(10)
+# Allow four upward float64 spacings for rounding the exposure,
+# fraction and preliminary cell product around twice the minimum normal.
+_TRANSFER_LIMIT_KG = 2.0**-1021 + 8 * 2.0**-1074
+_TRANSFER_LIMIT = wp.constant(wp.float64(_TRANSFER_LIMIT_KG))
+
 if TYPE_CHECKING:
     IntMatrix = Any
     Keys = Any
@@ -31,7 +37,7 @@ else:
     Index3 = wp.vec3i
     Position3 = wp.vec3d
     F = wp.float64
-    _Exposure = wp.types.vector(length=9, dtype=wp.float64)
+    _Exposure = wp.types.vector(length=1 + _EXPOSURE_DIGITS, dtype=wp.float64)
 
 
 def _array(values, device, dtype=F):
@@ -224,7 +230,7 @@ def uptake(
 
 _MIN_PRODUCT = wp.constant(wp.float64(2.0**-1074))
 _RADIX = wp.constant(wp.float64(2.0**24))
-_Columns = wp.types.vector(length=13, dtype=wp.float64)
+_Columns = wp.types.vector(length=5 + _EXPOSURE_DIGITS, dtype=wp.float64)
 _TWO53 = wp.constant(wp.float64(2.0**53))
 _TWO54 = wp.constant(wp.float64(2.0**54))
 _Powers = wp.types.vector(length=10, dtype=wp.float64)
@@ -233,7 +239,7 @@ _POWERS = wp.constant(_Powers(*(2.0 ** (1 << i) for i in range(10))))
 
 @wp.func
 def _weak_product(gas: F, exposure: _Exposure, scale: F):
-    """Round the weak transfer once, at its local float64 spacing."""
+    """Round the smaller mass once, at its local float64 spacing."""
     unit = _MIN_PRODUCT
     # When scale > 1 the multiplier is 2**53. For gas >= 1 kg,
     # reduced is then at least 0.5 and we can enlarge the unit
@@ -254,19 +260,20 @@ def _weak_product(gas: F, exposure: _Exposure, scale: F):
     if scaled < F(0.5):
         return F(0.0)
     # Six base-2**24 digits (powers 2 to -3) hold scaled exactly.
-    # Each column sums at most six 48-bit products.
+    # More exposure digits add columns, not terms per column. Six
+    # 48-bit products plus the incoming carry still fit in 51 bits.
     columns = _Columns()
     rest = scaled / _RADIX / _RADIX
     for i in range(6):
         digit = wp.floor(rest)
         rest = (rest - digit) * _RADIX
-        for j in range(8):
+        for j in range(_EXPOSURE_DIGITS):
             columns[i + j] += digit * exposure[j + 1]
     # The first two columns are integral. Carry the fractional columns
     # upward with ceil to preserve the direction of every midpoint.
     carry = F(0.0)
-    for k in range(10):
-        carry = wp.ceil((columns[12 - k] + carry) / _RADIX)
+    for k in range(_EXPOSURE_DIGITS + 2):
+        carry = wp.ceil((columns[_EXPOSURE_DIGITS + 4 - k] + carry) / _RADIX)
     high = columns[0] * _RADIX
     tail = (columns[2] + carry) / _RADIX
     upper = columns[1] + wp.ceil(tail)
@@ -301,12 +308,18 @@ def _uptake_occupied(
         if state[i, lane] > F(0.0):
             if retain:
                 initial = state[i, gas]
-                remaining = initial * fraction * scale
+                if exposure[0] > F(0.0):
+                    # Only the packed survivor needs the extra scale.
+                    remaining = initial * fraction
+                    if initial <= F(2.0) * _MIN_NORMAL:
+                        remaining = _weak_product(initial, exposure, scale)
+                else:
+                    remaining = initial * fraction * scale
                 state[i, gas] = remaining
                 state[i, material] += initial - remaining
             elif (
                 exposure[0] > F(0.0)
-                and state[i, gas] * fraction <= F(2.0) * _MIN_NORMAL
+                and state[i, gas] * fraction <= _TRANSFER_LIMIT
             ):
                 amount = _weak_product(state[i, gas], exposure, scale)
                 state[i, gas] -= amount

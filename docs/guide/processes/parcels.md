@@ -920,13 +920,28 @@ rounds to zero. If a new product gains just under $1.5q$, the cell stores
 $q$. Dividing that mass among three particles gives zero at float64
 precision, so the interval fails.
 
-For an exposure (rate times duration) at or below $2^{-220}$, `GridRun`
-uses the original rate, duration and gas mass to round the transfer once
-in kg per cell. For larger exposures through $\ln 2$, it uses a
-higher-precision transfer fraction near the subnormal range, including
-when the initial estimate rounds to zero. Outside the first range,
-intermediate rounding can still affect a borderline decision. A positive
-transfer can also be too small to change an existing material inventory.
+When the computed exposure (rate times duration) is at or below
+$2^{-220}$, `GridRun` uses the original rate, duration and gas mass to
+round the transfer once in kg per cell. For larger computed exposures
+up to and including the float64 value of `np.log(2.0)`, it refines the
+transfer when the preliminary float64 estimate is zero or near the
+subnormal range. The upper limit is twice the smallest normal float64
+mass plus $8q$ (four float64 steps there). This margin allows for
+rounding in the estimate. The estimate determines whether refinement
+runs, so an exact transfer below the limit can still miss refinement.
+
+Above the float64 cutoff, `GridRun` computes the surviving gas first.
+A wider clock can select this calculation even just below $\ln 2$.
+For computed exposures below 40, it refines the survivor when the gas
+mass **before uptake** is at most twice the smallest normal float64 mass.
+Every multiple of $q$ up to this limit is representable, so subtracting
+the stored survivor from the initial mass is exact. At an exposure of
+40 or more, less than $0.039q$ of that initial gas survives and rounds to
+zero.
+
+Outside the very weak exposure range, intermediate rounding can still
+affect a borderline decision. A positive transfer can also be too small
+to change an existing material inventory.
 
 Even a normal cell mass can round to zero when divided among many
 particles. If a newly resolved product would vanish per particle,
