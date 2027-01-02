@@ -1251,6 +1251,19 @@ Read `surface.moving[run.index]` for the motion at a completed boundary.
 For restart, rebuild the same source with the original inputs and restore
 the grid checkpoint. Omitting the start keeps the single-threshold law.
 
+For motion, supply the drag coefficient and both speeds as individual
+integer or floating-point values. Arrays and booleans are invalid.
+The start also accepts a Python `Fraction`. The schedule compares squared
+speeds using the supplied values, including the extra bits of a wider
+`longdouble`. A rounded `friction_velocity` can appear to reach the start
+while the sand stays at rest. At exact contact a resting patch starts
+if the stop is lower. At the stop, motion ceases.
+
+Rebuild from the original thresholds and drag before restoring an older
+checkpoint. A previously rounded start can change the schedule identifier
+even in calm air. If the identifier changes, replay from the beginning
+and check the required slot count again.
+
 For an independent CFD comparison, import the pressure-corrected face fluxes
 and compare the replay with the scalar transported by the host at the same
 time. The example download supplies the frozen cavity data. [OpenFOAM cavity replay](../../studies/validation/prescribed-flow/cavity_replay.py)

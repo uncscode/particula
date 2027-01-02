@@ -10,7 +10,6 @@
     "from inspect import getattr_static",
     "from itertools import pairwise",
     "from math import fsum, isfinite, nextafter, prod, sqrt, ulp",
-    "from numbers import Real",
     "from particula._citation_guard import seen_marks",
     "from particula.coupling._citations import selected, staged",
     "from particula.coupling.flow_replay import GridReplay, _encode_time",
@@ -30,6 +29,31 @@
         "ulp": {"status": "reviewed", "reason": "Read the float64 spacing at zero."}
       }
     },
+    "_shear_scalar": {
+      "decisions": [
+        {"branch": "shear scalar", "status": "no-independent-claim", "reason": "Validate real scalar drag and thresholds without rounding wide values or wrapping NumPy integers."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid drag or threshold inputs."},
+        "abs": {"status": "reviewed", "reason": "Check the magnitude against the floating range."},
+        "int": {"status": "reviewed", "reason": "Keep the finite bound as an exact integer."},
+        "isinstance": {"status": "reviewed", "reason": "Distinguish integer and floating scalar inputs."},
+        "np.finfo": {"status": "reviewed", "reason": "Read the diagnostic range."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "value.item": {"status": "reviewed", "reason": "Promote an integer or narrow floating scalar without changing its value."}
+      }
+    },
+    "_shear_key": {
+      "decisions": [
+        {"branch": "shear key", "status": "no-independent-claim", "reason": "Encode the exact supplied value for restart when a floating JSON number would lose information."}
+      ],
+      "calls": {
+        "_binary_fraction": {"status": "reviewed", "reason": "Retain the exact input for motion comparisons and restart."},
+        "float": {"status": "reviewed", "reason": "Convert for a diagnostic or check for lossless serialization."},
+        "hex": {"status": "reviewed", "reason": "Store exact numerator and denominator without decimal conversion limits."},
+        "isinstance": {"status": "reviewed", "reason": "Distinguish integer and floating scalar inputs."}
+      }
+    },
     "DustClass": {
       "decisions": [
         {"branch": "DustClass", "status": "no-independent-claim", "reason": "Dry diameter in m, density in kg/m³, friction threshold in m/s, flux scale in kg/m²/s, composition and prescribed slip."}
@@ -44,11 +68,12 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_shear_scalar": {"status": "reviewed", "reason": "Validate the scalar type and preserve precision."},
         "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
         "min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
         "np.isclose": {"status": "reviewed", "reason": "Compare numerical values with the specified tolerances."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
-        "np.isfinite([self.threshold, self.coefficient, self.diameter, self.density, self.slip, *self.fractions]).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.isfinite([self.coefficient, self.diameter, self.density, self.slip, *self.fractions]).all": {"status": "reviewed", "reason": "Check numerical finiteness."},
         "object.__setattr__": {"status": "reviewed", "reason": "Read or bind a named attribute."},
         "self.name.strip": {"status": "reviewed", "reason": "Check for a nonblank label."},
         "sum": {"status": "reviewed", "reason": "Sum scalar terms."},
@@ -74,12 +99,16 @@
         {"branch": "post init", "status": "no-independent-claim", "reason": "Validate cell, area, finite available inventory and optional start/initial motion pair."}
       ],
       "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Rebuild a rational start with unbounded integer components before squaring."},
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_binary_fraction": {"status": "reviewed", "reason": "Retain the exact input for motion comparisons and restart."},
+        "_shear_scalar": {"status": "reviewed", "reason": "Validate the scalar type and preserve precision."},
         "bool": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
-        "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
-        "isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "float": {"status": "reviewed", "reason": "Preserve the historical start field only when the conversion is exact."},
+        "int": {"status": "reviewed", "reason": "Avoid fixed-width overflow in the supplied numerator or denominator."},
         "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
         "min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
+        "np.finfo": {"status": "reviewed", "reason": "Check the range before converting a rational start to float."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
         "np.isfinite([self.area, *self.available]).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
         "object.__setattr__": {"status": "reviewed", "reason": "Read or bind a named attribute."},
@@ -93,6 +122,7 @@
         {"branch": "configuration", "status": "no-independent-claim", "reason": "Preserve memoryless configuration identity by omitting motion defaults."}
       ],
       "calls": {
+        "_shear_key": {"status": "reviewed", "reason": "Bind the supplied value to the surface identity."},
         "asdict": {"status": "reviewed", "reason": "Read or copy dataclass fields."}
       }
     },
@@ -368,11 +398,9 @@
         {"branch": "distinct contact thresholds", "status": "mapped", "scope": "coupling.emission.hysteresis", "reason": "Compare squared start and stop before the first yield. Separate thresholds allow history dependence. Martin and Kok support this interpretation, while arXiv:1812.05658 discusses an alternative. Equal thresholds have no band."}
       ],
       "calls": {
-        "Fraction": {"status": "reviewed", "reason": "Preserve exact binary sample values during threshold decisions."},
         "_linear_winds": {"status": "reviewed", "reason": "Interpolate bracketing components without rounding contacts."},
         "_motion_step": {"status": "reviewed", "reason": "Advance a shared patch state and return its mean normalized release."},
         "enumerate": {"status": "reviewed", "reason": "Match segments to the wind sampled on the starting side of each boundary."},
-        "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
         "map": {"status": "reviewed", "reason": "Represent both initial wind components exactly."},
         "next": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "seen_marks": {"status": "reviewed", "reason": "Check for a collection context without loading the catalog."},
@@ -436,6 +464,8 @@
         "TypeError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "_encode_time": {"status": "reviewed", "reason": "Bind extended times and friction speeds without platform padding bytes."},
+        "_shear_key": {"status": "reviewed", "reason": "Bind the supplied value to the surface identity."},
+        "_shear_scalar": {"status": "reviewed", "reason": "Validate the scalar type and preserve precision."},
         "a.setflags": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
         "a.tobytes": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
@@ -454,7 +484,7 @@
         "np.argwhere": {"status": "reviewed", "reason": "Locate selected array entries."},
         "np.empty": {"status": "reviewed", "reason": "Allocate the required array shape."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
-        "np.isfinite([drag_coefficient, reference_height, ejection_height]).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.isfinite([reference_height, ejection_height]).all": {"status": "reviewed", "reason": "Check numerical finiteness."},
         "p._configuration": {"status": "reviewed", "reason": "Read patch settings for restart identity."},
         "s.strip": {"status": "reviewed", "reason": "Check for a nonblank label."},
         "self._reference_points": {"status": "reviewed", "reason": "Locate reference winds and releases above bottom cells."},
@@ -494,7 +524,9 @@
         "_wind_segments": {"status": "reviewed", "reason": "Align each frame’s wind samples before evaluating its flux."},
         "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "dict.fromkeys": {"status": "reviewed", "reason": "Keep accepted replay times at coincident sounding knots without promoting earlier samples."},
+        "float": {"status": "reviewed", "reason": "Convert for a diagnostic or check for lossless serialization."},
         "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "isinstance": {"status": "reviewed", "reason": "Distinguish integer and floating scalar inputs."},
         "max": {"status": "reviewed", "reason": "Select a bound or limiting value."},
         "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
         "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
@@ -525,7 +557,9 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_binary_fraction": {"status": "reviewed", "reason": "Retain the exact input for motion comparisons and restart."},
         "_motion_schedule": {"status": "reviewed", "reason": "Evaluate crossings using original bracketing winds."},
+        "all": {"status": "reviewed", "reason": "Require exactly the same stop for every class."},
         "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."}
       }

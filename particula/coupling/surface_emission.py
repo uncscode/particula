@@ -8,7 +8,6 @@ from fractions import Fraction
 from inspect import getattr_static
 from itertools import pairwise
 from math import fsum, isfinite, nextafter, prod, sqrt, ulp
-from numbers import Real
 
 import numpy as np
 
@@ -18,6 +17,35 @@ from particula.coupling.flow_replay import GridReplay, _encode_time
 from particula.dynamics.parcel_motion import Particle
 
 _MASS_UNIT = Fraction(ulp(0.0))
+
+
+def _shear_scalar(value, name):
+    """Keep finite scalar inputs without NumPy integer wraparound."""
+    if isinstance(value, (bool, np.timedelta64)) or not isinstance(
+        value, (int, float, np.integer, np.floating)
+    ):
+        raise ValueError(f"supply a real scalar {name}")
+    if isinstance(value, (np.integer, np.float16, np.float32)):
+        value = value.item()
+    # Integer inputs need to fit the diagnostic's floating range.
+    if isinstance(value, int):
+        if abs(value) > int(np.finfo(float).max):
+            raise ValueError(f"{name} outside float64 range")
+    elif not np.isfinite(value):
+        raise ValueError(f"supply a finite {name}")
+    return value
+
+
+def _shear_key(value):
+    """Keep JSON numbers where exact and avoid extended scalar padding."""
+    if isinstance(value, (int, float)):
+        return value
+    exact = _binary_fraction(value)
+    rounded = float(value)
+    if exact == rounded:
+        return rounded
+    # Hex also handles denominators beyond the decimal digit limit.
+    return hex(exact.numerator), hex(exact.denominator)
 
 
 @dataclass(frozen=True)
@@ -31,7 +59,7 @@ class DustClass:
     """
 
     name: str
-    threshold: float
+    threshold: float | np.integer | np.floating
     coefficient: float
     diameter: float
     density: float
@@ -41,12 +69,14 @@ class DustClass:
     def __post_init__(self):
         """Validate the dry mass and material partition."""
         object.__setattr__(self, "fractions", tuple(self.fractions))
+        object.__setattr__(
+            self, "threshold", _shear_scalar(self.threshold, "dust threshold")
+        )
         if (
             not isinstance(self.name, str)
             or not self.name.strip()
             or not np.isfinite(
                 [
-                    self.threshold,
                     self.coefficient,
                     self.diameter,
                     self.density,
@@ -73,14 +103,15 @@ class BedPatch:
     Set start_threshold to the sand's starting friction velocity (m/s)
     to share motion across dust classes. Between stop and start the patch
     begins at rest unless initially_moving is True. Omit start_threshold
-    to use independent class thresholds without memory.
+    to use independent class thresholds without memory. The start retains
+    its supplied precision if conversion to float would change its value.
     """
 
     name: str
     cell: int
     area: float
     available: tuple
-    start_threshold: float | None = None
+    start_threshold: float | np.integer | np.floating | Fraction | None = None
     initially_moving: bool = False
 
     def __post_init__(self):
@@ -94,16 +125,22 @@ class BedPatch:
         if self.initially_moving and self.start_threshold is None:
             raise ValueError("initially_moving requires a start threshold")
         if self.start_threshold is not None:
-            if (
-                isinstance(self.start_threshold, bool)
-                or not isinstance(self.start_threshold, Real)
-                or not isfinite(self.start_threshold)
-                or self.start_threshold <= 0
-            ):
+            start = self.start_threshold
+            if isinstance(start, Fraction):
+                # Fraction can retain NumPy integers that wrap on squaring.
+                start = Fraction(int(start.numerator), int(start.denominator))
+                if start > int(np.finfo(float).max):
+                    raise ValueError("start threshold outside float64 range")
+            else:
+                start = _shear_scalar(start, "start threshold")
+            if start <= 0:
                 raise ValueError("supply a positive finite start threshold")
-            object.__setattr__(
-                self, "start_threshold", float(self.start_threshold)
-            )
+            # Preserve the historical float field and restart key only
+            # when conversion would retain the supplied contact level.
+            rounded = float(start)
+            if _binary_fraction(start) == rounded:
+                start = rounded
+            object.__setattr__(self, "start_threshold", start)
         if (
             not isinstance(self.name, str)
             or not self.name.strip()
@@ -121,6 +158,8 @@ class BedPatch:
         config = asdict(self)
         if self.start_threshold is None:
             del config["start_threshold"], config["initially_moving"]
+        else:
+            config["start_threshold"] = _shear_key(self.start_threshold)
         return config
 
 
@@ -570,15 +609,15 @@ def _motion_step(left, right, low, high, drag, moving):
     return total, end > low and end >= high
 
 
-def _motion_schedule(knots, records, samples, starts, p, stop, patch, cd):
+def _motion_schedule(
+    knots, records, samples, starts, p, stop, start, initially_moving, drag
+):
     """Yield the initial state, then mean excess and state at each knot."""
-    low = Fraction(float(stop)) ** 2
-    high = Fraction(patch.start_threshold) ** 2
-    drag = Fraction(float(cd))
+    low, high = stop**2, start**2
     winds = _linear_winds(knots, records, samples, p)
     left = next(winds)
     speed_sq = drag * sum(v * v for v in left)
-    moving = speed_sq > low and (patch.initially_moving or speed_sq >= high)
+    moving = speed_sq > low and (initially_moving or speed_sq >= high)
     # Only distinct thresholds leave a band in which history matters.
     if seen_marks() is not None and high > low:
         selected("coupling.emission.hysteresis")
@@ -669,8 +708,9 @@ class SurfaceEmission:
     For patches with a start threshold, moving[boundary, patch] records
     sand motion at accepted replay times. Other columns are False, and
     moving is None when all patches use the memoryless law. Contact
-    decisions use squared shear from the supplied binary wind and drag
-    values. The rounded friction_velocity diagnostic can hide a near miss.
+    decisions compare squared speeds using the supplied wind components,
+    dimensionless drag coefficient and thresholds without narrowing them.
+    The rounded friction_velocity diagnostic can hide a near miss.
     It reports the preceding frame's end sample at a shared time. A frame
     starting at a different precision samples its own wind there. If the
     squared speed overflows or underflows in float16 or float32, the
@@ -708,6 +748,8 @@ class SurfaceEmission:
         """Sample wind above the bed, integrate gusts and reserve record slots.
 
         reference_height and ejection_height are physical metres above bed.
+        Supply dimensionless drag and both friction thresholds as real
+        integer or floating scalars. Arrays and booleans are invalid.
         capacity limits all resolved source records across the recording.
         Per-class rates use piecewise linear horizontal winds between knots.
         """
@@ -731,11 +773,10 @@ class SurfaceEmission:
                 raise ValueError(
                     "supply unique named patches, classes and materials"
                 )
+        drag_coefficient = _shear_scalar(drag_coefficient, "drag coefficient")
         if (
             representation not in ("binned", "resolved")
-            or not np.isfinite(
-                [drag_coefficient, reference_height, ejection_height]
-            ).all()
+            or not np.isfinite([reference_height, ejection_height]).all()
             or drag_coefficient < 0
             or min(reference_height, ejection_height) <= 0
             or any(len(p.available) != len(self.classes) for p in self.patches)
@@ -766,8 +807,11 @@ class SurfaceEmission:
             representation,
             list(self.materials),
             [p._configuration() for p in self.patches],
-            [asdict(d) for d in self.classes],
-            drag_coefficient,
+            [
+                {**asdict(d), "threshold": _shear_key(d.threshold)}
+                for d in self.classes
+            ],
+            _shear_key(drag_coefficient),
             reference_height,
             ejection_height,
         ]
@@ -870,7 +914,9 @@ class SurfaceEmission:
             if prev.end.dtype != frame.start.dtype
         }
         self.wind_times = np.array(knots)
-        root_cd = np.sqrt(cd)
+        # Only the diagnostic needs a floating square root. Integers
+        # beyond uint64 would otherwise select NumPy object arithmetic.
+        root_cd = np.sqrt(float(cd) if isinstance(cd, int) else cd)
         self.friction_velocity = np.array(
             [root_cd * _horizontal_speed(row) for row in wind]
         )
@@ -882,13 +928,19 @@ class SurfaceEmission:
         self, knots, records, samples, starts, drag_coefficient
     ):
         schedules = {}
-        stop = self.classes[0].threshold
+        if not any(p.start_threshold is not None for p in self.patches):
+            return schedules
+        # Compare ratios even for validation. NumPy can round an integer
+        # to the other operand's floating dtype before testing equality.
+        stops = [_binary_fraction(d.threshold) for d in self.classes]
+        stop = stops[0]
+        common = all(other == stop for other in stops[1:])
+        drag = _binary_fraction(drag_coefficient)
         for p, patch in enumerate(self.patches):
             if patch.start_threshold is None:
                 continue
-            if patch.start_threshold < stop or any(
-                d.threshold != stop for d in self.classes
-            ):
+            start = _binary_fraction(patch.start_threshold)
+            if start < stop or not common:
                 raise ValueError(
                     "sand motion requires a common class threshold "
                     "at or below the patch start threshold"
@@ -900,8 +952,9 @@ class SurfaceEmission:
                 starts,
                 p,
                 stop,
-                patch,
-                drag_coefficient,
+                start,
+                patch.initially_moving,
+                drag,
             )
         return schedules
 
