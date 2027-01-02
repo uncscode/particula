@@ -11,6 +11,7 @@ from particula._cpu_batch import arrays, detached
 from particula.dynamics.condensation.species_mapping import (
     CondensationSpeciesMap,
 )
+from particula.execution import CPUExecutionContext
 from particula.execution.condensation_ode import CondensationODE
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.execution.forcing import EnvironmentForcing
@@ -1483,6 +1484,85 @@ def test_partial_pressure_after_evaporation(mode, boxes):
     assert np.all(retry.gas.concentration[:, 1] < 1e-14 * 7e302)
 
 
+def _staggered_pressure_boundary(boxes, mode):
+    """Map only gas 1 to material 0, leaving an inert core after release."""
+    state, process = _evaporation_pressure_boundary(boxes, mode)
+    iso = process.condensation_strategy
+    strategy = par.dynamics.CondensationIsothermalStaggered(
+        molar_mass=iso.molar_mass,
+        activity_strategy=iso.activity_strategy,
+        surface_strategy=iso.surface_strategy,
+        vapor_pressure_strategy=iso.vapor_pressure_strategy,
+        species_map=CondensationSpeciesMap(("G0", "G1"), ((1, 0),)),
+        theta_mode="random",
+        shuffle_each_step=False,
+        random_state=np.random.default_rng(12),
+    )
+    return state, par.dynamics.MassCondensation(strategy, algorithm_mode=mode)
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize("policy", ["ignore", "warn", "raise"])
+def test_staggered_pressure_rejects_later_box_and_retries(mode, policy):
+    """A second sweep must see the hot box's newly evaporated gas."""
+    state, process = _staggered_pressure_boundary(2, mode)
+    clean, control = _staggered_pressure_boundary(2, mode)
+    context = CPUExecutionContext(41, ("cold", "hot"))
+    fresh = CPUExecutionContext(41, context.box_ids)
+    dt = 1e-297
+    error = FloatingPointError if policy == "raise" else ValueError
+    message = "overflow" if policy == "raise" else "partial gas pressure"
+    with (
+        np.errstate(all="raise", over=policy),
+        pytest.warns(RuntimeWarning, match="overflow")
+        if policy == "warn"
+        else nullcontext(),
+        pytest.raises(error, match=message),
+    ):
+        process.execute(state, dt, context=context)
+    for name, value in arrays(state).items():
+        np.testing.assert_array_equal(value, arrays(clean)[name], err_msg=name)
+    assert context._checkpoint() == fresh._checkpoint()
+
+    # The same release at 200 K gives a finite pressure in both boxes.
+    state.environment.temperature[-1] = clean.environment.temperature[-1] = 200
+    with np.errstate(all="raise"):
+        process.execute(state, dt, context=context)
+        control.execute(clean, dt, context=fresh)
+    np.testing.assert_array_equal(state.particles.masses[..., 0], 0.0)
+    np.testing.assert_array_equal(state.particles.masses[..., 1], 1e-6)
+    np.testing.assert_array_equal(state.gas.concentration[:, 0], 1e-6)
+    np.testing.assert_array_equal(state.gas.concentration[:, 1], 1.7e303)
+    for name, value in arrays(state).items():
+        np.testing.assert_array_equal(value, arrays(clean)[name], err_msg=name)
+    assert context._checkpoint() == fresh._checkpoint()
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+def test_staggered_pressure_retains_accepted_substep(mode):
+    """Only the second substep's first sweep crosses the pressure limit."""
+    state, process = _staggered_pressure_boundary(1, mode)
+    split, control = _staggered_pressure_boundary(1, mode)
+    # Seed 12 draws theta near 0.251 then 0.947. The shorter first sweep
+    # leaves finite pressure throughout the first pair of sweeps.
+    dt = 6e-301
+    control.execute(split, dt)
+    limit = np.finfo(float).max * 0.018 / GAS_CONSTANT / 300
+    assert 7e302 < split.gas.concentration[0, 1] < limit
+    with (
+        np.errstate(over="ignore"),
+        citations.collect() as run,
+        pytest.raises(ValueError, match="partial gas pressure"),
+    ):
+        process.execute(state, 2 * dt, sub_steps=2)
+    assert not run.cite().snapshots()
+    for name, value in arrays(state).items():
+        np.testing.assert_array_equal(value, arrays(split)[name], err_msg=name)
+    actual = process.condensation_strategy.random_state
+    expected = control.condensation_strategy.random_state
+    assert actual.bit_generator.state == expected.bit_generator.state
+
+
 @pytest.mark.parametrize("mode", ["optimized", "mixed_precision"])
 @pytest.mark.parametrize("buffer", ["longdouble", "masked_temp", "masked_mass"])
 def test_partial_pressure_after_evaporation_uses_solver_inputs(mode, buffer):
@@ -2241,16 +2321,36 @@ def test_ode_partial_pressure_uses_active_forcing_segment(mode):
     assert ode.time == dt
 
 
-def test_batched_nonfinite_delta_preserves_other_transfers():
+@pytest.mark.parametrize(
+    "staggered,mode",
+    [
+        (False, "optimized"),
+        (True, "reference"),
+        (True, "optimized"),
+        (True, "mixed_precision"),
+    ],
+)
+def test_batched_nonfinite_delta_preserves_other_transfers(staggered, mode):
     """Finite input pressures can still overflow after Kelvin correction."""
     state, strategy = _multivapor_fixture(boxes=4, slots=1, n_mat=2, n_vol=2)
     state.particles.masses[..., 1] = 0.0
     strategy.vapor_pressure_strategy = par.gas.ConstantVaporPressureStrategy(
         np.array([np.finfo(float).max, 0.01])
     )
+    if staggered:
+        strategy = par.dynamics.CondensationIsothermalStaggered(
+            molar_mass=strategy.molar_mass,
+            activity_strategy=strategy.activity_strategy,
+            surface_strategy=strategy.surface_strategy,
+            vapor_pressure_strategy=strategy.vapor_pressure_strategy,
+            species_map=strategy.species_map,
+            shuffle_each_step=False,
+        )
     before = state.particles.masses.copy()
     with np.errstate(over="ignore"):
-        par.dynamics.MassCondensation(strategy).execute(state, 1e-3)
+        par.dynamics.MassCondensation(strategy, algorithm_mode=mode).execute(
+            state, 1e-3
+        )
     np.testing.assert_array_equal(
         state.particles.masses[..., 0], before[..., 0]
     )

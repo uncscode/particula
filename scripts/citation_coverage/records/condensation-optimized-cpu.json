@@ -116,7 +116,7 @@
         {"branch": "inventory", "reason": "Clip losses to the donor, share available vapor, then debit representable gains using physical weights. A fixed reservoir retains its vapor concentration.", "scope": "condensation.inventory", "status": "pending"}
       ],
       "calls": {
-        "_mapped_partial_pressure": {"status": "reviewed", "reason": "Read current gas after each batch with frozen geometry."},
+        "_mapped_partial_pressure": {"status": "reviewed", "reason": "Check the current mapped gas pressures before each active batch, before sanitizing the difference with frozen equilibrium."},
         "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
         "_compute_frozen_transport_and_equilibrium": {"status": "reviewed", "reason": "Delegate to _compute_frozen_transport_and_equilibrium within the enclosing branch. No additional independent selection."},
         "_finalize_species_fast": {"status": "reviewed", "reason": "Delegate to _finalize_species_fast within the enclosing branch. No additional independent selection."},
