@@ -743,8 +743,9 @@ particle reaches the endpoint in the batch. A later grouped contact
 cannot start another window after the retain. If a particle reaches
 only an earlier wall, a peer exiting on the same axis leaves the
 particle's later contacts undecided, even if the exit rounds to the
-checkpoint. A grouped hit still waiting on another axis can set the
-next batch time. A transfer starts a new flight
+checkpoint. A grouped hit on another axis can set the next batch
+time only if its flight continues. A retain preserves that motion.
+An exit discards the remaining hits. A transfer starts a new flight
 and the solver checks its contacts again.
 A peer can set the reported time of a batch. To choose a patch on a
 periodic path, the solver evaluates all coordinates at the particle's
@@ -763,8 +764,11 @@ the original periodic departure has already occurred on another axis.
 It follows the direction of active flights and saved shared crossings,
 including turns that start when a transfer reaches a new wind.
 A new turn can bring another face of an existing flight into the
-exchange. Entries into a periodic receiving cell count even when a gap
-separates it from the source.
+exchange, even if the flight already follows a periodic path or
+started at a receiving face. Entries into a periodic receiving cell
+count even when a gap separates it from the source. This includes
+particles approaching the receiving cell in the opposite direction
+along the wrap axis.
 For example, an upstream entry due at +0.515625 s
 stays in its source cell at a +0.5 s checkpoint even when both times
 round to the same value on the absolute clock.
@@ -775,7 +779,10 @@ cell, can end that batch before both transfers qualify. Within the batch,
 measure each arrival from the first change in the connected exchange.
 An entry into a free slot can set this time. If one transfer has to
 wait, check the destination of any earlier contact on another axis
-before allowing that contact to proceed.
+before allowing that contact to proceed. If the destination needs a
+departure on a higher axis, an earlier departure there goes first.
+The exposed contact keeps its place while that slot clears. A new
+flight or a change of route requires a fresh check.
 
 For ordinary float64 motion, allow 16 float64 spacings of the individual
 flight duration (minimum scale 1 s) only when the allowance is shorter
@@ -790,13 +797,29 @@ If a participant's starting coordinate needs more precision than float64,
 the entire connected exchange uses exact slot ordering. This also
 applies when both arrivals round into the batch just after the cut.
 Independent ordinary exchanges keep their own windows through the
-checkpoint, even when a particle elsewhere slides along a wall. Wider clocks and clocks in the largest float64
-exponent range require exact slot ordering.
+checkpoint, even when a particle elsewhere slides along a wall.
+During slide tracking, a position rounded onto a face alone cannot
+add a transfer beyond the cut. A resident whose departure misses
+that cut still occupies its slot.
+Wider clocks and clocks in the largest float64 exponent range require
+exact slot ordering.
 
 Rounding a position onto a face can still allow an ordinary exchange
 between cells. Two positions can both round onto their faces while
-the underlying arrivals are too far apart to exchange slots on that
-axis. Where a shared patch covers part of a periodic face,
+the underlying arrivals are too far apart to exchange slots. This
+also applies when the two faces are perpendicular. If the batch admits
+both transfers, the earlier entry needs a free slot. A full destination
+then causes a capacity error and leaves the input checkpoint intact.
+The rule for waiting on an excluded
+departure applies only when that departure misses a cutoff.
+
+An eligible exchange keeps ordinary axis order. For example, at an
+x coordinate of 2⁵² m a displacement of 0.6 m rounds onto a face 1 m
+away. If a y contact occurs at that point and the x exchange still
+uses the same available patch, x can commit first. A change to a
+blocked patch or an extended clock can give a different result.
+
+Where a shared patch covers part of a periodic face,
 the patch takes precedence at the crossing point. Outside the patch,
 a wrap back into the same cell requires enough travel even if rounding
 puts the stored position on the face. In the largest float64
