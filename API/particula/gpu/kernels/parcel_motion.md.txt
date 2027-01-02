@@ -14,7 +14,19 @@ Compute straight-line particle trajectories and face arrival times.
 F = wp.float64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_motion.py#L7-L7)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_motion.py#L8-L8)
+
+## particula.gpu.kernels.parcel_motion._displace_flights
+
+*function*
+
+```python
+def _displace_flights(position: Matrix, velocity: Matrix, dt: Vector, output: Matrix)
+```
+
+Apply the same displacement with a duration in seconds per particle.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_motion.py#L38-L44)
 
 ## particula.gpu.kernels.parcel_motion.arrivals
 
@@ -26,7 +38,7 @@ def arrivals(position: Matrix, velocity: Matrix, lower: Matrix, upper: Matrix, u
 
 Compute time to the first outward face on each axis, in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_motion.py#L10-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_motion.py#L11-L28)
 
 ## particula.gpu.kernels.parcel_motion.displace
 
@@ -38,4 +50,4 @@ def displace(position: Matrix, velocity: Matrix, dt: F, output: Matrix)
 
 Advance all positions by the accepted duration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_motion.py#L30-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_motion.py#L31-L35)
