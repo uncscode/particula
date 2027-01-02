@@ -6,6 +6,7 @@ import math
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -339,7 +340,9 @@ def test_reject_different_compute_plan(monkeypatch):
     assert exc.value.ids == {k: ref[k] for k in ("run_id", "attempt")}
 
 
-@pytest.mark.parametrize("field", ["submission_id", "plan_sha256"])
+@pytest.mark.parametrize(
+    "field", ["submission_id", "plan_sha256", "scientific_sha256"]
+)
 def test_reject_mismatched_submit_reference(monkeypatch, field):
     """Stop before status or fetch and preserve the returned attempt IDs."""
     plan = _tutorial().plan()
@@ -407,6 +410,29 @@ def test_unknown_without_reservation(monkeypatch):
     assert actions == ["submit", "lookup"]
 
 
+def _check_reopened_history(plan, ids, monkeypatch):
+    """Reject unreadable or misattributed history after a successful fetch."""
+
+    def unreadable(path):
+        raise OSError("read failed")
+
+    def wrong_source(path):
+        history = load_analysis(path)
+        history.metadata["source_identity"]["aerosol_sha256"] = "0" * 64
+        return history
+
+    for reader, message in (
+        (unreadable, "Cannot reopen verified history"),
+        (wrong_source, "History identity mismatch"),
+    ):
+        with monkeypatch.context() as patch:
+            patch.setattr(local, "load_analysis", reader)
+            with pytest.raises(ExperimentError, match=message) as exc:
+                plan.inspect()
+        assert exc.value.code == "integrity"
+        assert exc.value.ids == ids
+
+
 def test_lost_response(monkeypatch):
     """Recover once, independently reconstruct densities and verify export."""
     request = ComputeClient.request
@@ -432,6 +458,7 @@ def test_lost_response(monkeypatch):
         load_aerosol(plan.directory / "files/initial.aerosol")
     )
     check_tutorial_history(result.history, expected)
+    _check_reopened_history(recovered, result.ids, monkeypatch)
     bundle = result.save("bundle")
     check_tutorial_history(load_analysis(bundle / "history.analysis"), expected)
     review = (bundle / "review.json").read_bytes()
@@ -525,16 +552,6 @@ def test_independent_replay(tmp_path):
         (directory / "simulation.json").write_bytes(recipe)
     (quarter / "initial.aerosol").write_bytes(aerosol.read_bytes())
     digest = review["scientific_sha256"]
-    small = _checked_replay(quarter, script, digest, review["aerosol_sha256"])
-    np.testing.assert_array_equal(small["volume"], 0.25)
-
-    # Never replace a previous replay, even with the correct digest.
-    output = quarter / "replay/history.analysis"
-    original = output.read_bytes()
-    repeated = _replay(quarter, script, digest)
-    assert repeated.returncode != 0 and b"FileExistsError" in repeated.stderr
-    assert output.read_bytes() == original
-
     # Scale only this recipe fixture. The public profile stays fixed.
     state = load_aerosol(aerosol)
     state.particles.volume[:] *= 2
@@ -546,16 +563,33 @@ def test_independent_replay(tmp_path):
     aerosol_digest = config["inputs"]["aerosol"]["sha256"]
     assert resolved.sha256 != digest
     assert aerosol_digest != review["aerosol_sha256"]
-    large = _checked_replay(half, script, resolved.sha256, aerosol_digest)
-    for field in small:
-        scale = 2 if field in ("particle_population", "volume") else 1
-        np.testing.assert_array_equal(large[field], scale * small[field])
-
     # The first digest must reject the second, otherwise valid, input.
     mismatch = tmp_path / "mismatch"
     mismatch.mkdir()
     (mismatch / "simulation.json").write_bytes(recipe)
     (mismatch / "initial.aerosol").write_bytes(binding.read_bytes())
-    rejected = _replay(mismatch, script, digest)
+
+    # Each volume has its own directory and independent history oracle.
+    # Finish both valid replays before testing either failure mode.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = pool.submit(
+            _checked_replay, quarter, script, digest, review["aerosol_sha256"]
+        )
+        large = _checked_replay(half, script, resolved.sha256, aerosol_digest)
+        small = first.result()
+        np.testing.assert_array_equal(small["volume"], 0.25)
+        # Never replace a previous replay, even with the correct digest.
+        output = quarter / "replay/history.analysis"
+        original = output.read_bytes()
+        retry = pool.submit(_replay, quarter, script, digest)
+        rejected = _replay(mismatch, script, digest)
+        repeated = retry.result()
+
+    for field in small:
+        scale = 2 if field in ("particle_population", "volume") else 1
+        np.testing.assert_array_equal(large[field], scale * small[field])
+
+    assert repeated.returncode != 0 and b"FileExistsError" in repeated.stderr
+    assert output.read_bytes() == original
     assert rejected.returncode != 0 and b"expected_sha256" in rejected.stderr
     assert not (mismatch / "replay/history.analysis").exists()

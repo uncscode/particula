@@ -161,7 +161,12 @@ with patch.object(
         ClientSession(*streams) as session,
     ):
         await session.initialize()
-        run = await session.call_tool("run_experiment", review)
+        # The Python reference and the server own separate submissions.
+        assert python.directory != plan.directory
+        run, reference = await asyncio.gather(
+            session.call_tool("run_experiment", review),
+            asyncio.to_thread(python.run),
+        )
         assert not run.isError, run
         assert run.structuredContent == plan.inspect().summary()
         assert len(json.dumps(run.structuredContent)) < 2048
@@ -180,7 +185,7 @@ with patch.object(
         observed = load_analysis(bundle / "history.analysis")
         native = direct_history(load_aerosol(bundle / "initial.aerosol"))
         check_tutorial_history(observed, native)
-        expected = python.run().history
+        expected = reference.history
         assert (
             observed.metadata["source_identity"]
             == expected.metadata["source_identity"]
