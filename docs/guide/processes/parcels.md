@@ -719,9 +719,11 @@ the receiving wind starts at the particle's own impact time, even if a
 batch records the wrap early or the new wind runs along the face.
 Even when the next wrap lies beyond the checkpoint, the solver checks
 travel to walls and outlets on the other axes, including after restart.
-Keep the event history when restarting. The solver uses the last
-transfer and the current relative wind to recognize a receiving flight,
-even after a turn through a shared face and a retaining contact.
+Keep the event history when restarting. The solver follows each
+particle's shared transfers back to the periodic path. It uses the
+current relative wind and retained walls to recognize a receiving flight
+even after several turns. A wall stops motion normal to the wall.
+Drift along it can still carry the particle into a shared opening.
 
 A restart begins at the saved position and time. For example, at an
 offset of 2⁵⁰ m, neighboring float64 coordinates are 0.25 m apart.
@@ -734,7 +736,9 @@ the distance to a face matters at that scale.
 Ordinary grouping still allows nearby contacts. A second contact just
 outside the local timing window can join a batch only if the first
 arrival is close enough to both the checkpoint and that contact.
-An independent exit on a lower axis leaves that admission intact.
+An independent exit or a retaining wall leaves the original window
+in effect for unchanged motion on the other axes. A transfer starts
+a new flight and the solver checks its contacts again.
 A peer can set the reported time of a batch. To choose a patch on a
 periodic path, the solver evaluates all coordinates at the particle's
 first contact or the checkpoint, whichever comes first.
@@ -746,9 +750,10 @@ An open or depositing face can free the slot before the next wrap.
 An earlier entrant cannot use that slot, even if both events share an
 axis and a recorded time.
 For a diagonal entry the crossing point determines which slot is needed.
-While the entrant waits, it keeps its own slot. Later contacts in its
-old cell must wait too, since the transfer can change its wind and walls.
-The same rule applies to particles waiting to enter that cell.
+While the entrant waits, it keeps its own slot. The solver checks
+each upstream slot until its occupant leaves, even if the original
+periodic departure has already occurred on another axis. Simultaneous
+transfers can exchange slots.
 Rounding a position onto a face can still allow an ordinary exchange
 between cells. Where a shared patch covers part of a periodic face,
 the patch takes precedence at the crossing point. Outside the patch,

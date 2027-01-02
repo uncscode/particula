@@ -496,9 +496,10 @@
         "faces.get": {"status": "reviewed", "reason": "Look up the shared crossing axis."},
         "faces.values": {"status": "reviewed", "reason": "Inspect candidate directions."},
         "len": {"status": "reviewed", "reason": "Identify diagonal approaches."},
-        "pending.remove": {"status": "reviewed", "reason": "Use only the most recent transfer for each live particle."},
         "reversed": {"status": "reviewed", "reason": "Search the event ledger from the checkpoint backwards."},
-        "set": {"status": "reviewed", "reason": "Track live particles awaiting a transfer record."}
+        "pending.pop": {"status": "reviewed", "reason": "Check that the next older transfer ends where the newer one began."},
+        "live.items": {"status": "reviewed", "reason": "Start each search in the particle\u2019s current cell."},
+        "faces.items": {"status": "reviewed", "reason": "Check for a shared approach along an active retaining wall."}
       }
     },
     "_device_flight": {
@@ -521,10 +522,18 @@
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Reuse the limits of each ordinary flight across unrelated events."}
       ],
       "calls": {
-        "_periodic_flight": {"status": "reviewed", "reason": "Recheck changed trajectories before grouping."},
         "enumerate": {"status": "reviewed", "reason": "Match particle IDs to the current device rows."},
-        "max": {"status": "reviewed", "reason": "Check if the physical launch follows the batch clock."},
-        "travel.get": {"status": "reviewed", "reason": "Find the previous flight for the particle."}
+        "_flight_checks": {"status": "reviewed", "reason": "Recover the timing and endpoint decisions for this flight."}
+      }
+    },
+    "_flight_checks": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Reuse limits only for the current record and endpoint decisions only for the same flight origin."}
+      ],
+      "calls": {
+        "travel.get": {"status": "reviewed", "reason": "Look up the previous record and any retained transverse admissions."},
+        "max": {"status": "reviewed", "reason": "Check whether the physical launch follows the batch clock."},
+        "_periodic_flight": {"status": "reviewed", "reason": "Recompute changed motions through successive transfers."}
       }
     },
     "_periodic_flight": {
@@ -566,12 +575,8 @@
         {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Identify a path entering a periodic cell through a transverse patch."}
       ],
       "calls": {
-        "_face_time": {"status": "reviewed", "reason": "Order candidate contacts before checking the shared face."},
-        "any": {"status": "reviewed", "reason": "Check for a face leading into a periodic cell."},
-        "faces.values": {"status": "reviewed", "reason": "Inspect the moving axes."},
-        "int": {"status": "reviewed", "reason": "Choose the outward boundary."},
         "len": {"status": "reviewed", "reason": "Skip single-axis motion."},
-        "min": {"status": "reviewed", "reason": "Find the first physical contact."}
+        "faces.items": {"status": "reviewed", "reason": "Include transverse openings approached after another axis retains."}
       }
     },
     "_grouped_contact": {
@@ -630,12 +635,9 @@
     },
     "_keep_secondary": {
       "decisions": [
-        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Remember a contact admitted by an independent peer while the same flight remains active."}
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Keep the first grouping window while the transverse flight continues."}
       ],
-      "calls": {
-        "enumerate": {"status": "reviewed", "reason": "Locate the accepted axis in the cached checks."},
-        "min": {"status": "reviewed", "reason": "Identify the next committing axis."}
-      }
+      "calls": {}
     },
     "_ordinary_step": {
       "decisions": [
@@ -710,7 +712,6 @@
       ],
       "calls": {
         "impacts.get": {"status": "reviewed", "reason": "Compare competing contacts with the checkpoint."},
-        "impacts.setdefault": {"status": "reviewed", "reason": "Preserve the original provisional patch for late ordinary slot exchanges."},
         "min": {"status": "reviewed", "reason": "Use the earliest indexed impact or checkpoint."}
       }
     },
@@ -798,7 +799,6 @@
       ],
       "calls": {
         "_bound_hits": {"status": "reviewed", "reason": "Limit overshoot at accepted faces."},
-        "_endpoint_entries": {"status": "reviewed", "reason": "Defer competing late transfers before publishing a batch."},
         "_excluded_departures": {"status": "reviewed", "reason": "Preserve occupied slots across a change of clock spacing even before a batch reaches the endpoint."},
         "_late_hits": {"status": "reviewed", "reason": "Check the actual impact time before deferring an ordinary entry."},
         "_ordinary_displacement": {"status": "reviewed", "reason": "Use the same device to displace each proposed batch."},
@@ -838,7 +838,9 @@
         "wp.launch": {"status": "reviewed", "reason": "Dispatch the local Warp kernels reviewed in this branch. No kernel implementation paper is assigned."},
         "zip": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "secondary.pop": {"status": "reviewed", "reason": "Keep a deferred face out of the second timing window."},
-        "_keep_secondary": {"status": "reviewed", "reason": "Keep an admitted secondary contact across an unrelated axis commit."}
+        "_keep_secondary": {"status": "reviewed", "reason": "Keep the first endpoint grouping decision for unchanged transverse motion."},
+        "moved[i].copy": {"status": "reviewed", "reason": "Save the provisional batch position before recovering the physical impact."},
+        "_pending_slots": {"status": "reviewed", "reason": "Test late exchanges before committing the physical crossing."}
       }
     },
     "_dependent_entries": {
@@ -862,7 +864,21 @@
         "departures.setdefault": {"status": "reviewed", "reason": "Group active releases by source cell."},
         "departures.setdefault(cell, []).append": {"status": "reviewed", "reason": "Associate each active release with its particle and arrival."},
         "releases.extend": {"status": "reviewed", "reason": "Include upstream slots occupied by ordered entries."},
-        "waiting.items": {"status": "reviewed", "reason": "Propagate all pending changes through the chain."}
+        "waiting.items": {"status": "reviewed", "reason": "Propagate all pending changes through the chain."},
+        "timed_slots.get": {"status": "reviewed", "reason": "Identify a continuing upstream flight after another axis commits."},
+        "_upstream_slots": {"status": "reviewed", "reason": "Identify transfers that still occupy slots along the periodic exchange."}
+      }
+    },
+    "_upstream_slots": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Trace upstream occupancy through the current exchange without following cycles repeatedly."}
+      ],
+      "calls": {
+        "pending.pop": {"status": "reviewed", "reason": "Process the next cell with a timed departure."},
+        "departures[cell].append": {"status": "reviewed", "reason": "Keep the physical time of each upstream release."},
+        "entries.get": {"status": "reviewed", "reason": "Find arrivals that depend on the current slot."},
+        "pending.append": {"status": "reviewed", "reason": "Visit a newly encountered source cell once."},
+        "list": {"status": "reviewed", "reason": "Start with cells that have timed departures."}
       }
     },
     "_ordered_slots": {
@@ -873,7 +889,8 @@
         "departures.keys": {"status": "reviewed", "reason": "Identify cells with candidate departures."},
         "entries.keys": {"status": "reviewed", "reason": "Identify cells with incoming transfers."},
         "min": {"status": "reviewed", "reason": "Find the first occupancy change and the earliest waiting contact."},
-        "waiting.get": {"status": "reviewed", "reason": "Retain earlier deferrals on competing axes."}
+        "waiting.get": {"status": "reviewed", "reason": "Retain earlier deferrals on competing axes."},
+        "releases.append": {"status": "reviewed", "reason": "Hold later upstream entries through the earliest change without blocking simultaneous exchanges."}
       }
     },
     "_waiting_entries": {
@@ -887,6 +904,14 @@
         "heapq.heappush": {"status": "reviewed", "reason": "Propagate a dependency through the occupied source slot."},
         "min": {"status": "reviewed", "reason": "Keep the earliest waiting time for each entrant."},
         "waiting.get": {"status": "reviewed", "reason": "Check for another deferred face on the same particle."}
+      }
+    },
+    "_pending_slots": {
+      "decisions": [
+        {"branch": "clock arithmetic", "status": "no-independent-claim", "reason": "Keep occupied slot checks separate from the position used to choose a physical crossing."}
+      ],
+      "calls": {
+        "_endpoint_entries": {"status": "reviewed", "reason": "Check a provisional slot dependency before any change of patch."}
       }
     },
     "_endpoint_entries": {
@@ -1144,7 +1169,7 @@
         "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
         "sorted": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
-        "_restart_travel": {"status": "reviewed", "reason": "Restore the receiving flight after a periodic transfer between cells."}
+        "_restart_travel": {"status": "reviewed", "reason": "Restore the receiving flight through connected transfers and retained walls."}
       }
     }
   }
