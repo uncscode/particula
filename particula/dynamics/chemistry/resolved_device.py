@@ -123,11 +123,13 @@ def _gas_rates(m: Network, w: Stages, b: int, target: int, optimized: bool):
 @no_type_check
 @wp.func
 def _gas_partial(x: wp.float64, y: wp.float64):
-    """Keep the overflow midpoint as two finite parts until final rounding."""
+    """Retain the distance past the finite limit if a partial overflows."""
     high, low = _sum_with_error(x, y)
     if wp.isinf(high):
         # At overflow the larger operand is at least half the limit, so
-        # its distance from the limit is exact (Sterbenz's lemma).
+        # its distance from the limit is exact (Sterbenz's lemma). The
+        # smaller operand has at least as fine a spacing, so subtracting
+        # that distance from its magnitude is also exact.
         limit = wp.sign(high) * _MAX_RATE
         if wp.abs(x) >= wp.abs(y):
             excess = (x - limit) + y
@@ -135,7 +137,61 @@ def _gas_partial(x: wp.float64, y: wp.float64):
             excess = (y - limit) + x
         if wp.abs(excess) == _HALF_SPACING:
             return limit, excess
+        return high, excess
     return high, low
+
+
+@no_type_check
+@wp.func
+def _gas_overflow(
+    m: Network,
+    w: Stages,
+    b: int,
+    left: int,
+    right: int,
+    size: int,
+    excess: wp.float64,
+    overflow: wp.float64,
+):
+    """Compare the exact remaining sum to the signed overflow midpoint."""
+    if not wp.isfinite(excess):
+        return overflow
+    # Only a leading partial can overshoot the midpoint: each lower
+    # partial is at most half a spacing. Opposing terms are exhausted.
+    # The lower partials together span less than one spacing, so the
+    # only possible finite result is the signed limit.
+    direction = wp.sign(overflow)
+    # Replace the two overflowing operands by their excess over the
+    # limit and the offset to the midpoint. This fits the original row
+    # budget and preserves even a least-subnormal tiebreaker.
+    count = size
+    for k in range(right - left + 2):
+        value = excess
+        if k == 1:
+            value = -direction * _HALF_SPACING
+        elif k > 1:
+            term = left + (k - 2)
+            value = (
+                wp.float64(m.gas_net[term]) * w.gas_work[b, 0, m.gas_rows[term]]
+            )
+        used = int(0)
+        for j in range(count):
+            value, low = _sum_with_error(value, w.gas_work[b, 1, j])
+            if not wp.isfinite(value):
+                return overflow
+            if low != wp.float64(0):
+                w.gas_work[b, 1, used] = low
+                used += 1
+        if value != wp.float64(0):
+            w.gas_work[b, 1, used] = value
+            used += 1
+        count = used
+    if count == 0:
+        return overflow  # Exact midpoint rounds out of range.
+    leading = w.gas_work[b, 1, count - 1]
+    return wp.where(
+        wp.sign(leading) == -direction, direction * _MAX_RATE, overflow
+    )
 
 
 @no_type_check
@@ -195,7 +251,7 @@ def _sum_gas_lane(m: Network, w: Stages, b: int, i: int):
         for j in range(size):
             value, low = _gas_partial(value, w.gas_work[b, 1, j])
             if not wp.isfinite(value):
-                return value
+                return _gas_overflow(m, w, b, left, right, used, low, value)
             if low != wp.float64(0):
                 w.gas_work[b, 1, used] = low
                 used += 1

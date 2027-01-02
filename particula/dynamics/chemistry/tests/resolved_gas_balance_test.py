@@ -281,6 +281,28 @@ def test_statistical_gas_transfer(device):
 
 _LIMIT = float(np.finfo(float).max)
 _EDGE = (_LIMIT, 2.0**969, 2.0**969, -(2.0**900))
+_TINY = 2.0**-1074
+_FAST = 1.5 * 2.0**1023 - 2.0**972
+# An opposing pair can leave a leading subtotal of 2**1024. The
+# residuals move the exact sum just below the overflow midpoint.
+_PAIR = (
+    -(2.0**970 + 2.0**918),
+    _LIMIT - 2.0**971,
+    -_FAST,
+    _FAST,
+    2.0**972,
+)
+# This lane sums to -DBL_MAX after rounding. The two signs encounter
+# different subtotals because the adapter puts losses first.
+_SEVEN = (
+    float.fromhex("0x1.4p+1023"),
+    -float.fromhex("0x1.fffffffffffffp+969"),
+    -(2.0**1022),
+    float.fromhex("0x1.7fffffffffffep+1022"),
+    2.0**900,
+    -float.fromhex("0x1.ffffffffffffep+1023"),
+    -1.5 * 2.0**1023,
+)
 
 
 @pytest.mark.parametrize("device", ["cpu", "cuda:0"])
@@ -288,6 +310,14 @@ _EDGE = (_LIMIT, 2.0**969, 2.0**969, -(2.0**900))
     "terms",
     [
         _EDGE,
+        _PAIR,
+        _SEVEN,
+        _EDGE[:-1] + (-_TINY,),
+        _EDGE[:-1],
+        _EDGE[:-1] + (_TINY,),
+        (-(2.0**970), *_PAIR[1:], -_TINY),
+        (-(2.0**970), *_PAIR[1:]),
+        (-(2.0**970), *_PAIR[1:], _TINY),
         (_LIMIT, 2.0**969, 2.0**969, -(2.0**950)),
         (_LIMIT, 2.0**970, -(2.0**916)),
         (_LIMIT, 2.0**970),
@@ -340,7 +370,7 @@ def test_gas_midpoint(device, terms):
         try:
             expected = float(exact)
         except OverflowError:
-            assert not np.isfinite(out).any()
+            assert_array_equal(out, np.inf if exact > 0 else -np.inf)
         else:
             assert_array_equal(out, expected)
 
@@ -349,7 +379,8 @@ def test_gas_midpoint(device, terms):
     "device,slots",
     [("cpu", 1), ("cpu", 2), ("cuda:0", 1), ("cuda:0", 2), ("cuda:0", 1024)],
 )
-def test_finite_gas_boundary(device, slots):
+@pytest.mark.parametrize("terms", [_EDGE, _PAIR, _SEVEN])
+def test_finite_gas_boundary(device, slots, terms):
     """A finite derivative at the upper limit can transfer a finite mass."""
     state, bound = _case((0, 1, 2), 0.0, slots)
     initial = 1e12
@@ -362,11 +393,11 @@ def test_finite_gas_boundary(device, slots):
             "id": f"r{i}",
             "rate": {**forward["rate"], "k": abs(k)},
         }
-        for i, k in enumerate(_EDGE)
+        for i, k in enumerate(terms)
     ]
     bound = _rebind(state, record)
     kinetics = _BoxKinetics(bound, state)
-    expected = float(sum(map(Fraction, _EDGE)))
+    expected = float(sum(map(Fraction, terms)))
     assert_array_equal(
         kinetics.rate(0, kinetics.initial)[2:4], [-expected, expected]
     )
@@ -384,21 +415,34 @@ def test_finite_gas_boundary(device, slots):
     assert_array_equal(gas[:2], state.gas.concentration[0, :2])
     assert_array_equal(result.particles.masses, state.particles.masses)
 
-    # Make the small opposing flux proportional to A. With no A in
-    # the second box the sum is exactly at the overflow midpoint.
     batch, _ = _case((0, 1, 2), 0.0, slots, boxes=2)
     batch.gas.concentration[:, 2:] = initial
-    reverse = record["reactions"][-1]
-    reverse["orders"] = {"gas:A": 1}
-    reverse["rate"] = {
-        "type": "constant",
-        "k": -_EDGE[-1] * 0.04 / initial,
-        "units": "1/s",
-    }
+    if terms == _EDGE:
+        # Without A the small opposing flux vanishes, leaving an exact tie.
+        reverse = record["reactions"][-1]
+        reverse["orders"] = {"gas:A": 1}
+        reverse["rate"] = {
+            "type": "constant",
+            "k": -_EDGE[-1] * 0.04 / initial,
+            "units": "1/s",
+        }
+    else:
+        # One mol/m³ of D pushes the receiving gas past the midpoint.
+        record["reactions"].append(
+            {
+                "id": "extra",
+                "reactants": {"gas:D": 1},
+                "products": {"gas:A" if expected > 0 else "gas:C": 1},
+                "rate": {"type": "constant", "k": 2.0**971, "units": "1/s"},
+            }
+        )
     process = ResolvedChemistry(_rebind(batch, record), solver)
     healthy = _run(batch, process, device, duration=h)
     assert_array_equal(healthy.gas.concentration, np.tile(gas, (2, 1)))
-    batch.gas.concentration[1, 3] = 0
+    if terms == _EDGE:
+        batch.gas.concentration[1, 3] = 0
+    else:
+        batch.gas.concentration[1, 0] = 0.04
     before = deepcopy(batch)
     owner, _ = owner_for(batch, process, device, h)
     with owner as sim:

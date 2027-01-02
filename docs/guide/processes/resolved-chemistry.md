@@ -232,15 +232,20 @@ At each RK23 stage, NumPy combines the signed rates for each gas with
 intermediate sum overflows, it sums that gas's finite float64 contributions
 exactly as fractions and rounds once. Warp groups homogeneous rates by gas
 and takes opposing terms when available to avoid intermediate overflow.
-It combines partial sums from largest to smallest so that even a tiny
-remaining term can decide which way to round a midpoint. This includes
-the midpoint between the largest finite float64 value and overflow.
-Warp subtracts uptake afterwards.
+It combines partial sums from largest to smallest. If a subtotal exceeds
+the overflow midpoint, Warp compares its excess and the remaining terms
+with the threshold in the original units. Even the smallest subnormal
+term can put the result just below the midpoint, where it rounds to the
+largest finite magnitude. An exact tie overflows. Warp subtracts uptake
+afterwards.
 
-A nonfinite derivative rejects the trial. Even with a finite derivative,
-an RK23 stage can overflow when multiplying a rate by a coefficient before
-applying the time step. Particle reactions still accumulate in mechanism
-order, so a weak particle rate can round away before larger terms cancel.
+A nonfinite derivative rejects the trial. Near the float64 limit, NumPy
+and Warp reference mode can also reject a finite derivative because an
+RK23 stage multiplies the rate before dividing by the coefficient's
+denominator and applying the time step. Optimized Warp uses precomputed
+coefficients for those stages. Particle reactions still accumulate in
+mechanism order, so a weak particle rate can round away before larger
+terms cancel.
 
 NumPy and Warp also retain the signed rounding error when adding an accepted
 RK23 increment to a gas inventory. The same correction applies to resolved
