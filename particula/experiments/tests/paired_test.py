@@ -142,6 +142,46 @@ def test_chamber_process_aliases():
         )
 
 
+def invalid_walls(reverse):
+    """Build equivalent Python and JSON pairs with two distinct wall errors."""
+    experiment = replace(chamber())
+    data = json.loads(DOCUMENT.read_bytes())
+    entries = data["processes"]
+    wall = entries.pop("wall_loss")
+    data["cases"] = {}
+    rows = [
+        ("small", "loss_a", "50 cm", "0.001 1/s"),
+        ("large", "loss_b", "1 m", "bad"),
+    ]
+    for name, alias, radius, rate in reversed(rows) if reverse else rows:
+        params = {"chamber_radius": radius, "wall_eddy_diffusivity": rate}
+        entries[alias] = {**wall, "parameters": params}
+        data["cases"][name] = ["coagulation", alias]
+        experiment.add_case(
+            name, [par.BrownianCoagulation(), par.SphericalWallLoss(**params)]
+        )
+    return experiment, json.dumps(data)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_both_wall_issues(reverse):
+    """Report both case names and fields in the same order before staging."""
+    experiment, document = invalid_walls(reverse)
+    for definition in (experiment, par.Experiment.from_json(document)):
+        issues = definition.validate()
+        assert len(issues) == 2
+        assert (
+            "cases.large.wall_loss.parameters.wall_eddy_diffusivity"
+            in issues[0]
+        )
+        assert "cases.small.wall_loss.parameters.chamber_radius" in issues[1]
+        for action in (definition.plan, definition.to_json):
+            with pytest.raises(ValueError) as caught:
+                action()
+            assert str(caught.value).split("; ") == issues
+    assert not Path(".artifacts").exists()
+
+
 def test_two_radii():
     """Reference names depend on normalized parameters and preserve case order."""
 
@@ -242,11 +282,13 @@ def test_closed_profiles():
         par.Experiment.from_json(
             chamber().to_json().replace('"wall_loss"', '"coagulation"')
         )
-    with pytest.raises(ValueError, match="process"):
+    with pytest.raises(
+        ValueError, match="process requires a short alphanumeric label"
+    ):
         par.Experiment.from_json(
             chamber().to_json().replace('"wall_loss"', '"../loss"')
         )
-    with pytest.raises(ValueError, match="process"):
+    with pytest.raises(ValueError, match="invalid processes or case count"):
         par.Experiment.from_json(
             DOCUMENT.with_name("brownian.json")
             .read_bytes()

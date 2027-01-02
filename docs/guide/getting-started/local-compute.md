@@ -512,10 +512,12 @@ Use `list_processes` and `describe_process` for tutorial-v1 discovery.
 `validate_experiment` and `plan_experiment` take the experiment JSON object
 or raw JSON text as `document`. Prefer text to preserve duplicate-key and
 exact-number checks. Pass only the returned `handle` and `plan_sha256` to
-`run_experiment`, `inspect_results` or `export_experiment`. Export returns
-a bundle name under the original workspace and a sorted list of all files
-relative to that bundle. Paths use `/` on every platform. No service
-registration, remote target, script or caller-supplied file path is needed.
+`run_experiment`, `inspect_results` or `export_experiment`. Export writes
+to `.artifacts/experiments/<handle>/<bundle>/` under the server's working
+directory. The response supplies `handle`, `bundle` and `artifacts`, a
+sorted list of file paths relative to that bundle. Paths use `/` on every
+platform. No service registration, remote target, script or caller-supplied
+file path is needed.
 
 ## Compare dry chamber cases
 
@@ -561,16 +563,25 @@ Check these assumptions before running.
 - The well-mixed chamber has internal radius 0.5 m and wall eddy
   diffusivity 0.001 s⁻¹. Supply both explicitly in m and 1/s. To compare
   two radii, give each case its own `par.SphericalWallLoss` after
-  `par.BrownianCoagulation()`. In chamber JSON, a process key such as
-  `loss` can reference any one configuration. Use the same key in the
-  case's ordered list. On export, distinct normalized wall configurations
-  get `wall_loss_1` and `wall_loss_2` in canonical JSON order. This can
-  put `10 m` before `2 m` without changing either case's radius or order.
+  `par.BrownianCoagulation()`.
 - Each native CPU case takes 2,160 steps of 10 s. Every step has one
   optimized Brownian update and, where requested, one forward Euler wall
   update. Record every minute, giving 361 observations including both
   endpoints. All three time inputs take s, min or hours. Duration and
   record interval must span whole steps. A final partial interval is saved.
+
+In chamber JSON, each key in `processes` is a case-sensitive alias. Start
+with an ASCII letter or digit and use up to 64 characters total from
+`A–Z`, `a–z`, `0–9`, `_` and `-`. For example, rename the `wall_loss` key
+to `loss` and use `["coagulation", "loss"]` in the wall case. Keep the
+type `wall_loss.spherical` unchanged. Every alias must be referenced.
+
+Export uses `coagulation` for Brownian coagulation and `wall_loss` for a single
+normalized wall configuration. Equivalent values such as `1 m` and
+`1.0 m` share one entry. Two distinct wall configurations get
+`wall_loss_1` and `wall_loss_2` in canonical JSON order of the normalized
+records. This can put `10 m` before `2 m` without changing either case's
+radius, process order or scientific digest.
 
 The plan counts all work even with sparse output. The individual work cap
 allows 2,400 steps on this grid. Both cases share the same schedule, so
