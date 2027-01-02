@@ -24,6 +24,15 @@ from particula.particles._population import slot_density
 from particula.util.constants import GAS_CONSTANT
 
 
+def _carry_range(kinds, ng, width, compensate_bulk):
+    """Select accepted RK23 roundoff for gas and/or particle inventories."""
+    gas = GAS in kinds or UPTAKE in kinds
+    particles = UPTAKE in kinds or (compensate_bulk and BULK in kinds)
+    if particles:
+        return (0 if gas else ng), width
+    return 0, (ng if gas else 0)
+
+
 class _BoxKinetics:
     """Scale each particle's integrated moles by its initial volume."""
 
@@ -56,11 +65,11 @@ class _BoxKinetics:
         self.kinds = bound.kinds
         self.sources = bound.sources
         self.transport = bound.transport
-        # In a mixed mechanism a large gas flux can hide a small uptake
-        # debit before the opposing flux arrives. Group signed terms by
-        # mapped gas lane once per box, without storing particle extents.
+        # Opposing gas fluxes can hide a weak gas reaction or uptake.
+        # Group signed terms by mapped gas lane once per box.
         self.gas_terms: dict[int, list[tuple[int, int]]] = {}
-        if GAS in self.kinds and UPTAKE in self.kinds:
+        self.has_gas = GAS in self.kinds
+        if self.has_gas:
             rows, lanes = np.nonzero(self.net[:, : self.ng])
             for r, lane in zip(rows, lanes, strict=True):
                 self.gas_terms.setdefault(lane, []).append(
@@ -101,7 +110,7 @@ class _BoxKinetics:
         gas = state[: self.ng]
         particle = state[self.ng :].reshape(-1, self.pm.size)
         dg = np.zeros_like(gas)
-        fluxes = [0.0] * len(self.kinds) if self.gas_terms else None
+        fluxes = [0.0] * len(self.kinds) if self.has_gas else None
         dp = np.zeros_like(particle)
         active = self.active
         ratio = particle[active] @ self.partial_volume
@@ -112,11 +121,9 @@ class _BoxKinetics:
         area = 4 * np.pi * radius**2
         for r, kind in enumerate(self.kinds):
             if kind == GAS:
-                flux = self.k[r] * np.prod(gas ** self.orders[r, : self.ng])
-                if fluxes is None:
-                    dg += self.net[r, : self.ng] * flux
-                else:
-                    fluxes[r] = flux
+                fluxes[r] = self.k[r] * np.prod(
+                    gas ** self.orders[r, : self.ng]
+                )
             elif kind == BULK:
                 flux = (
                     self.k[r]
@@ -249,17 +256,18 @@ class ResolvedChemistry(BoxProcess):
     def advance(self, aerosol, *, time, time_step, context):
         """Integrate one simultaneous closed material balance within a box."""
         kinetics = _BoxKinetics(self.bound, aerosol)
-        start = None
-        if UPTAKE in self.bound.kinds:
-            start = 0
-        elif self._compensate_bulk and BULK in self.bound.kinds:
-            start = kinetics.ng
+        start, stop = _carry_range(
+            self.bound.kinds,
+            kinetics.ng,
+            kinetics.initial.size,
+            self._compensate_bulk,
+        )
         final, _ = _integrate_problem(
             ODEProblem(kinetics.rate, kinetics.admissible),
             kinetics.initial,
             time_step,
             self.solver,
             "resolved chemistry",
-            compensate_from=start,
+            compensate=slice(start, stop) if stop else None,
         )
         kinetics.publish(aerosol, final)

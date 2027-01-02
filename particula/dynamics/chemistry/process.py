@@ -115,15 +115,13 @@ def _solver(solver_type, problem, state, settings):
 # Internal accepted steps can still be discarded by the enclosing box.
 @unqualified
 def _integrate_problem(
-    problem, state, duration, settings, label, *, compensate_from=None
+    problem, state, duration, settings, label, *, compensate=None
 ):
     """Apply one trial budget across the full interval."""
-    solver_type = (
-        _GasBoxSolver if compensate_from is not None else AdaptiveSolver
-    )
+    solver_type = _GasBoxSolver if compensate is not None else AdaptiveSolver
     ode = _solver(solver_type, problem, state, settings)
-    if compensate_from is not None:
-        ode._carry_start = compensate_from
+    if compensate is not None:
+        ode._carry_slice = compensate
     ode._guard_midpoint = True
     _advance(ode, duration, settings, label)
     return ode.state, ode.statistics
@@ -147,18 +145,19 @@ class _GasBoxSolver(AdaptiveSolver):
     """Keep sub-ulp changes in coupled RK23 inventories and extents."""
 
     _carry: float | np.ndarray = 0.0
-    _carry_start = 0
+    _carry_slice = slice(None)
 
     def _rk23_candidate(self, y, increment):
         # TwoSum (Knuth, TAOCP §4.2.2) recovers the signed rounding error
         # even if a product increment is larger than the stored inventory.
-        delta = increment + self._carry
+        lanes = self._carry_slice
+        delta = increment.copy()
+        delta[lanes] += self._carry
         candidate = y + delta
-        added = candidate - y
-        self._trial_carry = (y - (candidate - added)) + (delta - added)
-        if self._carry_start:
-            # Bulk reactions without uptake leave the gas update unchanged.
-            self._trial_carry[: self._carry_start] = 0.0
+        added = candidate[lanes] - y[lanes]
+        self._trial_carry = (y[lanes] - (candidate[lanes] - added)) + (
+            delta[lanes] - added
+        )
         return candidate
 
     def step(self, bound):

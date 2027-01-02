@@ -219,28 +219,33 @@ mol/m³ of that particle's **initial volume in the current process interval**.
 That fixed numerical scale preserves meaning near a zero product inventory.
 Physical volume and reaction rates are recomputed at every stage.
 
-When a mechanism combines homogeneous gas reactions and reactive uptake,
-NumPy uses `math.fsum` to sum the signed rates for each gas at every stage.
-This can preserve a weak uptake loss when much larger gas production and
-consumption rates cancel. If an intermediate sum overflows, NumPy sums
-that gas's finite float64 contributions exactly as fractions and rounds
-once. A final overflow rejects the trial.
+When two fast conversions cancel, check the loss of the precursor and the
+gain of each trace product separately. For example, equal constant rates
+for A → C and C → A leave only A → D at first-order rate $k$. With equal
+molar masses and initial A concentration $c_A$, both the loss of A and the
+gain of D over time $t$ should equal `-c_A * np.expm1(-k * t)` in kg/m³.
+C should stay constant. Reordering the reactions or setting both constant
+rates to zero gives a useful check on the result.
 
-Warp sums the homogeneous gas reactions before subtracting uptake. It
-does not use the NumPy summation method. In NumPy, gas reactions without
-uptake and all particle reactions accumulate in mechanism order. In these
-sums, a small rate can round away before larger terms cancel.
+At each RK23 stage, NumPy combines the signed rates for each gas with
+`math.fsum`, including any uptake alongside homogeneous reactions. If an
+intermediate sum overflows, it sums that gas's finite float64 contributions
+exactly as fractions and rounds once. Warp groups homogeneous rates by gas,
+retains rounding residuals in partial sums and takes opposing terms when
+available to avoid intermediate overflow. Warp subtracts uptake afterwards.
+A nonfinite derivative rejects the trial. Particle reactions still accumulate
+in mechanism order, so a weak particle rate can round away before larger
+terms cancel.
 
-For resolved bulk reactions, NumPy and Warp retain the signed rounding
-error from adding each accepted RK23 increment to a particle inventory.
-For example, a large reactant can lose less than half a float64 spacing
-per step while a product grows from zero. Carrying the error into the
-next update lets those small losses accumulate within the same process
-interval (compensated summation, Knuth, *The Art of Computer Programming*,
-vol. 2, §4.2.2). Rejected trials leave the retained errors unchanged.
-With reactive uptake, both resolved and statistical chemistry retain
-errors for gas and particle inventories. Without uptake, gas inventories
-and statistical particle endpoints have no such correction.
+NumPy and Warp also retain the signed rounding error when adding an accepted
+RK23 increment to a gas inventory. The same correction applies to resolved
+bulk reactions and, with uptake, to particle inventories in both resolved
+and statistical chemistry. Statistical particle endpoints without uptake
+have no such correction. A large reactant can lose less than half a float64
+spacing per step while a product grows from zero. Carrying the error into
+the next update lets those losses accumulate within a process interval
+(compensated summation, Knuth, *The Art of Computer Programming*, vol. 2,
+§4.2.2). Rejected trials leave the retained errors unchanged.
 
 Every time the solver writes gas concentrations and particle masses back
 to storage, it resets these errors. This happens after each of the
@@ -295,9 +300,11 @@ trials inside the fixed launches. The checkpoint records accepted and rejected
 trial counts under `work_counts`, per box by default or per slot with
 independent controllers. The 256 MiB scratch limit covers stage vectors,
 geometry, rate arrays and any per-slot forcing and inert gas workspace.
-Resolved mechanisms with bulk reactions or uptake use two additional
-float64 vectors for accepted and trial rounding errors. Each spans all
-gas and particle components, even when only particle errors are needed.
+Resolved mechanisms use two float64 vectors for accepted and trial
+rounding errors. Each spans only the gas components for gas-only mechanisms
+and all components for bulk reactions or uptake. Homogeneous gas reactions
+also require two float64 values per reaction per box for fluxes and partial
+sums.
 If preparation exceeds the budget, the error reports the required bytes.
 A failed interval signals device code 110, and an invalid initial geometry
 or rate signals 111. Concentrations and masses publish together only after

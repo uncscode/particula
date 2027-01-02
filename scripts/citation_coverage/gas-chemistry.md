@@ -82,8 +82,13 @@ in the state. Use separate calls to observe those substeps individually.
 `discovery.py`, `observations.py` and `inference.py` enumerate mechanisms,
 evaluate observation losses and fit parameters. A forward calculation
 cannot identify the fitted dataset or establish a fitting method.
-`resolved.py`, `resolved_binding.py` and `statistical.py` handle other
-phases and uptake. Gas, resolved and statistical adapters (`adapter.py`,
+Version 2 mechanisms in `resolved.py`, `resolved_binding.py` and
+`statistical.py` can include homogeneous gas reactions even without uptake.
+Their per-gas rate sums and accepted RK23 rounding corrections add no
+observed `GasChemistry` credit. The
+[resolved chemistry guide](../../docs/guide/processes/resolved-chemistry.md#run-record-and-resume)
+describes the numerical methods and their limits.
+Gas, resolved and statistical adapters (`adapter.py`,
 `resolved_adapter.py`, `statistical_adapter.py`) and device kernels
 (`device.py`, `resolved_device.py`, `_resolved_device_opt.py`) have
 separate execution and acceptance boundaries. No device, statistical
