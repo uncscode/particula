@@ -12,6 +12,9 @@ For individual parts, follow the [standalone build instructions](volumes.md).
 
 ## Edition policy
 
+The [v0.2.2 edition](https://github.com/uncscode/particula/releases/tag/handbook-v0.2.2)
+clarifies air trajectories, cyclone paths, entrainment and heat flow.
+It adds 28 citations to Wallace and Hobbs across 20 articles.
 The [v0.2.1 edition](https://github.com/uncscode/particula/releases/tag/handbook-v0.2.1)
 uses the outline numbers in section headings and references throughout
 the complete Handbook and Parts I–VII. The earlier [v0.2.0 edition](https://github.com/uncscode/particula/releases/tag/handbook-v0.2.0)

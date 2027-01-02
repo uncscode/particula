@@ -1,6 +1,6 @@
 // Switch only after verifying the public files. Part titles belong to the
 // released edition and must stay fixed if the online outline changes.
-const publishedEdition = 'v0.2.1';
+const publishedEdition = 'v0.2.2';
 const sevenParts = [
   ['I', 'Foundations of Aerosol Science'],
   ['II', 'Aerosols, Weather and Climate'],
@@ -10,16 +10,16 @@ const sevenParts = [
   ['VI', 'Aerosols and Human Activity'],
   ['VII', 'Planetary Aerosols and Cosmic Dust'],
 ];
-const parts = { 'v0.2.0': sevenParts, 'v0.2.1': sevenParts };
+const parts = { 'v0.2.0': sevenParts, 'v0.2.1': sevenParts, 'v0.2.2': sevenParts };
 
 // Only show artwork verified against the selected release.
 export function coverDirectory(edition = publishedEdition) {
   return Object.hasOwn(parts, edition) ? `/handbook/${edition}` : null;
 }
 
-// Both editions use identical undated part artwork.
+// The three v0.2 editions share the original undated part artwork.
 export function partCoverDirectory(edition = publishedEdition) {
-  return edition === 'v0.2.1' ? coverDirectory('v0.2.0') : coverDirectory(edition);
+  return ['v0.2.1', 'v0.2.2'].includes(edition) ? coverDirectory('v0.2.0') : coverDirectory(edition);
 }
 
 export function numberingNote(edition = publishedEdition) {

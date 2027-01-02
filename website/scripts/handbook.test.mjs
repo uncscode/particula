@@ -21,12 +21,15 @@ test('each part introduction offers its own published pair, never the full book'
 
 test('show covers only for editions with verified artwork', async () => {
   for (const edition of ['', 'v0.1.1', 'v1.0.0']) assert.equal(coverDirectory(edition), null);
-  assert.equal(coverDirectory(), '/handbook/v0.2.1');
-  assert.equal(partCoverDirectory(), '/handbook/v0.2.0');
+  assert.equal(coverDirectory(), '/handbook/v0.2.2');
+  for (const edition of ['v0.2.0', 'v0.2.1', 'v0.2.2']) {
+    assert.equal(coverDirectory(edition), `/handbook/${edition}`);
+    assert.equal(partCoverDirectory(edition), '/handbook/v0.2.0');
+    await access(new URL(`../public${coverDirectory(edition)}/cover.webp`, import.meta.url));
+  }
   assert.equal(partCoverDirectory('v1.0.0'), null);
-  await access(new URL(`../public${coverDirectory()}/cover.webp`, import.meta.url));
-  for (const file of ['cover', ...Array.from({ length: 7 }, (_, i) => `part-${i + 1}`)]) {
-    await access(new URL(`../public${coverDirectory('v0.2.0')}/${file}.webp`, import.meta.url));
+  for (let i = 1; i <= 7; i++) {
+    await access(new URL(`../public${partCoverDirectory()}/part-${i}.webp`, import.meta.url));
   }
 });
 
@@ -43,11 +46,13 @@ test('only advertise a published Handbook edition', () => {
     [base + 'particula-handbook.pdf', base + 'particula-handbook.epub']);
 });
 
-test('v0.2.1 offers both formats for the complete Handbook and each named part', () => {
-  assert.deepEqual(downloads(), downloads('v0.2.1'));
-  assert.deepEqual(downloads('v0.2.0').map(file => file.url),
-    downloads().map(file => file.url.replace('v0.2.1', 'v0.2.0')));
-  const base = 'https://github.com/uncscode/particula/releases/download/handbook-v0.2.1/particula-handbook';
+test('v0.2.2 offers both formats for the complete Handbook and each named part', () => {
+  assert.deepEqual(downloads(), downloads('v0.2.2'));
+  for (const edition of ['v0.2.0', 'v0.2.1']) {
+    assert.deepEqual(downloads(edition).map(file => file.url),
+      downloads().map(file => file.url.replace('v0.2.2', edition)));
+  }
+  const base = 'https://github.com/uncscode/particula/releases/download/handbook-v0.2.2/particula-handbook';
   const suffixes = ['', '-part-i', '-part-ii', '-part-iii', '-part-iv', '-part-v', '-part-vi', '-part-vii'];
   assert.deepEqual(downloads().map(file => file.url),
     suffixes.flatMap(suffix => [base + suffix + '.pdf', base + suffix + '.epub']));
