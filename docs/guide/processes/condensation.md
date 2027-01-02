@@ -305,9 +305,17 @@ random generators, shuffle and batching. Each node uses its own local theta
 duration. Material/radius evaluation is frozen from the original particle
 state during the two sweeps; current private gas and remaining mass determine
 coupling and limiting. Full-grid PDF weights are computed before selecting
-batches. Physical arrays publish only after successful staging; late model
-failure does not promise rollback of already consumed random draws.
+batches. Physical arrays publish only after successful staging. A direct
+strategy call can consume random draws before a late model failure.
 Fully evaporated resolved particles leave subsequent staggered batches/sweeps.
+
+Before each active batch in either sweep, CPU `MassCondensation` checks
+the ambient partial pressures computed from the current gas. If evaporation
+in an earlier batch makes a pressure nonfinite, the runnable rejects the
+current substep across all boxes. Particle and gas arrays and random streams
+retain the results of earlier successful substeps. A nonfinite pressure
+difference after the input pressures pass validation still gives zero
+transfer on that lane.
 
 Direct CPU strategy calls require one box and revalidate mutable state at each
 entry. `MassCondensation` iterates a batch through the shared transactional

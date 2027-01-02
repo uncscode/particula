@@ -322,6 +322,10 @@ def execute_staggered_box_cpu(  # noqa: C901
             partial_gas = _mapped_partial_pressure(
                 working_gas, bp, bp.temperature
             )
+            # An earlier batch can evaporate enough gas to overflow cRT/M.
+            # Reject that operand before sanitizing the pressure difference.
+            if not np.all(np.isfinite(partial_gas)):
+                raise ValueError("partial gas pressure must be finite")
             delta = partial_gas[None, :] - equilibrium[indices]
             if not np.all(np.isfinite(delta)):
                 delta = np.nan_to_num(delta, nan=0.0, posinf=0.0, neginf=0.0)
